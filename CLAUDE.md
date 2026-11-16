@@ -720,7 +720,8 @@ Ver [`src/lib/accesos.js`](src/lib/accesos.js) y [`src/lib/claves.js`](src/lib/c
   cuando le queda menos de la mitad (`renovarSesion`), conservando el `iat`. Por eso la
   vigencia se compara con `iat` y nunca con la caducidad: una renovada sigue cayendo si la
   contraseña cambió después de entrar. El token es `negocio.rol.usuario.iat.exp.firma`;
-  el de antes (4 partes) se acepta hasta el 15-11-2026 (`deCuatroPartes` en `auth.js`).
+  el de antes (4 partes, sin `iat`) se aceptó hasta el 15-11-2026 y ya no vale: no volver
+  a meterlo.
 - **Lo de `/api/admin/*` comprueba el admin también dentro** (`exigirAdmin`), aunque el
   middleware ya lo haga: si una ruta se le escapa, no queda abierta.
 - **Una tienda no puede llamarse como un usuario** (`slugDeTiendaLibre`): `pan-caja` haría

@@ -195,8 +195,8 @@ export async function verificarSesion(token, ahora = Date.now()) {
     const secreto = secretoSesion();
     if (!token || !secreto) return null;
     const partes = token.split(".");
-    const sesion = partes.length === 6 ? deSeisPartes(partes) : partes.length === 4 && ahora < FIN_FORMATO_VIEJO ? deCuatroPartes(partes) : null;
-    if (!sesion) return null;
+    if (partes.length !== 6) return null;
+    const sesion = deSeisPartes(partes);
     const { negocio, rol, usuario, iat, exp, firma, payload } = sesion;
     if (!SLUG_RE.test(negocio) || !ROLES.includes(rol) || !usuarioValido(negocio, rol, usuario)) return null;
     if (!Number.isFinite(iat) || !Number.isFinite(exp) || iat > exp || exp < ahora) return null;
@@ -207,24 +207,12 @@ export async function verificarSesion(token, ahora = Date.now()) {
   }
 }
 
+// Solo vale `negocio.rol.usuario.iat.exp.firma`. El de antes del 15-10-2026
+// (`negocio.rol.exp.firma`, sin fecha de emisión) se aceptó un mes para no echar a la
+// caja que estaba dentro al desplegar, y se quitó cuando todas esas sesiones ya habían
+// caducado (15-11-2026).
 const deSeisPartes = ([negocio, rol, usuario, iat, exp, firma]) =>
   ({ negocio, rol, usuario, iat: Number(iat), exp: Number(exp), firma, payload: `${negocio}.${rol}.${usuario}.${iat}.${exp}` });
-
-// El formato de antes del 15-10-2026 (`negocio.rol.exp.firma`), para no echar a la
-// caja que estaba dentro al desplegar. Sin `iat`, se deduce de la caducidad con la
-// duración de hoy: para la caja (30 días entonces y ahora) es exacto; un manager de
-// entonces (12 h) sale más viejo de lo que era, y a lo sumo vuelve a entrar. Deja de
-// aceptarse solo el 15-11-2026, cuando todas esas sesiones han caducado ya; después
-// de esa fecha, borrar `deCuatroPartes`.
-const FIN_FORMATO_VIEJO = Date.UTC(2026, 10, 15);
-const deCuatroPartes = ([negocio, rol, exp, firma]) =>
-  ROLES.includes(rol) && {
-    negocio, rol, firma,
-    usuario: rol === "admin" ? ADMIN_SIN_NOMBRE : usuarioDe(negocio, rol),
-    iat: Number(exp) - TTL_SEGUNDOS[rol] * 1000,
-    exp: Number(exp),
-    payload: `${negocio}.${rol}.${exp}`,
-  };
 
 /**
  * La sesión renovada (un token nuevo con la MISMA fecha de emisión y la caducidad

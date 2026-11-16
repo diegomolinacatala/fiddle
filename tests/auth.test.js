@@ -152,25 +152,19 @@ describe("sesión firmada", () => {
     expect(await verificarSesion("basura")).toBeNull();
     expect(await verificarSesion("")).toBeNull();
     expect(await verificarSesion("NUBE.caja.nube-caja.1.2.x")).toBeNull();
-    expect(await verificarSesion("nube.caja.1.2.x")).toBeNull(); // ni 4 ni 6 partes
+    expect(await verificarSesion("nube.caja.1.2.x")).toBeNull(); // no son 6 partes
   });
 
-  it("acepta todavía el formato de antes (`negocio.rol.exp.firma`) con la emisión deducida; quitarlo a partir del 15-11-2026", async () => {
+  it("el formato de antes (`negocio.rol.exp.firma`) ya no vale, ni bien firmado ni sin caducar", async () => {
     vi.stubEnv("AUTH_SECRET", "el-de-vercel");
     const ahora = Date.now();
-    const exp = ahora + 10 * DIA; // una caja que entró hace 20 días
-    const payload = `nube.caja.${exp}`;
-    const viejo = `${payload}.${createHmac("sha256", "el-de-vercel").update(payload).digest("hex")}`;
-    expect(await verificarSesion(viejo, ahora)).toEqual({ negocio: "nube", rol: "caja", usuario: "nube-caja", iat: exp - 30 * DIA, exp });
-    const admin = `plataforma.admin.${exp}`;
-    expect(await verificarSesion(`${admin}.${createHmac("sha256", "el-de-vercel").update(admin).digest("hex")}`, ahora)).toMatchObject({ rol: "admin", usuario: "admin" });
-    expect(await verificarSesion(`${payload}.${"0".repeat(64)}`, ahora)).toBeNull();
-    // Y desde el 15-11-2026, ni con la firma buena: para entonces todas han caducado.
-    const limite = Date.UTC(2026, 10, 15);
-    const tardio = `nube.caja.${limite + DIA}`;
-    const firmado = `${tardio}.${createHmac("sha256", "el-de-vercel").update(tardio).digest("hex")}`;
-    expect(await verificarSesion(firmado, limite - 1)).toMatchObject({ rol: "caja" });
-    expect(await verificarSesion(firmado, limite)).toBeNull();
+    const exp = ahora + 10 * DIA;
+    const firmar = (payload) => `${payload}.${createHmac("sha256", "el-de-vercel").update(payload).digest("hex")}`;
+    expect(await verificarSesion(firmar(`nube.caja.${exp}`), ahora)).toBeNull();
+    expect(await verificarSesion(firmar(`nube.manager.${exp}`), ahora)).toBeNull();
+    expect(await verificarSesion(firmar(`plataforma.admin.${exp}`), ahora)).toBeNull();
+    // Con el mismo secreto, el de ahora sí: lo que cae es el formato, no la firma.
+    expect(await verificarSesion(await firmarSesion("nube", "caja", ahora), ahora)).toMatchObject({ rol: "caja" });
   });
 
   it("un token firmado con otro secreto no vale", async () => {
