@@ -54,6 +54,12 @@ export const PREGUNTAS = [
     "Unos minutos: el plan Gratis te lo das de alta tú, desde la web. En los de pago, vamos y te la dejamos montada."],
 ].map(([pregunta, respuesta]) => ({ pregunta, respuesta: typeof respuesta === "function" ? respuesta() : respuesta }));
 
+/** Dónde más está Fiddle (perfiles oficiales). */
+export const PERFILES = [
+  "https://www.instagram.com/esfiddle/",
+  "https://www.linkedin.com/company/fiddle-es/",
+];
+
 /** schema.org para /home: quién somos, qué vendemos y por cuánto. */
 export function datosEstructurados() {
   const url = `${urlWeb()}/home`;
@@ -70,6 +76,9 @@ export function datosEstructurados() {
         email: CORREO,
         telephone: `+${WHATSAPP}`,
         areaServed: "ES",
+        // Los perfiles de Fiddle fuera de la web: así Google y los asistentes saben que
+        // son la misma empresa. Uno nuevo (G2, Capterra…) = una línea aquí.
+        sameAs: PERFILES,
       },
       {
         "@type": "SoftwareApplication",
@@ -145,5 +154,6 @@ ${PREGUNTAS.map(({ pregunta, respuesta }) => `### ${pregunta}\n${respuesta}`).jo
 
 - Correo: ${CORREO}
 - WhatsApp: +${WHATSAPP}
+${PERFILES.map((u) => `- ${u}`).join("\n")}
 `;
 }
