@@ -17,7 +17,7 @@ import { QUE_ES } from "../seo";
 
 const TITULO = "Tarjeta de fidelización digital para cafeterías: guía práctica";
 const DESCRIPCION =
-  "Cómo pasar de la tarjeta de puntos de cartón a una tarjeta de fidelización en el móvil (Apple Wallet y Android): qué ganas, qué premio poner, qué mirar antes de elegir y cuánto cuesta.";
+  "Cómo pasar de la tarjeta de puntos de cartón a una tarjeta de fidelización en el móvil (Apple Wallet y Google Wallet): qué ganas, qué premio poner, qué mirar antes de elegir y cuánto cuesta.";
 
 export const metadata = {
   title: TITULO,
@@ -94,8 +94,8 @@ export default function Guia() {
         <p>
           Es la tarjeta de puntos de cartón de toda la vida («al décimo café, uno gratis»), pero en el móvil del
           cliente. En vez de un cartón que se pierde en la cartera, el cliente la guarda en Apple Wallet
-          (en el iPhone, junto a sus tarjetas de embarque y entradas) o en la pantalla de inicio de su
-          Android. Cada vez que viene, la tienda escanea su tarjeta y le suma un punto; cuando la llena,
+          (en el iPhone, junto a sus tarjetas de embarque y entradas) o en Google Wallet, si
+          tiene Android. Cada vez que viene, la tienda escanea su tarjeta y le suma un punto; cuando la llena,
           tiene su premio.
         </p>
         <p>
