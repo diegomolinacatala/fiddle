@@ -95,6 +95,10 @@ const DEL_ADMIN = [
   ["admin/dueno", "PUT", () => "/api/admin/dueno", () => ({ slug: "nube", activa: true })],
   ["admin/dueno", "POST", () => "/api/admin/dueno", () => ({ slug: "nube", accion: "llave" })],
   ["admin/interesados", "GET", () => "/api/admin/interesados"],
+  ["admin/web", "GET", () => "/api/admin/web"],
+  ["admin/correos", "GET", () => "/api/admin/correos"],
+  ["admin/correos", "POST", () => "/api/admin/correos", () => ({ para: "x" })],
+  ["admin/correos", "DELETE", () => "/api/admin/correos?id=x"],
   ["admin/interesados", "DELETE", () => "/api/admin/interesados?id=x"],
   ["admin/invitacion", "GET", () => "/api/admin/invitacion?slug=nube"],
   ["admin/invitacion", "POST", () => "/api/admin/invitacion", () => ({ slug: "nube" })],
@@ -119,7 +123,7 @@ const DEL_ADMIN = [
 // pase); `pase`, `vista`, `prueba` y `recibir`, que son del manager, se comprueban en
 // tests/dueno-servicio.test.js, y `enlace` (la llave del QR) en tests/dueno-enlace.test.js.
 const PUBLICAS = [
-  "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
+  "abierto/[id]", "web", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
   "negocios", "pase/[serial]", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",
   "wallet/v1/devices/[dispositivo]/registrations/[passType]", "wallet/v1/log", "wallet/v1/passes/[passType]/[serial]",

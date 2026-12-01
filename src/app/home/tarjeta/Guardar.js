@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { leerContactos, MAX_CONTACTO } from "@/lib/interesados";
+import { refGuardado, marcarMeta } from "@/lib/analiticaCliente";
 
 // ----------------------------------------------------------------------------
 // El último paso: un email, un teléfono o los dos, sin verificar (con uno basta).
@@ -37,11 +38,12 @@ function Guardar({ eleccion, alGuardar }) {
       const r = await fetch("/api/interesados", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, telefono, eleccion }),
+        body: JSON.stringify({ email, telefono, eleccion, ref: refGuardado() }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || NO_SE_GUARDO);
       // Sin volver a poner `enviando` a false: este formulario ya no se vuelve a ver.
+      marcarMeta("interesado");
       alGuardar({ email, telefono });
     } catch (err) {
       setErrores({ servidor: err.message || NO_SE_GUARDO });

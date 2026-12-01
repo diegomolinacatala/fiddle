@@ -46,6 +46,11 @@ import { RESERVADOS } from "./negocios";
 //                                          el plan Gratis (lib/alta.js), con límite
 //   /api/espera                            el correo de quien quiere tarjeta de una
 //                                          tienda llena (lib/listaDeEspera.js)
+//   /api/web                               la cuenta de visitas de la web de fiddle
+//                                          (lib/analitica.js): sin datos personales
+//   /api/abierto/<id>                      el píxel de un correo que mandamos a mano
+//                                          (/admin → Correos)
+//   /robots.txt  /sitemap.xml  /llms.txt   para buscadores y asistentes (app/robots.js…)
 //   /api/cron/avisos                       el reloj de los avisos automáticos: no
 //                                          hay sesión, lo protege CRON_SECRET en
 //                                          su handler (sin él, no hace nada)
@@ -80,6 +85,9 @@ const PUBLICAS = [
   /^\/api\/google\/guardar\/[^/]+$/,
   /^\/api\/imagen\/[^/]+$/,
   /^\/api\/cron\/avisos$/,
+  /^\/api\/web$/,
+  /^\/api\/abierto\/[^/]+$/,
+  /^\/(robots\.txt|sitemap\.xml|llms\.txt)$/,
 ];
 
 // Qué primeros segmentos NO son un negocio: RESERVADOS vive en negocios.js para

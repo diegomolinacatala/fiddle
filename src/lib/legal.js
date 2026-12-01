@@ -12,8 +12,8 @@
  * la que vio al darse de alta (`clientes.aviso_version`). Subirla cada vez que
  * cambie lo que dice /privacidad.
  */
-export const VERSION_AVISO = "2026-11-20";
-export const VERSION_AVISO_TEXTO = "20 de noviembre de 2026";
+export const VERSION_AVISO = "2026-12-01";
+export const VERSION_AVISO_TEXTO = "1 de diciembre de 2026";
 
 /** Una tarjeta sin ninguna actividad en este tiempo se borra sola. */
 export const MESES_SIN_USO = 24;
@@ -32,6 +32,12 @@ export const HORAS_HASTA_PURGA = 24;
  * Si puede, se borra al mandarle el correo.
  */
 export const MESES_ESPERA = 6;
+/**
+ * Lo que guardamos lo que pasa en la web de fiddle (lib/analitica.js): sin datos
+ * personales, pero tampoco hace falta para siempre. Un año y un mes, para comparar
+ * un mes con el mismo del año anterior.
+ */
+export const MESES_WEB = 13;
 
 const DIA = 24 * 60 * 60 * 1000;
 /** Antes de esta fecha (ISO), nada se guarda: el plazo de los clientes y de su historial. */
@@ -44,6 +50,11 @@ export const limiteBajaTienda = (ahora = Date.now()) => new Date(ahora - DIAS_BA
 export const limiteEspera = (ahora = Date.now()) => {
   const d = new Date(ahora);
   d.setUTCMonth(d.getUTCMonth() - MESES_ESPERA);
+  return d.toISOString();
+};
+export const limiteWeb = (ahora = Date.now()) => {
+  const d = new Date(ahora);
+  d.setUTCMonth(d.getUTCMonth() - MESES_WEB);
   return d.toISOString();
 };
 export const limitePurga = (ahora = Date.now()) => new Date(ahora - HORAS_HASTA_PURGA * 60 * 60 * 1000).toISOString();

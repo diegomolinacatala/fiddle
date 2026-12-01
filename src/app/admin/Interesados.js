@@ -61,7 +61,7 @@ export default function Interesados({ accent, flash }) {
               <div style={{ fontSize: 13, color: C.suave, marginTop: 2 }}>
                 {i.eleccion.nombre?.trim() || "Sin nombre de tienda"} · {i.eleccion.cartillas === 2 ? "dos premios" : "un premio"}
               </div>
-              <div style={{ fontSize: 12, color: C.tenue, marginTop: 2 }}>{fecha(i.creado)}</div>
+              <div style={{ fontSize: 12, color: C.tenue, marginTop: 2 }}>{fecha(i.creado)}{i.ref ? ` · llegó por ?ref=${i.ref}` : ""}</div>
             </div>
             <button type="button" onClick={() => borrar(i)} style={{ ...botonSecundario, color: C.mal }}>Borrar</button>
           </div>

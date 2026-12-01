@@ -12,7 +12,15 @@ export const dynamic = "force-dynamic";
 // login no le dice nada (24-11-2026). «Entrar» de la web va a /login.
 // Las páginas públicas de cada tienda siguen viviendo en /<negocio> (es lo que
 // abre el tag NFC), no hace falta un directorio que las liste.
-export default async function Home() {
+// La web se lleva la query: `fiddle.es/?ref=instagram` tiene que llegar a /home con su
+// ref (lib/analitica.js), o el enlace no diría de dónde vino nadie.
+export default async function Home({ searchParams }) {
   const sesion = await sesionDeCookie((await cookies()).get(COOKIE)?.value);
-  redirect(sesion ? sitioDeSesion(sesion) : "/home");
+  if (sesion) redirect(sitioDeSesion(sesion));
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries((await searchParams) || {})) {
+    if (typeof v === "string") query.set(k, v);
+  }
+  const resto = query.toString();
+  redirect(resto ? `/home?${resto}` : "/home");
 }

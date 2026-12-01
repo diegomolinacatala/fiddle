@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import Formulario from "./Formulario";
+import Analitica from "@/app/Analitica";
 import { estilo } from "./estilo";
 import { TARJETAS_GRATIS } from "@/app/home/datos";
 
@@ -27,6 +28,7 @@ export default async function Alta() {
   return (
     <main className="alta claro">
       <style>{estilo}</style>
+      <Analitica />
       <div className="alta-dentro">
         <a href="/home" className="alta-marca">fiddle</a>
         <h1>Crea la tarjeta de tu cafetería</h1>

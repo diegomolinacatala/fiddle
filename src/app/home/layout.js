@@ -3,13 +3,16 @@ import { appUrl } from "@/lib/url";
 import { PALETA } from "./paleta";
 import { ICONOS_WEB, rutaMarca } from "@/lib/marcaFiddle";
 import { fuentePase } from "@/app/fuentePase";
+import Analitica from "@/app/Analitica";
 
 const DESCRIPCION =
   "Tarjetas de fidelización para cafeterías en Apple Wallet y Android. Tus clientes la guardan con un escaneo y tú sumas puntos desde el móvil de la tienda.";
 
 export const metadata = {
   metadataBase: new URL(appUrl()),
-  title: "fiddle, tarjetas de fidelización en el móvil",
+  // En la pestaña, solo «Fiddle» (01-12-2026, lo pidió Víctor). Lo que lee Google y
+  // WhatsApp de qué es va en la descripción y en openGraph.
+  title: "Fiddle",
   description: DESCRIPCION,
   alternates: { canonical: "/home" },
   icons: ICONOS_WEB,
@@ -29,5 +32,10 @@ export const metadata = {
 export const viewport = { themeColor: PALETA.papel, viewportFit: "cover" };
 
 export default function LayoutHome({ children }) {
-  return <div className={`${fuenteWeb.variable} ${fuentePase.variable}`}>{children}</div>;
+  return (
+    <div className={`${fuenteWeb.variable} ${fuentePase.variable}`}>
+      <Analitica />
+      {children}
+    </div>
+  );
 }

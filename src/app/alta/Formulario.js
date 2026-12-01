@@ -5,6 +5,7 @@ import BuscarLocal from "./BuscarLocal";
 import CaraDelPase from "@/app/CaraDelPase";
 import { tarjetaDe } from "@/app/home/tarjeta/opciones";
 import { leerAlta, MAX_DIRECCION, MAX_NOMBRE_TIENDA, MAX_NOMBRE_PERSONA } from "@/lib/alta";
+import { refGuardado, marcarMeta } from "@/lib/analiticaCliente";
 
 // La clave que deja «Diseña tu tarjeta» (/home/tarjeta) con lo elegido.
 const CLAVE_ELECCION = "fiddle:eleccion";
@@ -82,12 +83,13 @@ export default function Formulario({ cerca = null }) {
       const r = await fetch("/api/alta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...datos, lugar: { lat: lugar.lat, lng: lugar.lng, direccion: direccionParaEnviar(lugar) }, acepto, ...(eleccion ? { eleccion } : {}) }),
+        body: JSON.stringify({ ...datos, lugar: { lat: lugar.lat, lng: lugar.lng, direccion: direccionParaEnviar(lugar) }, acepto, ref: refGuardado(), ...(eleccion ? { eleccion } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ir) {
         // Ya está creada: se va a elegir contraseñas. El diseño ya no hace falta guardarlo.
         try { window.sessionStorage.removeItem(CLAVE_ELECCION); } catch { /* da igual */ }
+        marcarMeta("alta");
         window.location.href = d.ir;
         return;
       }
