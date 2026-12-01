@@ -28,8 +28,8 @@ tareas y el estado del negocio salen de ahí, no de `NEXT-STEPS.md`.
 
 ## Qué es esto
 
-Tarjetas de fidelización en Apple Wallet y Android (tarjeta web con avisos, y
-Google Wallet cuando haya credenciales), multi-tienda, en
+Tarjetas de fidelización en Apple Wallet y Google Wallet (en Android también la
+tarjeta web con avisos), multi-tienda, en
 Next.js 15 + Supabase, desplegado en Vercel desde `main`
 (<https://fiddle-zeta.vercel.app>). Los dueños son Victor y Diego.
 
