@@ -21,27 +21,42 @@ const fecha = (iso) => new Date(iso).toLocaleString("es-ES", { day: "numeric", m
 const urlPixel = (id) => `${window.location.origin}/api/abierto/${id}.gif`;
 const htmlPixel = (id) => `<img src="${urlPixel(id)}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">`;
 
-// Gmail pega una imagen si llega como HTML; con el texto suelto pegaría la etiqueta.
-async function copiarPixel(id, accent) {
+// El enlace a la web: siempre lleva a /home?ref=correo y apunta el clic (/api/ir/<id>).
+const urlEnlace = (id) => `${window.location.origin}/api/ir/${id}`;
+const htmlEnlace = (id) => `<a href="${urlEnlace(id)}">www.fiddle.es</a>`;
+
+// Gmail pega una imagen o un enlace si llega como HTML; con el texto suelto pegaría la etiqueta.
+async function copiarHtml(html, texto, titulo, accent) {
   try {
     await navigator.clipboard.write([new ClipboardItem({
-      "text/html": new Blob([htmlPixel(id)], { type: "text/html" }),
-      "text/plain": new Blob([urlPixel(id)], { type: "text/plain" }),
+      "text/html": new Blob([html], { type: "text/html" }),
+      "text/plain": new Blob([texto], { type: "text/plain" }),
     })]);
     return true;
   } catch {
-    await ensenarParaCopiar({ titulo: "Copia el píxel", valor: htmlPixel(id), accent });
+    await ensenarParaCopiar({ titulo, valor: html, accent });
     return false;
   }
 }
+const copiarPixel = (id, accent) => copiarHtml(htmlPixel(id), urlPixel(id), "Copia el píxel", accent);
+const copiarEnlace = (id, accent) => copiarHtml(htmlEnlace(id), urlEnlace(id), "Copia el enlace", accent);
 
 function Estado({ c }) {
-  if (!c.aperturas) return <span style={{ color: C.tenue }}>Sin abrir</span>;
   return (
-    <span style={{ color: C.ok, fontWeight: 600 }}>
-      Abierto {c.aperturas === 1 ? "1 vez" : `${c.aperturas} veces`}
-      <span style={{ color: C.suave, fontWeight: 400 }}> · la primera el {fecha(c.abierto)}{c.aperturas > 1 ? `, la última el ${fecha(c.ultima)}` : ""}</span>
-    </span>
+    <>
+      {c.clics > 0 && (
+        <div style={{ color: C.ok, fontWeight: 600 }}>
+          Tocó el enlace {c.clics === 1 ? "1 vez" : `${c.clics} veces`}
+          <span style={{ color: C.suave, fontWeight: 400 }}> · la primera el {fecha(c.clicado)}</span>
+        </div>
+      )}
+      {!c.aperturas ? <div style={{ color: C.tenue }}>Sin abrir</div> : (
+        <div style={{ color: c.clics ? C.suave : C.ok, fontWeight: c.clics ? 400 : 600 }}>
+          Abierto {c.aperturas === 1 ? "1 vez" : `${c.aperturas} veces`}
+          <span style={{ color: C.suave, fontWeight: 400 }}> · la primera el {fecha(c.abierto)}{c.aperturas > 1 ? `, la última el ${fecha(c.ultima)}` : ""}</span>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -97,8 +112,9 @@ export default function Correos({ accent, flash }) {
         <h2 style={h2}>Un correo nuevo</h2>
         <p style={{ fontSize: 14, color: C.suave, marginTop: 0 }}>
           Al crearlo se copia su píxel. En Gmail, escribe el correo, pega (Ctrl+V) al final, debajo de la
-          firma, y mándalo. No se ve: es una imagen transparente de un punto. Uno por correo: con el mismo
-          en dos, no sabrías cuál se abrió.
+          firma, y mándalo. No se ve: es una imagen transparente de un punto. Si además quieres saber si
+          entra en la web, «Copiar el enlace» da un enlace a www.fiddle.es que cuenta los clics: es más
+          fiable que la apertura. Uno por correo: con el mismo en dos, no sabrías cuál se abrió.
         </p>
         <label style={etiqueta} htmlFor="correo-para">Para</label>
         <input id="correo-para" value={para} onChange={(e) => setPara(e.target.value)} placeholder="Café del Mercado, hola@cafedelmercado.es" style={campo} maxLength={120} />
@@ -117,10 +133,11 @@ export default function Correos({ accent, flash }) {
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ fontWeight: 650, overflowWrap: "anywhere" }}>{c.para}</div>
             {c.asunto && <div style={{ fontSize: 13, color: C.suave, overflowWrap: "anywhere" }}>{c.asunto}</div>}
-            <div style={{ fontSize: 13, marginTop: 4 }}><Estado c={c} /></div>
+            <div style={{ fontSize: 13, marginTop: 4, display: "grid", gap: 2 }}><Estado c={c} /></div>
             <div style={{ fontSize: 12, color: C.tenue, marginTop: 2 }}>Creado el {fecha(c.creado)}</div>
           </div>
           <button type="button" style={botonPequeno} onClick={async () => { if (await copiarPixel(c.id, accent)) flash("Píxel copiado"); }}>Copiar el píxel</button>
+          <button type="button" style={botonPequeno} onClick={async () => { if (await copiarEnlace(c.id, accent)) flash("Enlace copiado"); }}>Copiar el enlace</button>
           <button type="button" style={{ ...botonSecundario, color: C.mal }} onClick={() => borrar(c)}>Borrar</button>
         </div>
       ))}

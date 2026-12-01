@@ -2,7 +2,7 @@ import QRCode from "qrcode";
 import Icono from "@/app/Icono";
 import LogoFiddle from "@/app/LogoFiddle";
 import { comoDataUri } from "@/lib/apple/dibujo";
-import { appUrl } from "@/lib/url";
+import { urlWeb } from "@/lib/url";
 import Telefono from "./Telefono";
 import ComoFunciona from "./ComoFunciona";
 import Cifras from "./Cifras";
@@ -11,6 +11,7 @@ import Cinta from "./Cinta";
 import Menu from "./Menu";
 import BarraMovil from "./BarraMovil";
 import Planes from "./Planes";
+import Preguntas, { cssPreguntas } from "./Preguntas";
 import { Punto, Encabezado, Flecha, IconoMensaje } from "./Trozos";
 import { CINTAS } from "./demo";
 import { PALETA } from "./paleta";
@@ -55,11 +56,11 @@ const SECCIONES = [
 export default async function Home() {
   // El QR de las tarjetas de ejemplo lleva a esta misma web: quien lo escanee
   // desde el ordenador la abre en su móvil, y no apunta a ninguna tarjeta de verdad.
-  const qr = await qrDeTexto(`${appUrl()}/home`);
+  const qr = await qrDeTexto(`${urlWeb()}/home`);
 
   return (
     <div className="home">
-      <style>{css + cssMovil + cssComo + cssVenta + cssScroll}</style>
+      <style>{css + cssMovil + cssComo + cssVenta + cssScroll + cssPreguntas}</style>
       {/* Para Google y los asistentes: quiénes somos y cuánto cuesta (seo.js). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructurados()).replace(/</g, "\\u003c") }} />
       <a href="#contenido" className="saltar">Saltar al contenido</a>
@@ -74,13 +75,13 @@ export default async function Home() {
               <a key={href} href={href}>{texto}</a>
             ))}
           </nav>
-          <a href={ENTRAR} className="cabecera-entrar">Entrar</a>
+          <a data-clic="Cabecera: entrar" href={ENTRAR} className="cabecera-entrar">Entrar</a>
           {/* En pantalla ancha, la acción de la portada se queda a mano al bajar. */}
-          <a href={DISENA} className="entrar">Prueba la demo</a>
+          <a data-clic="Cabecera: demo" href={DISENA} className="entrar">Prueba la demo</a>
           <Menu
             enlaces={[...SECCIONES, [ENTRAR, "Entrar"]]}
             contacto={
-              <a href={DISENA} className="boton">
+              <a data-clic="Menú móvil: demo" href={DISENA} className="boton">
                 Prueba la demo <Flecha />
               </a>
             }
@@ -102,10 +103,10 @@ export default async function Home() {
               escaneo y tú sumas puntos desde el móvil de la tienda.
             </p>
             <div className="acciones">
-              <a href={DISENA} className="boton venta-principal">
+              <a data-clic="Portada: demo" href={DISENA} className="boton venta-principal">
                 Prueba la demo <Flecha />
               </a>
-              <a href={enlaceWhatsApp()} className="boton-suave venta-hablar" target="_blank" rel="noopener noreferrer">
+              <a data-clic="Portada: WhatsApp" href={enlaceWhatsApp()} className="boton-suave venta-hablar" target="_blank" rel="noopener noreferrer">
                 <IconoMensaje /> Hablemos por WhatsApp
               </a>
             </div>
@@ -135,9 +136,11 @@ export default async function Home() {
 
           <Planes />
           <p className="planes-nota">
-            ¿Tienes más de un local? <a href={enlaceWhatsApp("Hola, tengo más de un local y me interesa fiddle.")} target="_blank" rel="noopener noreferrer">Escríbenos</a> y lo vemos.
+            ¿Tienes más de un local? <a data-clic="Precios: varios locales" href={enlaceWhatsApp("Hola, tengo más de un local y me interesa fiddle.")} target="_blank" rel="noopener noreferrer">Escríbenos</a> y lo vemos.
           </p>
         </section>
+
+        <Preguntas />
 
         {/* El último empujón, antes de quiénes somos: las tarjetas pasan y la suya falta. */}
         <Cinta disenos={CINTAS[1]} />
@@ -145,7 +148,7 @@ export default async function Home() {
           <h2 id="titulo-invita" className="invita-titulo">
             ¿Cómo sería la tuya<Punto />
           </h2>
-          <a href={DISENA} className="boton-suave probar">
+          <a data-clic="Final: demo" href={DISENA} className="boton-suave probar">
             Pruébalo con tu cafetería <Flecha />
           </a>
         </section>
@@ -166,7 +169,7 @@ export default async function Home() {
               </p>
             </div>
             <div className="contacto-acciones revela">
-              <a href={enlaceWhatsApp()} className="contacto-via" target="_blank" rel="noopener noreferrer">
+              <a data-clic="Contacto: WhatsApp" href={enlaceWhatsApp()} className="contacto-via" target="_blank" rel="noopener noreferrer">
                 <span className="contacto-icono"><Icono nombre="movil" tam={22} /></span>
                 <span>
                   <strong>WhatsApp</strong>
@@ -194,8 +197,10 @@ export default async function Home() {
             {SECCIONES.map(([href, texto]) => (
               <a key={href} href={href}>{texto}</a>
             ))}
-            <a href={DISENA}>La demo</a>
-            <a href={ENTRAR}>Entrar</a>
+            <a href="#preguntas">Preguntas</a>
+            <a href="/home/guia">Guía</a>
+            <a data-clic="Pie: demo" href={DISENA}>La demo</a>
+            <a data-clic="Pie: entrar" href={ENTRAR}>Entrar</a>
           </nav>
           <p className="pie-firma">© {new Date().getFullYear()} fiddle, Valencia</p>
         </div>
@@ -203,7 +208,7 @@ export default async function Home() {
 
       {/* En el móvil, en cuanto la portada se queda atrás, la acción vuelve al pulgar. */}
       <BarraMovil>
-        <a href={DISENA} className="boton">
+        <a data-clic="Barra móvil: demo" href={DISENA} className="boton">
           Prueba la demo <Flecha />
         </a>
       </BarraMovil>

@@ -1,10 +1,11 @@
+import { urlWeb } from "@/lib/url";
 import { getNegocio } from "@/lib/store";
 import { esSlug } from "@/lib/negocios";
 import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA, MESES_WEB } from "@/lib/legal";
 import { C, pagina, panel, titulo, h2 } from "@/app/ui";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Privacidad", robots: { index: true, follow: false } };
+export const metadata = { title: "Privacidad", alternates: { canonical: `${urlWeb()}/privacidad` }, robots: { index: true, follow: false } };
 
 // ============================================================================
 // AVISO DE PRIVACIDAD (lo que ve el cliente)

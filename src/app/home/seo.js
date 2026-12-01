@@ -1,4 +1,4 @@
-import { appUrl } from "@/lib/url";
+import { urlWeb } from "@/lib/url";
 import { PLANES, TARJETAS_GRATIS, CORREO, WHATSAPP, mensualDelAnual } from "./datos";
 
 // ============================================================================
@@ -22,9 +22,41 @@ const lineaDePlan = (p) => p.precio
   ? `${p.precio} € al mes, o ${p.anual} € al año pagados por adelantado (${mensualDelAnual(p)} € al mes). ${p.lema}`
   : `0 €, ${p.periodo}. ${p.lema}`;
 
+const planesEnUnaFrase = () => PLANES.map((p) => (p.precio ? `${p.nombre}, ${p.precio} € al mes (o ${p.anual} € al año)` : `${p.nombre}, 0 € para siempre hasta ${TARJETAS_GRATIS} tarjetas`)).join("; ");
+
+/**
+ * Las preguntas de /home (Preguntas.js) y su FAQPage: lo que pregunta una cafetería
+ * antes de decidirse, y lo que busca en Google o le pregunta a un asistente. Cada
+ * respuesta es lo que la app hace HOY.
+ */
+export const PREGUNTAS = [
+  ["¿Mis clientes tienen que descargarse una app?",
+    "No. Escanean el QR del mostrador y guardan la tarjeta en Apple Wallet, en el iPhone, o en la pantalla de inicio de su Android. Tardan unos segundos y no tienen que registrarse."],
+  ["¿Funciona en Android?",
+    "Sí. En Android la tarjeta se guarda como una app más en la pantalla de inicio, se pone al día sola y recibe los avisos igual que en el iPhone."],
+  ["¿Cómo se suman los puntos?",
+    "Desde el móvil de la tienda: escaneas el QR de la tarjeta del cliente y tocas «Añadir punto». En la tarjeta de su móvil aparece al momento."],
+  ["¿Necesito un aparato o un TPV especial?",
+    "No. Cualquier móvil con cámara hace de caja, y el QR para el mostrador lo imprimes tú. No hay que instalar nada."],
+  ["¿Cuánto cuesta?",
+    () => `${planesEnUnaFrase()}. Sin permanencia.`],
+  [`¿Qué pasa si llego a las ${TARJETAS_GRATIS} tarjetas del plan Gratis?`,
+    "Las tarjetas que ya tienes siguen funcionando siempre. Los clientes nuevos se apuntan a una lista de espera y les llega la tarjeta en cuanto pases a un plan de pago."],
+  ["¿Puedo poner mi logo y mis colores?",
+    "Sí: tu logo, tus colores, el icono de los puntos y tu premio. Puedes tener una cartilla o dos, por ejemplo una para el café y otra para la bollería."],
+  ["¿Puedo mandar promociones a mis clientes?",
+    "Sí, y les llegan como un aviso en la tarjeta del móvil: a todos, o solo a un grupo, como los que llevan semanas sin venir o los que están a un punto del premio."],
+  ["¿Sabré qué clientes vuelven?",
+    "Sí. fiddle agrupa a tus clientes por su ritmo: los habituales, los que se están alejando, los nuevos y los que tienen un premio sin recoger, con estadísticas que se entienden sin que nadie te las explique."],
+  ["¿Y la protección de datos?",
+    "Los nombres van cifrados, no usamos cookies de publicidad, y cada cliente puede ver, descargar o borrar su tarjeta cuando quiera. Tu cafetería es la responsable de los datos de sus clientes y fiddle, el encargado del tratamiento."],
+  ["¿Cuánto tardo en empezar?",
+    "Unos minutos: el plan Gratis te lo das de alta tú, desde la web. En los de pago, vamos y te la dejamos montada."],
+].map(([pregunta, respuesta]) => ({ pregunta, respuesta: typeof respuesta === "function" ? respuesta() : respuesta }));
+
 /** schema.org para /home: quién somos, qué vendemos y por cuánto. */
 export function datosEstructurados() {
-  const url = `${appUrl()}/home`;
+  const url = `${urlWeb()}/home`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -34,7 +66,7 @@ export function datosEstructurados() {
         name: "fiddle",
         alternateName: "Fiddle",
         url,
-        logo: `${appUrl()}/marcas/fiddle-og.png`,
+        logo: `${urlWeb()}/marcas/fiddle-og.png`,
         email: CORREO,
         telephone: `+${WHATSAPP}`,
         areaServed: "ES",
@@ -55,7 +87,15 @@ export function datosEstructurados() {
           price: String(p.precio),
           priceCurrency: "EUR",
           description: lineaDePlan(p),
-          ...(p.precio ? {} : { url: `${appUrl()}/alta` }),
+          ...(p.precio ? {} : { url: `${urlWeb()}/alta` }),
+        })),
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: PREGUNTAS.map(({ pregunta, respuesta }) => ({
+          "@type": "Question",
+          name: pregunta,
+          acceptedAnswer: { "@type": "Answer", text: respuesta },
         })),
       },
     ],
@@ -64,7 +104,7 @@ export function datosEstructurados() {
 
 /** /llms.txt (https://llmstxt.org): qué es fiddle, para quién y cuánto cuesta, en texto. */
 export function textoLlms() {
-  const base = appUrl();
+  const base = urlWeb();
   return `# fiddle
 
 > ${QUE_ES}
@@ -88,9 +128,15 @@ ${PLANES.map((p) => `- ${p.nombre}: ${lineaDePlan(p)}`).join("\n")}
 
 El plan Gratis (hasta ${TARJETAS_GRATIS} tarjetas en uso) se lo da de alta la propia tienda en ${base}/alta. Los de pago se piden por WhatsApp.
 
+## Preguntas frecuentes
+
+${PREGUNTAS.map(({ pregunta, respuesta }) => `### ${pregunta}\n${respuesta}`).join("\n\n")}
+
 ## Enlaces
 
 - [Web](${base}/home): qué es, cómo funciona y precios
+- [Guía: tarjeta de fidelización digital para cafeterías](${base}/home/guia)
+- [Preguntas frecuentes](${base}/home#preguntas)
 - [Prueba la demo](${base}/home/tarjeta): diseña la tarjeta de tu cafetería y mira cómo le llega al cliente
 - [Crear una tarjeta gratis](${base}/alta)
 - [Privacidad](${base}/privacidad)

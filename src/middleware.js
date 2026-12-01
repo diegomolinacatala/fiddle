@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verificarSesion, renovarSesion, cookieSesion, puedeAcceder, COOKIE } from "@/lib/auth";
 import { reglaDeRuta, negocioDeRuta } from "@/lib/acceso";
+import { esProduccion, esRutaWeb, urlWeb } from "@/lib/url";
 
 // ============================================================================
 // GATE DE AUTENTICACIÓN
@@ -21,6 +22,16 @@ import { reglaDeRuta, negocioDeRuta } from "@/lib/acceso";
 
 export async function middleware(req) {
   const { pathname, searchParams } = req.nextUrl;
+
+  // La web pública vive en UNA dirección (lib/url.js): la misma página en
+  // fiddle-zeta.vercel.app sería un duplicado para Google. Solo esas rutas: la caja,
+  // los pases y las tiendas siguen donde están (su dirección va dentro de cada pase).
+  if (esProduccion() && esRutaWeb(pathname)) {
+    const web = new URL(urlWeb());
+    if (req.headers.get("host") !== web.host) {
+      return NextResponse.redirect(new URL(pathname + req.nextUrl.search, web), 308);
+    }
+  }
   const regla = reglaDeRuta(pathname, searchParams, req.method);
   if (regla.tipo === "publica") return NextResponse.next();
 

@@ -1,5 +1,5 @@
 import { fuenteWeb } from "@/app/fuenteWeb";
-import { appUrl } from "@/lib/url";
+import { urlWeb } from "@/lib/url";
 import { PALETA } from "./paleta";
 import { ICONOS_WEB, rutaMarca } from "@/lib/marcaFiddle";
 import { fuentePase } from "@/app/fuentePase";
@@ -9,7 +9,7 @@ const DESCRIPCION =
   "Tarjetas de fidelización para cafeterías en Apple Wallet y Android. Tus clientes la guardan con un escaneo y tú sumas puntos desde el móvil de la tienda.";
 
 export const metadata = {
-  metadataBase: new URL(appUrl()),
+  metadataBase: new URL(urlWeb()),
   // En la pestaña, solo «Fiddle» (01-12-2026, lo pidió Víctor). Lo que lee Google y
   // WhatsApp de qué es va en la descripción y en openGraph.
   title: "Fiddle",

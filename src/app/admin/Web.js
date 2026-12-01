@@ -69,6 +69,30 @@ function PorDia({ dias }) {
   );
 }
 
+// La demo, paso a paso: una barra por paso, con cuántos llegaron y qué parte del
+// primero es. Donde la barra cae de golpe es donde se va la gente.
+function Embudo({ pasos }) {
+  if (!pasos?.length) return null;
+  const primero = Math.max(1, pasos[0].n);
+  return (
+    <div style={panel}>
+      <h2 style={h2}>La demo, paso a paso</h2>
+      <p style={{ fontSize: 14, color: C.suave, marginTop: 0 }}>Cuántas personas llegaron a cada paso de «Prueba la demo».</p>
+      <div style={{ display: "grid", gap: 6 }}>
+        {pasos.map((p) => (
+          <div key={p.nombre} style={{ display: "grid", gridTemplateColumns: "minmax(110px, 150px) 1fr auto", gap: 10, alignItems: "center", fontSize: 14 }}>
+            <span>{p.nombre}</span>
+            <div style={{ background: C.hueso, borderRadius: 4, height: 14 }}>
+              <div style={{ width: `${Math.round((100 * p.n) / primero)}%`, background: C.azul, height: "100%", borderRadius: 4 }} />
+            </div>
+            <span style={{ fontVariantNumeric: "tabular-nums" }}>{p.n} · {Math.round((100 * p.n) / primero)} %</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function EnlaceConRef({ flash }) {
   const [nombre, setNombre] = useState("");
   const ref = leerRef(nombre);
@@ -146,6 +170,7 @@ export default function Web({ flash }) {
           <PorDia dias={datos.porDia} />
           <Lista titulo="De qué enlace (?ref=)" filas={datos.refs} vacio="Nadie ha llegado aún por un enlace con ?ref=."
             columnas={[["ref", "Enlace"], ["visitas", "Visitas"], ["interesados", "Contacto"], ["altas", "Altas"]]} />
+          <Embudo pasos={datos.pasos} />
           <Lista titulo="Qué miran" filas={datos.paginas} vacio="Sin visitas en estos días."
             columnas={[["nombre", "Página"], ["n", "Vistas"]]} />
           <Lista titulo="Qué tocan" filas={datos.clics} vacio="Nadie ha tocado nada aún."

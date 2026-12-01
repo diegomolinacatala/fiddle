@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import { comoDataUri } from "@/lib/apple/dibujo";
-import { appUrl } from "@/lib/url";
+import { urlWeb } from "@/lib/url";
 import { ProveedorTarjeta } from "../experiencia/Tarjeta";
 import Experiencia from "../experiencia/Experiencia";
 import { css } from "../estilo";
@@ -32,7 +32,7 @@ export const metadata = {
 export default async function DisenaTuTarjeta() {
   // El QR de la tarjeta lleva a la web: quien lo escanee desde el ordenador la
   // abre en su móvil, y no apunta a ninguna tarjeta de verdad.
-  const svg = await QRCode.toString(`${appUrl()}/home`, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } });
+  const svg = await QRCode.toString(`${urlWeb()}/home`, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#000000", light: "#ffffff" } });
 
   return (
     <div className="home">

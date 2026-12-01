@@ -5,6 +5,27 @@ export function appUrl() {
   return (process.env.APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
 }
 
+// ============================================================================
+// LA DIRECCIÓN DE LA WEB (01-12-2026): www.fiddle.es
+// ----------------------------------------------------------------------------
+// La web pública (/home, la demo, /alta, /privacidad, llms.txt, sitemap) se enseña
+// SIEMPRE en www.fiddle.es (fiddle.es ya salta ahí): una sola dirección para Google y
+// los asistentes. NO es appUrl(): esa va dentro de los pases (QR y webServiceURL) y
+// un pase instalado no cambia de dirección. Fuera de producción, la de cada entorno.
+// ============================================================================
+export const WEB_PRODUCCION = "https://www.fiddle.es";
+
+export const esProduccion = () => process.env.VERCEL_ENV === "production";
+
+/** La dirección de la web pública, sin barra final. */
+export function urlWeb() {
+  return (process.env.WEB_URL?.trim() || (esProduccion() ? WEB_PRODUCCION : appUrl())).replace(/\/+$/, "");
+}
+
+/** Las rutas de la web pública: en producción, solo se sirven desde www.fiddle.es. */
+const RUTAS_WEB = /^\/(home(\/.*)?|alta|privacidad|llms\.txt|sitemap\.xml|robots\.txt)$/;
+export const esRutaWeb = (ruta) => RUTAS_WEB.test(ruta);
+
 // URL que codifica el QR del pase: abre el perfil del cliente en la caja.
 export const urlCaja = (serial) => `${appUrl()}/w/${serial}`;
 

@@ -18,8 +18,11 @@
 // Pura: la usan el navegador (Analitica.js), la ruta (/api/web) y el admin.
 // ============================================================================
 
-/** Lo que se apunta. `meta` es un objetivo cumplido: `alta` o `interesado`. */
-export const TIPOS = ["vista", "clic", "meta"];
+/**
+ * Lo que se apunta. `meta` es un objetivo cumplido (`alta` o `interesado`); `paso`, un
+ * paso de la demo al que se llegó («3. Puntos»), para ver dónde se queda la gente.
+ */
+export const TIPOS = ["vista", "clic", "meta", "paso"];
 export const METAS = ["alta", "interesado"];
 
 /** La clave de localStorage que dice «este dispositivo es nuestro». */
@@ -96,7 +99,7 @@ export function leerEvento(cuerpo, propio) {
   if (!tipo || !ruta) return null;
   let que = leerQue(cuerpo.que);
   if (tipo === "meta" && !METAS.includes(que)) return null;
-  if (tipo === "clic" && !que) return null;
+  if ((tipo === "clic" || tipo === "paso") && !que) return null;
   if (tipo === "vista") que = null;
   return {
     tipo,
@@ -157,6 +160,16 @@ export function resumenWeb(filas, { dias = 30, ahora = Date.now() } = {}) {
     interesados: metas.filter((m) => m.ref === ref && m.que === "interesado").length,
   })).sort((a, b) => b.visitas - a.visitas || b.altas - a.altas);
 
+  // La demo, paso a paso: cuántas personas (una por día) llegaron a cada uno. Los
+  // pasos llegan numerados («1. Tu cafetería»), y en ese orden se enseñan.
+  const llegaron = new Map();
+  for (const f of dentro.filter((x) => x.tipo === "paso")) {
+    if (!llegaron.has(f.que)) llegaron.set(f.que, new Set());
+    llegaron.get(f.que).add(`${f.creado.slice(0, 10)}:${f.visitante}`);
+  }
+  const pasos = [...llegaron].map(([nombre, quienes]) => ({ nombre, n: quienes.size }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+
   const visitas = porDia.reduce((s, d) => s + d.visitantes, 0);
   return {
     dias,
@@ -170,5 +183,6 @@ export function resumenWeb(filas, { dias = 30, ahora = Date.now() } = {}) {
     clics: contar(clics, (f) => `${f.que}`).slice(0, 15),
     refs: refs.slice(0, 15),
     origenes: contar(vistas, (f) => f.origen).slice(0, 10),
+    pasos,
   };
 }

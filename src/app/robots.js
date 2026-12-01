@@ -1,4 +1,4 @@
-import { appUrl } from "@/lib/url";
+import { urlWeb } from "@/lib/url";
 
 // ============================================================================
 // /robots.txt
@@ -21,6 +21,6 @@ export default function robots() {
       allow: ["/", "/api/imagen/"],
       disallow: ["/admin", "/api/", "/login", "/invitacion", "/p/", "/w/", "/*/caja", "/*/manager", "/*/crm", "/*/avisos", "/*/plantilla", "/*/ajustes"],
     }],
-    sitemap: `${appUrl()}/sitemap.xml`,
+    sitemap: `${urlWeb()}/sitemap.xml`,
   };
 }
