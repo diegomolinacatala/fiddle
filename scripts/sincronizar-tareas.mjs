@@ -10,7 +10,7 @@
 // No hace commit en el vault: eso, después, con un mensaje que diga qué cambió.
 // ============================================================================
 
-import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, renameSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync, writeFileSync, renameSync, unlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,6 +75,7 @@ const detalle = [
   ...plan.cambiarNota.map((c) => `  ~ ${c.archivo}: ${Object.keys(c.cambios).join(", ")}`),
   ...plan.cambiarFila.filter((c) => Object.keys(c.cambios).some((k) => k !== "vault"))
     .map((c) => `  ~ tablero «${tareas.find((t) => t.id === c.id)?.titulo}»: ${Object.keys(c.cambios).filter((k) => k !== "vault").join(", ")}`),
+  ...plan.borrarNota.map((b) => `  x del vault: ${b.archivo}`),
   ...plan.borrarFila.map((b) => `  - del tablero: ${b.titulo}`),
   ...plan.renombrar.map((r) => `  > ${r.de} -> ${r.a}`),
 ];
@@ -97,6 +98,9 @@ for (const { archivo, tarea } of plan.importar) {
   escribir(archivo, escribirNota(leer(archivo), { tablero: fila.id }));
 }
 for (const { id, cambios } of plan.cambiarFila) await store.cambiarTarea(id, cambios);
+// Primero la nota y luego la fila: si se corta a medias, la lápida sigue y la siguiente
+// vuelta termina. Al revés, la nota sin fila acabaría solo `descartada`.
+for (const { archivo } of plan.borrarNota) unlinkSync(path.join(vault, archivo));
 for (const { id } of plan.borrarFila) await store.borrarTarea(id);
 for (const { archivo, cambios } of plan.cambiarNota) escribir(archivo, escribirNota(leer(archivo), cambios));
 

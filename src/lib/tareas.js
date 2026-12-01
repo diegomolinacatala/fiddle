@@ -103,7 +103,10 @@ export function leerTarea(cuerpo, { etiquetas, parcial = false }) {
     if (typeof cuerpo.archivada !== "boolean") return { error: "Archivada: sí o no" };
     tarea.archivada = cuerpo.archivada;
   }
-  if (parcial && cuerpo.adoptar === true) tarea.adoptar = true;
+  // `adoptar` false la devuelve a Claude (deshacer «Al tablero» desde el repaso).
+  if (parcial && typeof cuerpo.adoptar === "boolean") tarea.adoptar = cuerpo.adoptar;
+  // Borrar va por DELETE; aquí solo se deshace (`borrada: false`).
+  if (parcial && cuerpo.borrada === false) tarea.borrada = false;
   if (parcial && !Object.keys(tarea).length) return { error: "No hay nada que cambiar" };
   return { tarea };
 }
@@ -181,11 +184,12 @@ export const esDeClaude = (tarea) => !tarea.autor && tarea.columna !== HECHA;
 /**
  * Las tres pilas de la pantalla: el tablero, las de Claude (abajo, sin columnas) y
  * el archivo. Archivar no borra nada ni toca el vault: solo la quita de la vista.
+ * Las borradas (lápidas que esperan a la sincronía) no salen en ninguna.
  * @returns {{ tablero: object[], deClaude: object[], archivadas: object[] }}
  */
 export function repartir(tareas) {
   const pilas = { tablero: [], deClaude: [], archivadas: [] };
-  for (const t of tareas) (t.archivada ? pilas.archivadas : esDeClaude(t) ? pilas.deClaude : pilas.tablero).push(t);
+  for (const t of tareas) if (!t.borrada) (t.archivada ? pilas.archivadas : esDeClaude(t) ? pilas.deClaude : pilas.tablero).push(t);
   pilas.deClaude.sort((a, b) => a.orden - b.orden || String(a.id).localeCompare(String(b.id)));
   pilas.archivadas.sort((a, b) => String(b.archivada).localeCompare(String(a.archivada)));
   return pilas;
@@ -209,3 +213,14 @@ export const esDe = (tarea, persona) => tarea.quien === persona || tarea.quien =
 
 /** Las personas que salen en la tarjeta de una tarea. */
 export const personasDe = (quien) => (quien === "ambos" ? PERSONAS : PERSONAS.filter((p) => p.id === quien));
+
+/** Días sin tocar a partir de los cuales una tarea abierta del tablero entra en «Repasar». */
+export const DIAS_PARA_REPASAR = 14;
+
+/** Las del tablero, sin terminar, que nadie ha tocado en `DIAS_PARA_REPASAR` días: las más viejas primero. */
+export function paraRepasar(tablero, ahora = Date.now()) {
+  const limite = ahora - DIAS_PARA_REPASAR * 864e5;
+  return tablero
+    .filter((t) => t.columna !== HECHA && Date.parse(t.actualizado || t.creado || 0) < limite)
+    .sort((a, b) => String(a.actualizado || a.creado).localeCompare(String(b.actualizado || b.creado)));
+}

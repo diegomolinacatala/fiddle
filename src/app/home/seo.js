@@ -59,7 +59,6 @@ export const PERFILES = [
   "https://www.instagram.com/esfiddle/",
   "https://www.linkedin.com/company/fiddle-es/",
   "https://www.g2.com/products/fiddle-fiddle/reviews",
-  "https://alternativeto.net/software/fiddle/about/",
 ];
 
 /** schema.org para /home: quién somos, qué vendemos y por cuánto. */

@@ -14,9 +14,13 @@ import { MAX_NOTA, MAX_TITULO, COLORES_ETIQUETA, idDeEtiqueta } from "./tareas.j
 //   si los dos, el que se tocó más tarde (y se avisa).
 // - Se comparten título, columna (`estado`), quién (`responsable`), etiqueta y nota
 //   (`## Detalle`). Fecha límite, prioridad, tienda… son solo del vault.
-// - Nada se pierde: borrar en el tablero deja la nota `descartada` (el vault no
-//   borra notas); `descartada` en el vault la quita del tablero. Una nota abierta sin
-//   pareja entra en el tablero; una tarea del tablero sin nota, crea su nota.
+// - Borrar en el tablero BORRA la nota (01-12-2026, lo pidió Víctor: el vault se
+//   llenaba de tareas viejas). El tablero no quita la fila: la deja de lápida
+//   (`borrada`) y aquí sale `borrarNota` y luego `borrarFila`. Queda en el historial
+//   de git del vault. Una fila que desapareció sin lápida (borrada antes de esto, o
+//   la base equivocada) solo deja la nota `descartada`: borrar pide una lápida.
+// - `descartada` en el vault la quita del tablero. Una nota abierta sin pareja entra
+//   en el tablero; una tarea del tablero sin nota, crea su nota.
 // ============================================================================
 
 export const CAMPOS = ["titulo", "columna", "quien", "etiqueta", "nota"];
@@ -156,11 +160,11 @@ export function archivoPara(titulo, ocupados) {
  * @param {string} p.hoy  AAAA-MM-DD, para `creada` de las notas nuevas
  * @param {number} [p.ahora]
  */
-export function planDeSincronia({ notas, tareas, etiquetas, hoy, ahora = Date.now() }) {
+export function planDeSincronia({ notas, tareas: todas, etiquetas, hoy, ahora = Date.now() }) {
   const plan = {
     etiquetas: [...etiquetas], etiquetasNuevas: [],
     importar: [], cambiarFila: [], borrarFila: [],
-    cambiarNota: [], crearNota: [], renombrar: [],
+    cambiarNota: [], crearNota: [], renombrar: [], borrarNota: [],
     conflictos: [], avisos: [],
   };
   const etiquetaPorNombre = (nombre) => {
@@ -178,8 +182,17 @@ export function planDeSincronia({ notas, tareas, etiquetas, hoy, ahora = Date.no
   };
   const nombreDeEtiqueta = (id) => plan.etiquetas.find((e) => e.id === id)?.nombre || "";
 
-  const leidas = notas.map((n) => ({ ...leerNota(n.texto, n.archivo), texto: n.texto, editado: n.editado || null }))
-    .filter((n) => n.tipo === "tarea");
+  // Las lápidas: su nota se borra (la encuentre por `tablero:` o por el archivo) y la fila cae.
+  const lapidas = todas.filter((t) => t.borrada);
+  const tareas = todas.filter((t) => !t.borrada);
+  const leidas = [];
+  for (const n of notas.map((x) => ({ ...leerNota(x.texto, x.archivo), texto: x.texto, editado: x.editado || null }))) {
+    if (n.tipo !== "tarea") continue;
+    const lapida = lapidas.find((t) => t.id === n.tablero || (!n.tablero && t.vault?.archivo === n.archivo));
+    if (lapida) plan.borrarNota.push({ archivo: n.archivo, titulo: n.titulo });
+    else leidas.push(n);
+  }
+  for (const t of lapidas) plan.borrarFila.push({ id: t.id, titulo: t.titulo });
   const filaPorId = new Map(tareas.map((t) => [t.id, t]));
   const usadas = new Set();
   const ladoVault = (n) => ({
@@ -315,6 +328,7 @@ export function resumenDelPlan(plan) {
   n(plan.crearNota, "Tareas del tablero que pasan al vault");
   n(plan.cambiarNota, "Notas del vault que cambian");
   n(plan.cambiarFila.filter((c) => Object.keys(c.cambios).some((k) => k !== "vault")), "Tareas del tablero que cambian");
+  n(plan.borrarNota, "Notas que se borran del vault (borradas en el tablero)");
   n(plan.borrarFila, "Tareas que salen del tablero");
   n(plan.etiquetasNuevas, "Etiquetas nuevas en el tablero");
   for (const c of plan.conflictos) lineas.push(`Cambiado en los dos sitios: ${c.archivo} (${c.campo}); se queda lo del ${c.gana}.`);

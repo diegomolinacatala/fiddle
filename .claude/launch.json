@@ -47,6 +47,25 @@
         "DATOS_DE_PRUEBA": "1"
       },
       "port": 3200
+    },
+    {
+      "name": "tablero",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3300"
+      ],
+      "env": {
+        "SUPABASE_URL": "",
+        "SUPABASE_SERVICE_KEY": "",
+        "AUTH_SECRET": "",
+        "APP_URL": "http://localhost:3300",
+        "DATA_DIR": ".data/tablero"
+      },
+      "port": 3300
     }
   ]
 }

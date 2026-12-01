@@ -172,8 +172,15 @@ describe("tareas en el store y en /api/admin/tareas", () => {
     expect(await (await ruta.GET(await pedir("GET", "/api/admin/tareas?huella=1"))).json()).toEqual({ huella: todo.huella });
     expect(todo.tareas.map((t) => t.id)).toEqual([creada.id]);
 
+    // Borrar la deja de lápida para la sincronía: fuera del tablero, pero la fila sigue.
     expect((await ruta.DELETE(await pedir("DELETE", `/api/admin/tareas?id=${creada.id}`))).status).toBe(200);
-    expect(await store.listTareas()).toEqual([]);
+    expect((await store.listTareas())[0].borrada).toBeTruthy();
+    expect((await (await ruta.GET(await pedir("GET", "/api/admin/tareas"))).json()).tareas).toEqual([]);
+    expect(repartir(await store.listTareas())).toEqual({ tablero: [], deClaude: [], archivadas: [] });
+    // Y se deshace.
+    const vuelta = await (await ruta.PATCH(await pedir("PATCH", `/api/admin/tareas?id=${creada.id}`, { borrada: false }))).json();
+    expect(vuelta.borrada).toBeNull();
+    expect((await ruta.DELETE(await pedir("DELETE", "/api/admin/tareas?id=otra"))).status).toBe(404);
   });
 
   it("las de Claude van aparte hasta que alguien las sube; archivar no borra", async () => {
@@ -192,6 +199,10 @@ describe("tareas en el store y en /api/admin/tareas", () => {
     expect(subida).toMatchObject({ autor: "victor", columna: "en_curso" });
     expect(subida).not.toHaveProperty("adoptar");
     expect(repartir(await store.listTareas()).deClaude).toEqual([]);
+    // Deshacer «Al tablero» desde el repaso: vuelve a ser de Claude.
+    expect((await cambiar(deClaude.id, { adoptar: false, columna: "pendiente" })).autor).toBeNull();
+    expect(repartir(await store.listTareas()).deClaude.map((t) => t.id)).toEqual([deClaude.id]);
+    await cambiar(deClaude.id, { adoptar: true });
 
     expect((await ruta.PATCH(await pedir("PATCH", `/api/admin/tareas?id=${mia.id}`, { archivada: "sí" }))).status).toBe(400);
     expect((await cambiar(mia.id, { archivada: true })).archivada).toBeTruthy();
