@@ -1,0 +1,174 @@
+// ============================================================================
+// LO QUE PASA EN LA WEB DE FIDDLE (/home, la demo, /alta)
+// ----------------------------------------------------------------------------
+// Nuestra propia cuenta de visitas, sin Google Analytics ni nada de fuera (01-12-2026,
+// lo pidió Víctor): qué páginas se ven, qué se toca, de dónde llegan (`?ref=`) y
+// cuántos acaban dejando su contacto o dándose de alta.
+//
+// Sin cookies ni nada guardado en el móvil del que mira (salvo el `ref` de esa
+// pestaña, en sessionStorage, para atribuirle el alta), y sin IP: cada visitante es
+// una huella del día (IP + navegador + fecha + secreto) que cambia a medianoche y no
+// se puede deshacer. Así cuenta «personas distintas hoy» sin poder seguir a nadie.
+//
+// NUESTROS móviles y ordenadores no cuentan: el que entra en /admin queda marcado
+// (localStorage `fiddle:yo`, lo pone el navegador), y cualquier otro se marca con
+// `?yo=1` (y se desmarca con `?yo=0`). El servidor, además, ignora lo que llega con
+// la sesión del admin.
+//
+// Pura: la usan el navegador (Analitica.js), la ruta (/api/web) y el admin.
+// ============================================================================
+
+/** Lo que se apunta. `meta` es un objetivo cumplido: `alta` o `interesado`. */
+export const TIPOS = ["vista", "clic", "meta"];
+export const METAS = ["alta", "interesado"];
+
+/** La clave de localStorage que dice «este dispositivo es nuestro». */
+export const CLAVE_YO = "fiddle:yo";
+/** La clave de sessionStorage con el `ref` con que llegó esta pestaña. */
+export const CLAVE_REF = "fiddle:ref";
+
+/** Los parámetros que dicen de dónde viene, en este orden. */
+export const PARAMETROS_REF = ["ref", "utm_source"];
+
+const MAX_RUTA = 120;
+const MAX_QUE = 60;
+
+/**
+ * El `ref` de un enlace, limpio: minúsculas, letras, cifras, «-» y «_», hasta 40.
+ * «Instagram» y «instagram» son el mismo; «<script>» no es nada.
+ */
+export function leerRef(texto) {
+  if (typeof texto !== "string") return null;
+  const r = texto.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+  return r || null;
+}
+
+/** El primer `ref` (o `utm_source`) que traiga una URL o sus parámetros. */
+export function refDeParametros(params) {
+  for (const p of PARAMETROS_REF) {
+    const r = leerRef(params?.get?.(p));
+    if (r) return r;
+  }
+  return null;
+}
+
+/** Solo el dominio de quien nos enlazó (`instagram.com`), nunca la URL entera: lleva búsquedas y perfiles. */
+export function origenDe(referrer, propio) {
+  try {
+    const u = new URL(referrer);
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const host = u.hostname.replace(/^www\./, "").toLowerCase();
+    if (propio && host === propio.replace(/^www\./, "").toLowerCase()) return null;
+    return host.slice(0, 80) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Robots, vistas previas y comprobadores: no son personas. */
+const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse|pagespeed|curl|wget|python|axios|node-fetch|vercel/i;
+export const esRobot = (ua) => !ua || ROBOT.test(ua);
+
+/** ¿Es un móvil? Lo justo para partir las cuentas en dos. */
+export const esMovil = (ua) => /mobi|iphone|android/i.test(ua || "");
+
+/** La ruta, sin la parte de después de `?` ni `#` (ahí van `ref` y tokens). */
+export function leerRuta(ruta) {
+  if (typeof ruta !== "string" || !ruta.startsWith("/")) return null;
+  return ruta.split(/[?#]/)[0].slice(0, MAX_RUTA) || null;
+}
+
+/** El texto de lo que se tocó, en una línea y corto. */
+export function leerQue(texto) {
+  if (typeof texto !== "string") return null;
+  const t = texto.replace(/\s+/g, " ").trim().slice(0, MAX_QUE);
+  return t || null;
+}
+
+/**
+ * Lo que manda el navegador, comprobado. null si no vale.
+ * @returns {{tipo:string, ruta:string, que:string|null, ref:string|null, origen:string|null}|null}
+ */
+export function leerEvento(cuerpo, propio) {
+  if (!cuerpo || typeof cuerpo !== "object") return null;
+  const tipo = TIPOS.includes(cuerpo.tipo) ? cuerpo.tipo : null;
+  const ruta = leerRuta(cuerpo.ruta);
+  if (!tipo || !ruta) return null;
+  let que = leerQue(cuerpo.que);
+  if (tipo === "meta" && !METAS.includes(que)) return null;
+  if (tipo === "clic" && !que) return null;
+  if (tipo === "vista") que = null;
+  return {
+    tipo,
+    ruta,
+    que,
+    ref: leerRef(cuerpo.ref),
+    origen: tipo === "vista" ? origenDe(cuerpo.origen, propio) : null,
+  };
+}
+
+// --------------------------------------------------------------- el resumen
+
+const DIA = 86_400_000;
+
+const contar = (filas, clave) => {
+  const m = new Map();
+  for (const f of filas) {
+    const k = clave(f);
+    if (k) m.set(k, (m.get(k) || 0) + 1);
+  }
+  return [...m].map(([nombre, n]) => ({ nombre, n })).sort((a, b) => b.n - a.n || (a.nombre < b.nombre ? -1 : 1));
+};
+
+const distintos = (filas) => new Set(filas.map((f) => f.visitante).filter(Boolean)).size;
+
+/**
+ * Las cuentas de /admin → Web, de los eventos de los últimos `dias`.
+ * Las visitas son personas distintas por día (la huella cambia cada día): sumar los
+ * días da «visitas», no personas, y así se dice en la pantalla.
+ */
+export function resumenWeb(filas, { dias = 30, ahora = Date.now() } = {}) {
+  const desde = ahora - dias * DIA;
+  const dentro = filas.filter((f) => Date.parse(f.creado) >= desde);
+  const vistas = dentro.filter((f) => f.tipo === "vista");
+  const clics = dentro.filter((f) => f.tipo === "clic");
+  const metas = dentro.filter((f) => f.tipo === "meta");
+
+  // Por día (UTC: es una gráfica de tendencia, la hora exacta da igual).
+  const porDia = [];
+  for (let i = dias - 1; i >= 0; i--) {
+    const dia = new Date(ahora - i * DIA).toISOString().slice(0, 10);
+    const delDia = vistas.filter((f) => f.creado.slice(0, 10) === dia);
+    porDia.push({ dia, vistas: delDia.length, visitantes: distintos(delDia) });
+  }
+
+  // Un visitante del día con su `ref` (el primero que trajo ese día).
+  const refDe = new Map();
+  for (const f of [...dentro].sort((a, b) => (a.creado < b.creado ? -1 : 1))) {
+    const k = `${f.creado.slice(0, 10)}:${f.visitante}`;
+    if (f.ref && !refDe.has(k)) refDe.set(k, f.ref);
+  }
+  const visitasDeRef = new Map();
+  for (const [, ref] of refDe) visitasDeRef.set(ref, (visitasDeRef.get(ref) || 0) + 1);
+  const refs = [...new Set([...visitasDeRef.keys(), ...metas.map((m) => m.ref).filter(Boolean)])].map((ref) => ({
+    ref,
+    visitas: visitasDeRef.get(ref) || 0,
+    altas: metas.filter((m) => m.ref === ref && m.que === "alta").length,
+    interesados: metas.filter((m) => m.ref === ref && m.que === "interesado").length,
+  })).sort((a, b) => b.visitas - a.visitas || b.altas - a.altas);
+
+  const visitas = porDia.reduce((s, d) => s + d.visitantes, 0);
+  return {
+    dias,
+    visitas,
+    vistas: vistas.length,
+    enMovil: visitas ? Math.round((100 * distintos(vistas.filter((f) => f.movil)) ) / Math.max(1, distintos(vistas))) : 0,
+    altas: metas.filter((m) => m.que === "alta").length,
+    interesados: metas.filter((m) => m.que === "interesado").length,
+    porDia,
+    paginas: contar(vistas, (f) => f.ruta).slice(0, 10),
+    clics: contar(clics, (f) => `${f.que}`).slice(0, 15),
+    refs: refs.slice(0, 15),
+    origenes: contar(vistas, (f) => f.origen).slice(0, 10),
+  };
+}

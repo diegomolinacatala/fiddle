@@ -3,7 +3,7 @@ import { TEMA_TEMPRANO } from "./temprano";
 import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
 
 export const metadata = {
-  title: "fiddle",
+  title: "Fiddle",
   description: "Tarjetas de fidelización en Apple Wallet y Android",
   icons: ICONOS_WEB,
   appleWebApp: appleWebApp(),

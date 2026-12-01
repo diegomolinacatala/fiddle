@@ -273,6 +273,39 @@ create table if not exists interesados (
   check (email is not null or telefono is not null)
 );
 create index if not exists interesados_creado on interesados (creado desc);
+-- De qué enlace llegó (`?ref=`, lib/analitica.js), o null.
+alter table interesados add column if not exists ref text;
+
+-- ===================== LA WEB =====================
+-- Lo que pasa en /home, la demo y /alta (lib/analitica.js, /admin → Web). Sin datos
+-- personales: `visitante` es una huella que cambia cada día (IP + navegador + fecha +
+-- secreto) y no se puede deshacer. Se borra a los MESES_WEB (lib/legal.js).
+create table if not exists web (
+  id        text primary key,
+  tipo      text not null,            -- vista | clic | meta
+  ruta      text not null,
+  que       text,                     -- lo que se tocó, o la meta (alta | interesado)
+  ref       text,                     -- el ?ref= con que llegó
+  origen    text,                     -- el dominio que nos enlazó
+  visitante text,
+  movil     boolean not null default false,
+  creado    timestamptz not null default now()
+);
+create index if not exists web_creado on web (creado, id);
+
+-- ===================== CORREOS CON SEGUIMIENTO =====================
+-- Los que mandamos a mano con un píxel (/admin → Correos, /api/abierto/<id>).
+-- `para` va cifrado (lib/cifrado.js).
+create table if not exists correos (
+  id        text primary key,
+  para      text not null,
+  asunto    text,
+  creado    timestamptz not null default now(),
+  aperturas integer not null default 0,
+  abierto   timestamptz,                -- la primera vez
+  ultima    timestamptz
+);
+create index if not exists correos_creado on correos (creado desc);
 
 -- ===================== LISTA DE ESPERA =====================
 -- Quien escanea el QR de una tienda que ya no puede dar tarjetas (lleno el límite de
@@ -320,3 +353,5 @@ alter table plataforma     enable row level security;
 alter table interesados    enable row level security;
 alter table espera         enable row level security;
 alter table tareas         enable row level security;
+alter table web            enable row level security;
+alter table correos        enable row level security;

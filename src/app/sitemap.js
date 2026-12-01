@@ -1,0 +1,13 @@
+import { appUrl } from "@/lib/url";
+
+// /sitemap.xml: las páginas de fiddle para quien aún no es cliente. Las de cada
+// tienda no van: son de su QR, no algo que buscar en Google.
+export default function sitemap() {
+  const base = appUrl();
+  return [
+    { url: `${base}/home`, changeFrequency: "weekly", priority: 1 },
+    { url: `${base}/home/tarjeta`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/alta`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${base}/privacidad`, changeFrequency: "yearly", priority: 0.2 },
+  ];
+}

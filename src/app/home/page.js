@@ -16,6 +16,7 @@ import { CINTAS } from "./demo";
 import { PALETA } from "./paleta";
 import { TELEFONO_VISIBLE, CORREO, enlaceWhatsApp } from "./datos";
 import { css } from "./estilo";
+import { datosEstructurados } from "./seo";
 import { cssMovil } from "./estiloMovil";
 import { cssComo } from "./estiloComo";
 import { cssVenta } from "./estiloVenta";
@@ -59,6 +60,8 @@ export default async function Home() {
   return (
     <div className="home">
       <style>{css + cssMovil + cssComo + cssVenta + cssScroll}</style>
+      {/* Para Google y los asistentes: quiénes somos y cuánto cuesta (seo.js). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructurados()).replace(/</g, "\\u003c") }} />
       <a href="#contenido" className="saltar">Saltar al contenido</a>
 
       <header className="cabecera">

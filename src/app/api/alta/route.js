@@ -3,6 +3,7 @@ import { crearNegocio, archivarNegocio } from "@/lib/store";
 import { esSlug, ESTILOS, temaPorDefecto } from "@/lib/negocios";
 import { datosNegocioNuevo } from "@/lib/validacion";
 import { leerAlta, slugDeNombre } from "@/lib/alta";
+import { leerRef } from "@/lib/analitica";
 import { PLAN_DEL_ALTA } from "@/lib/planes";
 import { nuevaInvitacion } from "@/lib/invitaciones";
 import { primerosPasosNuevos } from "@/lib/primerosPasos";
@@ -83,7 +84,7 @@ export async function POST(request) {
       avisosAvanzados: true,
       plantillaActiva: true,
       ubicaciones: [{ lat: datos.lugar.lat, lng: datos.lugar.lng }],
-      alta: { fecha: new Date().toISOString(), nombre: datos.nombre, email: datos.email, telefono: datos.telefono, lugar: datos.lugar },
+      alta: { fecha: new Date().toISOString(), nombre: datos.nombre, email: datos.email, telefono: datos.telefono, lugar: datos.lugar, ref: leerRef(body.ref) },
       // Al elegir sus accesos, el dueño entra en sus primeros pasos (lib/primerosPasos.js).
       primerosPasos: primerosPasosNuevos(),
     });

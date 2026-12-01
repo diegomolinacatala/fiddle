@@ -20,6 +20,7 @@ export default function AltaSola({ alta, ubicaciones, otras = [] }) {
   return (
     <div style={panel}>
       <h2 style={h2}><Icono nombre="puerta" tam={16} /> Se dio de alta sola el {fecha}</h2>
+      {alta.ref && <p style={fila}>Llegó por el enlace <strong>?ref={alta.ref}</strong></p>}
       {alta.nombre && <p style={fila}>{alta.nombre}</p>}
       {alta.email && <p style={fila}><a href={`mailto:${alta.email}`}>{alta.email}</a></p>}
       {alta.telefono && <p style={fila}><a href={`tel:${alta.telefono}`}>{alta.telefono}</a></p>}

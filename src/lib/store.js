@@ -28,7 +28,7 @@ function supa() {
 }
 
 // Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager).
-export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera"];
+export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos"];
 
 /**
  * ¿Supabase responde y existen todas las tablas? Consulta barata (solo cuenta).
@@ -162,7 +162,7 @@ const leerInteresado = (fila) => ({
   telefono: descifrar(fila.telefono, { serial: fila.id, campo: "telefono" }),
 });
 
-export async function addInteresado({ email, telefono, eleccion }) {
+export async function addInteresado({ email, telefono, eleccion, ref = null }) {
   const id = randomUUID();
   const fila = {
     id,
@@ -170,6 +170,9 @@ export async function addInteresado({ email, telefono, eleccion }) {
     telefono: cifrar(telefono, { serial: id, campo: "telefono" }),
     eleccion,
     creado: ahoraISO(),
+    // De qué enlace llegó (`?ref=`, lib/analitica.js). Sin ref, sin columna: una base
+    // que aún no tenga `ref` sigue guardando a quien llega sin él.
+    ...(ref ? { ref } : {}),
   };
   if (hasSupabase()) {
     sinError(await supa().from("interesados").insert(fila), "guardar interesado");
@@ -195,6 +198,90 @@ export async function borrarInteresado(id) {
     return;
   }
   await enFila(async () => escribir("interesados", (await leer("interesados", [])).filter((f) => f.id !== id)));
+}
+
+// ---------------------------------------------------------- la web (lib/analitica.js)
+// Una fila por cosa que pasa en /home, la demo y /alta. Sin datos personales: la
+// huella del visitante cambia cada día y no se puede deshacer.
+
+export async function addEventoWeb(evento) {
+  const fila = { id: randomUUID(), ...evento, creado: ahoraISO() };
+  if (hasSupabase()) {
+    sinError(await supa().from("web").insert(fila), "guardar evento web");
+    return;
+  }
+  await enFila(async () => escribir("web", [...(await leer("web", [])), fila]));
+}
+
+/** Los eventos desde `desde` (ISO), del más viejo al más nuevo. */
+export async function listEventosWeb({ desde }) {
+  if (hasSupabase()) {
+    return porPaginas(() => supa().from("web").select("*").gte("creado", desde).order("creado").order("id"), "listar eventos web");
+  }
+  return (await enFila(() => leer("web", []))).filter((f) => f.creado >= desde);
+}
+
+/** Borra los de antes de `antesDe` (la pasada diaria). @returns cuántos */
+export async function borrarEventosWeb({ antesDe }) {
+  if (hasSupabase()) {
+    const filas = sinError(await supa().from("web").delete().lt("creado", antesDe).select("id"), "borrar eventos web") || [];
+    return filas.length;
+  }
+  return enFila(async () => {
+    const todas = await leer("web", []);
+    const quedan = todas.filter((f) => f.creado >= antesDe);
+    if (quedan.length !== todas.length) await escribir("web", quedan);
+    return todas.length - quedan.length;
+  });
+}
+
+// ---------------------------------------------------------- correos con seguimiento
+// Los que mandamos a mano (a una cafetería, desde Gmail) con un píxel para saber si
+// se abrieron (/admin → Correos, /api/abierto/<id>). `para` va cifrado: es un correo
+// o el nombre de alguien. El id es la llave del píxel: largo y al azar.
+
+const leerCorreoSeguido = (fila) => ({ ...fila, para: descifrar(fila.para, { serial: fila.id, campo: "para" }) });
+
+export async function addCorreoSeguido({ para, asunto }) {
+  const id = randomUUID().replace(/-/g, "");
+  const fila = { id, para: cifrar(para, { serial: id, campo: "para" }), asunto: asunto || null, creado: ahoraISO(), aperturas: 0, abierto: null, ultima: null };
+  if (hasSupabase()) sinError(await supa().from("correos").insert(fila), "guardar correo");
+  else await enFila(async () => escribir("correos", [...(await leer("correos", [])), fila]));
+  return leerCorreoSeguido(fila);
+}
+
+/** Los correos, el último primero. */
+export async function listCorreosSeguidos() {
+  const filas = hasSupabase()
+    ? await porPaginas(() => supa().from("correos").select("*").order("creado", { ascending: false }).order("id"), "listar correos")
+    : (await enFila(() => leer("correos", []))).sort((a, b) => (a.creado < b.creado ? 1 : -1));
+  return filas.map(leerCorreoSeguido);
+}
+
+/** Apunta una apertura. Un id que no existe no hace nada. */
+export async function abrirCorreoSeguido(id) {
+  const ahora = ahoraISO();
+  if (hasSupabase()) {
+    const fila = sinError(await supa().from("correos").select("aperturas, abierto").eq("id", id).maybeSingle(), "leer correo");
+    if (!fila) return;
+    sinError(await supa().from("correos").update({ aperturas: (fila.aperturas || 0) + 1, abierto: fila.abierto || ahora, ultima: ahora }).eq("id", id), "abrir correo");
+    return;
+  }
+  await enFila(async () => {
+    const filas = await leer("correos", []);
+    const f = filas.find((x) => x.id === id);
+    if (!f) return;
+    Object.assign(f, { aperturas: (f.aperturas || 0) + 1, abierto: f.abierto || ahora, ultima: ahora });
+    await escribir("correos", filas);
+  });
+}
+
+export async function borrarCorreoSeguido(id) {
+  if (hasSupabase()) {
+    sinError(await supa().from("correos").delete().eq("id", id), "borrar correo");
+    return;
+  }
+  await enFila(async () => escribir("correos", (await leer("correos", [])).filter((f) => f.id !== id)));
 }
 
 // ---------------------------------------------------------- lista de espera

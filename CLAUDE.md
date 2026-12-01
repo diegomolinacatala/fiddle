@@ -958,6 +958,28 @@ contacto (`app/home/`). Estática: no lee la base ni la sesión.
   flecha de atrás, pasos) pasa a «Tarjeta guardada» y la tarjeta ya no lleva a ningún paso. Con
   «Hecho» dentro del último paso se volvía atrás y se mandaba otra vez, una fila por vuelta.
 
+## La cuenta de la web, los `?ref=` y los correos con píxel (01-12-2026)
+
+Ver [`src/lib/analitica.js`](src/lib/analitica.js). Lo pidió Víctor: saber qué pasa en la web,
+de dónde llega la gente y si abren los correos que mandamos.
+
+- **Nuestra, sin nada de fuera**: `/api/web` guarda vistas, toques y metas (`alta`, `interesado`)
+  en la tabla `web`. Solo en /home, la demo y /alta (`app/Analitica.js`), nunca en las páginas de
+  una tienda ni del personal. Sin cookies ni IP: el visitante es una huella que cambia cada día.
+  Se borra a los `MESES_WEB` (pasada diaria). Lo ve el admin en `/admin` → Web.
+- **Nuestros dispositivos no cuentan**: `localStorage` `fiddle:yo` (lo pone entrar en /admin, o
+  `?yo=1`; `?yo=0` lo quita) y el servidor ignora lo que llega con sesión de admin.
+- **`?ref=` (o `utm_source`)** se queda en la pestaña (sessionStorage) y se quita de la barra;
+  va en cada evento, en `negocio.alta.ref` y en `interesados.ref`. `/` pasa la query a /home.
+  Los enlaces se arman en Web → «Enlace para saber de dónde llegan».
+- **Correos con píxel** (`/admin` → Correos, tabla `correos`, `/api/abierto/<id>`): para los que
+  mandamos a mano desde Gmail. Una apertura es una pista: el Mail del iPhone baja las imágenes
+  solo y abrirlo desde «Enviados» también cuenta. Los correos de la lista de espera (a clientes
+  de una tienda) van SIN píxel a propósito.
+- **SEO y asistentes**: `app/robots.js` (fuera de producción, `Disallow: /`), `app/sitemap.js`,
+  `/llms.txt` y el JSON-LD de /home salen de `app/home/seo.js`, con los precios de `datos.js`.
+  Lo que diga ahí tiene que ser lo que la app hace hoy, y sin clientes con nombre.
+
 ## El tablero de tareas (/admin → Tareas)
 
 Un Trello de Víctor y Diego (16-11-2026, `lib/tareas.js`, `admin/Tareas.js`). Es de la

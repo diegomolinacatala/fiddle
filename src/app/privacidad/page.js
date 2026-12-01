@@ -1,6 +1,6 @@
 import { getNegocio } from "@/lib/store";
 import { esSlug } from "@/lib/negocios";
-import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA } from "@/lib/legal";
+import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA, MESES_WEB } from "@/lib/legal";
 import { C, pagina, panel, titulo, h2 } from "@/app/ui";
 
 export const dynamic = "force-dynamic";
@@ -165,6 +165,11 @@ export default async function Privacidad({ searchParams }) {
             este móvil, para no darte otra al volver a escanear el QR (y para que solo tú puedas
             gestionarla), y otra mantiene la sesión del personal de la tienda. No usamos cookies de
             análisis ni de publicidad, así que no hace falta pedirte permiso para ellas.
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            En la web de fiddle (la portada, la demo y el alta) contamos las visitas y qué se toca, sin
+            cookies y sin guardar tu IP: cada visita es un código que cambia cada día y no se puede
+            relacionar contigo. Esas cuentas se borran a los {MESES_WEB} meses.
           </p>
         </section>
 
