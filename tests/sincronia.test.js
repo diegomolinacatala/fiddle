@@ -145,6 +145,25 @@ describe("qué cambia en cada lado", () => {
     expect(descartada.borrarFila).toEqual([{ id: "t1", titulo: "Llamar al obrador" }]);
   });
 
+  it("borrada en el tablero (lápida) = la nota se borra del vault y luego la fila", () => {
+    const p = plan(
+      [
+        { archivo: "Tareas/Llamar al obrador.md", texto: nota({ tablero: "t1" }) },
+        { archivo: "Tareas/Sin enlace.md", texto: nota({ titulo: "Sin enlace" }) },
+      ],
+      [
+        fila({ borrada: "2026-12-01T10:00:00Z", vault: { archivo: "Tareas/Llamar al obrador.md", base: base() } }),
+        fila({ id: "t2", titulo: "Sin enlace", borrada: "2026-12-01T10:00:00Z", vault: { archivo: "Tareas/Sin enlace.md", base: base() } }),
+        fila({ id: "t3", titulo: "Nunca llegó al vault", borrada: "2026-12-01T10:00:00Z" }),
+      ],
+    );
+    expect(p.borrarNota.map((b) => b.archivo)).toEqual(["Tareas/Llamar al obrador.md", "Tareas/Sin enlace.md"]);
+    expect(p.borrarFila.map((b) => b.id)).toEqual(["t1", "t2", "t3"]);
+    // Ni se descarta, ni se importa, ni se le escribe nota a una lápida.
+    expect([p.cambiarNota, p.importar, p.crearNota, p.cambiarFila].every((l) => !l.length)).toBe(true);
+    expect(resumenDelPlan(p)).toMatch(/se borran del vault.*: 2/);
+  });
+
   it("un título nuevo en el tablero renombra el archivo", () => {
     const p = plan(
       [{ archivo: "Tareas/Llamar al obrador.md", texto: nota({ tablero: "t1" }) }],

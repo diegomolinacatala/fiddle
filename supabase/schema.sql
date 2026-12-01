@@ -345,6 +345,9 @@ create table if not exists tareas (
 alter table tareas add column if not exists vault jsonb;
 -- Archivar: cuándo se quitó de la vista (null = a la vista). No borra ni toca el vault.
 alter table tareas add column if not exists archivada timestamptz;
+-- Borrar en el tablero: cuándo (null = viva). La fila queda de lápida hasta que
+-- `npm run tareas` borra su nota del vault; entonces cae la fila (lib/sincronia.js).
+alter table tareas add column if not exists borrada timestamptz;
 create index if not exists tareas_orden on tareas (orden, id);
 
 alter table tarjetas_de_dispositivo enable row level security;

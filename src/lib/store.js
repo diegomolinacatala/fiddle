@@ -419,7 +419,8 @@ export async function crearTarea(tarea, { autor = null } = {}) {
 /**
  * Cambia lo que venga en `cambios` (ya pasado por `leerTarea` parcial). Pasar a
  * «Hecho» apunta cuándo; sacarla de ahí lo quita. `archivada` (sí o no) guarda
- * cuándo se archivó. `null` si ya no existe.
+ * cuándo se archivó; `borrada`, igual (la lápida que lee la sincronía con el vault).
+ * `null` si ya no existe.
  */
 export async function cambiarTarea(id, cambios) {
   const ahora = ahoraISO();
@@ -427,6 +428,7 @@ export async function cambiarTarea(id, cambios) {
     const fila = { ...cambios, actualizado: ahora };
     // Del navegador llega sí o no; lo guardado es cuándo (el archivo va por fecha).
     if ("archivada" in cambios) fila.archivada = cambios.archivada ? ahora : null;
+    if ("borrada" in cambios) fila.borrada = cambios.borrada ? ahora : null;
     if ("columna" in cambios) {
       if (cambios.columna !== HECHA) fila.terminada = null;
       else if (antes?.columna !== HECHA) fila.terminada = ahora;
@@ -451,6 +453,7 @@ export async function cambiarTarea(id, cambios) {
   });
 }
 
+/** Quita la fila del todo. Desde el tablero se borra con `cambiarTarea(id, { borrada: true })`. */
 export async function borrarTarea(id) {
   if (hasSupabase()) {
     sinError(await supa().from("tareas").delete().eq("id", id), "borrar tarea");

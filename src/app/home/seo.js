@@ -58,6 +58,7 @@ export const PREGUNTAS = [
 export const PERFILES = [
   "https://www.instagram.com/esfiddle/",
   "https://www.linkedin.com/company/fiddle-es/",
+  "https://www.g2.com/products/fiddle-fiddle/reviews",
 ];
 
 /** schema.org para /home: quién somos, qué vendemos y por cuánto. */

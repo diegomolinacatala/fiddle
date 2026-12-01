@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { confirmar } from "@/app/Dialogo";
 import { useEnVivo } from "@/app/useEnVivo";
 import {
   COLUMNAS, HECHA, RESPONSABLES, PERSONAS, COLORES_ETIQUETA, MAX_TITULO, MAX_NOTA, MAX_NOMBRE_ETIQUETA, MAX_ETIQUETAS,
-  porColumna, repartir, esDeClaude, tintaSobre, ordenEntre, esDe, personasDe, idDeEtiqueta,
+  porColumna, repartir, esDeClaude, tintaSobre, ordenEntre, esDe, personasDe, idDeEtiqueta, paraRepasar, DIAS_PARA_REPASAR,
 } from "@/lib/tareas";
 
 // ============================================================================
@@ -24,6 +25,12 @@ import {
 // - Abajo, «De Claude»: lo que entró del vault y nadie ha hecho suyo, en montones
 //   por etiqueta. Un montón se abre y de ahí cada tarea sube al tablero.
 // - Mover se pinta al momento y la petición va detrás; si falla, vuelve.
+// - Nada pregunta «¿seguro?» (01-12-2026, lo pidió Víctor): borrar, archivar y subir
+//   se hacen al momento y el aviso de abajo lleva «Deshacer» (o la tecla Z). Borrar
+//   deja la tarea de lápida y `npm run tareas` borra su nota del vault.
+// - «Repasar»: las de Claude, o las del tablero que nadie toca hace semanas, de una
+//   en una como fichas: se deslizan (o tres botones, o las flechas) y «Atrás» deshace.
+// - Teclas: N tarea nueva, / buscar, R repasar, Z deshacer.
 // ============================================================================
 
 const HECHAS_A_LA_VISTA = 10;
@@ -34,6 +41,26 @@ const TINTA = "#1f2937"; // el botón de «confirmar», que es de la app y pide 
 const SIN_ETIQUETA = "·sin";
 
 const fechaCorta = (iso) => (iso ? new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" }) : "");
+/** «hoy», «ayer», «hace 5 días», «hace 3 sem», «hace 2 meses». */
+function hace(iso) {
+  const dias = Math.floor((Date.now() - Date.parse(iso)) / 864e5);
+  if (!Number.isFinite(dias)) return "";
+  if (dias < 1) return "hoy";
+  if (dias < 2) return "ayer";
+  if (dias < 14) return `hace ${dias} días`;
+  if (dias < 60) return `hace ${Math.round(dias / 7)} sem`;
+  return `hace ${Math.round(dias / 30)} meses`;
+}
+const viejaDesde = () => Date.now() - DIAS_PARA_REPASAR * 864e5;
+const SEGUNDOS_DESHACER = 6;
+
+// Mover, borrar o terminar se ven deslizarse a su sitio (View Transitions): cada
+// tarjeta del tablero lleva su `view-transition-name`. Sin soporte, al momento.
+function conTransicion(fn) {
+  if (typeof document === "undefined" || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+  document.startViewTransition(() => flushSync(fn));
+}
+const nombreDeTransicion = (id) => `tk-${String(id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
 const nombreDeColumna = (id) => COLUMNAS.find((c) => c.id === id)?.nombre || "";
 const plano = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
@@ -51,6 +78,12 @@ const TRAZOS = {
   lupa: "M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13zM16 16l4.5 4.5",
   etiqueta: "M4 4h7.5l8.5 8.5-7.5 7.5L4 11.5zM8.4 8.4h.01",
   chispa: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",
+  fichas: "M8 4h11a1 1 0 0 1 1 1v13M5 7h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z",
+  reloj: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2",
+  izquierda: "M19 12H5M11 6l-6 6 6 6",
+  derecha: "M5 12h14M13 6l6 6-6 6",
+  arriba: "M12 19V5M6 11l6-6 6 6",
+  queda: "M6 4h12v16l-6-4-6 4z",
 };
 function Ico({ n, s = 16 }) {
   return (
@@ -74,7 +107,9 @@ export default function Tareas() {
   const [arrastrada, setArrastrada] = useState(null);
   const [destino, setDestino] = useState(null); // { columna, indice } donde caería
   const [todasHechas, setTodasHechas] = useState(false);
-  const [dicho, setDicho] = useState(null); // el aviso de abajo: { texto, n }
+  const [dicho, setDicho] = useState(null); // el aviso de abajo: { texto, n, deshacer? }
+  const [repaso, setRepaso] = useState(null); // { tipo: "claude" | "tablero", ids, titulo }
+  const busqueda = useRef(null);
   // Con algo a medio guardar o una tarjeta en la mano, lo que traiga una recarga no se
   // pinta: lo primero aún no lo lleva y lo segundo movería el sitio donde se suelta.
   const enVuelo = useRef(0);
@@ -82,11 +117,16 @@ export default function Tareas() {
   const alto = useRef(60); // lo que mide la tarjeta en la mano: su hueco es igual de alto
   const raiz = useRef(null);
 
-  const decir = useCallback((texto) => setDicho({ texto, n: Date.now() }), []);
+  const decir = useCallback((texto, deshacer = null) => setDicho({ texto, n: Date.now(), deshacer }), []);
   useEffect(() => {
     if (!dicho) return undefined;
-    const t = setTimeout(() => setDicho(null), 2600);
+    const t = setTimeout(() => setDicho(null), dicho.deshacer ? SEGUNDOS_DESHACER * 1000 : 2600);
     return () => clearTimeout(t);
+  }, [dicho]);
+  const deshacerDicho = useCallback(() => {
+    if (!dicho?.deshacer) return;
+    setDicho(null);
+    dicho.deshacer();
   }, [dicho]);
 
   const cargar = useCallback(async ({ callado = false } = {}) => {
@@ -164,12 +204,13 @@ export default function Tareas() {
   const alSubir = (tarea) => (esDeClaude(tarea) ? { adoptar: true } : {});
   const yaSubida = (tarea) => (esDeClaude(tarea) ? { autor: datos.yo || "admin" } : {});
 
-  async function mover(tarea, columna, orden) {
+  async function mover(tarea, columna, orden, { animar = true } = {}) {
     const ahora = new Date().toISOString();
-    ponTarea({
+    const pinta = () => ponTarea({
       ...tarea, ...yaSubida(tarea), columna, orden,
       terminada: columna === HECHA ? (tarea.columna === HECHA ? tarea.terminada : ahora) : null,
     });
+    if (animar) conTransicion(pinta); else pinta();
     try {
       ponTarea(await cambiar(tarea.id, { columna, orden, ...alSubir(tarea) }));
     } catch (e) {
@@ -177,21 +218,28 @@ export default function Tareas() {
       decir(e.message);
     }
   }
-  const terminar = (t) => mover(t, HECHA, t.orden);
-  const reabrir = (t) => mover(t, COLUMNAS[0].id, ordenAlFinal(COLUMNAS[0].id, t.id));
-
-  /** Una de las de Claude pasa al tablero, a la lista que ya tenía. */
-  async function subir(tarea) {
-    const orden = ordenAlFinal(tarea.columna, tarea.id);
-    ponTarea({ ...tarea, ...yaSubida(tarea), orden });
-    setAbierta(null);
+  /** Devuelve la tarea a como estaba (lista, orden y, si era de Claude, a Claude). */
+  async function devolver(tarea, { animar = true } = {}) {
+    const pinta = () => ponTarea(tarea);
+    if (animar) conTransicion(pinta); else pinta();
     try {
-      ponTarea(await cambiar(tarea.id, { orden, adoptar: true }));
-      decir(`En «${nombreDeColumna(tarea.columna)}»`);
+      ponTarea(await cambiar(tarea.id, { columna: tarea.columna, orden: tarea.orden, ...(esDeClaude(tarea) ? { adoptar: false } : {}) }));
     } catch (e) {
-      ponTarea(tarea);
       decir(e.message);
     }
+  }
+  const terminar = (t) => { mover(t, HECHA, t.orden); decir("Hecha", () => devolver(t)); };
+  const reabrir = (t) => mover(t, COLUMNAS[0].id, ordenAlFinal(COLUMNAS[0].id, t.id));
+
+  /** Una de las de Claude pasa al tablero, a la lista que ya tenía. Devuelve cómo deshacerlo. */
+  function subir(tarea, { callado = false, animar = true } = {}) {
+    const orden = ordenAlFinal(tarea.columna, tarea.id);
+    const pinta = () => { ponTarea({ ...tarea, ...yaSubida(tarea), orden }); setAbierta(null); };
+    if (animar) conTransicion(pinta); else pinta();
+    const hecho = cambiar(tarea.id, { orden, adoptar: true }).then(ponTarea, (e) => { ponTarea(tarea); decir(e.message); });
+    const deshacer = () => hecho.then(() => devolver(tarea, { animar }));
+    if (!callado) decir(`En «${nombreDeColumna(tarea.columna)}»`, deshacer);
+    return deshacer;
   }
 
   async function crear(columna, titulo) {
@@ -220,28 +268,44 @@ export default function Tareas() {
 
   /** Archivar la quita de la vista (ni la borra ni toca el vault); `si` false la devuelve. */
   async function archivar(tarea, si = true) {
-    ponTarea({ ...tarea, archivada: si ? new Date().toISOString() : null });
-    setAbierta(null);
+    conTransicion(() => { ponTarea({ ...tarea, archivada: si ? new Date().toISOString() : null }); setAbierta(null); });
     try {
       ponTarea(await cambiar(tarea.id, { archivada: si }));
-      decir(si ? "Archivada" : "De vuelta en el tablero");
+      decir(si ? "Archivada" : "De vuelta en el tablero", si ? () => archivar(tarea, false) : null);
     } catch (e) {
       ponTarea(tarea);
       decir(e.message);
     }
   }
 
-  async function borrar(tarea) {
-    const si = await confirmar({ titulo: "Borrar esta tarea", texto: `«${tarea.titulo}» desaparece del tablero. No se puede deshacer.`, si: "Borrar", peligro: true, accent: TINTA });
-    if (!si) return;
+  /**
+   * Sin preguntar: se quita al momento y el aviso lleva «Deshacer». El servidor la deja
+   * de lápida y la próxima `npm run tareas` borra su nota del vault. Devuelve cómo deshacerlo.
+   */
+  function borrar(tarea, { callado = false, animar = true } = {}) {
+    const quita = () => { quitaTarea(tarea.id); setAbierta(null); };
+    if (animar) conTransicion(quita); else quita();
+    const hecho = pedir(`/api/admin/tareas?id=${encodeURIComponent(tarea.id)}`, "DELETE")
+      .then(() => true, (e) => { ponTarea(tarea); decir(e.message); return false; });
+    // Si se deshace antes de que llegue el borrado, se espera: si no, llegaría después y ganaría.
+    const deshacer = () => hecho.then((ok) => ok && restaurar(tarea, { animar }));
+    if (!callado) decir("Borrada", deshacer);
+    return deshacer;
+  }
+  async function restaurar(tarea, { animar = true } = {}) {
+    const pinta = () => ponTarea(tarea);
+    if (animar) conTransicion(pinta); else pinta();
     try {
-      await pedir(`/api/admin/tareas?id=${encodeURIComponent(tarea.id)}`, "DELETE");
-      quitaTarea(tarea.id);
-      setAbierta(null);
-      decir("Tarea borrada");
+      ponTarea(await cambiar(tarea.id, { borrada: false }));
     } catch (e) {
+      quitaTarea(tarea.id);
       decir(e.message);
     }
+  }
+
+  /** Marcarla como vista: no cambia nada, pero `actualizado` se mueve y sale del repaso. */
+  function sigue(tarea) {
+    cambiar(tarea.id, { orden: tarea.orden }).then(ponTarea, (e) => decir(e.message));
   }
 
   async function guardarEtiquetas(lista) {
@@ -251,6 +315,49 @@ export default function Tareas() {
     setConEtiquetas(false);
     decir("Etiquetas guardadas");
   }
+
+  // ------------------------------------------------------------- repasar
+  const viejas = useMemo(() => paraRepasar(pilas.tablero.filter((t) => Date.parse(t.actualizado || t.creado) < viejaDesde())), [pilas]);
+  /** Abre el repaso; false si no hay nada que repasar. */
+  function repasarClaude(tareas = pilas.deClaude, titulo = "De Claude") {
+    if (!tareas.length) return false;
+    setRepaso({ tipo: "claude", ids: tareas.map((t) => t.id), titulo });
+    return true;
+  }
+  function repasarTablero() {
+    if (!viejas.length) return false;
+    setRepaso({ tipo: "tablero", ids: viejas.map((t) => t.id), titulo: `Sin tocar hace ${DIAS_PARA_REPASAR}+ días` });
+    return true;
+  }
+  const ACCIONES_DE_REPASO = {
+    claude: {
+      izquierda: { nombre: "Borrar", resumen: "borradas", icono: "papelera", tono: "mal", hacer: (t) => borrar(t, { callado: true, animar: false }) },
+      arriba: { nombre: "Se queda", resumen: "se quedan", icono: "queda", tono: "neutro", hacer: () => null },
+      derecha: { nombre: "Al tablero", resumen: "al tablero", icono: "subir", tono: "bien", hacer: (t) => subir(t, { callado: true, animar: false }) },
+    },
+    tablero: {
+      izquierda: { nombre: "Borrar", resumen: "borradas", icono: "papelera", tono: "mal", hacer: (t) => borrar(t, { callado: true, animar: false }) },
+      arriba: { nombre: "Sigue", resumen: "siguen", icono: "reloj", tono: "neutro", hacer: (t) => { sigue(t); return null; } },
+      derecha: { nombre: "Hecha", resumen: "hechas", icono: "check", tono: "bien", hacer: (t) => { mover(t, HECHA, t.orden, { animar: false }); return () => devolver(t, { animar: false }); } },
+    },
+  };
+
+  // ------------------------------------------------------------- teclas
+  useEffect(() => {
+    function alTeclear(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (raiz.current?.querySelector("dialog[open]")) return; // las ventanas llevan sus teclas
+      const k = e.key.toLowerCase();
+      if (k === "z" && dicho?.deshacer) { e.preventDefault(); deshacerDicho(); }
+      else if (k === "n") { e.preventDefault(); setAnadiendo(COLUMNAS[0].id); }
+      else if (k === "/") { e.preventDefault(); busqueda.current?.focus(); }
+      else if (k === "r") { e.preventDefault(); if (!repasarClaude()) repasarTablero(); }
+    }
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  });
 
   // ------------------------------------------------------------- arrastrar
   function alEmpezar(e, tarea) {
@@ -346,8 +453,17 @@ export default function Tareas() {
 
         <label className="tk-busca">
           <Ico n="lupa" s={15} />
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" aria-label="Buscar tareas" />
+          <input
+            ref={busqueda} value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" aria-label="Buscar tareas"
+            onKeyDown={(e) => { if (e.key === "Escape") { setBusca(""); e.currentTarget.blur(); } }}
+          />
+          <kbd className="tk-tecla">/</kbd>
         </label>
+        {viejas.length > 0 && (
+          <button type="button" className="tk-repasar" onClick={repasarTablero} title={`Tareas sin tocar hace más de ${DIAS_PARA_REPASAR} días: ¿siguen, están hechas o sobran?`}>
+            <Ico n="reloj" s={15} /> Repasar <b>{viejas.length}</b>
+          </button>
+        )}
         <button type="button" className="tk-icono" onClick={() => setConEtiquetas(true)} title="Etiquetas" aria-label="Editar etiquetas"><Ico n="etiqueta" s={17} /></button>
         <button type="button" className="tk-icono" onClick={() => setConArchivo(true)} title="Archivo" aria-label="Archivo">
           <Ico n="archivo" s={17} />
@@ -411,7 +527,7 @@ export default function Tareas() {
                     })}
                     {hueco(k)}
                     {!visibles.length && !encima && anadiendo !== col.id && (
-                      <p className="tk-vacia">{filtrando ? "Nada con ese filtro" : col.id === HECHA ? "Lo terminado cae aquí" : "Suelta aquí una tarea"}</p>
+                      <p className="tk-vacia">{filtrando ? "Nada con ese filtro" : col.id === HECHA ? "Lo terminado cae aquí" : col.id === COLUMNAS[0].id ? "Nada por hacer. Pulsa N para apuntar algo" : "Suelta aquí una tarea"}</p>
                     )}
                     {col.id === HECHA && todas.length > HECHAS_A_LA_VISTA && (
                       <button type="button" className="tk-anadir" style={{ justifyContent: "center" }} onClick={() => setTodasHechas(!todasHechas)}>
@@ -434,6 +550,9 @@ export default function Tareas() {
               <div className="tk-muelle-rotulo">
                 <span className="tk-muelle-nombre"><Ico n="chispa" s={15} /> De Claude</span>
                 <span className="tk-muelle-pista">{montones.reduce((n, m) => n + m.tareas.length, 0)} del vault, sin dueño todavía</span>
+                <button type="button" className="tk-repasar tk-repasar-muelle" onClick={() => repasarClaude(montones.flatMap((m) => m.tareas))} title="De una en una: borrar, dejar o subir al tablero (R)">
+                  <Ico n="fichas" s={15} /> Repasar
+                </button>
               </div>
               <div className="tk-montones">
                 {montones.map((m) => <Monton key={m.id} monton={m} onAbrir={() => setPila(m.id)} />)}
@@ -450,6 +569,9 @@ export default function Tareas() {
           titulo={<><i className="tk-punto" style={{ background: monton.etiqueta?.color || "var(--tenue)" }} />{monton.etiqueta?.nombre || "Sin etiqueta"} <span className="tk-cuenta">{monton.tareas.length}</span></>}
           pista="Lo apuntó Claude desde el vault. Sube al tablero lo que vayáis a hacer; archiva o borra el resto."
         >
+          <button type="button" className="tk-repasar" style={{ marginBottom: 12 }} onClick={() => { const m = monton; setPila(null); repasarClaude(m.tareas, m.etiqueta?.nombre || "Sin etiqueta"); }}>
+            <Ico n="fichas" s={15} /> Repasar de una en una
+          </button>
           <div className="tk-abanico">
             {monton.tareas.map((t) => (
               <Carta
@@ -470,7 +592,20 @@ export default function Tareas() {
       {conEtiquetas && <EditorEtiquetas etiquetas={etiquetas} tareas={datos?.tareas || []} onGuardar={guardarEtiquetas} onCerrar={() => setConEtiquetas(false)} />}
       {conArchivo && <Archivo tareas={pilas.archivadas} etiquetaDe={etiquetaDe} onDevolver={(t) => archivar(t, false)} onBorrar={borrar} onCerrar={() => setConArchivo(false)} />}
 
-      {dicho && <div key={dicho.n} className="tk-dicho" role="status">{dicho.texto}</div>}
+      {repaso && datos && (
+        <Repaso
+          key={repaso.ids.join()} titulo={repaso.titulo} acciones={ACCIONES_DE_REPASO[repaso.tipo]}
+          tareas={repaso.ids.map((id) => datos.tareas.find((t) => t.id === id)).filter(Boolean)}
+          etiquetaDe={etiquetaDe} onCerrar={() => setRepaso(null)}
+        />
+      )}
+
+      {dicho && (
+        <Aviso
+          key={dicho.n} dicho={dicho} raiz={raiz} onDeshacer={deshacerDicho}
+          abiertas={[abierta?.id, pila, conEtiquetas, conArchivo, repaso && "r"].join("|")}
+        />
+      )}
     </div>
   );
 }
@@ -486,6 +621,7 @@ function Carta({ tarea, etiqueta, pie, suelta, arrastrada, onAbrir, onEmpezar, o
   const rellena = Boolean(color) && !hecha;
   const accion = (fn) => (e) => { e.stopPropagation(); fn(); };
   const personas = personasDe(tarea.quien);
+  const vieja = !hecha && !suelta && Date.parse(tarea.actualizado || tarea.creado) < viejaDesde();
   return (
     <article
       data-tarea={tarea.id}
@@ -501,15 +637,16 @@ function Carta({ tarea, etiqueta, pie, suelta, arrastrada, onAbrir, onEmpezar, o
       // Solo la tarjeta: Enter sobre «Archivar» no abre además el editor.
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onAbrir(); } }}
       className="tk-carta"
-      style={rellena ? { "--c": color, "--t": tintaSobre(color) } : undefined}
+      style={{ ...(rellena ? { "--c": color, "--t": tintaSobre(color) } : null), ...(suelta ? null : { viewTransitionName: nombreDeTransicion(tarea.id) }) }}
     >
       <p className="tk-carta-titulo">{tarea.titulo}</p>
-      {(etiqueta || hecha || pie || tarea.nota || personas.length > 0) && (
+      {(etiqueta || hecha || pie || tarea.nota || vieja || personas.length > 0) && (
         <div className="tk-carta-pie">
           {etiqueta && <span className="tk-carta-etiqueta">{!rellena && <i className="tk-punto" style={{ background: color }} />}{etiqueta.nombre}</span>}
           {hecha && <span className="tk-carta-dato"><Ico n="check" s={12} />{fechaCorta(tarea.terminada)}</span>}
           {pie && <span className="tk-carta-dato">{pie}</span>}
           {tarea.nota && <span className="tk-carta-dato" title="Tiene nota"><Ico n="nota" s={13} /></span>}
+          {vieja && <span className="tk-carta-dato" title="Nadie la ha tocado desde entonces"><Ico n="reloj" s={12} />{hace(tarea.actualizado || tarea.creado)}</span>}
           <span style={{ flex: 1 }} />
           {personas.length > 0 && (
             <span className="tk-avatares" aria-label={RESPONSABLES.find((r) => r.id === tarea.quien)?.nombre}>
@@ -607,12 +744,189 @@ function Avatar({ persona, tam = 22, claro = false }) {
   );
 }
 
+// ------------------------------------------------------------- el aviso de abajo
+// Con una ventana abierta, todo lo de fuera queda inerte (showModal): el aviso se pinta
+// DENTRO de la última abierta, o su «Deshacer» no se podría tocar.
+function Aviso({ dicho, raiz, abiertas, onDeshacer }) {
+  const [destino, setDestino] = useState(null);
+  useLayoutEffect(() => {
+    const abiertos = raiz.current?.querySelectorAll("dialog[open]");
+    setDestino(abiertos?.length ? abiertos[abiertos.length - 1] : raiz.current);
+  }, [abiertas, raiz]);
+  if (!destino) return null;
+  return createPortal(
+    <div className="tk-dicho" role="status">
+      <span>{dicho.texto}</span>
+      {dicho.deshacer && (
+        <>
+          <button type="button" className="tk-dicho-boton" onClick={onDeshacer}>Deshacer <kbd className="tk-tecla">Z</kbd></button>
+          <i className="tk-dicho-tiempo" style={{ animationDuration: `${SEGUNDOS_DESHACER}s` }} />
+        </>
+      )}
+    </div>,
+    destino,
+  );
+}
+
+// ------------------------------------------------------------- repasar, como fichas
+// Una tarea cada vez, a pantalla: se lee entera (con su nota) y se decide de un gesto.
+// Izquierda, arriba y derecha; con el ratón o el dedo se arrastra, y también hay tres
+// botones y las flechas. «Atrás» (o Retroceso) deshace la última. La lista se fija al
+// abrir: decidir no la reordena.
+const UMBRAL = 110;
+const LADOS = ["izquierda", "arriba", "derecha"];
+const SALIDA = { izquierda: [-1, 0], derecha: [1, 0], arriba: [0, -1] };
+const FLECHA = { izquierda: "←", arriba: "↑", derecha: "→" };
+const ladoDe = ({ x, y }) => (x > UMBRAL ? "derecha" : x < -UMBRAL ? "izquierda" : y < -UMBRAL && -y > Math.abs(x) ? "arriba" : null);
+const entre01 = (v) => Math.max(0, Math.min(1, v));
+
+function Repaso({ titulo, tareas, acciones, etiquetaDe, onCerrar }) {
+  const [lista] = useState(tareas);
+  const [i, setI] = useState(0);
+  const [hechas, setHechas] = useState([]); // [{ lado, deshacer }]
+  const [tiron, setTiron] = useState(null); // { x, y } mientras se arrastra
+  const [saliendo, setSaliendo] = useState(null);
+  const inicio = useRef(null);
+  const actual = lista[i];
+
+  const decidir = useCallback((lado) => {
+    if (!actual || saliendo) return;
+    setSaliendo(lado);
+    setTimeout(() => {
+      const deshacer = acciones[lado].hacer(actual);
+      setHechas((h) => [...h, { lado, deshacer }]);
+      setI((n) => n + 1);
+      setSaliendo(null);
+      setTiron(null);
+    }, 230);
+  }, [actual, saliendo, acciones]);
+
+  const atras = useCallback(() => {
+    if (saliendo || !hechas.length) return;
+    hechas.at(-1).deshacer?.();
+    setHechas((h) => h.slice(0, -1));
+    setI((n) => n - 1);
+  }, [saliendo, hechas]);
+
+  useEffect(() => {
+    function alTeclear(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const lado = { ArrowLeft: "izquierda", ArrowRight: "derecha", ArrowUp: "arriba" }[e.key];
+      if (lado) { e.preventDefault(); decidir(lado); }
+      else if (e.key === "Backspace" || e.key.toLowerCase() === "z") { e.preventDefault(); atras(); }
+    }
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [decidir, atras]);
+
+  const alBajar = (e) => {
+    if (saliendo || e.button > 0) return;
+    inicio.current = { x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setTiron({ x: 0, y: 0 });
+  };
+  const alMover = (e) => inicio.current && setTiron({ x: e.clientX - inicio.current.x, y: e.clientY - inicio.current.y });
+  const alSoltar = () => {
+    if (!inicio.current) return;
+    inicio.current = null;
+    const lado = tiron && ladoDe(tiron);
+    if (lado) decidir(lado);
+    else setTiron(null);
+  };
+
+  // Dónde va la de arriba y cuánto se acerca a cada lado (los sellos y los botones se encienden).
+  let x = tiron?.x ?? 0;
+  let y = tiron?.y ?? 0;
+  if (saliendo) {
+    const [dx, dy] = SALIDA[saliendo];
+    if (dx) x = dx * 720;
+    if (dy) y = -720;
+  }
+  const cerca = {
+    derecha: entre01(x / UMBRAL),
+    izquierda: entre01(-x / UMBRAL),
+    arriba: -y > Math.abs(x) ? entre01(-y / UMBRAL) : 0,
+  };
+  const cuenta = LADOS.map((l) => ({ l, n: hechas.filter((h) => h.lado === l).length })).filter((c) => c.n);
+
+  return (
+    <Ventana
+      ancho={480} onCerrar={onCerrar}
+      titulo={<><Ico n="fichas" s={18} /> {titulo}</>}
+      pista={actual ? `${i + 1} de ${lista.length}` : `${lista.length} repasadas`}
+    >
+      <div className="tk-progreso"><i style={{ width: `${(i / Math.max(1, lista.length)) * 100}%` }} /></div>
+
+      <div className="tk-mazo">
+        {!actual && (
+          <div className="tk-mazo-fin">
+            <Ico n="check" s={28} />
+            <strong>Repaso hecho</strong>
+            <span>{cuenta.length ? cuenta.map((c) => `${c.n} ${acciones[c.l].resumen}`).join(" · ") : "Nada que repasar"}</span>
+          </div>
+        )}
+        {lista.slice(i, i + 3).map((t, d) => ({ t, d })).reverse().map(({ t, d }) => {
+          const arriba = d === 0;
+          const etiqueta = etiquetaDe(t.etiqueta);
+          const estilo = arriba
+            ? { transform: `translate(${x}px, ${y}px) rotate(${x * 0.06}deg)`, transition: tiron && !saliendo ? "none" : undefined, opacity: saliendo ? 0 : 1 }
+            : { transform: `translateY(${d * 14}px) scale(${1 - d * 0.05})`, opacity: 1 - d * 0.3 };
+          return (
+            <article
+              key={t.id} className="tk-ficha" data-arriba={arriba || undefined} aria-hidden={!arriba || undefined}
+              style={{ ...estilo, "--c": etiqueta?.color || "var(--tenue)" }}
+              onPointerDown={arriba ? alBajar : undefined} onPointerMove={arriba ? alMover : undefined}
+              onPointerUp={arriba ? alSoltar : undefined} onPointerCancel={arriba ? alSoltar : undefined}
+            >
+              <div className="tk-ficha-cabeza">
+                <span className="tk-ficha-etiqueta"><i className="tk-punto" />{etiqueta?.nombre || "Sin etiqueta"}</span>
+                <span style={{ flex: 1 }} />
+                <span className="tk-avatares">{personasDe(t.quien).map((p) => <Avatar key={p.id} persona={p} />)}</span>
+              </div>
+              <h3 className="tk-ficha-titulo">{t.titulo}</h3>
+              <p className="tk-ficha-nota" data-vacia={!t.nota || undefined}>{t.nota || "Sin nota"}</p>
+              <div className="tk-ficha-pie">
+                {nombreDeColumna(t.columna)} · creada {hace(t.creado)}
+                {t.actualizado && hace(t.actualizado) !== hace(t.creado) ? ` · tocada ${hace(t.actualizado)}` : ""}
+              </div>
+              {arriba && LADOS.map((l) => (
+                <span key={l} className="tk-sello" data-lado={l} data-tono={acciones[l].tono} style={{ opacity: saliendo === l ? 1 : cerca[l] }}>
+                  {acciones[l].nombre}
+                </span>
+              ))}
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="tk-decidir">
+        {LADOS.map((l) => (
+          <button
+            key={l} type="button" className="tk-decision" data-tono={acciones[l].tono} disabled={!actual}
+            data-cerca={cerca[l] > 0.5 || saliendo === l || undefined} onClick={() => decidir(l)}
+          >
+            <Ico n={acciones[l].icono} s={20} />
+            <span>{acciones[l].nombre}</span>
+            <kbd className="tk-tecla">{FLECHA[l]}</kbd>
+          </button>
+        ))}
+      </div>
+      <div className="tk-ventana-pie" style={{ marginTop: 12 }}>
+        <button type="button" className="tk-btn tk-btn-suave" onClick={atras} disabled={!hechas.length}><Ico n="devolver" s={15} /> Atrás</button>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="tk-btn" onClick={onCerrar}>{actual ? "Seguir luego" : "Cerrar"}</button>
+      </div>
+    </Ventana>
+  );
+}
+
 // ------------------------------------------------------------- ventanas
 // En un <dialog>: Escape cierra y el foco queda dentro. Tocar fuera solo cierra si no
 // se ha cambiado nada: perder una nota escrita por rozar el fondo no compensa.
 function Ventana({ titulo, pista, cambiado = false, onCerrar, children, ancho = 540 }) {
   const ref = useRef(null);
-  useEffect(() => {
+  // De layout: el aviso de abajo busca la ventana abierta justo después de pintar.
+  useLayoutEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
     d?.querySelector("[data-foco]")?.focus();
@@ -674,6 +988,7 @@ function EditorTarea({ tarea, etiquetas, onGuardar, onBorrar, onArchivar, onSubi
 
   async function enviar(e) {
     e?.preventDefault();
+    if (!cambiado) return onCerrar();
     if (!f.titulo.trim()) return setError("Escribe qué hay que hacer");
     setOcupado(true);
     setError(null);
@@ -686,7 +1001,9 @@ function EditorTarea({ tarea, etiquetas, onGuardar, onBorrar, onArchivar, onSubi
   }
 
   return (
-    <Ventana titulo="Tarea" pista={`Creada el ${fechaCorta(tarea.creado)} por ${autor}${tarea.terminada ? ` · terminada el ${fechaCorta(tarea.terminada)}` : ""}`} cambiado={cambiado} onCerrar={onCerrar}>
+    // Cerrar guarda (Escape, la X o tocar fuera): perder lo escrito por cerrar no compensa,
+    // y un botón más que pulsar tampoco.
+    <Ventana titulo="Tarea" pista={`Creada el ${fechaCorta(tarea.creado)} por ${autor}${tarea.terminada ? ` · terminada el ${fechaCorta(tarea.terminada)}` : ""} · se guarda al cerrar`} onCerrar={() => (ocupado ? null : enviar())}>
       <form onSubmit={enviar} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e); }}>
         <textarea
           className="tk-campo tk-campo-titulo" rows={2} value={f.titulo} maxLength={MAX_TITULO} aria-label="Qué hay que hacer"
@@ -963,7 +1280,7 @@ const CSS = `
   /* ---------- el muelle: lo de Claude, en montones ---------- */
   .tk-muelle { flex-shrink: 0; display: flex; align-items: center; gap: 22px; padding: 12px 22px 20px; border-top: 1px solid var(--raya); }
   .tk-muelle-rotulo { display: grid; gap: 2px; flex-shrink: 0; max-width: 150px; }
-  .tk-muelle-nombre { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: -0.01em; }
+  .tk-muelle-nombre { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; letter-spacing: -0.01em; }
   .tk-muelle-pista { font-size: 12px; color: var(--tenue); line-height: 1.3; }
   .tk-montones { display: flex; gap: 16px; overflow-x: auto; padding: 22px 8px 4px; margin: -14px 0 0; scrollbar-width: none; flex: 1; min-width: 0; }
   .tk-montones::-webkit-scrollbar { display: none; }
@@ -1016,10 +1333,59 @@ const CSS = `
   .tk-paleta button { width: 26px; height: 26px; border: 0; border-radius: 50%; padding: 0; }
   .tk-paleta button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px currentColor; }
   .tk-error { margin: 0 22px 10px; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--mal) 12%, transparent); color: var(--mal); font-weight: 600; display: flex; align-items: center; gap: 10px; }
-  .tk-dicho { position: fixed; left: 50%; bottom: 26px; z-index: 60; transform: translateX(-50%); padding: 9px 16px; border-radius: 99px; background: var(--tinta); color: var(--fondo); font-weight: 600; font-size: 13px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.3); animation: tk-sube 0.2s ease-out; pointer-events: none; white-space: nowrap; }
-  @keyframes tk-sube { from { opacity: 0; transform: translate(-50%, 8px); } }
+  .tk-dicho { position: fixed; left: 50%; bottom: 26px; z-index: 60; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 16px; min-height: 38px; border-radius: 99px; background: var(--tinta); color: var(--fondo); font-weight: 600; font-size: 13px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.3); animation: tk-sube 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2); white-space: nowrap; overflow: hidden; }
+  .tk-dicho > span:only-child { padding-right: 8px; }
+  .tk-dicho-boton { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 6px 0 11px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--fondo) 16%, transparent); color: var(--fondo) !important; font-weight: 700; font-size: 12.5px; }
+  .tk-dicho-boton:hover { background: color-mix(in srgb, var(--fondo) 26%, transparent); }
+  .tk-dicho-boton .tk-tecla { border-color: color-mix(in srgb, var(--fondo) 30%, transparent); color: inherit; opacity: 0.75; }
+  .tk-dicho-tiempo { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: color-mix(in srgb, var(--fondo) 45%, transparent); transform-origin: left; animation: tk-gasta linear forwards; }
+  @keyframes tk-gasta { to { transform: scaleX(0); } }
+  @keyframes tk-sube { from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); } }
 
-  @media (hover: none) { .tk-acciones { display: none; } .tk-carta:hover { transform: none; } }
+  /* ---------- teclas y «Repasar» ---------- */
+  .tk-tecla { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; border: 1px solid var(--raya); font: 600 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--tenue); flex-shrink: 0; }
+  .tk-busca:focus-within .tk-tecla { display: none; }
+  .tk-repasar { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 10px; border: 0; border-radius: 10px; background: var(--velo); color: var(--tinta); font-weight: 700; font-size: 13px; flex-shrink: 0; transition: background 0.15s, transform 0.15s; }
+  .tk-repasar:hover { background: var(--raya); }
+  .tk-repasar:active { transform: scale(0.97); }
+  .tk-repasar b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--tinta); color: var(--fondo); font-size: 11px; line-height: 18px; text-align: center; }
+  .tk .tk-repasar-muelle { height: 30px; margin-top: 6px; justify-self: start; background: var(--tinta); color: var(--fondo); }
+  .tk .tk-repasar-muelle:hover { background: var(--tinta); filter: brightness(1.25); }
+
+  /* ---------- el mazo ---------- */
+  .tk-progreso { height: 4px; border-radius: 99px; background: var(--velo); overflow: hidden; margin: -4px 0 16px; }
+  .tk-progreso i { display: block; height: 100%; background: var(--tinta); border-radius: inherit; transition: width 0.3s ease; }
+  .tk-mazo { position: relative; height: min(46vh, 360px); min-height: 260px; margin-bottom: 16px; }
+  .tk-mazo-fin { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; color: var(--suave); animation: tk-entra 0.3s ease-out; }
+  .tk-mazo-fin strong { font-size: 18px; color: var(--tinta); }
+  .tk-ficha { position: absolute; inset: 0 0 14px; display: flex; flex-direction: column; padding: 16px 18px 14px; border-radius: 20px; background: var(--panel); color: var(--tinta); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 14px 34px -14px rgb(0 0 0 / 0.4); border-top: 6px solid var(--c); transition: transform 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.05), opacity 0.25s ease; user-select: none; overflow: hidden; }
+  .tk-ficha[data-arriba] { cursor: grab; touch-action: none; }
+  .tk-ficha[data-arriba]:active { cursor: grabbing; }
+  .tk-ficha-cabeza { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+  .tk-ficha-etiqueta { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; color: var(--suave); }
+  .tk-ficha-etiqueta .tk-punto { background: var(--c); }
+  .tk-ficha-titulo { margin: 10px 0 8px; font-size: 21px; font-weight: 750; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .tk-ficha-nota { flex: 1; min-height: 0; margin: 0; overflow-y: auto; white-space: pre-wrap; font-size: 14px; line-height: 1.5; color: var(--suave); touch-action: pan-y; overflow-wrap: anywhere; }
+  .tk-ficha-nota[data-vacia] { color: var(--tenue); font-style: italic; }
+  .tk-ficha-pie { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--raya); font-size: 12px; font-weight: 600; color: var(--tenue); }
+  .tk-sello { position: absolute; padding: 4px 12px; border: 3px solid currentColor; border-radius: 10px; font-size: 20px; font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; pointer-events: none; background: color-mix(in srgb, var(--panel) 80%, transparent); }
+  .tk-sello[data-lado="derecha"] { top: 22px; left: 18px; transform: rotate(-12deg); }
+  .tk-sello[data-lado="izquierda"] { top: 22px; right: 18px; transform: rotate(12deg); }
+  .tk-sello[data-lado="arriba"] { bottom: 46px; left: 50%; transform: translateX(-50%); }
+  .tk [data-tono="bien"] { --tono: #2f9e44; } .tk [data-tono="mal"] { --tono: var(--mal); } .tk [data-tono="neutro"] { --tono: var(--suave); }
+  .tk-sello { color: var(--tono); }
+  .tk-decidir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .tk-decision { display: grid; justify-items: center; gap: 3px; padding: 10px 6px 8px; border: 1.5px solid var(--raya); border-radius: 16px; background: var(--panel); color: var(--tono) !important; font-weight: 700; font-size: 13px; transition: transform 0.15s, background 0.15s, border-color 0.15s; }
+  .tk-decision span { color: var(--tinta); }
+  .tk-decision:hover:not(:disabled), .tk-decision[data-cerca] { border-color: var(--tono); background: color-mix(in srgb, var(--tono) 10%, var(--panel)); transform: translateY(-1px); }
+  .tk-decision[data-cerca] { transform: scale(1.04); }
+  .tk-decision:disabled { opacity: 0.35; cursor: default; }
+
+  /* ---------- moverse a su sitio ---------- */
+  ::view-transition-group(*) { animation-duration: 0.3s; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+  @media (hover: none) { .tk-acciones { display: none; } .tk-carta:hover { transform: none; } .tk-tecla { display: none; } }
   @media (prefers-reduced-motion: reduce) { .tk *, .tk *::before { animation: none !important; transition: none !important; } }
   @media (max-width: 899px) {
     .tk-barra { flex-wrap: wrap; padding: 12px 14px 8px; gap: 8px; }
@@ -1031,5 +1397,7 @@ const CSS = `
     .tk-muelle { flex-direction: column; align-items: stretch; gap: 0; padding: 10px 14px 14px; }
     .tk-muelle-rotulo { display: flex; align-items: baseline; gap: 8px; max-width: none; }
     .tk-monton { flex-basis: 170px; }
+    .tk-repasar-muelle { margin: 0 0 0 auto; }
+    .tk-dicho { bottom: max(16px, env(safe-area-inset-bottom)); }
   }
 `;
