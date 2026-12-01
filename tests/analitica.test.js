@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb } from "@/lib/analitica";
 import { reglaDeRuta } from "@/lib/acceso";
+import { urlWeb, esRutaWeb, WEB_PRODUCCION } from "@/lib/url";
+import { PREGUNTAS } from "@/app/home/seo";
 import { textoLlms, datosEstructurados } from "@/app/home/seo";
 import { PLANES } from "@/app/home/datos";
 
@@ -71,12 +73,53 @@ describe("la cuenta de la web (lib/analitica.js)", () => {
     expect(r.refs).toEqual([{ ref: "ig", visitas: 2, altas: 1, interesados: 0 }]);
     expect(r.clics).toEqual([{ nombre: "Prueba la demo", n: 1 }]);
     expect(r.origenes).toEqual([{ nombre: "google.com", n: 1 }]);
+    expect(r.pasos).toEqual([]);
+  });
+
+  it("la demo, paso a paso: una persona por día y en el orden de los pasos", () => {
+    const ahora = Date.parse("2026-12-01T12:00:00Z");
+    const p = (visitante, que) => ({ creado: "2026-12-01T10:00:00Z", visitante, tipo: "paso", ruta: "/home/tarjeta", que });
+    const r = resumenWeb([
+      p("a", "1. Tu cafetería"), p("a", "1. Tu cafetería"), p("b", "1. Tu cafetería"), p("c", "1. Tu cafetería"),
+      p("a", "10. Precios"), p("a", "2. Premios"), p("b", "2. Premios"),
+    ], { dias: 7, ahora });
+    expect(r.pasos).toEqual([{ nombre: "1. Tu cafetería", n: 3 }, { nombre: "2. Premios", n: 2 }, { nombre: "10. Precios", n: 1 }]);
+    expect(leerEvento({ tipo: "paso", ruta: "/home/tarjeta" })).toBe(null);
+  });
+});
+
+describe("la dirección de la web", () => {
+  it("en producción, www.fiddle.es; fuera, la del entorno", () => {
+    const antes = { ...process.env };
+    try {
+      process.env.VERCEL_ENV = "production";
+      delete process.env.WEB_URL;
+      expect(urlWeb()).toBe(WEB_PRODUCCION);
+      process.env.VERCEL_ENV = "preview";
+      process.env.APP_URL = "https://dev.example.com/";
+      expect(urlWeb()).toBe("https://dev.example.com");
+    } finally {
+      process.env = antes;
+    }
+  });
+
+  it("solo la web pública salta a www: la caja, los pases y las tiendas, no", () => {
+    for (const r of ["/home", "/home/tarjeta", "/home/guia", "/alta", "/privacidad", "/llms.txt", "/sitemap.xml", "/robots.txt"]) expect(esRutaWeb(r), r).toBe(true);
+    for (const r of ["/", "/login", "/admin", "/p/abc", "/w/abc", "/api/tap", "/api/pase/abc", "/delicanteria", "/delicanteria/caja"]) expect(esRutaWeb(r), r).toBe(false);
+  });
+
+  it("cada pregunta sale en la FAQ de Google y en llms.txt", () => {
+    const faq = datosEstructurados()["@graph"].find((n) => n["@type"] === "FAQPage");
+    expect(faq.mainEntity).toHaveLength(PREGUNTAS.length);
+    for (const { pregunta } of PREGUNTAS) expect(textoLlms()).toContain(`### ${pregunta}`);
+    // En pantalla no se dice «sello» (CLAUDE.md).
+    expect(JSON.stringify(PREGUNTAS)).not.toMatch(/sello/i);
   });
 });
 
 describe("lo público de la web", () => {
   it("la cuenta, el píxel, robots, sitemap y llms.txt pasan sin sesión", () => {
-    for (const ruta of ["/api/web", "/api/abierto/abc.gif", "/robots.txt", "/sitemap.xml", "/llms.txt"]) {
+    for (const ruta of ["/api/web", "/api/abierto/abc.gif", "/api/ir/abc", "/home/guia", "/robots.txt", "/sitemap.xml", "/llms.txt"]) {
       expect(reglaDeRuta(ruta, new URLSearchParams()).tipo, ruta).toBe("publica");
     }
     expect(reglaDeRuta("/api/admin/web", new URLSearchParams()).tipo).toBe("admin");

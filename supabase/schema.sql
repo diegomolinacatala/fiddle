@@ -306,6 +306,10 @@ create table if not exists correos (
   ultima    timestamptz
 );
 create index if not exists correos_creado on correos (creado desc);
+-- El enlace del correo (/api/ir/<id>): cuántas veces se tocó y la primera. Un clic es
+-- más fiable que una apertura (el Mail del iPhone baja el píxel aunque nadie lo abra).
+alter table correos add column if not exists clics   integer not null default 0;
+alter table correos add column if not exists clicado timestamptz;
 
 -- ===================== LISTA DE ESPERA =====================
 -- Quien escanea el QR de una tienda que ya no puede dar tarjetas (lleno el límite de

@@ -3,8 +3,14 @@ import Formulario from "./Formulario";
 import Analitica from "@/app/Analitica";
 import { estilo } from "./estilo";
 import { TARJETAS_GRATIS } from "@/app/home/datos";
+import { urlWeb } from "@/lib/url";
 
-export const metadata = { title: "Crea tu tarjeta gratis", robots: { index: true, follow: true } };
+export const metadata = {
+  title: "Crea tu tarjeta gratis",
+  description: `Crea gratis la tarjeta de fidelización de tu cafetería en Apple Wallet y Android: hasta ${TARJETAS_GRATIS} tarjetas, sin pagar nada y sin hablar con nadie.`,
+  alternates: { canonical: `${urlWeb()}/alta` },
+  robots: { index: true, follow: true },
+};
 
 // ============================================================================
 // ALTA SOLA (/alta)

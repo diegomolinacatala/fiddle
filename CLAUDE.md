@@ -978,7 +978,16 @@ de dónde llega la gente y si abren los correos que mandamos.
   de una tienda) van SIN píxel a propósito.
 - **SEO y asistentes**: `app/robots.js` (fuera de producción, `Disallow: /`), `app/sitemap.js`,
   `/llms.txt` y el JSON-LD de /home salen de `app/home/seo.js`, con los precios de `datos.js`.
-  Lo que diga ahí tiene que ser lo que la app hace hoy, y sin clientes con nombre.
+  Lo que diga ahí tiene que ser lo que la app hace hoy, y sin clientes con nombre. Las
+  **Preguntas** de /home (`PREGUNTAS`) van también en la FAQPage y en llms.txt; la **guía**
+  (`/home/guia`) es la página para «tarjeta de fidelización para cafeterías».
+- **La web pública vive en www.fiddle.es** (`urlWeb()`, `esRutaWeb` en `lib/url.js`): en producción,
+  el middleware manda ahí /home, /alta, /privacidad, llms.txt, robots y sitemap desde cualquier otra
+  dirección. NO es `appUrl()`, que va dentro de los pases: la caja, /p, /w y las tiendas no se mueven.
+- **La demo, paso a paso** (tipo `paso`, `Experiencia.js`) y los botones con `data-clic` («Portada:
+  demo»): cambiar el texto de un botón no parte sus cuentas. Un botón nuevo importante lleva el suyo.
+- **El enlace de un correo** (`/api/ir/<id>`) cuenta clics y lleva SIEMPRE a /home?ref=correo: el
+  destino no sale de la URL (nada de redirigir a donde diga el enlace).
 
 ## El tablero de tareas (/admin → Tareas)
 

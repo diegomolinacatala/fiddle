@@ -49,7 +49,7 @@ import { RESERVADOS } from "./negocios";
 //   /api/web                               la cuenta de visitas de la web de fiddle
 //                                          (lib/analitica.js): sin datos personales
 //   /api/abierto/<id>                      el píxel de un correo que mandamos a mano
-//                                          (/admin → Correos)
+//                                          (/admin → Correos); /api/ir/<id>, su enlace
 //   /robots.txt  /sitemap.xml  /llms.txt   para buscadores y asistentes (app/robots.js…)
 //   /api/cron/avisos                       el reloj de los avisos automáticos: no
 //                                          hay sesión, lo protege CRON_SECRET en
@@ -58,6 +58,7 @@ const PUBLICAS = [
   /^\/$/,
   /^\/home$/,
   /^\/home\/tarjeta$/, // «Diseña tu tarjeta», el probador de la web
+  /^\/home\/guia$/, // la guía para buscadores y asistentes (app/home/guia)
   /^\/alta$/, // el alta sola de una cafetería (lib/alta.js)
   /^\/login$/,
   /^\/privacidad$/,
@@ -87,6 +88,7 @@ const PUBLICAS = [
   /^\/api\/cron\/avisos$/,
   /^\/api\/web$/,
   /^\/api\/abierto\/[^/]+$/,
+  /^\/api\/ir\/[^/]+$/,
   /^\/(robots\.txt|sitemap\.xml|llms\.txt)$/,
 ];
 

@@ -37,9 +37,9 @@ export default function Planes() {
               ))}
             </ul>
             {plan.enlace ? (
-              <a href={plan.enlace} className="boton">{plan.boton}</a>
+              <a data-clic={`Plan ${plan.nombre}: ${plan.boton}`} href={plan.enlace} className="boton">{plan.boton}</a>
             ) : (
-              <a href={enlaceWhatsApp(mensajeDePlan(plan))} className="boton boton-claro" target="_blank" rel="noopener noreferrer">
+              <a data-clic={`Plan ${plan.nombre}: WhatsApp`} href={enlaceWhatsApp(mensajeDePlan(plan))} className="boton boton-claro" target="_blank" rel="noopener noreferrer">
                 Empezar con {plan.nombre}
               </a>
             )}

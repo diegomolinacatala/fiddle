@@ -244,7 +244,7 @@ const leerCorreoSeguido = (fila) => ({ ...fila, para: descifrar(fila.para, { ser
 
 export async function addCorreoSeguido({ para, asunto }) {
   const id = randomUUID().replace(/-/g, "");
-  const fila = { id, para: cifrar(para, { serial: id, campo: "para" }), asunto: asunto || null, creado: ahoraISO(), aperturas: 0, abierto: null, ultima: null };
+  const fila = { id, para: cifrar(para, { serial: id, campo: "para" }), asunto: asunto || null, creado: ahoraISO(), aperturas: 0, abierto: null, ultima: null, clics: 0, clicado: null };
   if (hasSupabase()) sinError(await supa().from("correos").insert(fila), "guardar correo");
   else await enFila(async () => escribir("correos", [...(await leer("correos", [])), fila]));
   return leerCorreoSeguido(fila);
@@ -258,20 +258,28 @@ export async function listCorreosSeguidos() {
   return filas.map(leerCorreoSeguido);
 }
 
-/** Apunta una apertura. Un id que no existe no hace nada. */
-export async function abrirCorreoSeguido(id) {
+// Lo que cambia con una apertura o un clic, a partir de la fila de antes.
+const cambioDeCorreo = (fila, que, ahora) => (que === "clic"
+  ? { clics: (fila.clics || 0) + 1, clicado: fila.clicado || ahora }
+  : { aperturas: (fila.aperturas || 0) + 1, abierto: fila.abierto || ahora, ultima: ahora });
+
+/**
+ * Apunta una apertura (el píxel) o un clic (el enlace). Un id que no existe no hace nada.
+ * @param {"abierto"|"clic"} [que]
+ */
+export async function abrirCorreoSeguido(id, que = "abierto") {
   const ahora = ahoraISO();
   if (hasSupabase()) {
-    const fila = sinError(await supa().from("correos").select("aperturas, abierto").eq("id", id).maybeSingle(), "leer correo");
+    const fila = sinError(await supa().from("correos").select("aperturas, abierto, clics, clicado").eq("id", id).maybeSingle(), "leer correo");
     if (!fila) return;
-    sinError(await supa().from("correos").update({ aperturas: (fila.aperturas || 0) + 1, abierto: fila.abierto || ahora, ultima: ahora }).eq("id", id), "abrir correo");
+    sinError(await supa().from("correos").update(cambioDeCorreo(fila, que, ahora)).eq("id", id), "apuntar correo");
     return;
   }
   await enFila(async () => {
     const filas = await leer("correos", []);
     const f = filas.find((x) => x.id === id);
     if (!f) return;
-    Object.assign(f, { aperturas: (f.aperturas || 0) + 1, abierto: f.abierto || ahora, ultima: ahora });
+    Object.assign(f, cambioDeCorreo(f, que, ahora));
     await escribir("correos", filas);
   });
 }
