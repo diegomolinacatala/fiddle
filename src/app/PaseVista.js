@@ -5,7 +5,8 @@ import QrImagen from "@/app/QrImagen";
 import { useConFotoBanda } from "@/app/fotoBanda";
 import { camposDelPase } from "@/lib/apple/pase";
 import { svgBandaOpaca, stripDelPase, comoDataUri, colorDelPase } from "@/lib/apple/dibujo";
-import { LogoApple, LogoGoogle } from "@/app/LogoTienda";
+import { LogoCabecera, LogoGoogle, LogoAnchoGoogle } from "@/app/LogoTienda";
+import { logoAnchoDe } from "@/lib/logo";
 import { construirClase, construirObjeto } from "@/lib/google/pase";
 import { enlacesDeContacto } from "@/lib/contacto";
 import { WALLET, FUENTE_PASE, colocarFila, medirAprox } from "@/lib/vistaWallet";
@@ -212,13 +213,16 @@ function TarjetaApple({ negocio, cliente, qrTexto, anota, estado, medir }) {
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: A.altoCabecera, padding: `0 ${A.margen}px`, flexShrink: 0 }}>
         <Anotable clave="apple.logo" etiqueta="Logo" anota={anota} estilo={{ width: "auto", flexShrink: 0 }}>
-          <LogoApple tema={t} tam={A.logo} />
+          <LogoCabecera tema={t} tam={A.logo} />
         </Anotable>
-        <Anotable clave="apple.nombre" etiqueta="Nombre del negocio" anota={anota} estilo={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: A.nombre, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {negocio.nombre}
-          </div>
-        </Anotable>
+        {/* Con logo ancho, el pase no lleva el nombre al lado (logoText): el hueco queda libre. */}
+        {logoAnchoDe(t) ? <div style={{ flex: 1 }} /> : (
+          <Anotable clave="apple.nombre" etiqueta="Nombre del negocio" anota={anota} estilo={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: A.nombre, fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {negocio.nombre}
+            </div>
+          </Anotable>
+        )}
         {headerFields.map((f) => (
           <Anotable key={f.key} clave={`apple.${f.key}`} etiqueta={f.label} anota={anota} estilo={{ width: "auto", textAlign: "right", flexShrink: 0, maxWidth: "40%" }}>
             <div style={etiquetaApple(colorDelPase(t))}>{f.label}</div>
@@ -386,9 +390,16 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota }) {
     <div style={{ ...pantalla, height: 600, overflowY: "auto", background: oscuro, color: tinta, fontFamily: FUENTE_GOOGLE, ...tocable(anota) }} onClick={fondo(anota, "google.fondo")}>
       <div style={{ background: `linear-gradient(${color}, ${mezclar(color, "#000000", 0.14)})`, borderRadius: "0 0 26px 26px", padding: "22px 16px 18px", position: "relative", zIndex: 1, opacity: objeto.state === "INACTIVE" ? 0.6 : 1 }}>
         <Anotable clave="google.cabecera" etiqueta="Logo y nombre" anota={anota} estilo={{ textAlign: "center" }}>
-          <LogoGoogle tema={negocio.tema} tam={66} style={{ margin: "0 auto" }} />
-          <div style={{ fontSize: 11.5, marginTop: 10, opacity: 0.9 }}>{clase.issuerName}</div>
-          <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.12, marginTop: 6, overflowWrap: "anywhere" }}>{clase.programName}</div>
+          {clase.wideProgramLogo ? (
+            // Con logo ancho, Google lo pone arriba en vez del círculo y el nombre.
+            <LogoAnchoGoogle tema={negocio.tema} alto={56} style={{ margin: "4px auto 6px" }} />
+          ) : (
+            <>
+              <LogoGoogle tema={negocio.tema} tam={66} style={{ margin: "0 auto" }} />
+              <div style={{ fontSize: 11.5, marginTop: 10, opacity: 0.9 }}>{clase.issuerName}</div>
+              <div style={{ fontSize: 30, fontWeight: 700, lineHeight: 1.12, marginTop: 6, overflowWrap: "anywhere" }}>{clase.programName}</div>
+            </>
+          )}
         </Anotable>
 
         <Anotable clave="google.codigo" etiqueta="QR y código corto" anota={anota} estilo={{ width: "auto", margin: "16px auto 0", textAlign: "center" }}>

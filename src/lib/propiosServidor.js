@@ -2,7 +2,7 @@ import { leerImagen } from "./store";
 import { kitDe, ESTILOS_DE_KITS } from "./kits";
 import { MARCAS_PROPIAS } from "./apple/dibujo";
 import { iconosEnUso, fotoDe, idDeMarca } from "./propios";
-import { logoImagenDe } from "./logo";
+import { logoImagenDe, logoAnchoDe } from "./logo";
 
 // ============================================================================
 // LO TUYO ES SOLO TUYO (servidor)
@@ -42,6 +42,10 @@ export async function prepararPropios(slug, patch, actual) {
   if (logo && (logo.b !== slug || !(lista.logos.some((x) => x.id === logo.id) || logoImagenDe(actual.tema)?.id === logo.id))) {
     return { error: "Esa imagen no está entre las tuyas: súbela otra vez" };
   }
+  const ancho = patch.tema?.logoAncho ? logoAnchoDe(patch.tema) : null;
+  if (ancho && (ancho.b !== slug || !(lista.logos.some((x) => x.id === ancho.id) || logoAnchoDe(actual.tema)?.id === ancho.id))) {
+    return { error: "Esa imagen no está entre las tuyas: súbela otra vez" };
+  }
   const foto = patch.tema?.fondoFoto ? fotoDe(patch.tema) : null;
   if (foto && (foto.b !== slug || !lista.fondos.some((x) => x.id === foto.id))) return { error: "Esa foto no está entre las tuyas: súbela otra vez" };
 
@@ -78,6 +82,6 @@ export async function conFotoBanda(negocio) {
 /** ¿Lo usa la tarjeta ahora mismo? (no se deja quitar de la lista lo que está puesto). */
 export function propioEnUso(negocio, tipo, id) {
   if (tipo === "iconos") return iconosEnUso(negocio.tema, negocio.cartillas).includes(id) || iconosEnUso(negocio.tema, negocio.cartillasAparcadas).includes(id);
-  if (tipo === "logos") return logoImagenDe(negocio.tema)?.id === id;
+  if (tipo === "logos") return logoImagenDe(negocio.tema)?.id === id || logoAnchoDe(negocio.tema)?.id === id;
   return fotoDe(negocio.tema)?.id === id;
 }

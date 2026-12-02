@@ -12,8 +12,9 @@ export const runtime = "nodejs";
 
 // ============================================================================
 // /api/logo — el logo propio de una tienda (ver lib/logo.js)
-//   POST ?b=<slug>                 el manager sube una imagen (el cuerpo, tal cual)
-//   GET  ?b=<slug>&v=<id>&t=<lado> la imagen, cuadrada, a uno de TAMS_LOGO
+//   POST ?b=<slug>[&e=1]            el manager sube una imagen (el cuerpo, tal cual);
+//                                   e=1: ya encuadrada en el editor, cuadrada o ancha
+//   GET  ?b=<slug>&v=<id>&t=<ancho> la imagen, a uno de TAMS_LOGO de ancho
 //
 // Subir NO cambia la tarjeta: devuelve el logo preparado y es el editor quien lo
 // guarda en el tema con "Guardar" (así "Cancelar" de verdad no cambia nada).
@@ -38,13 +39,15 @@ export async function POST(request) {
     if (!datos.length) return jsonError("La imagen ha llegado vacía", 400);
     if (datos.length > MAX_BYTES) return jsonError("La imagen pesa demasiado (máximo 4 MB)", 413);
 
-    const r = await procesarLogo(datos);
+    const r = await procesarLogo(datos, { encuadrada: new URL(request.url).searchParams.get("e") === "1" });
     if (r.error) return jsonError(r.error, 400);
     await guardarLogo(slug, r.id, r.png);
     // Y a su lista de «Tuyos» (lib/propios.js): así puede volver a uno anterior.
+    const ancho = r.ancho > 1 ? r.ancho : undefined;
     const negocio = await getNegocio(slug);
-    if (negocio) await saveNegocio(slug, { propios: conPropio(negocio.propios, "logos", { id: r.id, opaco: r.opaco }) });
-    return NextResponse.json({ logoImagen: { id: r.id, b: slug, opaco: r.opaco } }, { status: 201 });
+    if (negocio) await saveNegocio(slug, { propios: conPropio(negocio.propios, "logos", { id: r.id, opaco: r.opaco, ancho }) });
+    // Uno ancho es el de la cabecera (`logoAncho`); uno cuadrado, el de siempre.
+    return NextResponse.json(ancho ? { logoAncho: { id: r.id, b: slug, ancho } } : { logoImagen: { id: r.id, b: slug, opaco: r.opaco } }, { status: 201 });
   } catch (e) {
     return errorInterno("logo POST", e);
   }
@@ -64,7 +67,8 @@ export async function GET(request) {
   try {
     const original = await leerLogo(slug, id);
     if (!original) return jsonError("Logo desconocido", 404);
-    const png = t >= 1024 ? original : await sharp(original).resize(t, t).png().toBuffer();
+    // Por el ancho: la cuadrada sale de t×t y la ancha, con su proporción.
+    const png = t >= 1024 ? original : await sharp(original).resize({ width: t }).png().toBuffer();
     return new Response(png, {
       headers: { "content-type": "image/png", "cache-control": "public, max-age=31536000, s-maxage=31536000, immutable" },
     });

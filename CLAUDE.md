@@ -485,6 +485,18 @@ y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
   `/api/logo` y cada sitio la compone a su manera (a sangre si es opaca). Los SELLOS
   siguen siendo el dibujo. Lo que pinte un logo en el navegador usa `LogoTienda` o
   `MarcaTienda`, nunca `svgLogo` a pelo.
+- **Lo que se sube se ENCUADRA antes** (02-12-2026, lo pidió Víctor; `manager/Encuadre.js`, las
+  cuentas en `lib/encuadre.js`): logo, icono de los puntos y foto de la banda abren una ventana
+  como la de una foto de perfil (arrastrar, dos dedos o rueda, barra) con «Así quedará» debajo,
+  pintado con las funciones de verdad (`svgStripSellos`, `svgLogo`; la silueta del icono es la de
+  `lib/silueta.js`, la misma que guarda `procesarIcono`). Lo del marco es lo que se sube, y el
+  servidor no le quita margen (`?e=1` en `/api/logo`). Si el navegador no abre la imagen (HEIC),
+  se sube como antes.
+- **Logo ancho** (`tema.logoAncho = {id, b, ancho}`, `lib/logo.js`): el marco del logo se estira
+  por los lados de cuadrado a 160×50 (lo que deja Apple). Ancho va SOLO en la cabecera: en Apple
+  sin `logoText` (el logo ya dice el nombre) y en Google como `wideProgramLogo` (`/api/imagen/ancho`,
+  1280×400). Lo cuadrado (círculo de Google, iconos, `MarcaTienda`) sigue con `logoImagen` o el
+  dibujo: el ancho no lo quita y se quita con su botón. Lo que pinte la cabecera usa `LogoCabecera`.
 - **Google tiene UN color** (el fondo, `fondoGoogle`: el de la tienda, el de la tarjeta u
   otro, `tema.google`); el texto lo elige Google. «Abierto hasta…» en Google es un módulo
   de la CLASE (`estadoPase`), que el reloj reescribe con una llamada por tienda.

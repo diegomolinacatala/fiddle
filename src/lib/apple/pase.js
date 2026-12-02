@@ -16,6 +16,7 @@ import { cartillasDe, totalGuardados, gratisTexto } from "../cartillas";
 import { enlacesDeContacto } from "../contacto";
 import { colorDelPase } from "./dibujo";
 import { promoDe, tiene } from "../planes";
+import { logoAnchoDe } from "../logo";
 
 const MAX_UBICACIONES = 10; // límite de Apple
 
@@ -248,7 +249,8 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
     serialNumber: cliente.serial,
     organizationName: negocio.nombre,
     description: esCupon ? `Cupón de ${negocio.nombre}` : `Tarjeta de fidelización de ${negocio.nombre}`,
-    logoText: negocio.nombre,
+    // Con logo ancho no va el nombre al lado: el logo ya lo dice (lib/logo.js).
+    ...(logoAnchoDe(t) ? {} : { logoText: negocio.nombre }),
     backgroundColor: hexARgb(t.cardBg),
     foregroundColor: hexARgb(t.ink),
     labelColor: hexARgb(colorDelPase(t)),

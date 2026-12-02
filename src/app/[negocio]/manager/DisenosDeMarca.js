@@ -42,7 +42,7 @@ export default function DisenosDeMarca({ d, slug, cliente, plantilla }) {
 }
 
 /** El tema del diseño con lo que no cambia al elegirlo (como `plantilla` en el editor). */
-const temaDeDiseno = (estilo, actual) => ({ ...temaPorDefecto({ estilo }), logoImagen: actual.logoImagen ?? null });
+const temaDeDiseno = (estilo, actual) => ({ ...temaPorDefecto({ estilo }), logoImagen: actual.logoImagen ?? null, logoAncho: actual.logoAncho ?? null });
 
 /** La tarjeta de Apple en pequeño: logo y nombre, la banda y la fila de debajo. */
 function MiniTarjeta({ negocio, cliente }) {
