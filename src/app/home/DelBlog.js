@@ -2,7 +2,7 @@ import { Encabezado } from "./Trozos";
 import { ARTICULOS, fechaLarga, minutosDe } from "./blog/articulos";
 
 // ============================================================================
-// «DEL BLOG», al final de /home: los tres artículos más nuevos y el enlace al blog.
+// «FIDDLE BLOG», al final de /home: los tres artículos más nuevos y el enlace al blog.
 // Va al final a propósito: quien llega a /home viene a ver qué es Fiddle; el blog es
 // para quien quiere leer más (y para que Google y los asistentes lo encuentren).
 // ============================================================================
@@ -24,7 +24,7 @@ export const cssDelBlog = `
 export default function DelBlog() {
   return (
     <section id="blog" className="bloque" aria-labelledby="titulo-blog">
-      <Encabezado id="titulo-blog" titulo="Del blog" centrado>
+      <Encabezado id="titulo-blog" titulo="Fiddle blog" centrado>
         Ideas y comparativas para que los clientes de tu cafetería vuelvan.
       </Encabezado>
       <ul className="delblog-lista">

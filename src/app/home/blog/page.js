@@ -23,7 +23,7 @@ export default function Blog() {
       <style>{css + cssGuia}</style>
       <main className="guia">
         <Cabecera />
-        <h1>Blog</h1>
+        <h1>Fiddle blog</h1>
         <p className="guia-entradilla">{DESCRIPCION}</p>
         <ul className="blog-lista">
           {ARTICULOS.map((a) => (
