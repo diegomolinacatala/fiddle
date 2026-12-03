@@ -10,9 +10,10 @@ const DESCRIPCION =
 
 export const metadata = {
   metadataBase: new URL(urlWeb()),
-  // En la pestaña, solo «Fiddle» (01-12-2026, lo pidió Víctor). Lo que lee Google y
-  // WhatsApp de qué es va en la descripción y en openGraph.
-  title: "Fiddle",
+  // El título es lo que más pesa en Google y es el titular del resultado: con solo
+  // «Fiddle» no salíamos por nada más que el nombre. Empieza por «Fiddle», que es lo
+  // que se ve en una pestaña estrecha (03-12-2026, lo decidió Víctor).
+  title: "Fiddle · Tarjetas de fidelización para cafeterías",
   description: DESCRIPCION,
   alternates: { canonical: "/home" },
   icons: ICONOS_WEB,

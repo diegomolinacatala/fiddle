@@ -60,6 +60,7 @@ const PUBLICAS = [
   /^\/home\/tarjeta$/, // «Diseña tu tarjeta», el probador de la web
   /^\/home\/guia$/, // la guía para buscadores y asistentes (app/home/guia)
   /^\/home\/blog(\/[a-z0-9-]+)?$/, // el blog (app/home/blog): el índice y cada artículo
+  /^\/home\/[a-z0-9-]+$/, // páginas por ciudad y negocio (app/home/paginas.js); lo que no existe da 404
   /^\/alta$/, // el alta sola de una cafetería (lib/alta.js)
   /^\/login$/,
   /^\/privacidad$/,

@@ -13,6 +13,7 @@ import BarraMovil from "./BarraMovil";
 import Planes from "./Planes";
 import Preguntas, { cssPreguntas } from "./Preguntas";
 import DelBlog, { cssDelBlog } from "./DelBlog";
+import { PAGINAS, nombreCorto } from "./paginas";
 import { Punto, Encabezado, Flecha, IconoMensaje } from "./Trozos";
 import { CINTAS } from "./demo";
 import { PALETA } from "./paleta";
@@ -205,6 +206,13 @@ export default async function Home() {
             <a href="/home/guia">Guía</a>
             <a data-clic="Pie: demo" href={DISENA}>La demo</a>
             <a data-clic="Pie: entrar" href={ENTRAR}>Entrar</a>
+          </nav>
+          {/* Las páginas por ciudad y negocio (paginas.js): enlazadas desde aquí para que
+              Google las encuentre y las tenga por parte de la web. */}
+          <nav className="pie-nav" aria-label="Fiddle para">
+            {PAGINAS.map((p) => (
+              <a key={p.slug} href={`/home/${p.slug}`}>{nombreCorto(p)}</a>
+            ))}
           </nav>
           <p className="pie-firma">© {new Date().getFullYear()} fiddle, Valencia</p>
         </div>
