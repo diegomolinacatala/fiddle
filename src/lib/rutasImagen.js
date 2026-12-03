@@ -13,7 +13,7 @@ import { appUrl } from "./url";
 // URL: cada sello nuevo es otra imagen, no la misma machacada.
 // ============================================================================
 
-export const TIPOS_IMAGEN = ["icono", "insignia", "logo", "banda"];
+export const TIPOS_IMAGEN = ["icono", "insignia", "logo", "ancho", "banda"];
 
 /** Huella corta del aspecto de la tienda (FNV-1a en base 36). */
 export function versionDe(negocio) {
@@ -44,6 +44,9 @@ export const rutaInsignia = (negocio) => ruta("insignia", negocio);
 
 /** Logo para Google Wallet (lo recorta en círculo). */
 export const rutaLogo = (negocio) => ruta("logo", negocio);
+
+/** El logo ancho para Google (`wideProgramLogo`), si la tienda tiene uno (lib/logo.js). */
+export const rutaLogoAnchoGoogle = (negocio) => ruta("ancho", negocio);
 
 /** Banda de sellos (la misma que la del pase de Apple) en el formato ancho de Google. */
 export function rutaBanda(negocio, cliente) {

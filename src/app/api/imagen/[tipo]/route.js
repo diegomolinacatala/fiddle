@@ -2,10 +2,10 @@ import sharp from "sharp";
 import { getNegocio } from "@/lib/store";
 import { esSlug } from "@/lib/negocios";
 import { svgMarca, svgLogoGoogle, svgBandaOpaca, stripDelPase } from "@/lib/apple/dibujo";
-import { TIPOS_IMAGEN, rutaIcono, rutaInsignia, rutaLogo, rutaBanda } from "@/lib/rutasImagen";
+import { TIPOS_IMAGEN, rutaIcono, rutaInsignia, rutaLogo, rutaLogoAnchoGoogle, rutaBanda } from "@/lib/rutasImagen";
 import { jsonError, errorInterno } from "@/lib/http";
-import { bufferDeLogo, componerLogo } from "@/lib/logoImagen";
-import { logoImagenDe } from "@/lib/logo";
+import { bufferDeLogo, bufferDeLogoAncho, componerLogo, componerLogoAncho } from "@/lib/logoImagen";
+import { logoImagenDe, logoAnchoDe } from "@/lib/logo";
 import { fondoGoogle } from "@/lib/google/pase";
 import { conFotoBanda } from "@/lib/propiosServidor";
 
@@ -25,6 +25,7 @@ export const runtime = "nodejs";
 
 const LADOS = [48, 72, 96, 128, 144, 180, 192, 256, 384, 512];
 const BANDA_GOOGLE = [1032, 336]; // el hero image de Google: casi la misma proporción que la banda de Apple
+const ANCHO_GOOGLE = [1280, 400]; // el wideProgramLogo de Google: 3,2:1, lo mismo que el más ancho de Apple
 const MAX_EN_MEMORIA = 200;
 const dibujadas = new Map(); // ruta canónica -> Promise<Buffer>
 
@@ -45,6 +46,7 @@ function canonica(tipo, negocio, q) {
   if (tipo === "icono") return rutaIcono(negocio, ladoValido(Number(q.get("t")) || 192), { maskable: q.get("m") === "1" });
   if (tipo === "insignia") return rutaInsignia(negocio);
   if (tipo === "logo") return rutaLogo(negocio);
+  if (tipo === "ancho") return rutaLogoAnchoGoogle(negocio);
   return rutaBanda(negocio, clienteDeBanda(negocio, q));
 }
 
@@ -78,6 +80,11 @@ function dibujo(tipo, negocio, q) {
  * si esta imagen se dibuja como siempre.
  */
 async function deLogoPropio(tipo, negocio, q) {
+  if (tipo === "ancho") {
+    // Transparente y encajado: Google lo pone sobre el color de la tarjeta.
+    const buffer = await bufferDeLogoAncho(negocio.tema);
+    return buffer ? componerLogoAncho(buffer, ...ANCHO_GOOGLE) : null;
+  }
   const logo = logoImagenDe(negocio.tema);
   if (!logo || (tipo !== "icono" && tipo !== "logo")) return null;
   const buffer = await bufferDeLogo(negocio.tema);
@@ -116,6 +123,8 @@ export async function GET(request, { params }) {
   try {
     const negocio = await getNegocio(slug);
     if (!negocio) return jsonError("Negocio desconocido", 404);
+    // El logo ancho solo existe si la tienda lo tiene: no hay dibujo que lo sustituya.
+    if (tipo === "ancho" && !logoAnchoDe(negocio.tema)) return jsonError("Sin logo ancho", 404);
 
     const ruta = canonica(tipo, negocio, q);
     if (`${url.pathname}${url.search}` !== ruta) {
@@ -129,6 +138,7 @@ export async function GET(request, { params }) {
     const png = await rasterizar(ruta, async () => {
       const propio = await deLogoPropio(tipo, negocio, q);
       if (propio) return propio;
+      if (tipo === "ancho") throw new Error("No se encuentra la imagen del logo ancho");
       // La banda de Google lleva la misma foto que la de Apple (lib/propios.js).
       const { svg, ancho, alto } = dibujo(tipo, tipo === "banda" ? await conFotoBanda(negocio) : negocio, q);
       return sharp(Buffer.from(svg)).resize(ancho, alto, { fit: "fill" }).png().toBuffer();

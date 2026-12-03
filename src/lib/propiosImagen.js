@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { createHash } from "crypto";
 import { TAM } from "./apple/dibujo";
+import { mascaraDeSilueta, problemaDeIcono } from "./silueta";
 
 // ============================================================================
 // LO QUE SUBE LA TIENDA, PREPARADO (servidor, sharp)
@@ -49,30 +50,11 @@ export async function procesarIcono(entrada) {
   const { data, info } = await a.img.ensureAlpha()
     .resize(512, 512, { fit: "inside", withoutEnlargement: true })
     .raw().toBuffer({ resolveWithObject: true });
-  const n = info.width * info.height;
-
-  let transparente = false;
-  for (let i = 3; i < data.length; i += 4) if (data[i] < 200) { transparente = true; break; }
-
-  const mascara = Buffer.alloc(n);
-  if (transparente) {
-    for (let p = 0; p < n; p += 1) mascara[p] = data[p * 4 + 3];
-  } else {
-    // El fondo es el color del borde; la tinta, lo que se aparta de él (sirve
-    // igual para un dibujo oscuro sobre blanco que para uno claro sobre negro).
-    const luz = (p) => 0.299 * data[p * 4] + 0.587 * data[p * 4 + 1] + 0.114 * data[p * 4 + 2];
-    let suma = 0;
-    let cuenta = 0;
-    for (let x = 0; x < info.width; x += 1) { suma += luz(x) + luz((info.height - 1) * info.width + x); cuenta += 2; }
-    for (let y = 0; y < info.height; y += 1) { suma += luz(y * info.width) + luz(y * info.width + info.width - 1); cuenta += 2; }
-    const fondo = suma / cuenta;
-    for (let p = 0; p < n; p += 1) mascara[p] = Math.max(0, Math.min(255, (Math.abs(luz(p) - fondo) - 24) * 3));
-  }
-
-  let tinta = 0;
-  for (let p = 0; p < n; p += 1) if (mascara[p] > 128) tinta += 1;
-  if (tinta < n * 0.01) return { error: "No se distingue ningún dibujo. Prueba con un PNG con el fondo transparente o un dibujo oscuro sobre blanco." };
-  if (tinta > n * 0.97) return { error: "La imagen es toda «dibujo»: haría un cuadrado. Prueba con un PNG con el fondo transparente." };
+  // La misma cuenta que enseña la vista previa del editor (lib/silueta.js).
+  const { mascara: m } = mascaraDeSilueta(data, info.width, info.height);
+  const problema = problemaDeIcono(m);
+  if (problema) return { error: problema };
+  const mascara = Buffer.from(m.buffer, m.byteOffset, m.length);
 
   // Sin márgenes, encajada en el lienzo de 512 con su aire, como los de dibujo.js.
   let silueta = sharp(mascara, { raw: { width: info.width, height: info.height, channels: 1 } });

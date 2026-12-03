@@ -2,14 +2,15 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import PaseVista from "@/app/PaseVista";
-import { LogoApple, LogoGoogle } from "@/app/LogoTienda";
+import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/LogoTienda";
+import Encuadre, { abrirImagen } from "./Encuadre";
 import DisenosDeMarca from "./DisenosDeMarca";
 import { comoDataUri, colorDelPase, cifrasDe, piezasDeTema, modoDeCartilla } from "@/lib/apple/dibujo";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
 import { normalizarContacto } from "@/lib/contacto";
 import { fondoGoogle } from "@/lib/google/pase";
-import { logoImagenDe, LOGO_MIN } from "@/lib/logo";
+import { logoImagenDe, logoAnchoDe, LOGO_MIN } from "@/lib/logo";
 import { fotoDe, rutaFoto, marcaDeIcono, esMarcaPropia, idDeMarca, MAX_PROPIOS } from "@/lib/propios";
 import {
   vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla, vistaDoble,
@@ -160,7 +161,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
   // traiga el suyo (los de un kit de marca).
   const plantilla = (estilo) => setD((p) => {
     const base = temaPorDefecto({ estilo, texto: p.tema.texto });
-    return { ...p, tema: { ...base, logoImagen: p.tema.logoImagen ?? null, fondoFoto: p.tema.fondoFoto ?? null, abierto: p.tema.abierto, google: base.google ?? p.tema.google } };
+    return { ...p, tema: { ...base, logoImagen: p.tema.logoImagen ?? null, logoAncho: p.tema.logoAncho ?? null, fondoFoto: p.tema.fondoFoto ?? null, abierto: p.tema.abierto, google: base.google ?? p.tema.google } };
   });
 
   // ---- una o dos cartillas
@@ -235,7 +236,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
             estilo: t.estilo, emoji: t.emoji, atras: t.atras,
             accent: t.accent, cardBg: t.cardBg, ink: t.ink, pageInk: t.pageInk, detalle: t.detalle || null,
             marca: t.marca, texto: t.texto || "", forma: t.forma, banda: t.banda, modo: t.modo, doble: t.doble, cifras: t.cifras,
-            abierto: t.abierto !== false, google: t.google || "acento", logoImagen: logoImagenDe(t), fondoFoto: fotoDe(t),
+            abierto: t.abierto !== false, google: t.google || "acento", logoImagen: logoImagenDe(t), logoAncho: logoAnchoDe(t), fondoFoto: fotoDe(t),
           },
           contacto: d.contacto,
           ...(esCupon
@@ -574,50 +575,58 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
   const t = d.tema;
   const { lista, setLista, slug } = useContext(Propios);
   const imagen = logoImagenDe(t);
+  const ancho = logoAnchoDe(t);
+  const { encuadrar, ventana } = useEncuadre(t, d.nombre);
+  // «Subiendo…» solo mientras sube de verdad, no mientras se encuadra.
+  const ocupado = (que, f) => async (...a) => { setSubiendo(que); try { return await f(...a); } finally { setSubiendo(null); } };
   const [subiendo, setSubiendo] = useState(null);
   const [error, setError] = useState(null);
   const entradaLogo = useRef(null);
   const entradaIcono = useRef(null);
   const tc = conIconos(t, lista);
 
+  // Encuadrada (un blob ya recortado, `e=1`) o, si el navegador no sabe abrirla, tal cual.
+  async function mandarLogo(cuerpo, encuadrada) {
+    const r = await fetch(`/api/logo?b=${slug}${encuadrada ? "&e=1" : ""}`, { method: "POST", headers: { "Content-Type": cuerpo.type || "image/png" }, body: cuerpo });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "No se pudo subir");
+    // Ancho: el de la cabecera, y lo cuadrado se queda. Cuadrado: el de siempre.
+    const nuevo = data.logoAncho || data.logoImagen;
+    if (data.logoAncho) setTema("logoAncho", data.logoAncho);
+    else { setTema("logoImagen", data.logoImagen); setTema("logoAncho", null); }
+    setLista((l) => ({ ...l, logos: [{ id: nuevo.id, opaco: Boolean(nuevo.opaco), ...(nuevo.ancho ? { ancho: nuevo.ancho } : {}) }, ...l.logos.filter((x) => x.id !== nuevo.id)] }));
+  }
+
   async function subirLogo(fichero) {
     if (!fichero) return;
+    if (entradaLogo.current) entradaLogo.current.value = "";
     setError(null);
-    setSubiendo("logo");
     try {
-      const cuerpo = await prepararImagen(fichero, { min: LOGO_MIN });
-      const r = await fetch(`/api/logo?b=${slug}`, { method: "POST", headers: { "Content-Type": cuerpo.type || "image/png" }, body: cuerpo });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error || "No se pudo subir");
-      setTema("logoImagen", data.logoImagen);
-      setLista((l) => ({ ...l, logos: [{ id: data.logoImagen.id, opaco: data.logoImagen.opaco }, ...l.logos.filter((x) => x.id !== data.logoImagen.id)] }));
+      await encuadrar(fichero, "logo", ocupado("logo", (cuerpo) => mandarLogo(cuerpo, true)),
+        ocupado("logo", async (f) => mandarLogo(await prepararImagen(f, { min: LOGO_MIN }), false)));
     } catch (e) {
       setError(String(e?.message || e));
-    } finally {
-      setSubiendo(null);
-      if (entradaLogo.current) entradaLogo.current.value = "";
     }
   }
 
   async function subirIcono(fichero) {
     if (!fichero) return;
+    if (entradaIcono.current) entradaIcono.current.value = "";
     setError(null);
-    setSubiendo("icono");
     try {
-      const id = await subirPropio(slug, "iconos", fichero, setLista);
-      setTema("marca", marcaDeIcono(id));
-      if (imagen) setTema("logoImagen", null);
+      const poner = (id) => { setTema("marca", marcaDeIcono(id)); if (imagen) setTema("logoImagen", null); };
+      await encuadrar(fichero, "icono", ocupado("icono", async (cuerpo) => poner(await subirPropio(slug, "iconos", cuerpo, setLista, fichero.name))),
+        ocupado("icono", async (f) => poner(await subirPropio(slug, "iconos", f, setLista))));
     } catch (e) {
       setError(String(e?.message || e));
-    } finally {
-      setSubiendo(null);
-      if (entradaIcono.current) entradaIcono.current.value = "";
     }
   }
 
+  // Lo cuadrado (dibujo, icono o imagen) no quita el logo ancho: con él, es lo
+  // que va donde hace falta un cuadrado. El ancho se quita con su botón.
   const elegirMarca = (m) => { setTema("marca", m); if (imagen) setTema("logoImagen", null); };
   const tuyas = marcasTuyas(kit, lista);
-  const enTuyos = Boolean(imagen) || tuyas.includes(t.marca);
+  const enTuyos = Boolean(imagen) || Boolean(ancho) || tuyas.includes(t.marca);
 
   return (
     <>
@@ -629,6 +638,16 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
           <>
             <div style={rejilla(78)}>
               {lista.logos.map((l) => {
+                if (l.ancho) {
+                  const logoAncho = { id: l.id, b: slug, ancho: l.ancho };
+                  return (
+                    <Tuyo key={l.id} tipo="logos" id={l.id} elegido={ancho?.id === l.id} onElegir={() => setTema("logoAncho", logoAncho)} rotulo="A lo ancho">
+                      <span style={{ height: 38, display: "grid", placeItems: "center", width: "100%" }}>
+                        <LogoCabecera tema={{ ...t, logoAncho }} tam={Math.min(38, 70 / l.ancho)} />
+                      </span>
+                    </Tuyo>
+                  );
+                }
                 const elegido = imagen?.id === l.id;
                 const temaLogo = { ...t, logoImagen: { id: l.id, b: slug, opaco: l.opaco } };
                 return (
@@ -647,7 +666,7 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
               <Subir onClick={() => entradaIcono.current?.click()} ocupado={subiendo === "icono"} texto={subiendo === "icono" ? "Subiendo…" : "Icono propio"} />
             </div>
             <p style={ayuda}>
-              <strong>Imagen de logo:</strong> tu logo tal cual (cuadrado, de al menos {LOGO_MIN}×{LOGO_MIN}). Los puntos siguen siendo un dibujo.{" "}
+              <strong>Imagen de logo:</strong> tu logo tal cual, cuadrado o a lo ancho (lo encuadras al subirlo, de al menos {LOGO_MIN} píxeles). Los puntos siguen siendo un dibujo.{" "}
               <strong>Icono propio:</strong> un dibujo de un color (tu galleta, tu taza, tu mascota): vale de logo y dentro de los puntos,
               y se pinta del color que elijas. Mejor un PNG con el fondo transparente o un dibujo oscuro sobre blanco.
             </p>
@@ -660,6 +679,31 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
       />
       <input ref={entradaLogo} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={(e) => subirLogo(e.target.files?.[0])} />
       <input ref={entradaIcono} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => subirIcono(e.target.files?.[0])} />
+      {ventana}
+
+      {ancho && (
+        <div style={{ ...cajaSuave, marginTop: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ textAlign: "center" }}>
+              <LogoCabecera tema={t} tam={30} style={{ background: t.cardBg, padding: 6, borderRadius: 8, boxSizing: "content-box" }} />
+              <div style={miniRotulo}>Apple</div>
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <span style={{ display: "block", background: fondoGoogle(t), padding: 6, borderRadius: 8 }}><LogoAnchoGoogle tema={t} alto={30} /></span>
+              <div style={miniRotulo}>Google</div>
+            </div>
+            <div style={{ textAlign: "center" }}>
+              <LogoApple tema={t} tam={30} style={{ background: t.cardBg, padding: 4, borderRadius: 8 }} />
+              <div style={miniRotulo}>Cuadrado</div>
+            </div>
+          </div>
+          <p style={{ ...ayuda, margin: "8px 0 0" }}>
+            Tu logo a lo ancho va arriba en Apple (sin el nombre al lado: tu logo ya lo dice) y en Google en lugar del círculo.
+            Donde hace falta un cuadrado (el icono de los avisos, el círculo de Google en la lista) va el que elijas aquí: un dibujo, tu icono o tu imagen cuadrada.
+          </p>
+          <button type="button" onClick={() => setTema("logoAncho", null)} style={{ ...botonSecundario, marginTop: 8 }}>Quitar el logo ancho</button>
+        </div>
+      )}
 
       {imagen && (
         <div style={{ ...cajaSuave, marginTop: 12 }}>
@@ -699,11 +743,14 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
  * Sube algo a «Tuyos» (/api/propios) y deja la lista al día.
  * @returns {Promise<string>} el id de lo subido
  */
-async function subirPropio(slug, tipo, fichero, setLista) {
-  const cuerpo = tipo === "fondos"
-    ? await prepararImagen(fichero, { min: 600, lado: 2000, formato: "image/jpeg" })
-    : await prepararImagen(fichero, { min: 64 });
-  const nombre = encodeURIComponent(String(fichero.name || "").slice(0, 40));
+async function subirPropio(slug, tipo, fichero, setLista, nombreFichero = null) {
+  // Con nombre aparte, `fichero` ya viene encuadrado (un blob listo): tal cual.
+  const cuerpo = nombreFichero != null
+    ? fichero
+    : tipo === "fondos"
+      ? await prepararImagen(fichero, { min: 600, lado: 2000, formato: "image/jpeg" })
+      : await prepararImagen(fichero, { min: 64 });
+  const nombre = encodeURIComponent(String(nombreFichero ?? fichero.name ?? "").slice(0, 40));
   const r = await fetch(`/api/propios?b=${slug}&tipo=${tipo}&nombre=${nombre}`, { method: "POST", headers: { "Content-Type": cuerpo.type || "image/png" }, body: cuerpo });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || "No se pudo subir");
@@ -758,6 +805,39 @@ function Subir({ onClick, texto, ocupado = false }) {
       <span style={{ fontSize: 11, lineHeight: 1.2, color: C.suave }}>{texto}</span>
     </button>
   );
+}
+
+const MINIMOS = { logo: LOGO_MIN, icono: 64, foto: 600 };
+
+/**
+ * Subir con encuadre (Encuadre.js): `encuadrar(fichero, tipo, subir, sinEncuadre)`
+ * abre la ventana y espera a que se use o se cancele. `subir(blob, info)` manda lo
+ * encuadrado (si falla, el error sale en la ventana y se puede reintentar). Si el
+ * navegador no sabe abrir la imagen (HEIC en algunos), `sinEncuadre(fichero)`: como antes.
+ */
+function useEncuadre(tema, nombre) {
+  const [abierto, setAbierto] = useState(null);
+  async function encuadrar(fichero, tipo, subir, sinEncuadre) {
+    const imagen = await abrirImagen(fichero);
+    if (!imagen) return sinEncuadre(fichero);
+    const min = MINIMOS[tipo];
+    const lado = tipo === "foto" ? imagen.width : Math.max(imagen.width, imagen.height);
+    if (lado < min) {
+      throw new Error(`La imagen es muy pequeña (${imagen.width}×${imagen.height}). Hace falta al menos ${min} píxeles${tipo === "foto" ? " de ancho" : " de lado"}.`);
+    }
+    return new Promise((fin) => setAbierto({ imagen, tipo, subir, fin }));
+  }
+  const ventana = abierto && (
+    <Encuadre
+      imagen={abierto.imagen}
+      tipo={abierto.tipo}
+      tema={tema}
+      nombre={nombre}
+      onListo={async (blob, info) => { await abierto.subir(blob, info); setAbierto(null); abierto.fin(); }}
+      onCancelar={() => { setAbierto(null); abierto.fin(); }}
+    />
+  );
+  return { encuadrar, ventana };
 }
 
 /**
@@ -898,18 +978,18 @@ function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false }) {
   const [error, setError] = useState(null);
   const entrada = useRef(null);
   const tuyas = marcasTuyas(kit, lista);
+  const { encuadrar, ventana } = useEncuadre(tema, "");
 
   async function subir(fichero) {
     if (!fichero) return;
+    if (entrada.current) entrada.current.value = "";
     setError(null);
-    setSubiendo(true);
+    const ocupado = (f) => async (...a) => { setSubiendo(true); try { return await f(...a); } finally { setSubiendo(false); } };
     try {
-      onChange(marcaDeIcono(await subirPropio(slug, "iconos", fichero, setLista)));
+      await encuadrar(fichero, "icono", ocupado(async (cuerpo) => onChange(marcaDeIcono(await subirPropio(slug, "iconos", cuerpo, setLista, fichero.name)))),
+        ocupado(async (f) => onChange(marcaDeIcono(await subirPropio(slug, "iconos", f, setLista)))));
     } catch (e) {
       setError(String(e?.message || e));
-    } finally {
-      setSubiendo(false);
-      if (entrada.current) entrada.current.value = "";
     }
   }
 
@@ -936,6 +1016,7 @@ function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false }) {
         )}
       />
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => subir(e.target.files?.[0])} />
+      {ventana}
       {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
     </>
   );
@@ -949,18 +1030,18 @@ function FondoBanda({ t, setTema }) {
   const entrada = useRef(null);
   const foto = t.banda === "foto" ? fotoDe(t) : null;
   const ponerFoto = (id) => { setTema("fondoFoto", { id, b: slug }); setTema("banda", "foto"); };
+  const { encuadrar, ventana } = useEncuadre(t, "");
 
   async function subir(fichero) {
     if (!fichero) return;
+    if (entrada.current) entrada.current.value = "";
     setError(null);
-    setSubiendo(true);
+    const ocupado = (f) => async (...a) => { setSubiendo(true); try { return await f(...a); } finally { setSubiendo(false); } };
     try {
-      ponerFoto(await subirPropio(slug, "fondos", fichero, setLista));
+      await encuadrar(fichero, "foto", ocupado(async (cuerpo) => ponerFoto(await subirPropio(slug, "fondos", cuerpo, setLista, fichero.name))),
+        ocupado(async (f) => ponerFoto(await subirPropio(slug, "fondos", f, setLista))));
     } catch (e) {
       setError(String(e?.message || e));
-    } finally {
-      setSubiendo(false);
-      if (entrada.current) entrada.current.value = "";
     }
   }
 
@@ -982,7 +1063,7 @@ function FondoBanda({ t, setTema }) {
             </div>
             <p style={ayuda}>
               Una foto tuya (tu escaparate, tu producto) detrás de los puntos, con un velo del color de la tarjeta para que se lean.
-              Se recorta sola a lo ancho de la banda. Mejor apaisada y de al menos 1200 píxeles de ancho.
+              Al subirla eliges qué parte va en la banda. Mejor apaisada y de al menos 1200 píxeles de ancho.
             </p>
           </>
         )}
@@ -991,6 +1072,7 @@ function FondoBanda({ t, setTema }) {
         )}
       />
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={(e) => subir(e.target.files?.[0])} />
+      {ventana}
       {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
     </>
   );

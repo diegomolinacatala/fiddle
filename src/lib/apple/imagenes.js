@@ -1,8 +1,8 @@
 import sharp from "sharp";
 import { TAM, svgIcono, svgLogo, stripDelPase, temaDelPase } from "./dibujo";
 import { versionDe } from "../rutasImagen";
-import { bufferDeLogo, componerLogo } from "../logoImagen";
-import { logoImagenDe } from "../logo";
+import { bufferDeLogo, bufferDeLogoAncho, componerLogo, componerLogoAncho } from "../logoImagen";
+import { logoImagenDe, logoAnchoDe } from "../logo";
 import { conFotoBanda } from "../propiosServidor";
 
 // ============================================================================
@@ -53,27 +53,46 @@ function cachear(cache, clave, crear) {
 function fijas(negocio) {
   const t = negocio.tema;
   return cachear(cacheFijas, `${negocio.slug}:${versionDe(negocio)}`, async () => {
-    const logo = logoImagenDe(t);
-    const buffer = logo ? await bufferDeLogo(t) : null;
-    if (!buffer) {
-      const partes = await Promise.all([
-        escalas("icon", svgIcono(t), TAM.icon, TAM.icon),
-        escalas("logo", svgLogo(temaDelPase(t)), TAM.logo, TAM.logo),
-      ]);
-      return Object.assign({}, ...partes);
-    }
-    // Con imagen propia: el logo, tal cual y con algo de esquina si es cuadrada
-    // y opaca (como un icono); el icono (avisos), sobre el fondo de la tarjeta.
-    const de = (lado, opciones) => componerLogo(buffer, lado, { opaco: logo.opaco, ...opciones });
-    const [l1, l2, l3, i1, i2, i3] = await Promise.all([
-      ...[1, 2, 3].map((k) => de(TAM.logo * k, { escala: 1, sangre: true, radio: logo.opaco ? TAM.logo * k * 0.18 : 0 })),
-      ...[1, 2, 3].map((k) => de(TAM.icon * k, { fondo: t.cardBg, escala: 0.84, sangre: true })),
-    ]);
-    return {
-      "logo.png": l1, "logo@2x.png": l2, "logo@3x.png": l3,
-      "icon.png": i1, "icon@2x.png": i2, "icon@3x.png": i3,
-    };
+    const [cuadradas, ancho] = await Promise.all([cuadradasDe(t), logoAnchoDelPase(t)]);
+    return { ...cuadradas, ...ancho };
   });
+}
+
+/**
+ * El logo ancho (lib/logo.js), a 50 puntos de alto y su ancho (160 como mucho):
+ * sustituye al cuadrado arriba a la izquierda. El icono sigue siendo el cuadrado.
+ */
+async function logoAnchoDelPase(t) {
+  const l = logoAnchoDe(t);
+  const buffer = l ? await bufferDeLogoAncho(t) : null;
+  if (!buffer) return {};
+  const ancho = Math.round(TAM.logo * l.ancho);
+  const [l1, l2, l3] = await Promise.all([1, 2, 3].map((k) => componerLogoAncho(buffer, ancho * k, TAM.logo * k)));
+  return { "logo.png": l1, "logo@2x.png": l2, "logo@3x.png": l3 };
+}
+
+/** El icono y el logo cuadrado: el dibujo o la imagen propia. */
+async function cuadradasDe(t) {
+  const logo = logoImagenDe(t);
+  const buffer = logo ? await bufferDeLogo(t) : null;
+  if (!buffer) {
+    const partes = await Promise.all([
+      escalas("icon", svgIcono(t), TAM.icon, TAM.icon),
+      escalas("logo", svgLogo(temaDelPase(t)), TAM.logo, TAM.logo),
+    ]);
+    return Object.assign({}, ...partes);
+  }
+  // Con imagen propia: el logo, tal cual y con algo de esquina si es cuadrada
+  // y opaca (como un icono); el icono (avisos), sobre el fondo de la tarjeta.
+  const de = (lado, opciones) => componerLogo(buffer, lado, { opaco: logo.opaco, ...opciones });
+  const [l1, l2, l3, i1, i2, i3] = await Promise.all([
+    ...[1, 2, 3].map((k) => de(TAM.logo * k, { escala: 1, sangre: true, radio: logo.opaco ? TAM.logo * k * 0.18 : 0 })),
+    ...[1, 2, 3].map((k) => de(TAM.icon * k, { fondo: t.cardBg, escala: 0.84, sangre: true })),
+  ]);
+  return {
+    "logo.png": l1, "logo@2x.png": l2, "logo@3x.png": l3,
+    "icon.png": i1, "icon@2x.png": i2, "icon@3x.png": i3,
+  };
 }
 
 function strip(negocio, cliente, estado) {

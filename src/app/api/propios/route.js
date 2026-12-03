@@ -3,7 +3,7 @@ import { getNegocio, saveNegocio, guardarImagen, leerImagen } from "@/lib/store"
 import { procesarIcono, procesarFoto } from "@/lib/propiosImagen";
 import { conPropio, normalizarPropios, MAX_PROPIOS } from "@/lib/propios";
 import { propioEnUso } from "@/lib/propiosServidor";
-import { logoImagenDe } from "@/lib/logo";
+import { logoImagenDe, logoAnchoDe } from "@/lib/logo";
 import { esSlug } from "@/lib/negocios";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { limiteEnMemoria } from "@/lib/limitador";
@@ -37,7 +37,9 @@ async function tienda(request) {
 async function lista(negocio) {
   const p = normalizarPropios(negocio.propios);
   const puesto = logoImagenDe(negocio.tema);
-  const logos = puesto && !p.logos.some((x) => x.id === puesto.id) ? [{ id: puesto.id, opaco: puesto.opaco }, ...p.logos] : p.logos;
+  let logos = puesto && !p.logos.some((x) => x.id === puesto.id) ? [{ id: puesto.id, opaco: puesto.opaco }, ...p.logos] : p.logos;
+  const ancho = logoAnchoDe(negocio.tema);
+  if (ancho && !logos.some((x) => x.id === ancho.id)) logos = [{ id: ancho.id, opaco: false, ancho: ancho.ancho }, ...logos];
   const iconos = await Promise.all(p.iconos.map(async (x) => {
     const png = await leerImagen(negocio.slug, x.id, "png").catch(() => null);
     return png ? { ...x, uri: `data:image/png;base64,${png.toString("base64")}` } : null;

@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { createHash } from "crypto";
-import { LOGO_MIN, LOGO_LADO, logoImagenDe } from "./logo";
+import { LOGO_MIN, LOGO_LADO, ANCHO_MIN, ANCHO_MAX, logoImagenDe, logoAnchoDe } from "./logo";
 import { leerLogo } from "./store";
 
 // ============================================================================
@@ -11,6 +11,9 @@ import { leerLogo } from "./store";
 //   2. se le quitan los márgenes vacíos (blanco o transparente alrededor)
 //   3. se encaja en un cuadrado de 1024 sin deformarla y se guarda en PNG
 //      (de paso se le van los metadatos: ubicación de la foto, cámara…)
+// Si llega ENCUADRADA (el editor deja arrastrarla y acercarla, Encuadre.js), lo
+// que se ve en el marco es lo que quiere: no se le quita margen, y si el marco
+// es ancho se guarda ancha (1024 de ancho, `ancho` = su proporción; lib/logo.js).
 // Y luego, en cada sitio, a su manera (`componerLogo`): a sangre si es opaca y
 // el sitio la recorta (círculo de Google, icono), centrada con aire si tiene
 // transparencias.
@@ -20,9 +23,10 @@ const MAX_PIXELES = 40_000_000; // una foto de 40 Mpx; más es un intento de rev
 
 /**
  * De lo que suba la tienda al logo que se guarda.
- * @returns {Promise<{png:Buffer, id:string, opaco:boolean} | {error:string}>}
+ * @param {{encuadrada?: boolean}} [o]  ya recortada en el editor: tal cual, cuadrada o ancha
+ * @returns {Promise<{png:Buffer, id:string, opaco:boolean, ancho:number} | {error:string}>}
  */
-export async function procesarLogo(entrada) {
+export async function procesarLogo(entrada, { encuadrada = false } = {}) {
   let base;
   try {
     base = sharp(entrada, { limitInputPixels: MAX_PIXELES, failOn: "error" }).rotate();
@@ -33,7 +37,9 @@ export async function procesarLogo(entrada) {
   }
 
   // Sin márgenes vacíos: un logo con medio lienzo en blanco saldría diminuto.
+  // Encuadrada no: el margen que se ve en el marco es el que quiere.
   let recortada = await base.png().toBuffer();
+  if (encuadrada) return guardarEncuadrada(recortada);
   try {
     const sinBordes = await sharp(recortada).trim({ threshold: 18 }).png().toBuffer({ resolveWithObject: true });
     // Si "recortar" se come casi todo, era una imagen lisa: mejor la original.
@@ -57,15 +63,39 @@ export async function procesarLogo(entrada) {
   const { channels } = await sharp(png).stats();
   const opaco = casiCuadrada && (channels[3] ? channels[3].min >= 250 : true);
   const id = createHash("sha256").update(png).digest("hex").slice(0, 24);
-  return { png, id, opaco };
+  return { png, id, opaco, ancho: 1 };
+}
+
+async function guardarEncuadrada(entrada) {
+  const { width, height } = await sharp(entrada).metadata();
+  if (Math.max(width, height) < LOGO_MIN) {
+    return { error: `La imagen es muy pequeña (${width}×${height}). Hace falta al menos ${LOGO_MIN} píxeles de ancho.` };
+  }
+  const p = width / height;
+  const ancha = p >= ANCHO_MIN;
+  // Lo que se pase de 160×50 (no debería: el marco no se estira más) se encaja con aire.
+  const ancho = ancha ? Math.min(p, ANCHO_MAX) : 1;
+  const alto = Math.round(LOGO_LADO / ancho);
+  const png = await sharp(entrada)
+    .resize(LOGO_LADO, alto, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  const { channels } = await sharp(png).stats();
+  const opaco = !ancha && (channels[3] ? channels[3].min >= 250 : true);
+  const id = createHash("sha256").update(png).digest("hex").slice(0, 24);
+  return { png, id, opaco, ancho: Math.round(ancho * 100) / 100 };
 }
 
 const cache = new Map(); // "<b>/<id>" -> Promise<Buffer|null>
 const MAX_CACHE = 40;
 
 /** La imagen guardada de este tema (1024×1024 PNG), o null. En memoria tras la primera vez. */
-export function bufferDeLogo(tema) {
-  const l = logoImagenDe(tema);
+export const bufferDeLogo = (tema) => leerGuardado(logoImagenDe(tema));
+
+/** La del logo ancho (1024 de ancho), o null. */
+export const bufferDeLogoAncho = (tema) => leerGuardado(logoAnchoDe(tema));
+
+function leerGuardado(l) {
   if (!l) return Promise.resolve(null);
   const clave = `${l.b}/${l.id}`;
   if (!cache.has(clave)) {
@@ -78,6 +108,14 @@ export function bufferDeLogo(tema) {
     cache.set(clave, p);
   }
   return cache.get(clave);
+}
+
+/**
+ * El logo ancho en un lienzo de `ancho` × `alto` (transparente), encajado sin
+ * deformar: el de Apple (160×50 como mucho) y el `wideProgramLogo` de Google.
+ */
+export async function componerLogoAncho(buffer, ancho, alto) {
+  return sharp(buffer).resize(ancho, alto, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
 }
 
 const hexARgba = (hex, alpha = 1) => {

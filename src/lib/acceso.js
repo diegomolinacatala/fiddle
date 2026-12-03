@@ -59,6 +59,7 @@ const PUBLICAS = [
   /^\/home$/,
   /^\/home\/tarjeta$/, // «Diseña tu tarjeta», el probador de la web
   /^\/home\/guia$/, // la guía para buscadores y asistentes (app/home/guia)
+  /^\/home\/blog(\/[a-z0-9-]+)?$/, // el blog (app/home/blog): el índice y cada artículo
   /^\/alta$/, // el alta sola de una cafetería (lib/alta.js)
   /^\/login$/,
   /^\/privacidad$/,

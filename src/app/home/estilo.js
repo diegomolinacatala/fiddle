@@ -232,7 +232,7 @@ body:has(.home){background:${P.papel}}
 .cifra-num span{font-size:.28em;font-weight:640;letter-spacing:-.025em}
 .cifra h3{font-size:21px;font-weight:620;letter-spacing:-.025em;text-wrap:balance}
 .cifra p:not(.cifra-num){color:var(--tinta-2);line-height:1.55;text-wrap:pretty}
-.cifra-barras{list-style:none;margin:22px 0 0;padding:0;height:190px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cifra-barras{list-style:none;margin:22px 0 0;padding:0;height:190px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .cifra-barras li{min-height:0;display:flex;flex-direction:column;gap:6px;text-align:center}
 .cifra-barras strong{font-size:15px;font-weight:650;color:var(--tinta-2);font-variant-numeric:tabular-nums}
 .cifra-hueco{flex:1;min-height:0;display:flex;align-items:flex-end}

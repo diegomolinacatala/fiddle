@@ -1,6 +1,7 @@
 import { camposDelPase } from "@/lib/apple/pase";
 import { stripDelPase, comoDataUri, colorDelPase } from "@/lib/apple/dibujo";
-import { LogoApple } from "@/app/LogoTienda";
+import { LogoCabecera } from "@/app/LogoTienda";
+import { logoAnchoDe } from "@/lib/logo";
 import { estadoDe } from "@/lib/resumen";
 import { describirBanda } from "@/lib/cartillas";
 import { WALLET as W, FUENTE_PASE, colocarFila, medirAprox } from "@/lib/vistaWallet";
@@ -45,9 +46,10 @@ export default function CaraDelPase({ cliente, negocio, claseBanda = "banda", ho
   return (
     <article className="cara-pase" style={{ ...tarjeta, "--pt": `calc(100cqw / ${ancho})`, ...(qr ? entera : null), background: t.cardBg, color: t.ink }} aria-label={`Tarjeta de ${negocio.nombre}`}>
       <header style={cabecera} data-parte="cabecera">
-        <LogoApple tema={t} tam={W.logo} style={{ flexShrink: 0, width: pt(W.logo), height: pt(W.logo) }} />
+        <LogoCabecera tema={t} tam={W.logo} style={{ flexShrink: 0, width: pt(W.logo * (logoAnchoDe(t)?.ancho || 1)), height: pt(W.logo) }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <strong style={nombreTienda}>{negocio.nombre}</strong>
+          {/* Con logo ancho no va el nombre (como en Wallet; el aria-label ya lo dice), pero sí la línea de abierto. */}
+          {!logoAnchoDe(t) && <strong style={nombreTienda}>{negocio.nombre}</strong>}
           {horario && <AbiertoAhora horario={horario} />}
         </div>
         {headerFields.map((f) => (

@@ -4,6 +4,7 @@ import { css } from "../estilo";
 import { PALETA } from "../paleta";
 import { PLANES, TARJETAS_GRATIS, RUTA_ALTA, mensualDelAnual } from "../datos";
 import { QUE_ES } from "../seo";
+import { cssGuia } from "../estiloArticulo";
 
 // ============================================================================
 // LA GUÍA (/home/guia): «tarjeta de fidelización digital para cafeterías»
@@ -26,28 +27,7 @@ export const metadata = {
   openGraph: { type: "article", locale: "es_ES", url: `${urlWeb()}/home/guia`, siteName: "fiddle", title: TITULO, description: DESCRIPCION },
 };
 
-const cssGuia = `
-.guia{max-width:740px;margin:0 auto;padding:28px var(--margen) 96px}
-.guia-cabecera{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:48px}
-.guia-cabecera a{text-decoration:none}
-.guia-cabecera .guia-volver{font-size:15px;color:var(--tinta-2)}
-.guia h1{font-size:clamp(32px,1.2rem + 3vw,50px);line-height:1.05;letter-spacing:-.04em;font-weight:660;margin:0 0 18px;text-wrap:balance}
-.guia .guia-entradilla{font-size:clamp(17px,.95rem + .35vw,20px);color:var(--tinta-2);line-height:1.5;margin:0 0 40px;text-wrap:pretty}
-.guia h2{font-size:clamp(23px,1rem + 1.2vw,30px);letter-spacing:-.025em;line-height:1.15;margin:52px 0 14px;font-weight:650}
-.guia p,.guia li{line-height:1.65;text-wrap:pretty}
-.guia p{margin:0 0 16px}
-.guia ul,.guia ol{margin:0 0 16px}
-.guia ul,.guia ol{padding-left:1.25em}
-.guia li{margin:6px 0}
-.guia a{color:var(--marca)}
-.guia-tabla{overflow-x:auto;margin:18px 0}
-.guia table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
-.guia th,.guia td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
-.guia th{font-weight:620}
-.guia-caja{background:var(--superficie);border:1px solid var(--linea);border-radius:18px;padding:22px 24px;margin:28px 0}
-.guia-boton{display:inline-block;background:var(--marca);color:var(--marca-encima) !important;text-decoration:none;font-weight:620;padding:13px 22px;border-radius:999px;margin:6px 10px 0 0}
-.guia-boton.suave{background:transparent;color:var(--marca) !important;border:1px solid var(--linea)}
-`;
+
 
 const COMPARA = [
   ["", "Tarjeta de cartón", "App propia de la tienda", "Tarjeta en el móvil (Wallet)"],

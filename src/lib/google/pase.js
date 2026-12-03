@@ -1,7 +1,8 @@
 import { camposDelPase } from "../apple/pase";
 import { puntosDe, estadoDe } from "../resumen";
 import { describirBanda, totalGuardados } from "../cartillas";
-import { rutaLogo, rutaBanda } from "../rutasImagen";
+import { rutaLogo, rutaLogoAnchoGoogle, rutaBanda } from "../rutasImagen";
+import { logoAnchoDe } from "../logo";
 import { enlacesDeContacto } from "../contacto";
 import { conAbierto, promoDe, tiene } from "../planes";
 
@@ -65,6 +66,8 @@ export function construirClase(negocio, { issuerId, appUrl }) {
     issuerName: negocio.nombre,
     programName: negocio.nombre,
     programLogo: imagen(`${appUrl}${rutaLogo(negocio)}`, negocio.nombre),
+    // Con logo ancho, Google lo pone arriba en vez del círculo (lib/logo.js).
+    ...(logoAnchoDe(negocio.tema) ? { wideProgramLogo: imagen(`${appUrl}${rutaLogoAnchoGoogle(negocio)}`, negocio.nombre) } : {}),
     hexBackgroundColor: fondoGoogle(negocio.tema),
     reviewStatus: "UNDER_REVIEW",
     countryCode: "ES",

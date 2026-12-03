@@ -6,7 +6,7 @@ import { FORMAS, BANDAS, MODOS_DOBLES, CIFRAS, resolverMarca, resolverModo } fro
 import { CONTADORES } from "./cartillas";
 import { normalizarHorario } from "./horario";
 import { normalizarContacto } from "./contacto";
-import { validarLogoImagen } from "./logo";
+import { validarLogoImagen, validarLogoAncho } from "./logo";
 import { validarFondoFoto } from "./propios";
 import { normalizarCaja } from "./caja";
 import { slugDeTiendaLibre } from "./auth";
@@ -266,6 +266,9 @@ function temaDePatch(t, { ESTILOS, temaPorDefecto }) {
   // La imagen propia del logo (lib/logo.js): null la quita y vuelve el dibujo.
   const logo = validarLogoImagen(t.logoImagen);
   if (logo !== undefined) tema.logoImagen = logo;
+  // El logo ancho de la cabecera (lib/logo.js): null lo quita.
+  const ancho = validarLogoAncho(t.logoAncho);
+  if (ancho !== undefined) tema.logoAncho = ancho;
   // La foto del fondo de la banda (lib/propios.js): null la quita.
   const foto = validarFondoFoto(t.fondoFoto);
   if (foto !== undefined) tema.fondoFoto = foto;

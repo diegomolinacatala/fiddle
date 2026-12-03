@@ -12,7 +12,8 @@
 // Lo que se sube vive en la config de la tienda (`propios`) y la imagen en el
 // almacén (lib/store.js, como el logo):
 //
-//   logos   [{id, opaco}]   fotos o PNG para el logo (lib/logo.js)
+//   logos   [{id, opaco, ancho?}]  fotos o PNG para el logo (lib/logo.js); con
+//                           `ancho`, un logo a lo ancho para la cabecera
 //   iconos  [{id, nombre}]  un dibujo propio: vale de logo y DENTRO de los sellos,
 //                           como la taza o la galleta. Se guarda de UN color
 //                           (la silueta, en blanco sobre transparente) para
@@ -29,6 +30,8 @@
 //
 // Puro: lo usan el navegador, el servidor y la validación.
 // ============================================================================
+
+import { ANCHO_MIN, ANCHO_MAX } from "./logo";
 
 export const MAX_PROPIOS = { logos: 12, iconos: 16, fondos: 12 };
 export const TIPOS_PROPIOS = ["logos", "iconos", "fondos"];
@@ -56,7 +59,10 @@ export function normalizarPropios(p) {
       .map(limpiar);
   };
   return {
-    logos: lista("logos", (x) => ({ id: x.id, opaco: x.opaco === true })),
+    logos: lista("logos", (x) => {
+      const ancho = Number(x.ancho);
+      return ancho >= ANCHO_MIN && ancho <= ANCHO_MAX ? { id: x.id, opaco: false, ancho: Math.round(ancho * 100) / 100 } : { id: x.id, opaco: x.opaco === true };
+    }),
     iconos: lista("iconos", (x, i) => ({ id: x.id, nombre: nombreLimpio(x.nombre, `Icono ${i + 1}`) })),
     fondos: lista("fondos", (x, i) => ({ id: x.id, nombre: nombreLimpio(x.nombre, `Foto ${i + 1}`) })),
   };

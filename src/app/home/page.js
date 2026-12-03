@@ -12,6 +12,7 @@ import Menu from "./Menu";
 import BarraMovil from "./BarraMovil";
 import Planes from "./Planes";
 import Preguntas, { cssPreguntas } from "./Preguntas";
+import DelBlog, { cssDelBlog } from "./DelBlog";
 import { Punto, Encabezado, Flecha, IconoMensaje } from "./Trozos";
 import { CINTAS } from "./demo";
 import { PALETA } from "./paleta";
@@ -60,7 +61,7 @@ export default async function Home() {
 
   return (
     <div className="home">
-      <style>{css + cssMovil + cssComo + cssVenta + cssScroll + cssPreguntas}</style>
+      <style>{css + cssMovil + cssComo + cssVenta + cssScroll + cssPreguntas + cssDelBlog}</style>
       {/* Para Google y los asistentes: quiénes somos y cuánto cuesta (seo.js). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructurados()).replace(/</g, "\\u003c") }} />
       <a href="#contenido" className="saltar">Saltar al contenido</a>
@@ -188,6 +189,8 @@ export default async function Home() {
             </div>
           </div>
         </section>
+
+        <DelBlog />
       </main>
 
       <footer className="pie oscuro">
@@ -198,6 +201,7 @@ export default async function Home() {
               <a key={href} href={href}>{texto}</a>
             ))}
             <a href="#preguntas">Preguntas</a>
+            <a href="/home/blog">Blog</a>
             <a href="/home/guia">Guía</a>
             <a data-clic="Pie: demo" href={DISENA}>La demo</a>
             <a data-clic="Pie: entrar" href={ENTRAR}>Entrar</a>

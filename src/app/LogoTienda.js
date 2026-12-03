@@ -1,5 +1,5 @@
 import { svgLogo, svgLogoGoogle, comoDataUri, temaDelPase } from "@/lib/apple/dibujo";
-import { logoImagenDe, rutaLogoImagen } from "@/lib/logo";
+import { logoImagenDe, logoAnchoDe, rutaLogoImagen, rutaLogoAncho } from "@/lib/logo";
 
 // ============================================================================
 // EL LOGO, COMO LO PINTA CADA WALLET
@@ -40,4 +40,31 @@ export function LogoGoogle({ tema, tam = 66, style }) {
       />
     </span>
   );
+}
+
+/**
+ * El de la CABECERA del pase de Apple (y de la tarjeta web): el logo ancho si lo
+ * hay, `tam` de alto y su proporción de ancho; si no, el cuadrado de siempre.
+ * Con el ancho, la cabecera no lleva el nombre al lado (`logoAnchoDe`), como el pase.
+ */
+export function LogoCabecera({ tema, tam = 32, style }) {
+  const ancho = logoAnchoDe(tema);
+  if (!ancho) return <LogoApple tema={tema} tam={tam} style={style} />;
+  const w = Math.round(tam * ancho.ancho * 100) / 100;
+  return (
+    <img
+      src={rutaLogoAncho(tema, w * 3)}
+      alt=""
+      width={w}
+      height={tam}
+      style={{ display: "block", objectFit: "contain", ...style }}
+    />
+  );
+}
+
+/** La cabecera de Google con logo ancho: en vez del círculo y el nombre. */
+export function LogoAnchoGoogle({ tema, alto = 56, style }) {
+  const ancho = logoAnchoDe(tema);
+  if (!ancho) return null;
+  return <img src={rutaLogoAncho(tema, alto * ancho.ancho * 3)} alt="" style={{ display: "block", height: alto, width: "auto", maxWidth: "100%", objectFit: "contain", ...style }} />;
 }
