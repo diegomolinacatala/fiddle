@@ -108,22 +108,28 @@ export const mensajeDePlan = (plan) =>
     ? `Hola, me interesa el plan ${plan.nombre} de fiddle (${plan.precio} € al mes, o ${plan.anual} € al año) para mi cafetería.`
     : `Hola, me interesa el plan ${plan.nombre} de fiddle para mi cafetería.`;
 
-// Lo que se enseña de La Delicantería (Valencia), primer cliente. Sacado de su base
-// el 09-11-2026 con consultas de solo lectura; Jesús tiene que dar el visto bueno a
-// que salga su nombre. Si se actualiza, se vuelven a sacar las dos cosas a la vez.
+// Lo que se enseña de La Delicantería (Valencia), primer cliente. Jesús dio el visto
+// bueno a que salga su nombre. Sacado de su base con consultas de solo lectura; los
+// segundos, el 09-11-2026 (vueltos a mirar el 03-12-2026: igual), y las semanas, el
+// 03-12-2026. Si se actualiza, todas las semanas a la vez y con la misma cuenta.
 // - segundos: media del escaneo (evento «alta») a tenerla en el Wallet («instalado»)
 //   sin el 5 % de cada punta. Sin recortar sale hora y media: unos pocos la guardan
 //   en casa horas después. La mitad tarda 6 s y el 95 %, menos de un minuto.
 // - semanas: visitas de cada semana (lunes a domingo, hora de Madrid), contadas como
-//   en el panel (sellos a menos de 3 h son una visita). Solo semanas enteras: la del
-//   05-10 no (abrieron el martes 06) y la del 12-10 tampoco (el lunes fue festivo y
-//   casi no abrieron: con ella de partida, el crecimiento salía de +56 %, inflado).
+//   `soloVisitas` del panel (de la misma tarjeta, a menos de 3 h del movimiento
+//   anterior, es la misma visita). Solo semanas enteras: la del 05-10 no (abrieron el
+//   martes 06) y la del 12-10 tampoco (el lunes fue festivo y casi no abrieron).
+//   El 09-11 salían un 2-5 % menos para las mismas semanas: no se sabe con qué cuenta
+//   exacta, y por eso se rehicieron todas.
 export const DELICANTERIA = {
   segundos: 9,
   mitad: 6,
   semanas: [
-    { semana: "19 oct", visitas: 352 },
-    { semana: "26 oct", visitas: 427 },
-    { semana: "2 nov", visitas: 455 },
+    { semana: "19 oct", visitas: 362 },
+    { semana: "26 oct", visitas: 447 },
+    { semana: "2 nov", visitas: 474 },
+    { semana: "9 nov", visitas: 473 },
+    { semana: "16 nov", visitas: 519 },
+    { semana: "23 nov", visitas: 528 },
   ],
 };
