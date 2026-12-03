@@ -1,6 +1,7 @@
 import { urlWeb } from "@/lib/url";
 import { PLANES, TARJETAS_GRATIS, CORREO, WHATSAPP, mensualDelAnual } from "./datos";
 import { ARTICULOS } from "./blog/articulos";
+import { PAGINAS } from "./paginas";
 
 // ============================================================================
 // LO QUE LEEN GOOGLE Y LOS ASISTENTES (ChatGPT, Claude, Perplexity…)
@@ -148,6 +149,7 @@ ${PREGUNTAS.map(({ pregunta, respuesta }) => `### ${pregunta}\n${respuesta}`).jo
 - [Web](${base}/home): qué es, cómo funciona y precios
 - [Guía: tarjeta de fidelización digital para cafeterías](${base}/home/guia)
 - [Preguntas frecuentes](${base}/home#preguntas)
+${PAGINAS.map((x) => `- [${x.titulo}](${base}/home/${x.slug})`).join("\n")}
 - [Blog](${base}/home/blog)
 ${ARTICULOS.map((x) => `- [${x.titulo}](${base}/home/blog/${x.slug}): ${x.descripcion}`).join("\n")}
 - [Prueba la demo](${base}/home/tarjeta): diseña la tarjeta de tu cafetería y mira cómo le llega al cliente
