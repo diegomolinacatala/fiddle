@@ -1259,9 +1259,11 @@ function Segmentos({ valor, opciones, onChange, fuerte = false, accent = "#2563e
 }
 
 /** Todas las opciones a la vista, dibujadas: el panel ya ES el menú. */
-// `compacto`: solo el dibujo (el nombre, al pasar por encima). Para listas largas
-// como los dibujos de los puntos, que con su nombre ocupaban tres pantallas.
+// `compacto`: como el teclado de emojis. Solo el dibujo (el nombre, al pasar por
+// encima), un alto fijo de FILAS_TECLADO y páginas que se deslizan a los lados con
+// sus puntos debajo. Los dibujos de los puntos, con su nombre, ocupaban tres pantallas.
 function Opciones({ opciones, valor, vista, rotulos, onChange, ancho = 92, compacto = false }) {
+  if (compacto) return <Teclado opciones={opciones} valor={valor} vista={vista} rotulos={rotulos} onChange={onChange} />;
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${ancho}px, 1fr))`, gap: compacto ? 4 : 6 }}>
       {opciones.map((o) => (
@@ -1271,6 +1273,54 @@ function Opciones({ opciones, valor, vista, rotulos, onChange, ancho = 92, compa
           {!compacto && <span style={{ fontSize: 11, lineHeight: 1.2, color: o === valor ? C.texto : C.suave }}>{rotulos?.[o] || o}</span>}
         </button>
       ))}
+    </div>
+  );
+}
+
+const FILAS_TECLADO = 3;
+const COLUMNAS_TECLADO = 7;
+
+function Teclado({ opciones, valor, vista, rotulos, onChange }) {
+  const porPagina = FILAS_TECLADO * COLUMNAS_TECLADO;
+  const paginas = [];
+  for (let k = 0; k < opciones.length; k += porPagina) paginas.push(opciones.slice(k, k + porPagina));
+  const caja = useRef(null);
+  const [pagina, setPagina] = useState(0);
+  const ir = (p, suave = true) => {
+    const el = caja.current;
+    if (el) el.scrollTo({ left: p * el.clientWidth, behavior: suave ? "smooth" : "auto" });
+  };
+  // Abre en la página del que está puesto, como el teclado abre en la última usada.
+  useEffect(() => {
+    const p = Math.max(0, Math.floor(opciones.indexOf(valor) / porPagina));
+    setPagina(p);
+    ir(p, false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div>
+      <div ref={caja} className="ed-teclado" onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        {paginas.map((pag, p) => (
+          <div key={p} style={{ flex: "0 0 100%", scrollSnapAlign: "start", display: "grid", gap: 4,
+            gridTemplateColumns: `repeat(${COLUMNAS_TECLADO}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${FILAS_TECLADO}, 44px)` }}>
+            {pag.map((o) => (
+              <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={o === valor} title={rotulos?.[o] || o} aria-label={rotulos?.[o] || o}
+                style={{ ...opcion(o === valor), padding: 4, justifyContent: "center" }}>
+                <img src={comoDataUri(vista(o))} alt="" style={{ height: 28, maxWidth: "100%", objectFit: "contain", display: "block" }} />
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      {paginas.length > 1 && (
+        <div style={{ display: "flex", justifyContent: "center", gap: 2, marginTop: 4 }}>
+          {paginas.map((_, p) => (
+            <button key={p} type="button" onClick={() => ir(p)} aria-label={`Página ${p + 1} de ${paginas.length}`} aria-current={p === pagina || undefined}
+              style={{ width: 22, height: 18, border: 0, padding: 0, background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
+              <span style={{ width: p === pagina ? 16 : 6, height: 6, borderRadius: 3, background: p === pagina ? C.texto : C.bordeFuerte, transition: "width .2s" }} />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1365,6 +1415,8 @@ const CSS = `
 .ed-doble-izq { grid-template-columns: minmax(320px, 460px) minmax(0, 340px) minmax(0, 340px); }
 .ed-doble-der { grid-template-columns: minmax(0, 340px) minmax(0, 340px) minmax(320px, 460px); }
 .ed-doble .ed-panel { max-width: 460px; }
+.ed-teclado { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.ed-teclado::-webkit-scrollbar { display: none; }
 .ed-una { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) minmax(0, 1fr); }
 .ed-centro { min-width: 0; }
 .ed-lado { min-width: 0; position: sticky; top: 0; }
