@@ -117,13 +117,13 @@ describe("la prueba: la promoción que se manda a todos", () => {
 
   it('la promo entra en el pase como el campo PROMO que avisa al cambiar', () => {
     const { negocio, cliente } = tarjetaDe(INICIAL, { promo: PROMOS[0] });
-    const campo = camposDelPase(cliente, negocio).auxiliaryFields.find((f) => f.key === 'promo');
+    const campo = camposDelPase(cliente, negocio).secondaryFields.find((f) => f.label === 'PROMO');
     expect(campo).toMatchObject({ value: PROMOS[0], changeMessage: '%@' });
   });
 
   it('sin promo, el pase no lleva ese campo ni hay aviso de promoción', () => {
     const tarjeta = tarjetaDe(INICIAL);
-    expect(camposDelPase(tarjeta.cliente, tarjeta.negocio).auxiliaryFields.some((f) => f.key === 'promo')).toBe(false);
+    expect(camposDelPase(tarjeta.cliente, tarjeta.negocio).secondaryFields.some((f) => f.label === 'PROMO')).toBe(false);
     expect(avisoDePromo(tarjeta)).toBe('');
   });
 
