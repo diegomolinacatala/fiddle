@@ -83,7 +83,7 @@ export function seccionDe(clave) {
 }
 
 const TITULO = {
-  colores: "Colores y plantilla", logo: "Logo", nombre: "Nombre de la tienda", sellos: "Los puntos",
+  colores: "Colores y plantilla", logo: "Logo", nombre: "Nombre de la tienda", sellos: "Cartillas y puntos",
   estado: "«Abierto ahora»", premio: "Premio", reverso: "«Cómo funciona»", contacto: "Teléfono, web e Instagram",
   promo: "Promo", contador: "Premios del cliente", fijo: "Lo pone la tarjeta",
 };
@@ -310,10 +310,11 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
       {error && <div style={{ background: C.malFondo, color: C.mal, padding: "8px 16px", fontSize: 14 }}>{error}</div>}
 
       {disposicion === "doble" ? (
-        <div className="ed-cuerpo ed-doble">
-          <div className="ed-lado">
-            {activo?.lado === "izq" ? panelAbierto : <Pista lado="apple" />}
-          </div>
+        <div className={`ed-cuerpo ed-doble${activo ? ` ed-doble-${activo.lado}` : ""}`}>
+          {/* Con un panel abierto, la pista del otro lado se va: el sitio es para el panel. */}
+          {(!activo || activo.lado === "izq") && (
+            <div className="ed-lado">{activo ? panelAbierto : <Pista lado="apple" />}</div>
+          )}
           <div className="ed-centro" onPointerDownCapture={() => { lado.current = "izq"; }}>
             <div style={rotuloTel}>iPhone · Apple Wallet</div>
             {tarjetaDe("apple")}
@@ -322,9 +323,9 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
             <div style={rotuloTel}>Android · Google Wallet</div>
             {tarjetaDe("google")}
           </div>
-          <div className="ed-lado">
-            {activo?.lado === "der" ? panelAbierto : <Pista lado="google" />}
-          </div>
+          {(!activo || activo.lado === "der") && (
+            <div className="ed-lado">{activo ? panelAbierto : <Pista lado="google" />}</div>
+          )}
           <Abajo abrir={abrir} lado={lado} />
         </div>
       ) : (
@@ -348,7 +349,7 @@ function Abajo({ abrir, lado }) {
   return (
     <div className="ed-abajo">
       <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.fondo"); }} style={chip}>Colores y plantilla</button>
-      <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.banda"); }} style={chip}>Los puntos</button>
+      <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.banda"); }} style={chip}>Cartillas y puntos</button>
       <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.logo"); }} style={chip}>Logo</button>
       <p style={{ fontSize: 12, color: C.tenue, textAlign: "center", margin: "8px 0 0", flexBasis: "100%" }}>
         Al guardar, la tarjeta cambia en todos los teléfonos. En Android (Google Wallet) puede tardar unos minutos.
@@ -894,93 +895,150 @@ function PanelSellos(props) {
     );
   }
 
-  // `dos`: varias cartillas (dos o tres); de cuando solo había dos.
-  const dos = Boolean(d.cartillas);
+  // Lo que el cliente va llenando: una lista de cartillas, cada una con su premio.
+  // Se piensa en este orden: QUÉ se gana (cartillas), y luego CÓMO se ve la banda.
+  const varias = Boolean(d.cartillas);
   const cuantas = d.cartillas?.length || 1;
   const i = Math.min(elegida, cuantas - 1);
-  const c = dos ? d.cartillas[i] : null;
-  // Lo que cada modo necesita, de la cartilla elegida o de la única.
-  const temaDe = dos ? { ...tc, marca: c.marca, modo: c.modo || "casillas", forma: c.forma || t.forma } : tc;
-  const meta = dos ? c.meta : d.meta;
-  const modo = dos ? c.modo || (t.doble === "llenar" ? "relleno" : "casillas") : t.modo;
-  const ponModo = (m) => (dos ? setCartilla(i, "modo", m) : setTema("modo", m));
-  const ponForma = (f) => (dos ? setCartilla(i, "forma", f) : setTema("forma", f));
-  const familia = familiaDeModo(modo);
-  const variantes = modosDeFamilia(familia);
+  // Con una sola, su cartilla es la tienda: meta, premio y el dibujo del tema.
+  const filas = varias ? d.cartillas : [{ nombre: null, meta: d.meta, premio: d.premio, marca: t.marca }];
+  // La que volvería al añadir otra (aparcada antes, con los puntos de cada cliente).
+  const vuelve = cuantas < 3 ? d.cartillasAparcadas?.[cuantas] : null;
+  const conCifras = varias ? d.cartillas.some((x) => modoDeCartilla(t, x) !== "casillas") : t.modo !== "casillas";
 
   return (
     <>
-      <label style={{ ...etiqueta, marginTop: 4 }}>Cartillas en la tarjeta</label>
-      <Segmentos valor={String(cuantas)} opciones={[["1", "Una"], ["2", "Dos"], ["3", "Tres"]]} onChange={(v) => aCuantas(Number(v))} />
-      <AvisoCartillas d={d} inicial={inicial} slug={slug} aCuantas={aCuantas} />
+      <Apartado titulo={varias ? "Tus cartillas" : "Tu cartilla"}
+        texto="Una cartilla es un premio que el cliente consigue juntando puntos. Puedes tener hasta tres a la vez (por ejemplo, cafés y cookies).">
+        <div style={{ display: "grid", gap: 8 }}>
+          {filas.map((c, j) => {
+            const abierta = j === i;
+            const ultima = varias && j === cuantas - 1;
+            return (
+              <div key={j} style={tarjetaCartilla(abierta)}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <button type="button" onClick={() => setElegida(j)} aria-expanded={abierta} style={cabeceraCartilla}>
+                    <img src={comoDataUri(vistaMarca(tc, c.marca))} alt="" style={{ width: 30, height: 30, objectFit: "contain", flexShrink: 0 }} />
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: "block", fontWeight: 650, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {varias ? c.nombre || `Cartilla ${j + 1}` : "Puntos"}
+                      </span>
+                      <span style={{ display: "block", fontSize: 12, color: C.suave, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {c.meta} puntos → {c.premio || "sin premio"}
+                      </span>
+                    </span>
+                    {varias && <span aria-hidden style={{ color: C.tenue, fontSize: 12 }}>{abierta ? "▲" : "▼"}</span>}
+                  </button>
+                  {ultima && (
+                    <button type="button" onClick={() => aCuantas(cuantas - 1)} style={quitarCartilla} aria-label={`Quitar ${c.nombre}`}>Quitar</button>
+                  )}
+                </div>
+                {abierta && (
+                  <div style={{ padding: "2px 12px 14px" }}>
+                    {varias && (
+                      <>
+                        <label style={{ ...etiqueta, marginTop: 4 }}>Nombre</label>
+                        <input value={c.nombre} maxLength={24} onChange={(e) => setCartilla(j, "nombre", e.target.value)} placeholder="Cafés" style={campo} />
+                      </>
+                    )}
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+                      <div style={{ flex: "1 1 150px", minWidth: 0 }}>
+                        <label style={{ ...etiqueta, marginTop: varias ? undefined : 4 }}>Premio</label>
+                        <input value={c.premio} maxLength={varias ? 64 : 128} placeholder="café gratis"
+                          onChange={(e) => (varias ? setCartilla(j, "premio", e.target.value) : set("premio", e.target.value))} style={campo} />
+                      </div>
+                      <div style={{ flex: "0 0 auto" }}>
+                        <label style={{ ...etiqueta, marginTop: varias ? undefined : 4 }}>Puntos para el premio</label>
+                        <Numero valor={c.meta} max={varias ? 20 : 50} onChange={(v) => (varias ? setCartilla(j, "meta", v) : set("meta", v))} />
+                      </div>
+                    </div>
+                    <CuentaDeCartilla {...props} tc={tc} j={j} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {cuantas < 3 && (
+            <button type="button" onClick={() => { aCuantas(cuantas + 1); setElegida(cuantas); }} style={anadirCartilla}>
+              {vuelve ? `+ Volver a poner «${vuelve.nombre}» (con sus puntos)` : "+ Añadir otra cartilla"}
+            </button>
+          )}
+        </div>
+        <AvisoCartillas d={d} inicial={inicial} slug={slug} />
+      </Apartado>
 
-      {dos && (
-        <>
-          <label style={etiqueta}>Cómo se reparten</label>
-          <Opciones opciones={MODOS_DOBLES} valor={t.doble === "llenar" ? "lados" : t.doble || "filas"} rotulos={ROTULO_DOBLE}
-            vista={(m) => vistaDoble(tc, m, d.cartillas)} onChange={(m) => setTema("doble", m)} ancho={150} />
+      <Apartado titulo="La banda" texto="Lo que hay detrás de los puntos, en las dos tarjetas.">
+        {varias && (
+          <>
+            <label style={{ ...etiqueta, marginTop: 4 }}>Cómo se colocan las cartillas</label>
+            <Opciones opciones={MODOS_DOBLES} valor={t.doble === "llenar" ? "lados" : t.doble || "filas"} rotulos={ROTULO_DOBLE}
+              vista={(m) => vistaDoble(tc, m, d.cartillas)} onChange={(m) => setTema("doble", m)} ancho={150} />
+          </>
+        )}
+        <label style={{ ...etiqueta, marginTop: varias ? undefined : 4 }}>Fondo</label>
+        <FondoBanda t={tc} setTema={setTema} />
+        <Color titulo="Color de los puntos" ayuda="Cambia también las etiquetas y el logo." valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
+        {conCifras && (
+          <>
+            <label style={etiqueta}>Números de la cuenta («5/8»)</label>
+            <Segmentos
+              valor={cifrasDe(t, varias && piezasDeTema(t).doble === "lados" && d.cartillas.every((x) => modoDeCartilla(t, x) === "relleno") ? "normales" : "cuadradas")}
+              opciones={[["gruesas", "Gruesos"], ["normales", "Normales"], ["cuadradas", "Cuadrados"]]}
+              onChange={(v) => setTema("cifras", v)}
+            />
+          </>
+        )}
+      </Apartado>
+    </>
+  );
+}
 
-          {/* Un botón para cada una, no una lista larga con las dos debajo. */}
-          <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${C.borde}` }}>
-            <Segmentos valor={String(i)} opciones={d.cartillas.map((x, j) => [String(j), x.nombre || `Cartilla ${j + 1}`])} onChange={(v) => setElegida(Number(v))} fuerte accent={t.accent} />
-          </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <div style={{ flex: "1 1 120px", minWidth: 0 }}>
-              <label style={etiqueta}>Nombre</label>
-              <input value={c.nombre} maxLength={24} onChange={(e) => setCartilla(i, "nombre", e.target.value)} style={campo} />
-            </div>
-            <div style={{ flex: "0 0 auto" }}>
-              <label style={etiqueta}>Puntos</label>
-              <Numero valor={c.meta} max={20} onChange={(v) => setCartilla(i, "meta", v)} />
-            </div>
-          </div>
-          <label style={etiqueta}>Premio</label>
-          <input value={c.premio} maxLength={64} onChange={(e) => setCartilla(i, "premio", e.target.value)} style={campo} />
-          <label style={etiqueta}>Dibujo de sus puntos</label>
-          <ElegirDibujo key={i} kit={kit} tema={tc} valor={c.marca} onChange={(m) => setCartilla(i, "marca", m)} ancho={64} sinTexto />
-        </>
-      )}
-
-      {!dos && (
-        <>
-          <label style={etiqueta}>Puntos para el premio</label>
-          <Numero valor={d.meta} max={50} onChange={(v) => set("meta", v)} />
-        </>
-      )}
-
-      <label style={etiqueta}>Cómo se cuentan{dos ? ` (${c.nombre})` : ""}</label>
+/** Cómo se ven los puntos de UNA cartilla: el dibujo y cómo se cuentan. */
+function CuentaDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
+  const t = d.tema;
+  const varias = Boolean(d.cartillas);
+  const c = varias ? d.cartillas[j] : null;
+  const temaDe = varias ? { ...tc, marca: c.marca, modo: c.modo || "casillas", forma: c.forma || t.forma } : tc;
+  const meta = varias ? c.meta : d.meta;
+  const modo = varias ? c.modo || (t.doble === "llenar" ? "relleno" : "casillas") : t.modo;
+  const ponModo = (m) => (varias ? setCartilla(j, "modo", m) : setTema("modo", m));
+  const ponForma = (f) => (varias ? setCartilla(j, "forma", f) : setTema("forma", f));
+  const familia = familiaDeModo(modo);
+  const variantes = modosDeFamilia(familia);
+  return (
+    <>
+      <label style={etiqueta}>Dibujo de cada punto</label>
+      <ElegirDibujo key={j} kit={kit} tema={tc} valor={varias ? c.marca : t.marca}
+        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={64} sinTexto={varias} />
+      {!varias && <p style={ayuda}>Con una cartilla es el mismo dibujo que el logo, si no tienes imagen propia.</p>}
+      <label style={etiqueta}>Cómo se llena</label>
       <Opciones opciones={NOMBRES_FAMILIA} valor={familia} rotulos={ROTULO_FAMILIA}
-        vista={(f) => vistaFamilia(temaDe, f, meta)} onChange={(f) => ponModo(modosDeFamilia(f)[0])} ancho={132} />
+        vista={(f) => vistaFamilia(temaDe, f, meta)} onChange={(f) => ponModo(modosDeFamilia(f)[0])} ancho={120} />
       {variantes.length > 1 && (
         <>
           <label style={etiqueta}>Variante</label>
           <Opciones opciones={variantes} valor={modo} rotulos={ROTULO_MODO}
-            vista={(m) => vistaModo(temaDe, m, meta)} onChange={ponModo} ancho={132} />
+            vista={(m) => vistaModo(temaDe, m, meta)} onChange={ponModo} ancho={120} />
         </>
       )}
       {modo === "casillas" && (
         <>
           <label style={etiqueta}>Casilla de cada punto</label>
-          <Opciones opciones={FORMAS} valor={dos ? c.forma || t.forma : t.forma} rotulos={ROTULO} vista={(f) => vistaForma(t, f)} onChange={ponForma} ancho={100} />
+          <Opciones opciones={FORMAS} valor={varias ? c.forma || t.forma : t.forma} rotulos={ROTULO} vista={(f) => vistaForma(t, f)} onChange={ponForma} ancho={92} />
         </>
       )}
-      {modo !== "casillas" && (
-        <>
-          <label style={etiqueta}>Números</label>
-          <Segmentos
-            valor={cifrasDe(t, dos && piezasDeTema(t).doble === "lados" && d.cartillas.every((x) => modoDeCartilla(t, x) === "relleno") ? "normales" : "cuadradas")}
-            opciones={[["gruesas", "Gruesos"], ["normales", "Normales"], ["cuadradas", "Cuadrados"]]}
-            onChange={(v) => setTema("cifras", v)}
-          />
-        </>
-      )}
-
-      <div style={{ marginTop: 16, paddingTop: 4, borderTop: `1px solid ${C.borde}` }}>
-        <label style={etiqueta}>Fondo de la banda</label>
-        <FondoBanda t={tc} setTema={setTema} />
-        <Color titulo="Color de los puntos" ayuda="Cambia también las etiquetas y el logo." valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
-      </div>
     </>
+  );
+}
+
+/** Un trozo del panel con su título: lo que separa «qué» de «cómo se ve». */
+function Apartado({ titulo, texto, children }) {
+  return (
+    <section style={{ marginTop: 6, paddingTop: 12, borderTop: `1px solid ${C.borde}` }}>
+      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: C.texto }}>{titulo}</h3>
+      {texto && <p style={{ ...ayuda, margin: "2px 0 10px" }}>{texto}</p>}
+      {children}
+    </section>
   );
 }
 
@@ -1094,16 +1152,15 @@ function FondoBanda({ t, setTema }) {
 /**
  * Lo que pasa al quitar una cartilla (de tres a dos, o a una), dicho antes de
  * guardar: nada se borra, y cuántos clientes tienen algo en la que se aparca.
- * Con una aparcada, el botón para recuperarla.
+ * Recuperarla es el «+ Volver a poner…» de la lista de cartillas.
  */
-function AvisoCartillas({ d, inicial, slug, aCuantas }) {
+function AvisoCartillas({ d, inicial, slug }) {
   const [cuenta, setCuenta] = useState(null);
   const ahora = d.cartillas?.length || 1;
   const antes = inicial.cartillas?.length || 1;
   // La primera que se quita (la segunda o la tercera), si se quita alguna.
   const quitada = ahora < antes ? inicial.cartillas[ahora] : null;
   const indice = quitada ? ahora + 1 : null; // 2 o 3: sellos2 / sellos3
-  const aparcada = !quitada && d.cartillasAparcadas?.[ahora];
 
   useEffect(() => {
     if (!indice) return;
@@ -1124,15 +1181,6 @@ function AvisoCartillas({ d, inicial, slug, aCuantas }) {
             {cuenta.conGuardados > 0 && ` y ${cuenta.conGuardados} ${cuenta.conGuardados === 1 ? "tiene un premio guardado" : "tienen premios guardados"} que no podrán usar mientras tanto`}.
           </div>
         )}
-        <button type="button" onClick={() => aCuantas(antes)} style={{ ...chip, marginTop: 8 }}>Volver a {antes === 3 ? "tres" : "dos"} cartillas</button>
-      </div>
-    );
-  }
-  if (aparcada) {
-    return (
-      <div style={{ ...cajaSuave, marginTop: 10, fontSize: 12.5 }}>
-        Tienes «{aparcada.nombre}» guardada, con los puntos de cada cliente.
-        <button type="button" onClick={() => aCuantas(ahora + 1)} style={{ ...chip, marginLeft: 8, minHeight: 30, padding: "3px 10px" }}>Recuperarla</button>
       </div>
     );
   }
@@ -1311,6 +1359,9 @@ function textoSobre(hex) {
 const CSS = `
 .ed-cuerpo { flex: 1; overflow-y: auto; display: grid; gap: 20px; padding: 20px 20px 40px; align-items: start; }
 .ed-doble { grid-template-columns: minmax(250px, 330px) minmax(0, 340px) minmax(0, 340px) minmax(250px, 330px); justify-content: center; }
+.ed-doble-izq { grid-template-columns: minmax(320px, 460px) minmax(0, 340px) minmax(0, 340px); }
+.ed-doble-der { grid-template-columns: minmax(0, 340px) minmax(0, 340px) minmax(320px, 460px); }
+.ed-doble .ed-panel { max-width: 460px; }
 .ed-una { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px) minmax(0, 1fr); }
 .ed-centro { min-width: 0; }
 .ed-lado { min-width: 0; position: sticky; top: 0; }
@@ -1344,6 +1395,10 @@ const quitarTuyo = {
   position: "absolute", top: 2, right: 2, width: 20, height: 20, borderRadius: 6, border: `1px solid ${C.borde}`,
   background: C.panel, color: C.suave, fontSize: 13, lineHeight: 1, cursor: "pointer", padding: 0,
 };
+const tarjetaCartilla = (abierta) => ({ border: `${abierta ? 2 : 1}px solid ${abierta ? C.azul : C.borde}`, borderRadius: 12, background: C.panel, overflow: "hidden" });
+const cabeceraCartilla = { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", border: 0, background: "transparent", cursor: "pointer", textAlign: "left", color: C.texto };
+const quitarCartilla = { border: 0, background: "transparent", color: C.mal, fontSize: 12.5, cursor: "pointer", padding: "6px 12px 6px 4px" };
+const anadirCartilla = { padding: "10px 12px", borderRadius: 12, border: `1.5px dashed ${C.bordeFuerte}`, background: "transparent", color: C.suave, fontSize: 13.5, fontWeight: 600, cursor: "pointer", textAlign: "left" };
 const paso = { width: 40, height: 40, borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, fontSize: 18, cursor: "pointer", flexShrink: 0 };
 const opcion = (activa) => ({
   display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
