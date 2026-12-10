@@ -21,19 +21,25 @@ export const hayCorreo = () => Boolean(process.env.RESEND_API_KEY && process.env
 
 /**
  * Manda uno. `texto` siempre; `html` si se quiere algo más que texto.
+ * `adjuntos`: `{nombre, contenido (Buffer), cid?}`; con `cid`, el html lo enseña
+ * dentro con `<img src="cid:…">` (Gmail no pinta imágenes en `data:`).
  * `permanente`: Resend lo rechazó por la dirección en sí: reintentarlo no
  * servirá. Un 429, un 5xx o un fallo de red, sí.
- * @param {{para:string, asunto:string, texto:string, html?:string}} correo
+ * @param {{para:string, asunto:string, texto:string, html?:string, adjuntos?:{nombre:string, contenido:Buffer, cid?:string}[]}} correo
  * @returns {Promise<{ok:boolean, permanente?:boolean}>}
  */
-export async function mandarCorreo({ para, asunto, texto, html }) {
+export async function mandarCorreo({ para, asunto, texto, html, adjuntos }) {
   if (!hayCorreo()) return { ok: false };
   if (!para) return { ok: false, permanente: true };
   try {
     const r = await fetch(API, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.CORREO_DESDE, to: [para], subject: asunto, text: texto, ...(html ? { html } : {}) }),
+      body: JSON.stringify({
+        from: process.env.CORREO_DESDE, to: [para], subject: asunto, text: texto,
+        ...(html ? { html } : {}),
+        ...(adjuntos?.length ? { attachments: adjuntos.map((a) => ({ filename: a.nombre, content: a.contenido.toString("base64"), ...(a.cid ? { content_id: a.cid } : {}) })) } : {}),
+      }),
       signal: AbortSignal.timeout(ESPERA_MS),
     });
     if (r.ok) return { ok: true };

@@ -889,6 +889,9 @@ Ver [`src/lib/alta.js`](src/lib/alta.js) y [`src/app/api/alta/route.js`](src/app
   cuentas de persona). Cada alta queda en `auditoria` y en su ficha de `/admin/<slug>`, con aviso
   si hay otra tienda a menos de `METROS_MISMO_LOCAL`. Si algo huele mal, se la llama o se va.
   Además: límite por conexión (`alta`, 3 por hora), campo trampa y nada desde otra web.
+- **Cada alta nos llega por correo** (10-12-2026, `lib/avisoDeAlta.js`): a `CORREO_ALTAS` o al de
+  `home/datos.js`, con la tienda, el `ref`, su plan, su ficha del admin, el enlace del tap y su QR.
+  Sale tras contestar (`after`), nunca frena ni tumba el alta y sin Resend no hace nada.
 
 ## La web (/home)
 
@@ -981,8 +984,12 @@ de dónde llega la gente y si abren los correos que mandamos.
   Se borra a los `MESES_WEB` (pasada diaria). Lo ve el admin en `/admin` → Web.
 - **Nuestros dispositivos no cuentan**: `localStorage` `fiddle:yo` (lo pone entrar en /admin, o
   `?yo=1`; `?yo=0` lo quita) y el servidor ignora lo que llega con sesión de admin.
-- **`?ref=` (o `utm_source`)** se queda en la pestaña (sessionStorage) y se quita de la barra;
-  va en cada evento, en `negocio.alta.ref` y en `interesados.ref`. `/` pasa la query a /home.
+- **`?ref=` (o `utm_source`)** se queda en la pestaña (sessionStorage) y, `DIAS_REF` (30) días, en
+  el dispositivo (localStorage `fiddle:ref-recordado`, solo el ref y su plazo; gana el último
+  enlace; 10-12-2026, lo dice /privacidad). Se quita de la barra; va en cada evento, en
+  `negocio.alta.ref` y en `interesados.ref`. `/` pasa la query a /home. **Lo que `normalizarAlta`
+  deja fuera se pierde al primer guardado de la tienda**: un campo nuevo de `alta` va ahí.
+  Un enlace por canal y por reel (`ig-bio`, `ig-reel-<tema>`…): un `ref` para todo no dice qué funciona.
   Los enlaces se arman en Web → «Enlace para saber de dónde llegan».
 - **Correos con píxel** (`/admin` → Correos, tabla `correos`, `/api/abierto/<id>`): para los que
   mandamos a mano desde Gmail. Una apertura es una pista: el Mail del iPhone baja las imágenes

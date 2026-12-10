@@ -4,6 +4,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { leerAlta, slugDeNombre, metrosEntre, METROS_MISMO_LOCAL } from "@/lib/alta";
 
+// `after` (lo que va tras contestar) solo existe dentro de una petición de Next: aquí
+// se apunta y se espera a mano. Los correos van a un buzón de mentira, creado con
+// `vi.hoisted` para que sea el mismo aunque cada test vuelva a cargar los módulos.
+const { tras, buzon } = vi.hoisted(() => ({ tras: [], buzon: [] }));
+vi.mock("next/server", async (original) => ({ ...(await original()), after: (fn) => { tras.push(Promise.resolve().then(fn)); } }));
+vi.mock("@/lib/correo", () => ({ hayCorreo: () => true, mandarCorreo: async (c) => { buzon.push(c); return { ok: true }; } }));
+const acabar = async () => { await Promise.all(tras.splice(0)); };
+
 // ============================================================================
 // ALTA SOLA (lib/alta.js y /api/alta): los datos que vale, el slug y que la ruta
 // deja la tienda en el plan Gratis con su ubicación y su invitación.
@@ -77,7 +85,10 @@ describe("POST /api/alta", () => {
     store = await import("@/lib/store");
     ruta = await import("@/app/api/alta/route");
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // Lo que quedó para después de contestar acaba aquí: no se cuela en el siguiente.
+    await acabar();
+    buzon.length = 0;
     vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
   });
@@ -95,6 +106,34 @@ describe("POST /api/alta", () => {
     expect(tienda.plantillaActiva).toBe(true);
     expect(tienda.ubicaciones).toEqual([{ lat: 39.4699, lng: -0.3763 }]);
     expect(tienda.alta).toMatchObject({ nombre: "Ana Pérez", email: "ana@cafe.es", lugar: { direccion: "Calle Mayor 1, Valencia" } });
+  });
+
+  it("nos avisa por correo con su QR, después de guardarla", async () => {
+    const d = await (await llamar({ ...bueno, ref: "prueba" })).json();
+    await acabar();
+    const correo = buzon.at(-1);
+    expect(correo.asunto).toBe("Nueva alta: Café Ñandú & Co");
+    expect(correo.texto).toContain(`/admin/${d.slug}`);
+    expect(correo.texto).toContain(`/api/tap?b=${d.slug}`);
+    expect(correo.texto).toContain("Llegó por: prueba");
+    expect(correo.adjuntos[0].contenido.subarray(1, 4).toString()).toBe("PNG");
+    // Y el ref se queda en la tienda (antes se perdía al leerla).
+    expect((await store.getNegocio(d.slug)).alta.ref).toBe("prueba");
+  });
+
+  it("el campo trampa no avisa", async () => {
+    await llamar({ ...bueno, web: "http://spam.example" });
+    await acabar();
+    expect(buzon).toHaveLength(0);
+  });
+
+  it("el ?ref= con que llegó sigue ahí después de que el dueño guarde algo", async () => {
+    const r = await llamar({ ...bueno, ref: "IG-Reel-Cafe" });
+    const { slug } = await r.json();
+    expect((await store.getNegocio(slug)).alta.ref).toBe("ig-reel-cafe");
+    // Cada guardado vuelve a escribir `alta` tal como se leyó: antes se perdía aquí.
+    await store.saveNegocio(slug, { pedirNombre: true });
+    expect((await store.getNegocio(slug)).alta.ref).toBe("ig-reel-cafe");
   });
 
   it("con un diseño elegido, lleva su color y el premio de su icono", async () => {
