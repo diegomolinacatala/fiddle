@@ -65,8 +65,8 @@ describe("a dónde manda", () => {
     expect(await con("https://evil.com")).toBe("/nube/manager");
     expect(await con(`/w/${SERIAL_NUBE}`, "nube-caja")).toBe(`/w/${SERIAL_NUBE}`);
     expect(await con(`/w/${SERIAL_FADE}`, "nube-caja")).toBe("/nube/caja");
-    // El admin va a donde pida.
-    expect(await con("/fade/manager", "victor")).toBe("/fade/manager");
+    // El admin vuelve siempre a /admin, venga de donde venga.
+    expect(await con("/fade/manager", "victor")).toBe("/admin");
   });
 });
 
