@@ -6,16 +6,16 @@ import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/Logo
 import Encuadre, { abrirImagen } from "./Encuadre";
 import DisenosDeMarca from "./DisenosDeMarca";
 import { apuntarUso } from "../UsoPanel";
-import { comoDataUri, colorDelPase, cifrasDe, piezasDeTema, modoDeCartilla } from "@/lib/apple/dibujo";
-import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
+import { comoDataUri, colorDelPase, cifrasDe, piezasDeTema, modoDeCartilla, resolverModo } from "@/lib/apple/dibujo";
+import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
 import { normalizarContacto } from "@/lib/contacto";
 import { fondoGoogle } from "@/lib/google/pase";
 import { logoImagenDe, logoAnchoDe, LOGO_MIN } from "@/lib/logo";
 import { fotoDe, rutaFoto, marcaDeIcono, esMarcaPropia, idDeMarca, MAX_PROPIOS } from "@/lib/propios";
 import {
-  vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla, vistaDoble,
-  ROTULO, ROTULO_MODO, ROTULO_FAMILIA, ROTULO_PLANTILLA, ROTULO_DOBLE,
+  vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla,
+  ROTULO, ROTULO_MODO, ROTULO_FAMILIA, ROTULO_PLANTILLA,
 } from "@/app/admin/vistas";
 import { C, campo, etiqueta, botonPrimario, botonSecundario } from "@/app/ui";
 import { confirmarTarjetas } from "./confirmarTarjetas";
@@ -167,6 +167,17 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     return { ...p, tema: { ...base, logoImagen: p.tema.logoImagen ?? null, logoAncho: p.tema.logoAncho ?? null, fondoFoto: p.tema.fondoFoto ?? null, abierto: p.tema.abierto, google: base.google ?? p.tema.google } };
   });
 
+  // Todas las cartillas cuentan igual (10-12-2026, lo pidió Víctor), y cómo se
+  // colocan sale de ahí: casillas, una debajo de otra; lo que se llena, se cierra
+  // o va en fila, una al lado de otra. Nada de elegir las dos cosas por separado.
+  const colocacion = (modo) => (resolverModo(modo) || "casillas") === "casillas" ? "filas" : "lados";
+  const ponCuenta = (k, v) => setD((p) => {
+    const tema = { ...p.tema, [k]: v };
+    if (!p.cartillas) return { ...p, tema };
+    const cartillas = p.cartillas.map((c) => ({ ...c, [k]: v }));
+    return { ...p, cartillas, tema: { ...tema, doble: colocacion(cartillas[0].modo) } };
+  });
+
   // ---- una, dos o tres cartillas
   // Lo que se quita se aparca detrás de lo que queda, sin perder lo que ya estaba
   // aparcado de más (una tercera aparcada sigue ahí al pasar luego a una).
@@ -179,8 +190,14 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
       const guardadas = aparcadas(p) || [];
       // La primera es la cartilla de siempre: su meta y su premio, los de ahora.
       const primera = p.cartillas?.[0] || { ...(guardadas[0] || { nombre: "Puntos", marca: marcaSellos, modo: t.modo, forma: t.forma }), meta: Math.min(p.meta, 20), premio: p.premio };
-      const nuevas = [primera, guardadas[1] || SEGUNDA_NUEVA, guardadas[2] || TERCERA_NUEVA].slice(0, n);
-      return { ...p, cartillas: nuevas, cartillasAparcadas: guardadas.length > n ? guardadas : p.cartillasAparcadas };
+      // Las que entran cuentan como la que ya estaba (con una sola, como el tema).
+      const modo = (p.cartillas ? p.cartillas[0].modo : t.modo) || "casillas";
+      const forma = (p.cartillas ? p.cartillas[0].forma : t.forma) || t.forma;
+      const nuevas = [primera, guardadas[1] || SEGUNDA_NUEVA, guardadas[2] || TERCERA_NUEVA].slice(0, n).map((c) => ({ ...c, modo, forma }));
+      return {
+        ...p, cartillas: nuevas, cartillasAparcadas: guardadas.length > n ? guardadas : p.cartillasAparcadas,
+        tema: { ...t, doble: colocacion(modo) },
+      };
     });
     setCual((c) => Math.min(c, n - 1));
   }
@@ -269,7 +286,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
 
   const seccion = activo && seccionDe(activo.clave);
   const kit = kitDe(slug);
-  const ctx = { d, set, setTema, setCartilla, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
+  const ctx = { d, set, setTema, setCartilla, ponCuenta, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
   const panelAbierto = seccion && (
     <aside className={`ed-panel ed-panel-${activo.lado}`} aria-label={TITULO[seccion]}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -953,7 +970,7 @@ function PanelSellos(props) {
                         <Numero valor={c.meta} max={varias ? 20 : 50} onChange={(v) => (varias ? setCartilla(j, "meta", v) : set("meta", v))} />
                       </div>
                     </div>
-                    <CuentaDeCartilla {...props} tc={tc} j={j} />
+                    <DibujoDeCartilla {...props} tc={tc} j={j} />
                   </div>
                 )}
               </div>
@@ -968,15 +985,15 @@ function PanelSellos(props) {
         <AvisoCartillas d={d} inicial={inicial} slug={slug} />
       </Apartado>
 
+      <Apartado titulo="Cómo se ven los puntos"
+        texto={varias
+          ? "Todas las cartillas igual. Con casillas van una debajo de otra; si se llenan, se cierran o van en fila, una al lado de otra."
+          : null}>
+        <Cuenta {...props} tc={tc} />
+      </Apartado>
+
       <Apartado titulo="La banda" texto="Lo que hay detrás de los puntos, en las dos tarjetas.">
-        {varias && (
-          <>
-            <label style={{ ...etiqueta, marginTop: 4 }}>Cómo se colocan las cartillas</label>
-            <Opciones opciones={MODOS_DOBLES} valor={t.doble === "llenar" ? "lados" : t.doble || "filas"} rotulos={ROTULO_DOBLE}
-              vista={(m) => vistaDoble(tc, m, d.cartillas)} onChange={(m) => setTema("doble", m)} ancho={150} />
-          </>
-        )}
-        <label style={{ ...etiqueta, marginTop: varias ? undefined : 4 }}>Fondo</label>
+        <label style={{ ...etiqueta, marginTop: 4 }}>Fondo</label>
         <FondoBanda t={tc} setTema={setTema} />
         <Color titulo="Color de los puntos" ayuda="Cambia también las etiquetas y el logo." valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
         {conCifras && (
@@ -994,38 +1011,51 @@ function PanelSellos(props) {
   );
 }
 
-/** Cómo se ven los puntos de UNA cartilla: el dibujo y cómo se cuentan. */
-function CuentaDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
+/** El dibujo de los puntos de UNA cartilla: lo único de cómo se ve que es suyo. */
+function DibujoDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
+  const varias = Boolean(d.cartillas);
+  return (
+    <>
+      <label style={etiqueta}>Dibujo de cada punto</label>
+      <ElegirDibujo key={j} kit={kit} tema={tc} valor={varias ? d.cartillas[j].marca : d.tema.marca}
+        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={44} sinTexto={varias} compacto />
+      {!varias && <p style={ayuda}>Con una cartilla es el mismo dibujo que el logo, si no tienes imagen propia.</p>}
+    </>
+  );
+}
+
+/**
+ * Cómo se cuentan los puntos: UNO para todas las cartillas (10-12-2026, lo pidió
+ * Víctor). La colocación sale de ahí (`ponCuenta`): casillas en filas, lo demás a
+ * los lados. Lo que tenga mezclado una tienda de antes se enseña con el de la
+ * primera y se iguala al tocarlo.
+ */
+function Cuenta({ d, ponCuenta, tc }) {
   const t = d.tema;
   const varias = Boolean(d.cartillas);
-  const c = varias ? d.cartillas[j] : null;
-  const temaDe = varias ? { ...tc, marca: c.marca, modo: c.modo || "casillas", forma: c.forma || t.forma } : tc;
+  const c = varias ? d.cartillas[0] : null;
+  const modo = varias ? modoDeCartilla(t, c) : t.modo;
+  const forma = varias ? c.forma || t.forma : t.forma;
+  const temaDe = varias ? { ...tc, marca: c.marca, modo, forma } : tc;
   const meta = varias ? c.meta : d.meta;
-  const modo = varias ? c.modo || (t.doble === "llenar" ? "relleno" : "casillas") : t.modo;
-  const ponModo = (m) => (varias ? setCartilla(j, "modo", m) : setTema("modo", m));
-  const ponForma = (f) => (varias ? setCartilla(j, "forma", f) : setTema("forma", f));
   const familia = familiaDeModo(modo);
   const variantes = modosDeFamilia(familia);
   return (
     <>
-      <label style={etiqueta}>Dibujo de cada punto</label>
-      <ElegirDibujo key={j} kit={kit} tema={tc} valor={varias ? c.marca : t.marca}
-        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={44} sinTexto={varias} compacto />
-      {!varias && <p style={ayuda}>Con una cartilla es el mismo dibujo que el logo, si no tienes imagen propia.</p>}
-      <label style={etiqueta}>Cómo se llena</label>
+      <label style={{ ...etiqueta, marginTop: 4 }}>Cómo se llenan</label>
       <Opciones opciones={NOMBRES_FAMILIA} valor={familia} rotulos={ROTULO_FAMILIA}
-        vista={(f) => vistaFamilia(temaDe, f, meta)} onChange={(f) => ponModo(modosDeFamilia(f)[0])} ancho={120} />
+        vista={(f) => vistaFamilia(temaDe, f, meta)} onChange={(f) => ponCuenta("modo", modosDeFamilia(f)[0])} ancho={120} />
       {variantes.length > 1 && (
         <>
           <label style={etiqueta}>Variante</label>
           <Opciones opciones={variantes} valor={modo} rotulos={ROTULO_MODO}
-            vista={(m) => vistaModo(temaDe, m, meta)} onChange={ponModo} ancho={120} />
+            vista={(m) => vistaModo(temaDe, m, meta)} onChange={(m) => ponCuenta("modo", m)} ancho={120} />
         </>
       )}
       {modo === "casillas" && (
         <>
           <label style={etiqueta}>Casilla de cada punto</label>
-          <Opciones opciones={FORMAS} valor={varias ? c.forma || t.forma : t.forma} rotulos={ROTULO} vista={(f) => vistaForma(t, f)} onChange={ponForma} ancho={92} />
+          <Opciones opciones={FORMAS} valor={forma} rotulos={ROTULO} vista={(x) => vistaForma(t, x)} onChange={(x) => ponCuenta("forma", x)} ancho={92} />
         </>
       )}
     </>
