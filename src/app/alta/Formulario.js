@@ -2,14 +2,25 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import BuscarLocal from "./BuscarLocal";
+import Telefono from "./Telefono";
 import CaraDelPase from "@/app/CaraDelPase";
 import { tarjetaDe } from "@/app/home/tarjeta/opciones";
 import { leerAlta, MAX_DIRECCION, MAX_NOMBRE_TIENDA, MAX_NOMBRE_PERSONA } from "@/lib/alta";
-import { refGuardado, marcarMeta } from "@/lib/analiticaCliente";
+import { refGuardado, marcarMeta, apuntar } from "@/lib/analiticaCliente";
+import { PAIS_DE_PARTIDA, paisDe, telefonoCompleto } from "@/lib/prefijos";
 
 // La clave que deja «Diseña tu tarjeta» (/home/tarjeta) con lo elegido.
 const CLAVE_ELECCION = "fiddle:eleccion";
 const ORDEN_CAMPOS = ["tienda", "nombre", "email", "telefono", "lugar", "acepto"];
+
+// Qué campo paró un alta (10-12-2026: un «AbbA Café» tocó «Crear» y se fue sin que
+// supiéramos por qué). Solo el NOMBRE del campo, nunca lo escrito; el teléfono, con su
+// prefijo, que dice de qué país era. Va como clic: sale en /admin → Web con los demás.
+function apuntarParada(como, errs, pais) {
+  for (const k of ORDEN_CAMPOS.filter((c) => errs[c])) {
+    apuntar("clic", { que: `${como}: ${k}${k === "telefono" ? ` (+${paisDe(pais).prefijo})` : ""}` });
+  }
+}
 
 // sessionStorage puede no estar (datos bloqueados): sin él, sin tarjeta, y ya.
 function leerEleccion() {
@@ -42,6 +53,7 @@ function Campo({ id, etiqueta, error, ayuda, children }) {
 
 export default function Formulario({ cerca = null }) {
   const [datos, setDatos] = useState({ tienda: "", nombre: "", email: "", telefono: "", web: "" });
+  const [pais, setPais] = useState(PAIS_DE_PARTIDA);
   const [lugar, setLugar] = useState(null);
   const [acepto, setAcepto] = useState(false);
   const [errores, setErrores] = useState({});
@@ -73,8 +85,10 @@ export default function Formulario({ cerca = null }) {
   async function enviar(ev) {
     ev.preventDefault();
     setFallo(null);
-    const { errores: errs } = leerAlta({ ...datos, lugar, acepto });
+    const telefono = telefonoCompleto(pais, datos.telefono);
+    const { errores: errs } = leerAlta({ ...datos, telefono, lugar, acepto });
     if (errs) {
+      apuntarParada("Alta parada", errs, pais);
       setErrores(errs);
       return enfocar(errs);
     }
@@ -83,7 +97,7 @@ export default function Formulario({ cerca = null }) {
       const r = await fetch("/api/alta", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...datos, lugar: { lat: lugar.lat, lng: lugar.lng, direccion: direccionParaEnviar(lugar) }, acepto, ref: refGuardado(), ...(eleccion ? { eleccion } : {}) }),
+        body: JSON.stringify({ ...datos, telefono, lugar: { lat: lugar.lat, lng: lugar.lng, direccion: direccionParaEnviar(lugar) }, acepto, ref: refGuardado(), ...(eleccion ? { eleccion } : {}) }),
       });
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ir) {
@@ -94,12 +108,15 @@ export default function Formulario({ cerca = null }) {
         return;
       }
       if (d.errores) {
+        apuntarParada("Alta rechazada", d.errores, pais);
         setErrores(d.errores);
         enfocar(d.errores);
       } else {
+        apuntar("clic", { que: `Alta fallida: ${r.status}` });
         setFallo(r.status === 429 ? "Demasiados intentos desde esta conexión. Prueba en un rato." : d.error || "No se pudo crear la tarjeta. Prueba otra vez.");
       }
     } catch {
+      apuntar("clic", { que: "Alta fallida: sin conexión" });
       setFallo("Sin conexión: no se ha creado nada. Prueba otra vez.");
     }
     setEnviando(false);
@@ -129,8 +146,14 @@ export default function Formulario({ cerca = null }) {
             autoCapitalize="none" aria-invalid={Boolean(errores.email)} aria-describedby={errores.email ? "email-error" : undefined} />
         </Campo>
         <Campo id="telefono" etiqueta="Teléfono" error={errores.telefono} ayuda="Solo para llamarte si algo no cuadra.">
-          <input id="telefono" type="tel" inputMode="tel" value={datos.telefono} onChange={poner("telefono")} autoComplete="tel"
-            aria-invalid={Boolean(errores.telefono)} aria-describedby={errores.telefono ? "telefono-error" : "telefono-ayuda"} />
+          <Telefono
+            pais={pais}
+            numero={datos.telefono}
+            onPais={(iso) => { setPais(iso); setErrores((x) => ({ ...x, telefono: undefined })); }}
+            onNumero={(v) => { setDatos((d) => ({ ...d, telefono: v })); setErrores((x) => ({ ...x, telefono: undefined })); }}
+            error={errores.telefono}
+            ayudaId="telefono-ayuda"
+          />
         </Campo>
 
         <div className="alta-campo">

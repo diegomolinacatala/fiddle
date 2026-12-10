@@ -64,5 +64,5 @@ export async function middleware(req) {
 // aquí tiene que estar en RESERVADOS (lib/negocios.js): una tienda con ese nombre
 // se saltaría el middleware.
 export const config = {
-  matcher: ["/((?!_next/|icons/|marcas/|mapa/|sw\\.js|favicon\\.ico).*)"],
+  matcher: ["/((?!_next/|icons/|marcas/|banderas/|mapa/|sw\\.js|favicon\\.ico).*)"],
 };
