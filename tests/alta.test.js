@@ -127,6 +127,15 @@ describe("POST /api/alta", () => {
     expect(buzon).toHaveLength(0);
   });
 
+  it("el ?ref= con que llegó sigue ahí después de que el dueño guarde algo", async () => {
+    const r = await llamar({ ...bueno, ref: "IG-Reel-Cafe" });
+    const { slug } = await r.json();
+    expect((await store.getNegocio(slug)).alta.ref).toBe("ig-reel-cafe");
+    // Cada guardado vuelve a escribir `alta` tal como se leyó: antes se perdía aquí.
+    await store.saveNegocio(slug, { pedirNombre: true });
+    expect((await store.getNegocio(slug)).alta.ref).toBe("ig-reel-cafe");
+  });
+
   it("con un diseño elegido, lleva su color y el premio de su icono", async () => {
     const r = await llamar({ ...bueno, eleccion: { cartillas: 2, paleta: "rojo", icono: "galleta" } });
     const tienda = await store.getNegocio((await r.json()).slug);

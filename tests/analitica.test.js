@@ -1,10 +1,24 @@
 import { describe, it, expect } from "vitest";
-import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb } from "@/lib/analitica";
+import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb, leerRefRecordado, textoRefRecordado, DIAS_REF } from "@/lib/analitica";
 import { reglaDeRuta } from "@/lib/acceso";
 import { urlWeb, esRutaWeb, WEB_PRODUCCION } from "@/lib/url";
 import { PREGUNTAS } from "@/app/home/seo";
 import { textoLlms, datosEstructurados } from "@/app/home/seo";
 import { PLANES } from "@/app/home/datos";
+
+describe("el ref recordado en el dispositivo", () => {
+  it("vale DIAS_REF días y luego se olvida", () => {
+    const ahora = Date.parse("2026-12-10T10:00:00Z");
+    const texto = textoRefRecordado("ig-reel-3", ahora);
+    expect(leerRefRecordado(texto, ahora + 86_400_000)).toBe("ig-reel-3");
+    expect(leerRefRecordado(texto, ahora + DIAS_REF * 86_400_000 + 1)).toBe(null);
+  });
+  it("lo roto o vacío no es un ref", () => {
+    expect(leerRefRecordado(null)).toBe(null);
+    expect(leerRefRecordado("{")).toBe(null);
+    expect(leerRefRecordado(JSON.stringify({ ref: "<script>", hasta: Date.now() + 1000 }))).toBe("script");
+  });
+});
 
 describe("la cuenta de la web (lib/analitica.js)", () => {
   it("un ref se limpia: minúsculas y sin nada raro", () => {

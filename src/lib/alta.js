@@ -62,7 +62,9 @@ export function leerAlta(cuerpo = {}) {
 
 /**
  * Lo guardado en `negocio.alta`, limpio, o null si la tienda no llegó así.
- * @returns {{fecha:string, nombre:string|null, email:string|null, telefono:string|null, lugar:object|null}|null}
+ * Lo que deja fuera se pierde: `fusionarConfig` vuelve a escribir esto en cada guardado
+ * de la tienda. Así se borraba el `ref` al primer cambio del dueño (MIXTURA, 08-12-2026).
+ * @returns {{fecha:string, nombre:string|null, email:string|null, telefono:string|null, lugar:object|null, ref:string|null}|null}
  */
 export function normalizarAlta(alta) {
   if (!alta || typeof alta !== "object" || typeof alta.fecha !== "string") return null;
@@ -72,7 +74,6 @@ export function normalizarAlta(alta) {
     email: leerEmail(alta.email),
     telefono: leerTelefono(alta.telefono),
     lugar: leerLugar(alta.lugar),
-    // De dónde llegó (`?ref=`): sin esto se perdía al leer la tienda y /admin no lo decía.
     ref: leerRef(alta.ref),
   };
 }
