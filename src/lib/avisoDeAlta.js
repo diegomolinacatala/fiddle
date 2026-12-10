@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { appUrl } from "./url";
+import { appUrl, urlTap } from "./url";
 import { hayCorreo, mandarCorreo } from "./correo";
 import { PLANES_DE_PARTIDA } from "./planes";
 import { CORREO } from "@/app/home/datos";
@@ -25,7 +25,10 @@ export const destinoDeAltas = () => process.env.CORREO_ALTAS?.trim() || CORREO;
 /** La ficha del admin y el enlace de sus clientes: el mismo que lleva el QR del manager. */
 export function enlacesDeAlta(slug, base = appUrl()) {
   const s = encodeURIComponent(slug);
-  return { admin: `${base}/admin/${s}`, clientes: `${base}/api/tap?b=${s}` };
+  // El de los clientes es el del QR del manager (urlTap: www.fiddle.es en producción).
+  // Con otra `base` (los tests), con esa.
+  const clientes = base === appUrl() ? urlTap(slug) : `${base}/api/tap?b=${s}`;
+  return { admin: `${base}/admin/${s}`, clientes };
 }
 
 const esc = (v) =>

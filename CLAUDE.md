@@ -1003,6 +1003,9 @@ de dónde llega la gente y si abren los correos que mandamos.
 - **La web pública vive en www.fiddle.es** (`urlWeb()`, `esRutaWeb` en `lib/url.js`): en producción,
   el middleware manda ahí /home, /alta, /privacidad, llms.txt, robots y sitemap desde cualquier otra
   dirección. NO es `appUrl()`, que va dentro de los pases: la caja, /p, /w y las tiendas no se mueven.
+  **El QR y el NFC del mostrador sí van a www.fiddle.es** (10-12-2026, lo pidió Víctor; `urlTap` en
+  `lib/url.js`), salvo las tiendas que ya lo tienen impreso o grabado con la de antes (`TAP_EN_APP`:
+  La Delicantería). Las dos direcciones sirven la misma app; un enlace del mostrador nuevo pasa por `urlTap`.
 - **La demo, paso a paso** (tipo `paso`, `Experiencia.js`) y los botones con `data-clic` («Portada:
   demo»): cambiar el texto de un botón no parte sus cuentas. Un botón nuevo importante lleva el suyo.
 - **El enlace de un correo** (`/api/ir/<id>`) cuenta clics y lleva SIEMPRE a /home?ref=correo: el

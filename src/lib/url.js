@@ -26,6 +26,24 @@ export function urlWeb() {
 const RUTAS_WEB = /^\/(home(\/.*)?|alta|privacidad|llms\.txt|sitemap\.xml|robots\.txt)$/;
 export const esRutaWeb = (ruta) => RUTAS_WEB.test(ruta);
 
+// ============================================================================
+// EL ENLACE DEL MOSTRADOR (QR y NFC), EN www.fiddle.es (10-12-2026)
+// ----------------------------------------------------------------------------
+// Lo que la tienda imprime o graba (/api/tap?b=<slug>) lleva la dirección de la
+// web, no la de Vercel: lo ve el cliente al escanear. Las tiendas que YA tienen
+// el suyo impreso o grabado con la de antes siguen con ella (`TAP_EN_APP`): un
+// QR pegado en el mostrador no se cambia. Las dos direcciones sirven la misma
+// app, así que los dos enlaces funcionan; esto solo decide cuál se ENSEÑA.
+// Los pases no se tocan: su QR y su webServiceURL siguen con appUrl().
+// ============================================================================
+export const TAP_EN_APP = new Set(["delicanteria"]);
+
+/** El enlace que llevan el QR y el NFC del mostrador de una tienda. */
+export function urlTap(slug) {
+  const base = TAP_EN_APP.has(slug) ? appUrl() : urlWeb();
+  return `${base}/api/tap?b=${encodeURIComponent(slug)}`;
+}
+
 // URL que codifica el QR del pase: abre el perfil del cliente en la caja.
 export const urlCaja = (serial) => `${appUrl()}/w/${serial}`;
 

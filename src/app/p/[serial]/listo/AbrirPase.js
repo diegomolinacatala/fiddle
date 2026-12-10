@@ -23,7 +23,7 @@ const apuntar = (serial) => { try { sessionStorage.setItem(clave(serial), "1"); 
 
 // Abre el .pkpass y dice «Todo listo» cuando ya ha salido la Cartera (ver
 // lib/todoListo.js). Mientras tanto, la marca de la tienda respirando.
-export default function AbrirPase({ serial, nombre, marca }) {
+export default function AbrirPase({ serial, slug, nombre, marca }) {
   const [estado, setEstado] = useState("abriendo"); // abriendo | listo | boton
   const pedido = useRef(false); // en desarrollo el efecto corre dos veces: un solo pase
 
@@ -94,13 +94,13 @@ export default function AbrirPase({ serial, nombre, marca }) {
         )}
       </div>
       <div className="zona" aria-live="polite">
-        <div key={estado} className="texto"><Texto estado={estado} serial={serial} nombre={nombre} /></div>
+        <div key={estado} className="texto"><Texto estado={estado} serial={serial} slug={slug} nombre={nombre} /></div>
       </div>
     </div>
   );
 }
 
-function Texto({ estado, serial, nombre }) {
+function Texto({ estado, serial, slug, nombre }) {
   if (estado === "abriendo") return <p className="cargando"><span className="giro" />Abriendo tu tarjeta…</p>;
   if (estado === "listo") {
     return (
@@ -108,6 +108,12 @@ function Texto({ estado, serial, nombre }) {
         <h1 className="titulo">¡Todo listo!</h1>
         <p className="sub">Ya puedes cerrar esta página.</p>
         <a className="otra" href={`/api/pase/${serial}`}>¿No la has añadido? Ábrela otra vez</a>
+        {/* Lo mismo que el pie de la tarjeta web: dejar las promos, bajar sus datos
+            o borrarla. Pide la cookie del tap, que este teléfono ya tiene. */}
+        <p className="pie">
+          <a href={`/p/${serial}/datos`}>Tu tarjeta y tus datos</a>
+          <a href={`/privacidad?b=${slug}`}>Privacidad</a>
+        </p>
       </>
     );
   }
@@ -149,6 +155,8 @@ const css = `
 .todolisto .giro{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;
   animation:giro .7s linear infinite}
 .todolisto .otra{margin-top:44px;font-size:13px;opacity:.55;text-decoration-thickness:1px;text-underline-offset:3px}
+.todolisto .pie{margin:14px 0 0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:13px;opacity:.55}
+.todolisto .pie a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
 .todolisto .wallet{margin-top:26px;display:grid}
 @keyframes respira{50%{transform:scale(.95);opacity:.8}}
 @keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
