@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { crearNegocio, archivarNegocio } from "@/lib/store";
 import { esSlug, ESTILOS, temaPorDefecto } from "@/lib/negocios";
 import { datosNegocioNuevo } from "@/lib/validacion";
@@ -9,6 +9,7 @@ import { nuevaInvitacion } from "@/lib/invitaciones";
 import { primerosPasosNuevos } from "@/lib/primerosPasos";
 import { slugChocaConLogin } from "@/lib/accesos";
 import { auditar } from "@/lib/auditoria";
+import { avisarDeAlta } from "@/lib/avisoDeAlta";
 import { limpiar, temaDe, ICONOS } from "@/app/home/tarjeta/opciones";
 import { jsonError, errorInterno } from "@/lib/http";
 import { usoExcedido, ipDe } from "@/lib/limitador";
@@ -96,6 +97,9 @@ export async function POST(request) {
     try {
       await auditar(null, slug, "alta", "alta sola");
       const { token } = await nuevaInvitacion(slug, { alcance: "alta" });
+      // Nos avisa por correo, DESPUÉS de contestar: el alta no espera a Resend y
+      // un correo perdido no la tumba (lib/avisoDeAlta.js).
+      after(() => avisarDeAlta(negocio));
       return NextResponse.json({ ok: true, slug, ir: `/invitacion#${token}` }, { status: 201 });
     } catch (e) {
       // Sin invitación nadie puede entrar en ella: se archiva (no se borra: se ve en

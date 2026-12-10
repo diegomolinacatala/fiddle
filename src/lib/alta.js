@@ -1,4 +1,5 @@
 import { leerEmail, leerTelefono } from "./interesados";
+import { leerRef } from "./analitica";
 
 // ============================================================================
 // EL ALTA SOLA DESDE LA WEB (/alta)
@@ -71,6 +72,8 @@ export function normalizarAlta(alta) {
     email: leerEmail(alta.email),
     telefono: leerTelefono(alta.telefono),
     lugar: leerLugar(alta.lugar),
+    // De dónde llegó (`?ref=`): sin esto se perdía al leer la tienda y /admin no lo decía.
+    ref: leerRef(alta.ref),
   };
 }
 
