@@ -9,6 +9,7 @@ import { negocioDelPersonal } from "@/lib/tarjeta";
 import { recorridoVisto } from "@/lib/tutorial";
 import PanelManager from "./PanelManager";
 import { tarjetaParaElPanel } from "@/lib/dueno/tarjeta";
+import { urlTap } from "@/lib/url";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,7 @@ export default async function Page({ params }) {
   return (
     <PanelManager
       negocio={slug} inicial={negocioDelPersonal(n)} reloj={reloj} recorridoVisto={visto}
-      tarjetaDueno={tarjetaParaElPanel(n)}
+      tarjetaDueno={tarjetaParaElPanel(n)} tapUrl={urlTap(slug)}
     />
   );
 }

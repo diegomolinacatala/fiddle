@@ -6,7 +6,7 @@ import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
 import { negocioDelPersonal } from "@/lib/tarjeta";
 import { comoDataUri } from "@/lib/apple/dibujo";
-import { appUrl } from "@/lib/url";
+import { urlTap } from "@/lib/url";
 import ErrorDatos from "@/app/ErrorDatos";
 import { css } from "@/app/home/estilo";
 import { cssPiezas, cssPagina } from "@/app/home/tarjeta/estilo";
@@ -48,7 +48,7 @@ export default async function Page({ params }) {
   if (!n) notFound();
   if (!n.primerosPasos) redirect(`/${slug}/manager`);
 
-  const tapUrl = `${appUrl()}/api/tap?b=${slug}`;
+  const tapUrl = urlTap(slug);
   const opciones = { margin: 0, errorCorrectionLevel: "M" };
   const svg = await QRCode.toString(tapUrl, { ...opciones, type: "svg", color: { dark: "#000000", light: "#ffffff" } });
   const { modules } = QRCode.create(tapUrl, opciones);
