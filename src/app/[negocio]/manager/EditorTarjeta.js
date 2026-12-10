@@ -900,6 +900,7 @@ function PanelSellos(props) {
   const varias = Boolean(d.cartillas);
   const cuantas = d.cartillas?.length || 1;
   const i = Math.min(elegida, cuantas - 1);
+  // -1: todas plegadas (tocar la abierta la cierra).
   // Con una sola, su cartilla es la tienda: meta, premio y el dibujo del tema.
   const filas = varias ? d.cartillas : [{ nombre: null, meta: d.meta, premio: d.premio, marca: t.marca }];
   // La que volvería al añadir otra (aparcada antes, con los puntos de cada cliente).
@@ -917,7 +918,7 @@ function PanelSellos(props) {
             return (
               <div key={j} style={tarjetaCartilla(abierta)}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <button type="button" onClick={() => setElegida(j)} aria-expanded={abierta} style={cabeceraCartilla}>
+                  <button type="button" onClick={() => setElegida(abierta ? -1 : j)} aria-expanded={abierta} style={cabeceraCartilla}>
                     <img src={comoDataUri(vistaMarca(tc, c.marca))} alt="" style={{ width: 30, height: 30, objectFit: "contain", flexShrink: 0 }} />
                     <span style={{ minWidth: 0, flex: 1 }}>
                       <span style={{ display: "block", fontWeight: 650, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -927,7 +928,7 @@ function PanelSellos(props) {
                         {c.meta} puntos → {c.premio || "sin premio"}
                       </span>
                     </span>
-                    {varias && <span aria-hidden style={{ color: C.tenue, fontSize: 12 }}>{abierta ? "▲" : "▼"}</span>}
+                    <span aria-hidden style={{ color: C.tenue, fontSize: 12 }}>{abierta ? "▲" : "▼"}</span>
                   </button>
                   {ultima && (
                     <button type="button" onClick={() => aCuantas(cuantas - 1)} style={quitarCartilla} aria-label={`Quitar ${c.nombre}`}>Quitar</button>
