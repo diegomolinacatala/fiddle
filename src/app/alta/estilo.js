@@ -29,6 +29,32 @@ body:has(.alta){background:${P.papel}}
 .alta-campo input:focus-visible{outline:2px solid ${P.verde};outline-offset:2px}
 .alta-campo input[aria-invalid=true]{border-color:#a62b1f}
 .alta-ayuda{font-size:13px;color:${P.tintaSuave}}
+.alta-tel{position:relative;min-width:0}
+.alta-tel-fila{display:flex;align-items:stretch;min-height:48px;border-radius:12px;border:1px solid ${P.vison}55;
+  background:${P.superficie};min-width:0}
+.alta-tel-fila.invalido{border-color:#a62b1f}
+.alta-tel-fila:focus-within{outline:2px solid ${P.verde};outline-offset:2px}
+.alta-tel-fila .alta-tel-pais:focus-visible,.alta-campo .alta-tel-fila input:focus-visible{outline:none}
+.alta-tel-pais{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 12px;border:0;
+  border-right:1px solid ${P.vison}33;background:none;border-radius:12px 0 0 12px;font:inherit;font-size:16px;
+  color:${P.espresso};cursor:pointer;touch-action:manipulation}
+.alta-tel-pais:hover,.alta-tel-pais[aria-expanded=true]{background:${P.avenaClara}}
+.alta-tel-pais svg{color:${P.vison}}
+.alta-tel-bandera{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px ${P.vison}22}
+.alta-tel-prefijo{font-variant-numeric:tabular-nums}
+.alta-campo .alta-tel-fila input[type=tel]{flex:1;min-width:0;border:0;background:none;border-radius:0 12px 12px 0;min-height:46px}
+.alta-tel-panel{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:${P.superficie};
+  border:1px solid ${P.vison}33;border-radius:14px;box-shadow:0 14px 34px -12px ${P.espresso}55;padding:8px;
+  display:grid;gap:6px}
+.alta-campo .alta-tel-panel input.alta-tel-busca{min-height:44px;width:100%;padding:0 12px;border-radius:10px;
+  border:1px solid ${P.vison}55;background:${P.papel};color:${P.espresso};font:inherit;font-size:16px}
+.alta-tel-lista{margin:0;padding:0;list-style:none;max-height:min(308px,45dvh);overflow-y:auto;overscroll-behavior:contain}
+.alta-tel-opcion{display:flex;align-items:center;gap:10px;height:44px;padding:0 10px;border-radius:10px;cursor:pointer}
+.alta-tel-opcion.activa{background:${P.verdeClaro}}
+.alta-tel-opcion[aria-selected=true] .alta-tel-nombre{font-weight:650}
+.alta-tel-nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.alta-tel-codigo{flex:none;font-size:14px;color:${P.vison};font-variant-numeric:tabular-nums}
+.alta-tel-nada{padding:12px 10px;font-size:14px;color:${P.vison}}
 .alta-error{font-size:13px;color:#a62b1f;font-weight:500}
 .alta-mapa{min-width:0}
 .alta-buscar{display:grid;gap:10px;min-width:0}

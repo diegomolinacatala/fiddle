@@ -53,7 +53,7 @@ export function leerAlta(cuerpo = {}) {
   if (!tienda) errores.tienda = "¿Cómo se llama tu cafetería?";
   if (!nombre) errores.nombre = "¿Cómo te llamas?";
   if (!email) errores.email = "Revisa el email";
-  if (!telefono) errores.telefono = "Revisa el teléfono: de 9 a 15 cifras";
+  if (!telefono) errores.telefono = "Revisa el teléfono";
   if (!lugar) errores.lugar = "Marca tu local en el mapa";
   if (c.acepto !== true) errores.acepto = "Hace falta que aceptes las condiciones";
   if (Object.keys(errores).length) return { datos: null, errores };

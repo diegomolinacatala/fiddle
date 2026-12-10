@@ -904,6 +904,14 @@ Ver [`src/lib/alta.js`](src/lib/alta.js) y [`src/app/api/alta/route.js`](src/app
   cuentas de persona). Cada alta queda en `auditoria` y en su ficha de `/admin/<slug>`, con aviso
   si hay otra tienda a menos de `METROS_MISMO_LOCAL`. Si algo huele mal, se la llama o se va.
   Además: límite por conexión (`alta`, 3 por hora), campo trampa y nada desde otra web.
+- **El teléfono lleva su prefijo** (11-12-2026, lo pidió Víctor; `lib/prefijos.js`, `alta/Telefono.js`):
+  bandera y prefijo delante (España de partida) con buscador por nombre o cifras, y escribir o
+  pegar «+52…» cambia el país solo. Se manda «+34 612…». Las banderas son SVG redondos de `public/banderas/`
+  (circle-flags, MIT; no emojis: en Windows salían como «ES»). Un país nuevo, con su fichero.
+- **Lo que para un alta queda apuntado** (`apuntarParada` en `alta/Formulario.js`): un clic
+  «Alta parada: <campo>» (o «rechazada» si lo dice el servidor, «fallida: <estado>» si falla)
+  por campo, el teléfono con su prefijo. Solo el nombre del campo, nunca lo escrito. Se ve en
+  `/admin` → Web.
 - **Cada alta nos llega por correo** (10-12-2026, `lib/avisoDeAlta.js`): a `CORREO_ALTAS` o al de
   `home/datos.js`, con la tienda, el `ref`, su plan, su ficha del admin, el enlace del tap y su QR.
   Sale tras contestar (`after`), nunca frena ni tumba el alta y sin Resend no hace nada.
