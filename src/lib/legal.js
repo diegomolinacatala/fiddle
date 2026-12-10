@@ -38,6 +38,11 @@ export const MESES_ESPERA = 6;
  * un mes con el mismo del año anterior.
  */
 export const MESES_WEB = 13;
+/**
+ * Lo que guardamos cómo usa una tienda su panel (lib/uso.js): para ayudarla al
+ * empezar y ver si lo deja. Con un año basta.
+ */
+export const MESES_USO = 12;
 
 const DIA = 24 * 60 * 60 * 1000;
 /** Antes de esta fecha (ISO), nada se guarda: el plazo de los clientes y de su historial. */
@@ -55,6 +60,11 @@ export const limiteEspera = (ahora = Date.now()) => {
 export const limiteWeb = (ahora = Date.now()) => {
   const d = new Date(ahora);
   d.setUTCMonth(d.getUTCMonth() - MESES_WEB);
+  return d.toISOString();
+};
+export const limiteUso = (ahora = Date.now()) => {
+  const d = new Date(ahora);
+  d.setUTCMonth(d.getUTCMonth() - MESES_USO);
   return d.toISOString();
 };
 export const limitePurga = (ahora = Date.now()) => new Date(ahora - HORAS_HASTA_PURGA * 60 * 60 * 1000).toISOString();

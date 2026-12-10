@@ -96,6 +96,7 @@ const DEL_ADMIN = [
   ["admin/dueno", "POST", () => "/api/admin/dueno", () => ({ slug: "nube", accion: "llave" })],
   ["admin/interesados", "GET", () => "/api/admin/interesados"],
   ["admin/web", "GET", () => "/api/admin/web"],
+  ["admin/uso", "GET", () => "/api/admin/uso?slug=nube"],
   ["admin/correos", "GET", () => "/api/admin/correos"],
   ["admin/correos", "POST", () => "/api/admin/correos", () => ({ para: "x" })],
   ["admin/correos", "DELETE", () => "/api/admin/correos?id=x"],
@@ -122,8 +123,9 @@ const DEL_ADMIN = [
 // `dueno/[...ruta]` va aquí porque es el web service de Apple (lo protege el token del
 // pase); `pase`, `vista`, `prueba` y `recibir`, que son del manager, se comprueban en
 // tests/dueno-servicio.test.js, y `enlace` (la llave del QR) en tests/dueno-enlace.test.js.
+// `uso` contesta 204 a todo y solo apunta en la tienda DE LA SESIÓN (tests/uso.test.js).
 const PUBLICAS = [
-  "abierto/[id]", "ir/[id]", "web", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
+  "abierto/[id]", "ir/[id]", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
   "negocios", "pase/[serial]", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",
   "wallet/v1/devices/[dispositivo]/registrations/[passType]", "wallet/v1/log", "wallet/v1/passes/[passType]/[serial]",

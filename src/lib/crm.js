@@ -27,8 +27,8 @@ const DIA = 24 * HORA;
 
 /** Qué evento significa "el cliente estuvo en la tienda". `restar` es una corrección, no una visita. */
 export const TIPOS_VISITA = [
-  "sellar", "canjear", "confirmar", "sellar2", "canjear2",
-  "guardar", "usarGuardado", "guardar2", "usarGuardado2",
+  "sellar", "canjear", "confirmar", "sellar2", "canjear2", "sellar3", "canjear3",
+  "guardar", "usarGuardado", "guardar2", "usarGuardado2", "guardar3", "usarGuardado3",
 ];
 
 /**

@@ -21,9 +21,11 @@ const PRISA_MS = 3 * 60 * 1000;
 const cambio = (a, b) =>
   a.cliente.sellos !== b.cliente.sellos ||
   a.cliente.sellos2 !== b.cliente.sellos2 ||
+  a.cliente.sellos3 !== b.cliente.sellos3 ||
   a.cliente.premios !== b.cliente.premios ||
   a.cliente.guardados !== b.cliente.guardados ||
   a.cliente.guardados2 !== b.cliente.guardados2 ||
+  a.cliente.guardados3 !== b.cliente.guardados3 ||
   a.cliente.mensaje !== b.cliente.mensaje ||
   a.cliente.promos_no !== b.cliente.promos_no ||
   JSON.stringify(a.negocio) !== JSON.stringify(b.negocio);

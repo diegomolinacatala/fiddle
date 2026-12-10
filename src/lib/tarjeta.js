@@ -13,7 +13,7 @@
  * /api/tarjeta/<serial> se abren con el serial, que va en el QR. Una foto del QR
  * no puede decir de quién es. `promos_no` va como sí/no: la tarjeta web, como el
  * pase, no enseña la promo a quien dijo que no.
- * @returns {{serial:string, codigo:string, sellos:number, sellos2:number, premios:number, guardados:number, guardados2:number, mensaje:string|null, promos_no:true|null}|null}
+ * @returns {{serial:string, codigo:string, sellos:number, sellos2:number, sellos3:number, premios:number, guardados:number, guardados2:number, guardados3:number, mensaje:string|null, promos_no:true|null}|null}
  */
 export const clienteDeTarjeta = (c) =>
   c && {
@@ -21,9 +21,11 @@ export const clienteDeTarjeta = (c) =>
     codigo: c.codigo,
     sellos: c.sellos ?? 0,
     sellos2: c.sellos2 ?? 0,
+    sellos3: c.sellos3 ?? 0,
     premios: c.premios ?? 0,
     guardados: c.guardados ?? 0,
     guardados2: c.guardados2 ?? 0,
+    guardados3: c.guardados3 ?? 0,
     mensaje: c.mensaje ?? null,
     promos_no: c.promos_no ? true : null,
   };

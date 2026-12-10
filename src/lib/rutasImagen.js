@@ -53,7 +53,9 @@ export function rutaBanda(negocio, cliente) {
   if (negocio.tipo === "descuento") return ruta("banda", negocio, { u: (cliente?.premios || 0) > 0 ? "1" : "0" });
   const s = String(Math.min(cliente?.sellos ?? 0, negocio.meta));
   if (!negocio.cartillas) return ruta("banda", negocio, { s });
-  return ruta("banda", negocio, { s, s2: String(Math.min(cliente?.sellos2 ?? 0, negocio.cartillas[1].meta)) });
+  const s2 = String(Math.min(cliente?.sellos2 ?? 0, negocio.cartillas[1].meta));
+  if (!negocio.cartillas[2]) return ruta("banda", negocio, { s, s2 });
+  return ruta("banda", negocio, { s, s2, s3: String(Math.min(cliente?.sellos3 ?? 0, negocio.cartillas[2].meta)) });
 }
 
 /** Absoluta: Google Wallet descarga las imágenes desde sus servidores. */

@@ -2,6 +2,8 @@ import PwaRegister from "@/app/pwa-register";
 import { negocioDePeticion, sesionDePeticion } from "./negocioDePeticion";
 import { puedeAcceder } from "@/lib/auth";
 import MarcoGestion from "./MarcoGestion";
+import UsoPanel from "./UsoPanel";
+import { ROLES_USO } from "@/lib/uso";
 import { conPlantilla } from "@/lib/plantilla";
 import { conAvisosAvanzados } from "@/lib/planes";
 
@@ -41,6 +43,8 @@ export default async function NegocioLayout({ children, params }) {
       {/* Para ofrecer "Instalar la caja" en Android: Chrome lo avisa una sola vez. */}
       <script dangerouslySetInnerHTML={{ __html: CAPTURAR_INSTALAR }} />
       <PwaRegister />
+      {/* Cómo usa la tienda su panel (lib/uso.js): solo con SU sesión de dueño o de caja. */}
+      {sesion?.negocio === slug && ROLES_USO.includes(sesion.rol) && <UsoPanel />}
       <MarcoGestion slug={slug} negocio={cabecera}>{children}</MarcoGestion>
     </>
   );

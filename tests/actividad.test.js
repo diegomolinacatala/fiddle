@@ -44,7 +44,7 @@ describe("ultimoSelloTexto: cuándo fue el último sello, para el mostrador", ()
   it("sin sello nunca, nada que decir", () => {
     expect(ultimoSelloTexto(null, zona, ahora)).toBeNull();
     expect(ultimoSelloTexto({ tipo: "sellar", mensaje: "", ts: "no es fecha" }, zona, ahora)).toBeNull();
-    expect(TIPOS_SELLO).toEqual(["sellar", "sellar2"]);
+    expect(TIPOS_SELLO).toEqual(["sellar", "sellar2", "sellar3"]);
   });
 });
 

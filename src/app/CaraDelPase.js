@@ -64,7 +64,7 @@ export default function CaraDelPase({ cliente, negocio, claseBanda = "banda", ho
       <div style={{ position: "relative", flexShrink: 0, aspectRatio: `${W.ancho} / ${W.banda}` }} data-parte="banda">
         {/* key: cada sello nuevo vuelve a montar la banda y la animación se ve */}
         <img
-          key={`${cliente.sellos}-${cliente.sellos2}-${cliente.premios}`}
+          key={`${cliente.sellos}-${cliente.sellos2}-${cliente.sellos3}-${cliente.premios}`}
           className={claseBanda}
           src={comoDataUri(banda.svg)}
           alt={e.esCupon ? (e.usado ? "Cupón usado" : "Cupón válido") : describirBanda(cliente, negocio)}

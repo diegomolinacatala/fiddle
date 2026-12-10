@@ -37,6 +37,7 @@ function clienteDeBanda(negocio, q) {
     : {
         sellos: Math.max(0, Math.min(Math.floor(Number(q.get("s"))) || 0, negocio.meta)),
         sellos2: negocio.cartillas ? Math.max(0, Math.min(Math.floor(Number(q.get("s2"))) || 0, negocio.cartillas[1].meta)) : 0,
+        sellos3: negocio.cartillas?.[2] ? Math.max(0, Math.min(Math.floor(Number(q.get("s3"))) || 0, negocio.cartillas[2].meta)) : 0,
         premios: 0,
       };
 }

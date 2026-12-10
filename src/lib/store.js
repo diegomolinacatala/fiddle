@@ -28,7 +28,7 @@ function supa() {
 }
 
 // Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager).
-export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos"];
+export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso"];
 
 /**
  * ¿Supabase responde y existen todas las tablas? Consulta barata (solo cuenta).
@@ -231,6 +231,41 @@ export async function borrarEventosWeb({ antesDe }) {
     const todas = await leer("web", []);
     const quedan = todas.filter((f) => f.creado >= antesDe);
     if (quedan.length !== todas.length) await escribir("web", quedan);
+    return todas.length - quedan.length;
+  });
+}
+
+// ---------------------------------------------------------- el uso del panel (lib/uso.js)
+// Una fila por pantalla o toque marcado en el panel de una tienda. Sin datos de
+// clientes: la ruta va limpia y `que` es una etiqueta del código.
+
+export async function addUso(evento) {
+  const fila = { id: randomUUID(), ...evento, creado: ahoraISO() };
+  if (hasSupabase()) {
+    sinError(await supa().from("uso").insert(fila), "guardar uso");
+    return;
+  }
+  await enFila(async () => escribir("uso", [...(await leer("uso", [])), fila]));
+}
+
+/** Lo de una tienda desde `desde` (ISO), del más viejo al más nuevo. */
+export async function listUso(negocio, { desde }) {
+  if (hasSupabase()) {
+    return porPaginas(() => supa().from("uso").select("*").eq("negocio", negocio).gte("creado", desde).order("creado").order("id"), "listar uso");
+  }
+  return (await enFila(() => leer("uso", []))).filter((f) => f.negocio === negocio && f.creado >= desde);
+}
+
+/** Borra lo de antes de `antesDe` (la pasada diaria). @returns cuántos */
+export async function borrarUso({ antesDe }) {
+  if (hasSupabase()) {
+    const filas = sinError(await supa().from("uso").delete().lt("creado", antesDe).select("id"), "borrar uso") || [];
+    return filas.length;
+  }
+  return enFila(async () => {
+    const todas = await leer("uso", []);
+    const quedan = todas.filter((f) => f.creado >= antesDe);
+    if (quedan.length !== todas.length) await escribir("uso", quedan);
     return todas.length - quedan.length;
   });
 }
@@ -845,8 +880,8 @@ async function quitarDispositivosSinRegistros(ids) {
 
 // ============================ CLIENTES ============================
 const CAMPOS_CLIENTE =
-  "serial, negocio, codigo, sellos, sellos2, premios, nombre, auth_token, actualizado, creado, " +
-  "visitas, ultima_visita, instalado, desinstalado, origen, mensaje, nota, guardados, guardados2, fusionado_en, " +
+  "serial, negocio, codigo, sellos, sellos2, sellos3, premios, nombre, auth_token, actualizado, creado, " +
+  "visitas, ultima_visita, instalado, desinstalado, origen, mensaje, nota, guardados, guardados2, guardados3, fusionado_en, " +
   "promos_no, aviso_version, borrado_en";
 
 // Datos personales de un cliente: van cifrados en la base (lib/cifrado.js). Se
@@ -855,7 +890,7 @@ const CAMPOS_CLIENTE =
 const PERSONALES = ["nombre", "nota"];
 
 // El saldo de la tarjeta: lo que mueve la caja y se guarda con guardado optimista.
-export const SALDO = ["sellos", "sellos2", "premios", "guardados", "guardados2"];
+export const SALDO = ["sellos", "sellos2", "sellos3", "premios", "guardados", "guardados2", "guardados3"];
 const cifrarCampo = (serial, campo, valor) => cifrar(valor, { serial, campo });
 const descifrarCampo = (c, campo) => descifrar(c[campo] ?? null, { serial: c.serial, campo });
 
@@ -867,12 +902,14 @@ function normalizarCliente(c) {
         // Clientes creados antes del código corto: se deduce del serial (estable).
         codigo: c.codigo || codigoDesdeSerial(c.serial),
         sellos: c.sellos ?? 0,
-        // La segunda cartilla, en las tiendas que llevan dos (ver lib/cartillas.js).
+        // La segunda y la tercera cartilla, en las tiendas que las llevan (ver lib/cartillas.js).
         sellos2: c.sellos2 ?? 0,
+        sellos3: c.sellos3 ?? 0,
         premios: c.premios ?? 0,
         // Premios que el cliente se guardó sin gastar, uno por cartilla.
         guardados: c.guardados ?? 0,
         guardados2: c.guardados2 ?? 0,
+        guardados3: c.guardados3 ?? 0,
         // Serial de la tarjeta que sustituyó a esta (mismo iPhone, ver unaTarjeta.js).
         fusionado_en: c.fusionado_en ?? null,
         nombre: descifrarCampo(c, "nombre"),
@@ -899,8 +936,8 @@ function normalizarCliente(c) {
 /** Lo que puede salir hacia el navegador: sin auth_token. */
 export const clientePublico = (c) =>
   c && {
-    serial: c.serial, negocio: c.negocio, codigo: c.codigo, sellos: c.sellos, sellos2: c.sellos2 ?? 0, premios: c.premios,
-    guardados: c.guardados ?? 0, guardados2: c.guardados2 ?? 0,
+    serial: c.serial, negocio: c.negocio, codigo: c.codigo, sellos: c.sellos, sellos2: c.sellos2 ?? 0, sellos3: c.sellos3 ?? 0, premios: c.premios,
+    guardados: c.guardados ?? 0, guardados2: c.guardados2 ?? 0, guardados3: c.guardados3 ?? 0,
     nombre: c.nombre ?? null, creado: c.creado ?? null,
     // El CRM no es secreto para quien ya puede ver al cliente: la caja también
     // agradece saber que este viene cada tres días y lleva dos semanas sin pasar.
@@ -920,7 +957,7 @@ export async function crearCliente({ serial, negocio, authToken, origen = null, 
   const ts = ahoraISO();
   const base = {
     serial, negocio, auth_token: authToken,
-    sellos: 0, sellos2: 0, premios: 0, guardados: 0, guardados2: 0,
+    sellos: 0, sellos2: 0, sellos3: 0, premios: 0, guardados: 0, guardados2: 0, guardados3: 0,
     nombre: cifrarCampo(serial, "nombre", nombre), actualizado: ts, creado: ts,
     visitas: 0, ultima_visita: null, instalado: null, desinstalado: null,
     origen, mensaje: null, nota: null,
