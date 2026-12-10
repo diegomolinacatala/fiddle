@@ -889,6 +889,9 @@ Ver [`src/lib/alta.js`](src/lib/alta.js) y [`src/app/api/alta/route.js`](src/app
   cuentas de persona). Cada alta queda en `auditoria` y en su ficha de `/admin/<slug>`, con aviso
   si hay otra tienda a menos de `METROS_MISMO_LOCAL`. Si algo huele mal, se la llama o se va.
   Además: límite por conexión (`alta`, 3 por hora), campo trampa y nada desde otra web.
+- **Cada alta nos llega por correo** (10-12-2026, `lib/avisoDeAlta.js`): a `CORREO_ALTAS` o al de
+  `home/datos.js`, con la tienda, el `ref`, su plan, su ficha del admin, el enlace del tap y su QR.
+  Sale tras contestar (`after`), nunca frena ni tumba el alta y sin Resend no hace nada.
 
 ## La web (/home)
 
