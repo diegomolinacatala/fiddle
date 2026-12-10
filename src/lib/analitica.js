@@ -5,8 +5,8 @@
 // lo pidió Víctor): qué páginas se ven, qué se toca, de dónde llegan (`?ref=`) y
 // cuántos acaban dejando su contacto o dándose de alta.
 //
-// Sin cookies ni nada guardado en el móvil del que mira (salvo el `ref` de esa
-// pestaña, en sessionStorage, para atribuirle el alta), y sin IP: cada visitante es
+// Sin cookies ni nada guardado en el móvil del que mira (salvo el `ref` con que llegó,
+// en esa pestaña y DIAS_REF días en el dispositivo, para atribuirle el alta), y sin IP: cada visitante es
 // una huella del día (IP + navegador + fecha + secreto) que cambia a medianoche y no
 // se puede deshacer. Así cuenta «personas distintas hoy» sin poder seguir a nadie.
 //
@@ -29,6 +29,28 @@ export const METAS = ["alta", "interesado"];
 export const CLAVE_YO = "fiddle:yo";
 /** La clave de sessionStorage con el `ref` con que llegó esta pestaña. */
 export const CLAVE_REF = "fiddle:ref";
+
+/**
+ * La de localStorage con el último `ref` con que llegó este dispositivo (10-12-2026, lo
+ * pidió Víctor). Con solo la pestaña, quien veía un reel, se iba y volvía otro día
+ * tecleando fiddle.es se daba de alta «sin ref». Se guarda solo el `ref` y hasta cuándo:
+ * nada que diga quién es. Gana el último enlace: es el que le trajo esa vez.
+ */
+export const CLAVE_REF_RECORDADO = "fiddle:ref-recordado";
+export const DIAS_REF = 30;
+
+/** Lo que se guarda en localStorage para recordar `ref`. */
+export const textoRefRecordado = (ref, ahora = Date.now()) =>
+  JSON.stringify({ ref, hasta: ahora + DIAS_REF * 86_400_000 });
+
+/** El `ref` recordado, o null si no hay, no vale o ya pasó su plazo. */
+export function leerRefRecordado(texto, ahora = Date.now()) {
+  try {
+    const o = JSON.parse(texto);
+    if (o && typeof o.hasta === "number" && o.hasta > ahora) return leerRef(o.ref);
+  } catch { /* nada guardado o roto: sin ref */ }
+  return null;
+}
 
 /** Los parámetros que dicen de dónde viene, en este orden. */
 export const PARAMETROS_REF = ["ref", "utm_source"];

@@ -5,7 +5,7 @@
 // Nada de esto lanza: una cuenta de visitas nunca rompe la página.
 // ============================================================================
 
-import { CLAVE_YO, CLAVE_REF, refDeParametros, leerRef } from "./analitica";
+import { CLAVE_YO, CLAVE_REF, CLAVE_REF_RECORDADO, refDeParametros, leerRef, leerRefRecordado, textoRefRecordado } from "./analitica";
 
 const guardado = (almacen, clave) => {
   try { return window[almacen].getItem(clave); } catch { return null; }
@@ -22,12 +22,13 @@ export function marcarYo(si) {
   } catch { /* sin almacenamiento: contará, qué le vamos a hacer */ }
 }
 
-/** El `ref` con que llegó esta pestaña, o null. */
-export const refGuardado = () => leerRef(guardado("sessionStorage", CLAVE_REF));
+/** El `ref` con que llegó esta pestaña o, si no trajo, el que este dispositivo recuerda (DIAS_REF). */
+export const refGuardado = () =>
+  leerRef(guardado("sessionStorage", CLAVE_REF)) || leerRefRecordado(guardado("localStorage", CLAVE_REF_RECORDADO));
 
 /**
  * Lo que trae la URL al llegar: `?yo=1|0` marca el dispositivo y `?ref=` se queda en
- * la pestaña. Los dos se quitan de la barra (replaceState): quien copie el enlace no
+ * la pestaña y, DIAS_REF días, en el dispositivo. Los dos se quitan de la barra (replaceState): quien copie el enlace no
  * se lleva nuestro `ref` ni el `yo` a otra persona.
  */
 export function leerLlegada() {
@@ -37,7 +38,10 @@ export function leerLlegada() {
     if (yo === "1") marcarYo(true);
     if (yo === "0") marcarYo(false);
     const ref = refDeParametros(url.searchParams);
-    if (ref) window.sessionStorage.setItem(CLAVE_REF, ref);
+    if (ref) {
+      window.sessionStorage.setItem(CLAVE_REF, ref);
+      try { window.localStorage.setItem(CLAVE_REF_RECORDADO, textoRefRecordado(ref)); } catch { /* solo esta pestaña */ }
+    }
     let cambio = false;
     for (const p of ["yo", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]) {
       if (url.searchParams.has(p)) { url.searchParams.delete(p); cambio = true; }
