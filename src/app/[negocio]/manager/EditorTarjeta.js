@@ -38,7 +38,7 @@ import { conAbierto } from "@/lib/planes";
 // son las claves del modo comentarios del admin ("apple.premio",
 // "google.puntos"…); `seccionDe` dice qué panel abre cada una.
 //
-// UNA O DOS CARTILLAS se cambia aquí. Pasar a una no borra nada: la segunda se
+// UNA, DOS O TRES CARTILLAS se cambia aquí. Quitar una no borra nada: se
 // aparca con su nombre y su premio, y los sellos de cada cliente se quedan
 // donde estaban (ver patchNegocio). Lo que NO se cambia aquí es cupón ↔
 // cartilla: el pase de Apple no puede cambiar de tipo una vez instalado.
@@ -90,6 +90,8 @@ const TITULO = {
 
 // La que se añade al pasar a dos, si no había ninguna aparcada.
 const SEGUNDA_NUEVA = { nombre: "Cafés", marca: "taza", meta: 8, premio: "café gratis", modo: "casillas" };
+// La tercera, de partida, la de temporada (lo que pidió Forn Almenar, 10-12-2026).
+const TERCERA_NUEVA = { nombre: "Navidad", marca: "arbol", meta: 5, premio: "turrón gratis", modo: "casillas" };
 
 /** La paleta del kit de la tienda, a mano de cada selector de color del editor. */
 export default function EditorTarjeta(props) {
@@ -165,23 +167,28 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     return { ...p, tema: { ...base, logoImagen: p.tema.logoImagen ?? null, logoAncho: p.tema.logoAncho ?? null, fondoFoto: p.tema.fondoFoto ?? null, abierto: p.tema.abierto, google: base.google ?? p.tema.google } };
   });
 
-  // ---- una o dos cartillas
-  function aDos() {
+  // ---- una, dos o tres cartillas
+  // Lo que se quita se aparca detrás de lo que queda, sin perder lo que ya estaba
+  // aparcado de más (una tercera aparcada sigue ahí al pasar luego a una).
+  const aparcadas = (p) => (p.cartillas ? [...p.cartillas, ...(p.cartillasAparcadas || []).slice(p.cartillas.length)] : p.cartillasAparcadas);
+  function aCuantas(n) {
+    if (n === 1) return aUna();
     setD((p) => {
       const t = p.tema;
       const marcaSellos = t.marca === "texto" ? "estrella" : t.marca;
+      const guardadas = aparcadas(p) || [];
       // La primera es la cartilla de siempre: su meta y su premio, los de ahora.
-      const primera = { ...(p.cartillasAparcadas?.[0] || { nombre: "Puntos", marca: marcaSellos, modo: t.modo, forma: t.forma }), meta: Math.min(p.meta, 20), premio: p.premio };
-      const segunda = p.cartillasAparcadas?.[1] || SEGUNDA_NUEVA;
-      return { ...p, cartillas: [primera, segunda] };
+      const primera = p.cartillas?.[0] || { ...(guardadas[0] || { nombre: "Puntos", marca: marcaSellos, modo: t.modo, forma: t.forma }), meta: Math.min(p.meta, 20), premio: p.premio };
+      const nuevas = [primera, guardadas[1] || SEGUNDA_NUEVA, guardadas[2] || TERCERA_NUEVA].slice(0, n);
+      return { ...p, cartillas: nuevas, cartillasAparcadas: guardadas.length > n ? guardadas : p.cartillasAparcadas };
     });
-    setCual(0);
+    setCual((c) => Math.min(c, n - 1));
   }
   function aUna() {
     setD((p) => ({
       ...p,
       cartillas: null,
-      cartillasAparcadas: p.cartillas,
+      cartillasAparcadas: aparcadas(p),
       meta: p.cartillas[0].meta,
       premio: p.cartillas[0].premio,
       // La única cuenta como contaba la primera.
@@ -197,6 +204,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
       nombre: "Cliente",
       sellos: aMedias(d.cartillas?.[0]?.meta ?? d.meta),
       sellos2: d.cartillas?.[1] ? aMedias(d.cartillas[1].meta) - 1 : 0,
+      sellos3: d.cartillas?.[2] ? Math.max(1, aMedias(d.cartillas[2].meta) - 2) : 0,
       premios: 1,
     };
   }, [d.meta, d.cartillas]);
@@ -205,7 +213,8 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     setActivo({ clave, lado: lado.current });
     apuntarUso(`Editor: ${clave}`);
     // Tocar el campo de una cartilla ("CAFÉS · Faltan 4") la deja elegida en el panel.
-    if (/premio2$/.test(clave)) setCual(1);
+    if (/premio3$/.test(clave)) setCual(2);
+    else if (/premio2$/.test(clave)) setCual(1);
     else if (/\.premio$/.test(clave)) setCual(0);
   }
 
@@ -260,7 +269,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
 
   const seccion = activo && seccionDe(activo.clave);
   const kit = kitDe(slug);
-  const ctx = { d, set, setTema, setCartilla, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aDos, aUna, inicial, estado, kit, cliente };
+  const ctx = { d, set, setTema, setCartilla, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
   const panelAbierto = seccion && (
     <aside className={`ed-panel ed-panel-${activo.lado}`} aria-label={TITULO[seccion]}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -870,7 +879,7 @@ async function prepararImagen(fichero, { min = LOGO_MIN, lado = 1024, formato = 
 
 // -------------------------------------------------------------- sellos
 function PanelSellos(props) {
-  const { d, set, setTema, setCartilla, esCupon, elegida, setElegida, aDos, aUna, inicial, slug, kit } = props;
+  const { d, set, setTema, setCartilla, esCupon, elegida, setElegida, aCuantas, inicial, slug, kit } = props;
   const t = d.tema;
   const { lista } = useContext(Propios);
   const tc = conIconos(t, lista);
@@ -885,9 +894,11 @@ function PanelSellos(props) {
     );
   }
 
+  // `dos`: varias cartillas (dos o tres); de cuando solo había dos.
   const dos = Boolean(d.cartillas);
-  const c = dos ? d.cartillas[Math.min(elegida, 1)] : null;
-  const i = Math.min(elegida, 1);
+  const cuantas = d.cartillas?.length || 1;
+  const i = Math.min(elegida, cuantas - 1);
+  const c = dos ? d.cartillas[i] : null;
   // Lo que cada modo necesita, de la cartilla elegida o de la única.
   const temaDe = dos ? { ...tc, marca: c.marca, modo: c.modo || "casillas", forma: c.forma || t.forma } : tc;
   const meta = dos ? c.meta : d.meta;
@@ -900,8 +911,8 @@ function PanelSellos(props) {
   return (
     <>
       <label style={{ ...etiqueta, marginTop: 4 }}>Cartillas en la tarjeta</label>
-      <Segmentos valor={dos ? "dos" : "una"} opciones={[["una", "Una"], ["dos", "Dos"]]} onChange={(v) => (v === "dos" ? aDos() : aUna())} />
-      <AvisoCartillas d={d} inicial={inicial} slug={slug} aDos={aDos} />
+      <Segmentos valor={String(cuantas)} opciones={[["1", "Una"], ["2", "Dos"], ["3", "Tres"]]} onChange={(v) => aCuantas(Number(v))} />
+      <AvisoCartillas d={d} inicial={inicial} slug={slug} aCuantas={aCuantas} />
 
       {dos && (
         <>
@@ -1081,32 +1092,39 @@ function FondoBanda({ t, setTema }) {
 }
 
 /**
- * Lo que pasa al cambiar de dos a una (o al revés), dicho antes de guardar:
- * nada se borra, y cuántos clientes tienen algo en la que se aparca.
+ * Lo que pasa al quitar una cartilla (de tres a dos, o a una), dicho antes de
+ * guardar: nada se borra, y cuántos clientes tienen algo en la que se aparca.
+ * Con una aparcada, el botón para recuperarla.
  */
-function AvisoCartillas({ d, inicial, slug, aDos }) {
+function AvisoCartillas({ d, inicial, slug, aCuantas }) {
   const [cuenta, setCuenta] = useState(null);
-  const pasaAUna = !d.cartillas && Boolean(inicial.cartillas);
-  const aparcada = !d.cartillas && d.cartillasAparcadas?.[1];
+  const ahora = d.cartillas?.length || 1;
+  const antes = inicial.cartillas?.length || 1;
+  // La primera que se quita (la segunda o la tercera), si se quita alguna.
+  const quitada = ahora < antes ? inicial.cartillas[ahora] : null;
+  const indice = quitada ? ahora + 1 : null; // 2 o 3: sellos2 / sellos3
+  const aparcada = !quitada && d.cartillasAparcadas?.[ahora];
 
   useEffect(() => {
-    if (!pasaAUna || cuenta) return;
-    fetch(`/api/clientes?b=${slug}&segunda=1`).then((r) => (r.ok ? r.json() : null)).then(setCuenta).catch(() => {});
-  }, [pasaAUna, slug, cuenta]);
+    if (!indice) return;
+    setCuenta(null);
+    fetch(`/api/clientes?b=${slug}&segunda=1&cartilla=${indice}`).then((r) => (r.ok ? r.json() : null)).then(setCuenta).catch(() => {});
+  }, [indice, slug]);
 
-  if (pasaAUna) {
-    const nombre = inicial.cartillas[1].nombre;
+  if (quitada) {
+    const nombres = inicial.cartillas.slice(ahora).map((x) => `«${x.nombre}»`).join(" y ");
+    const nombre = quitada.nombre;
     return (
       <div style={{ ...cajaAviso, marginTop: 10 }}>
-        <strong>«{nombre}» no se borra.</strong> Los puntos de {nombre.toLowerCase()} de cada cliente se quedan guardados:
-        no se ven en la tarjeta ni se pueden sumar, pero vuelven tal cual si pasas otra vez a dos.
+        <strong>{nombres} no se {antes - ahora > 1 ? "borran" : "borra"}.</strong> Los puntos de cada cliente se quedan guardados:
+        no se ven en la tarjeta ni se pueden sumar, pero vuelven tal cual si la vuelves a poner.
         {cuenta && (cuenta.conSellos > 0 || cuenta.conGuardados > 0) && (
           <div style={{ marginTop: 6 }}>
             Ahora mismo: {cuenta.conSellos} {cuenta.conSellos === 1 ? "cliente tiene" : "clientes tienen"} puntos de {nombre.toLowerCase()}
             {cuenta.conGuardados > 0 && ` y ${cuenta.conGuardados} ${cuenta.conGuardados === 1 ? "tiene un premio guardado" : "tienen premios guardados"} que no podrán usar mientras tanto`}.
           </div>
         )}
-        <button type="button" onClick={aDos} style={{ ...chip, marginTop: 8 }}>Volver a dos cartillas</button>
+        <button type="button" onClick={() => aCuantas(antes)} style={{ ...chip, marginTop: 8 }}>Volver a {antes === 3 ? "tres" : "dos"} cartillas</button>
       </div>
     );
   }
@@ -1114,7 +1132,7 @@ function AvisoCartillas({ d, inicial, slug, aDos }) {
     return (
       <div style={{ ...cajaSuave, marginTop: 10, fontSize: 12.5 }}>
         Tienes «{aparcada.nombre}» guardada, con los puntos de cada cliente.
-        <button type="button" onClick={aDos} style={{ ...chip, marginLeft: 8, minHeight: 30, padding: "3px 10px" }}>Recuperarla</button>
+        <button type="button" onClick={() => aCuantas(ahora + 1)} style={{ ...chip, marginLeft: 8, minHeight: 30, padding: "3px 10px" }}>Recuperarla</button>
       </div>
     );
   }

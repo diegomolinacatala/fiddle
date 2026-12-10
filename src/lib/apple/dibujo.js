@@ -55,6 +55,13 @@ export const TAM = {
 // Todos usan UN SOLO color (el que se les pasa), menos `pizza`, que es de
 // siempre y va a todo color: así cualquier marca vale sobre cualquier fondo,
 // en blanco dentro de un sello o en el color de la tienda sobre la banda.
+/** Una elipse girada como trozo de `path` (para recortar huecos con evenodd). */
+function elipse(x, y, rx, ry, grados) {
+  const a = (grados * Math.PI) / 180;
+  const p = (d) => `${(x + d * Math.cos(a)).toFixed(1)} ${(y + d * Math.sin(a)).toFixed(1)}`;
+  return `M${p(-rx)} A${rx} ${ry} ${grados} 1 0 ${p(rx)} A${rx} ${ry} ${grados} 1 0 ${p(-rx)} Z`;
+}
+
 const DIBUJOS = {
   // ---- cafetería
   taza: (c) => `
@@ -122,6 +129,29 @@ const DIBUJOS = {
     <path d="M104 254 ${gotas(76)} v122 a24 24 0 0 1 -24 24 h-256 a24 24 0 0 1 -24 -24 z" fill="${c}"/>
     <rect x="72" y="414" width="368" height="22" rx="11" fill="${c}"/>`;
   },
+  // Un TROZO de tarta de lado, en perspectiva: la punta a la izquierda, la cara de
+  // arriba (un triángulo: es lo que dice «trozo» y no «bloque»), el corte con dos
+  // bizcochos y la nata entre ellos, la corteza a la derecha y la cereza encima.
+  // Un color: las caras se separan con huecos, no con tonos (10-12-2026, Forn Almenar).
+  trozo: (c) => `
+    <path fill="${c}" d="M40 262 L356 300 Q412 262 458 196 Q380 196 40 262 Z"/>
+    <path fill-rule="evenodd" fill="${c}" d="M40 280 L356 318 L356 444 L40 406 Z M40 324 L356 362 L356 380 L40 342 Z"/>
+    <path fill-rule="evenodd" fill="${c}" d="M374 316 Q420 280 458 216 L458 342 Q420 406 374 442 Z M374 360 Q420 324 458 260 L458 278 Q420 342 374 378 Z"/>
+    <circle cx="372" cy="162" r="36" fill="${c}"/>
+    <path d="M380 130 Q386 92 420 68" fill="none" stroke="${c}" stroke-width="16" stroke-linecap="round"/>`,
+  // ---- Navidad
+  arbol: (c) => `
+    <polygon fill="${c}" points="256,58 286,114 344,116 298,150 314,204 256,172 198,204 214,150 168,116 226,114"/>
+    <path fill="${c}" d="M256 180 L332 276 H292 L370 368 H142 L220 276 H180 Z"/>
+    <rect x="226" y="380" width="60" height="64" rx="10" fill="${c}"/>`,
+  // El roscón de Reyes visto un poco desde arriba: el anillo, su canto y las frutas
+  // escarchadas recortadas encima (sin ellas sería un donut).
+  roscon: (c) => `
+    <path fill-rule="evenodd" fill="${c}" d="M256 146 C392 146 470 202 470 264 C470 328 392 376 256 376 C120 376 42 328 42 264 C42 202 120 146 256 146 Z
+      M256 228 C318 228 350 246 350 264 C350 284 318 298 256 298 C194 298 162 284 162 264 C162 246 194 228 256 228 Z
+      ${[[120, 228, 26, 14, -20], [254, 186, 28, 14, 0], [388, 226, 26, 14, 20], [410, 300, 24, 13, -15], [102, 304, 24, 13, 15], [256, 338, 28, 14, 0]]
+        .map(([x, y, rx, ry, g]) => elipse(x, y, rx, ry, g)).join(" ")}"/>
+    <path fill="${c}" d="M42 282 C42 344 120 394 256 394 C392 394 470 344 470 282 L470 314 C470 378 392 426 256 426 C120 426 42 378 42 314 Z"/>`,
   // ---- bar
   copa: (c) => `
     <path d="M148 100 h216 q-4 128 -92 172 v108 h74 a18 18 0 0 1 0 36 h-180 a18 18 0 0 1 0 -36 h74 V272 q-88 -44 -92 -172 z" fill="${c}"/>`,
@@ -192,6 +222,7 @@ const CAJA = {
   helado: [140, 470, 152, 360], galleta: [72, 452, 65, 446], corazon: [110, 436, 92, 420], burger: [126, 400, 104, 408],
   grano: [90, 422, 112, 400], bote: [86, 455, 127, 385], shaker: [62, 455, 135, 377], manzana: [56, 452, 119, 393],
   rayo: [52, 460, 132, 380], tarta: [40, 436, 72, 440],
+  trozo: [68, 444, 40, 458], arbol: [58, 444, 168, 344], roscon: [146, 426, 42, 470],
 };
 const CAJA_POR_DEFECTO = [40, 472, 40, 472];
 
@@ -1081,7 +1112,9 @@ export function svgStripDoble(temaGuardado, filas, estado = null) {
   const { doble } = piezasDeTema(tema);
   const modos = filas.map((f) => modoDeCartilla(tema, f));
   if (doble === "filas" && modos.every((m) => m === "casillas")) return svgStripCartillas(tema, filas, estado);
-  if (doble === "lados" && modos.every((m) => m === "relleno")) return svgStripLlenar(tema, filas, estado);
+  if (doble === "lados" && modos.every((m) => m === "relleno")) {
+    return filas.length > 2 ? svgStripTres(tema, filas, estado) : svgStripLlenar(tema, filas, estado);
+  }
 
   const [w, alto] = TAM.strip.storeCard.map((v) => v * 3);
   const arriba = estado ? ALTO_ESTADO * 3 : 0;
@@ -1091,17 +1124,19 @@ export function svgStripDoble(temaGuardado, filas, estado = null) {
   const lateral = w * 0.06;
   let cuerpo;
   let raya;
+  // Una raya entre cada dos cartillas: una con dos, dos con tres.
+  const entre = filas.slice(1).map((_, i) => (i + 1) / filas.length);
   if (doble === "filas") {
     const margen = estado ? 10 : 18;
     const altoFila = (h - margen * 2) / filas.length;
     cuerpo = filas.map((f, i) => (modos[i] === "casillas"
       ? filaCasillas({ ...tema, forma: f.forma || tema.forma }, f, w * 0.09, margen + altoFila * i, w * 0.82, altoFila)
       : trozoDeBanda(tema, modos[i], f, lateral, margen + altoFila * i, w - lateral * 2, altoFila, `${id}-${i}`))).join("");
-    raya = `<rect x="${n2(w * 0.2)}" y="${n2(h / 2 - 1.5)}" width="${n2(w * 0.6)}" height="3" rx="1.5" fill="${tenue(tema)}" fill-opacity="0.16"/>`;
+    raya = entre.map((p) => `<rect x="${n2(w * 0.2)}" y="${n2(margen + (h - margen * 2) * p - 1.5)}" width="${n2(w * 0.6)}" height="3" rx="1.5" fill="${tenue(tema)}" fill-opacity="0.16"/>`).join("");
   } else {
-    const mitad = (w - lateral * 2) / 2;
-    cuerpo = filas.map((f, i) => trozoDeBanda(tema, modos[i], f, lateral + mitad * i, 0, mitad, h, `${id}-${i}`)).join("");
-    raya = `<rect x="${n2(w / 2 - 3)}" y="${n2(h * 0.2)}" width="6" height="${n2(h * 0.6)}" rx="3" fill="${tenue(tema)}" fill-opacity="0.2"/>`;
+    const trozo = (w - lateral * 2) / filas.length;
+    cuerpo = filas.map((f, i) => trozoDeBanda(tema, modos[i], f, lateral + trozo * i, 0, trozo, h, `${id}-${i}`)).join("");
+    raya = entre.map((p) => `<rect x="${n2(lateral + (w - lateral * 2) * p - 3)}" y="${n2(h * 0.2)}" width="6" height="${n2(h * 0.6)}" rx="3" fill="${tenue(tema)}" fill-opacity="0.2"/>`).join("");
   }
   return svg(w, alto, lineaDeEstado(tema, estado, w)
     + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + cuerpo + raya}</g>`);
@@ -1191,6 +1226,42 @@ export function svgStripLlenar(temaGuardado, filas, estado = null) {
 
   return svg(w, alto, lineaDeEstado(tema, estado, w)
     + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + dibujos + raya + cuentas + guardados}</g>`);
+}
+
+/**
+ * TRES cartillas que se LLENAN, una por columna: el dibujo arriba y su cuenta
+ * debajo (al lado, como en svgStripLlenar, no caben tres). Una raya fina entre
+ * columnas. Los premios guardados no se dibujan: no hay sitio, y ya los dice el
+ * campo de cada una bajo la banda («2 gratis»).
+ *
+ * Las columnas no van al borde: Wallet recorta los lados de la banda en el iPhone
+ * (lo que se ve va de x=42 a x=333 de 375).
+ *
+ * @param {object} tema
+ * @param {{marca:string, meta:number, sellos:number}[]} filas  (tres)
+ */
+export function svgStripTres(temaGuardado, filas, estado = null) {
+  const tema = temaDelPase(temaGuardado);
+  const [w, alto] = TAM.strip.storeCard.map((v) => v * 3);
+  const arriba = estado ? ALTO_ESTADO * 3 : 0;
+  const h = alto - arriba;
+  const hex = String(tema.accent || "").replace(/[^0-9a-z]/gi, "");
+  const id = `tres-${banda(tema)}-${hex}-${filas.map((f) => `${f.marca}${f.meta}-${f.sellos}`).join("-")}`;
+  const centros = [0.22, 0.5, 0.78].map((p) => w * p);
+  // Como dos lado a lado: sin elegir, la cifra normal (la cuadrada se come la columna).
+  const conCifras = { ...tema, cifras: cifrasDe(tema, "normales") };
+  const cuerpo = filas.map((f, i) => {
+    const t = { ...conCifras, marca: f.marca };
+    const llenos = Math.min(Math.max(0, f.sellos), f.meta);
+    const parte = f.meta > 0 ? llenos / f.meta : 0;
+    // Una marca ancha (el roscón) no puede salirse de su columna ni de lo que Wallet no recorta.
+    const altoTinta = Math.min(h * 0.46, (w * 0.2) / tintaDeMarca(t).ancho);
+    return queSeLlena(t, centros[i], h * 0.4, altoTinta, parte, `${id}-${i}`)
+      + cuenta(t, llenos, f.meta, tema.accent, centros[i], h * 0.83, h * 0.15, w * 0.18);
+  }).join("");
+  const raya = [0.36, 0.64].map((p) => `<rect x="${n2(w * p - 3)}" y="${n2(h * 0.2)}" width="6" height="${n2(h * 0.6)}" rx="3" fill="${tenue(tema)}" fill-opacity="0.2"/>`).join("");
+  return svg(w, alto, lineaDeEstado(tema, estado, w)
+    + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + cuerpo + raya}</g>`);
 }
 
 /** Cuántos premios guardados se dibujan bajo la cuenta; los demás los dice su campo («5 gratis»). */

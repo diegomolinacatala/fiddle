@@ -3,7 +3,7 @@
 import { normalizarLegal } from "./legal";
 import { normalizarTextoMarca } from "./apple/glifos";
 import { FORMAS, BANDAS, MODOS_DOBLES, CIFRAS, resolverMarca, resolverModo } from "./apple/dibujo";
-import { CONTADORES } from "./cartillas";
+import { MIN_CARTILLAS, MAX_CARTILLAS } from "./cartillas";
 import { normalizarHorario } from "./horario";
 import { normalizarContacto } from "./contacto";
 import { validarLogoImagen, validarLogoAncho } from "./logo";
@@ -49,11 +49,11 @@ export function normalizarUbicaciones(lista) {
  * Patch de configuración de negocio a partir del body del manager.
  *
  * El manager edita su tarjeta entera (nombre, colores, dibujo, textos): es su
- * tienda. Lo que NO toca es la estructura —cupón o cartilla, una o dos
- * cartillas—, que cambia lo que ya tienen los clientes en el teléfono.
+ * tienda. Lo que NO toca es cupón ↔ cartilla, que cambia lo que ya tienen los
+ * clientes en el teléfono (el pase de Apple no cambia de tipo).
  *
- * `cartillasActuales`: con dos cartillas lo que llega de cada una se pone
- * encima de las que ya hay; nunca añade ni quita una.
+ * `cartillasActuales`: lo que llega de cada cartilla se pone encima de las que
+ * ya hay (o de las aparcadas); la que sobra se aparca.
  * `ESTILOS` y `temaPorDefecto`: sin ellos un `tema.estilo` no cambia de plantilla.
  * @returns {{patch:object} | {error:string}}
  */
@@ -91,25 +91,37 @@ export function patchNegocio(body, accionesValidas, { cartillasActuales = null, 
     if (c.error) return { error: c.error };
     patch.contacto = c.contacto;
   }
-  // UNA O DOS CARTILLAS. Pasar a una no borra nada: la segunda se APARCA en la
-  // config (con su nombre, su dibujo y su premio) y los sellos2 / guardados2 de
-  // cada cliente se quedan donde estaban, sin verse. Volver a dos la recupera
-  // tal cual, con los sellos de cada uno.
+  // UNA, DOS O TRES CARTILLAS. Quitar una no borra nada: la que sobra se APARCA
+  // en la config (con su nombre, su dibujo y su premio) y los sellos2 / sellos3
+  // y guardados de cada cliente se quedan donde estaban, sin verse. Volver a
+  // ponerla la recupera tal cual, con los sellos de cada uno.
   if (b.cartillas === null) {
     patch.cartillas = null;
     // Lo aparcado es lo que manda el editor (con lo que se tocó antes de pasar a
     // una) o, si no manda nada, las que había guardadas.
-    const aparcar = normalizarCartillas(b.cartillasAparcadas) || cartillasActuales;
+    const aparcar = juntarAparcadas(normalizarCartillas(b.cartillasAparcadas) || cartillasActuales, cartillasAparcadas);
     if (aparcar) patch.cartillasAparcadas = aparcar;
   } else if (Array.isArray(b.cartillas)) {
     // Lo que llega se pone encima de lo que había (o de lo aparcado): basta mandar lo que cambia.
-    const base = cartillasActuales || cartillasAparcadas || [];
-    const cartillas = normalizarCartillas(b.cartillas.map((c, i) => ({ ...(base[i] || {}), ...limpiarCartilla(c) })));
-    if (!cartillas) return { error: `Cartillas no válidas: dos, cada una con nombre, dibujo, un premio y de 1 a ${MAX_META_CARTILLA} puntos` };
+    const base = (i) => cartillasActuales?.[i] || cartillasAparcadas?.[i] || {};
+    const cartillas = normalizarCartillas(b.cartillas.map((c, i) => ({ ...base(i), ...limpiarCartilla(c) })));
+    if (!cartillas) return { error: `Cartillas no válidas: dos o tres, cada una con nombre, dibujo, un premio y de 1 a ${MAX_META_CARTILLA} puntos` };
+    // De tres a dos: la tercera se aparca, como la segunda al pasar a una.
+    const aparcar = juntarAparcadas(cartillas, juntarAparcadas(cartillasActuales, cartillasAparcadas));
+    if (aparcar && aparcar.length > cartillas.length) patch.cartillasAparcadas = aparcar;
     // La primera cartilla ES la de siempre: su meta y su premio son los del negocio.
     Object.assign(patch, { cartillas, meta: cartillas[0].meta, premio: cartillas[0].premio });
   }
   return { patch };
+}
+
+/**
+ * Lo que se aparca: las de ahora y, detrás, las que ya estaban aparcadas de más
+ * (una tercera aparcada no se pierde al pasar luego de dos a una).
+ */
+function juntarAparcadas(ahora, antes) {
+  if (!ahora) return antes || null;
+  return [...ahora, ...(antes || []).slice(ahora.length)].slice(0, MAX_CARTILLAS);
 }
 
 /** De una cartilla que llega, solo lo que se puede cambiar (lo que no venga, se queda). */
@@ -127,14 +139,14 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const MAX_META_CARTILLA = 20; // dos filas de más de veinte ya no se distinguen en la banda
 
 /**
- * Las dos cartillas de una tienda que lleva dos en el mismo pase (ver
- * lib/cartillas.js), o null si no valen. Solo acepta exactamente dos: una lista
- * a medias no se adivina.
+ * Las cartillas de una tienda que lleva dos o tres en el mismo pase (ver
+ * lib/cartillas.js), o null si no valen. Solo acepta dos o tres: una lista a
+ * medias no se adivina.
  * @param {unknown} lista
  * @returns {{nombre:string, marca:string, meta:number, premio:string}[] | null}
  */
 export function normalizarCartillas(lista) {
-  if (!Array.isArray(lista) || lista.length !== CONTADORES.length) return null;
+  if (!Array.isArray(lista) || lista.length < MIN_CARTILLAS || lista.length > MAX_CARTILLAS) return null;
   const out = [];
   for (const c of lista) {
     const nombre = texto(c?.nombre, 24);

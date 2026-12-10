@@ -38,9 +38,9 @@ export function ultimaVezTexto(iso, zona, ahora = Date.now()) {
   return haceTexto(Math.max(0, diasEntre(fecha, hoy)));
 }
 
-// Los eventos que son un sello (una cartilla o la otra): lo que mira la ficha de
+// Los eventos que son un sello (de cualquier cartilla): lo que mira la ficha de
 // la caja para decir cuándo fue el último.
-export const TIPOS_SELLO = ["sellar", "sellar2"];
+export const TIPOS_SELLO = ["sellar", "sellar2", "sellar3"];
 
 /**
  * Cuándo fue el último sello, para la ficha de la caja: "hace un momento",
@@ -82,10 +82,10 @@ const CLASES = {
   alta: "alta",
 };
 
-/** "sellar2" -> { base: "sellar", cartilla: 1 }. */
+/** "sellar2" -> { base: "sellar", cartilla: 1 }; "sellar3" -> cartilla 2. */
 function tipoBase(tipo) {
-  const segunda = /2$/.test(tipo || "");
-  return { base: segunda ? tipo.slice(0, -1) : tipo, cartilla: segunda ? 1 : 0 };
+  const n = /[23]$/.exec(tipo || "");
+  return { base: n ? tipo.slice(0, -1) : tipo, cartilla: n ? Number(n[0]) - 1 : 0 };
 }
 
 /**

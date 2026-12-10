@@ -188,7 +188,7 @@ describe("tarjeta pública", () => {
       nota: "el del perro", auth_token: "x".repeat(48), visitas: 9, origen: "tap",
     });
     // Tampoco el nombre: la página se abre con el serial, que va en el QR.
-    expect(c).toEqual({ serial: SERIAL, codigo: "K7M", sellos: 3, sellos2: 0, premios: 1, guardados: 0, guardados2: 0, mensaje: "Te echamos de menos", promos_no: null });
+    expect(c).toEqual({ serial: SERIAL, codigo: "K7M", sellos: 3, sellos2: 0, sellos3: 0, premios: 1, guardados: 0, guardados2: 0, guardados3: 0, mensaje: "Te echamos de menos", promos_no: null });
     const n = negocioDeTarjeta({ ...nube, brief: "secreto", notas: { "apple.premio": "cambiar" } });
     expect(n).not.toHaveProperty("brief");
     expect(n).not.toHaveProperty("notas");

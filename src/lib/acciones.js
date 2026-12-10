@@ -2,14 +2,15 @@
 // REGISTRO MODULAR DE ACCIONES
 // ----------------------------------------------------------------------------
 // aplicar(cliente, negocio) -> { cliente, mensaje, evento? }  ó  { ok:false, mensaje }
-// cliente  = { serial, negocio, sellos, sellos2, premios, guardados, guardados2 }
+// cliente  = { serial, negocio, sellos, sellos2, sellos3, premios, guardados, guardados2, guardados3 }
 // negocio  = { slug, nombre, tipo, meta, premio, cartillas, tema, ... }
 // No importa nada del servidor, así la UI también lo usa para pintar botones.
 // `icon` es el nombre de un icono de app/Icono.js.
 //
-// DOS CARTILLAS: sellar, quitar y canjear existen una vez por cartilla. Las de
-// la segunda (`sellar2`…) no se activan aparte: van con la de la primera, y
-// solo en las tiendas que llevan dos (ver lib/cartillas.js).
+// DOS O TRES CARTILLAS: sellar, quitar y canjear existen una vez por cartilla.
+// Las de la segunda y la tercera (`sellar2`, `sellar3`…) no se activan aparte:
+// van con la de la primera, y solo en las tiendas que llevan esa cartilla (ver
+// lib/cartillas.js).
 //
 // EL PREMIO: con la cartilla llena la caja elige entre DARLO YA (`canjear`) o
 // GUARDARLO (`guardar`): la cartilla vuelve a cero y el premio queda en la
@@ -139,11 +140,18 @@ export const ACCIONES = {
   canjear: canjear(0),
   guardar: guardar(0),
   usarGuardado: usarGuardado(0),
-  sellar2: { ...sellar(1), segunda: "sellar" },
-  restar2: { ...restar(1), segunda: "restar" },
-  canjear2: { ...canjear(1), segunda: "canjear" },
-  guardar2: { ...guardar(1), segunda: "guardar" },
-  usarGuardado2: { ...usarGuardado(1), segunda: "usarGuardado" },
+  // `segunda` es la acción de la primera cartilla que hace lo mismo (el nombre es de
+  // cuando solo había dos); `cartilla`, en cuál cuenta.
+  sellar2: { ...sellar(1), segunda: "sellar", cartilla: 1 },
+  restar2: { ...restar(1), segunda: "restar", cartilla: 1 },
+  canjear2: { ...canjear(1), segunda: "canjear", cartilla: 1 },
+  guardar2: { ...guardar(1), segunda: "guardar", cartilla: 1 },
+  usarGuardado2: { ...usarGuardado(1), segunda: "usarGuardado", cartilla: 1 },
+  sellar3: { ...sellar(2), segunda: "sellar", cartilla: 2 },
+  restar3: { ...restar(2), segunda: "restar", cartilla: 2 },
+  canjear3: { ...canjear(2), segunda: "canjear", cartilla: 2 },
+  guardar3: { ...guardar(2), segunda: "guardar", cartilla: 2 },
+  usarGuardado3: { ...usarGuardado(2), segunda: "usarGuardado", cartilla: 2 },
 
   confirmar: {
     label: "Confirmar visita",
@@ -163,14 +171,15 @@ const resumen = ([key, v]) => ({
 export const LISTA_ACCIONES = Object.entries(ACCIONES).filter(([, v]) => !v.segunda && !v.vaCon).map(resumen);
 
 /**
- * ¿Puede la caja de este negocio hacer esta acción? Las de la segunda cartilla
- * siguen a su pareja de la primera, y solo existen si hay dos cartillas. Guardar
+ * ¿Puede la caja de este negocio hacer esta acción? Las de la segunda y la tercera
+ * cartilla siguen a su pareja de la primera, y solo existen si la tienda lleva esa
+ * cartilla. Guardar
  * y usar un premio guardado siguen a `canjear`.
  */
 export function accionPermitida(negocio, key) {
   const def = Object.hasOwn(ACCIONES, key) ? ACCIONES[key] : null;
   if (!def) return false;
-  if (def.segunda && !negocio.cartillas) return false;
+  if (def.segunda && !negocio.cartillas?.[def.cartilla]) return false;
   const base = def.segunda || key;
   return negocio.acciones.includes(ACCIONES[base].vaCon || base);
 }
@@ -178,7 +187,10 @@ export function accionPermitida(negocio, key) {
 /** ¿Se puede deshacer esta acción unos segundos? Solo las que mueven un premio. */
 export const tieneDeshacer = (key) => typeof ACCIONES[key]?.deshecho === "function";
 
-// Lo que dice el botón cuando hay dos cartillas: "Añadir cookie", no "Añadir punto".
+/** "sellar" en la cartilla 0, "sellar2" en la 1, "sellar3" en la 2. */
+export const claveDe = (base, i) => (i === 0 ? base : `${base}${i + 1}`);
+
+// Lo que dice el botón cuando hay varias cartillas: "Añadir cookie", no "Añadir punto".
 const ETIQUETA = { sellar: (u) => `Añadir ${u}`, restar: (u) => `Quitar ${u}`, canjear: (u) => `Canjear ${u}` };
 
 /** Singular del nombre de la cartilla para el botón: "Cookies" -> "cookie", "Cafés" -> "café". */
@@ -189,8 +201,8 @@ export function singular(nombre) {
 }
 
 /**
- * Los botones de la caja para este negocio, en orden y ya con su texto. Con dos
- * cartillas cada acción sale dos veces, una por cartilla y con su nombre.
+ * Los botones de la caja para este negocio, en orden y ya con su texto. Con varias
+ * cartillas cada acción sale una vez por cartilla, con su nombre.
  *
  * En una tienda de sellos NO sale "Canjear": el premio tiene su propio recuadro
  * (`premiosDe`), que solo aparece cuando hay algo que dar y pregunta si se da
@@ -201,16 +213,14 @@ export function accionesDe(negocio) {
   for (const a of LISTA_ACCIONES) {
     if (!negocio.acciones.includes(a.key)) continue;
     if (a.key === "canjear" && negocio.tipo !== "descuento") continue;
-    const pareja = Object.keys(ACCIONES).find((k) => ACCIONES[k].segunda === a.key);
-    if (!negocio.cartillas || !pareja) { lista.push(a); continue; }
+    const tienePareja = Object.values(ACCIONES).some((v) => v.segunda === a.key);
+    if (!negocio.cartillas || !tienePareja) { lista.push(a); continue; }
     negocio.cartillas.forEach((c, i) => {
-      lista.push({ ...a, key: i === 0 ? a.key : pareja, label: ETIQUETA[a.key](singular(c.nombre)), cartilla: i });
+      lista.push({ ...a, key: claveDe(a.key, i), label: ETIQUETA[a.key](singular(c.nombre)), cartilla: i });
     });
   }
   return lista;
 }
-
-const claveDe = (base, i) => (i === 0 ? base : `${base}${i + 1}`);
 
 /**
  * El recuadro del premio en la caja, cartilla a cartilla: solo las que tienen

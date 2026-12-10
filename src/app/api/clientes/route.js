@@ -17,7 +17,8 @@ const MAX_HOY = 15; // filas de «Hoy en la caja»
 //   nombre y lo último de hoy: el móvil de la caja lo ve cualquiera.
 // GET /api/clientes?b=<slug>&segunda=1   -> cuántos tienen algo en la SEGUNDA
 //   cartilla (sellos o premios guardados): lo que el editor avisa que se queda
-//   guardado, sin verse, al pasar a una sola. Solo cuentas, de todos.
+//   guardado, sin verse, al quitarla. `&cartilla=3`, lo mismo de la TERCERA.
+//   Solo cuentas, de todos.
 //
 // El código se busca solo dentro de `b`, y la sesión ya tiene que ser de ese
 // negocio: el "K7M" de otra tienda no se puede resolver desde aquí.
@@ -31,9 +32,10 @@ export async function GET(request) {
   try {
     if (searchParams.get("segunda") === "1") {
       const todos = await listClientes(slug);
+      const n = searchParams.get("cartilla") === "3" ? 3 : 2;
       return NextResponse.json({
-        conSellos: todos.filter((c) => (c.sellos2 || 0) > 0).length,
-        conGuardados: todos.filter((c) => (c.guardados2 || 0) > 0).length,
+        conSellos: todos.filter((c) => (c[`sellos${n}`] || 0) > 0).length,
+        conGuardados: todos.filter((c) => (c[`guardados${n}`] || 0) > 0).length,
       });
     }
     if (searchParams.get("hoy") === "1") {

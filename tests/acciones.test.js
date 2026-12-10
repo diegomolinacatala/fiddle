@@ -42,7 +42,7 @@ describe("acciones", () => {
 describe("deshacer un premio", () => {
   it("solo lo que mueve un premio se puede deshacer, y unos segundos", () => {
     const con = Object.keys(ACCIONES).filter(tieneDeshacer);
-    expect(con.sort()).toEqual(["canjear", "canjear2", "guardar", "guardar2", "usarGuardado", "usarGuardado2"]);
+    expect(con.sort()).toEqual(["canjear", "canjear2", "canjear3", "guardar", "guardar2", "guardar3", "usarGuardado", "usarGuardado2", "usarGuardado3"]);
     expect(tieneDeshacer("sellar")).toBe(false);
     expect(tieneDeshacer("nada")).toBe(false);
     expect(SEGUNDOS_DESHACER).toBeGreaterThanOrEqual(5);

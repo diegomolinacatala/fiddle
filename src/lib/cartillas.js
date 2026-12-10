@@ -8,7 +8,9 @@
 // La PRIMERA cartilla es la de siempre: cuenta en `sellos` y su meta y premio
 // son los del negocio (`negocio.meta`, `negocio.premio`). Así todo lo que ya
 // sabía de una sola cartilla (CRM, cupones, avisos) sigue valiendo sin tocarlo.
-// La SEGUNDA cuenta en `sellos2`. Los premios canjeados se suman en `premios`.
+// La SEGUNDA cuenta en `sellos2` y la TERCERA, si la hay, en `sellos3` (desde el
+// 10-12-2026: un horno que quería bollería, café y una de Navidad). Los premios
+// canjeados se suman en `premios`.
 //
 // PREMIOS GUARDADOS: con la cartilla llena el cliente puede no gastar el premio
 // todavía. La cartilla vuelve a cero (puede seguir sellando) y el premio queda
@@ -19,10 +21,14 @@
 // ============================================================================
 
 /** En qué columna del cliente cuenta cada cartilla, por orden. */
-export const CONTADORES = ["sellos", "sellos2"];
+export const CONTADORES = ["sellos", "sellos2", "sellos3"];
+
+/** Cuántas cartillas puede llevar un pase: dos o tres (una es la de siempre, sin lista). */
+export const MIN_CARTILLAS = 2;
+export const MAX_CARTILLAS = CONTADORES.length;
 
 /** Y dónde se apuntan los premios que se guardó sin gastar, cartilla a cartilla. */
-export const GUARDADOS = ["guardados", "guardados2"];
+export const GUARDADOS = ["guardados", "guardados2", "guardados3"];
 
 /**
  * Cómo va el cliente en cada cartilla. Una tienda normal devuelve UNA, con la
@@ -86,5 +92,5 @@ export function saldoCorto(cliente, negocio) {
   ].filter(Boolean).join(" · ");
 }
 
-/** Premios guardados sin gastar, sumando las dos cartillas. */
+/** Premios guardados sin gastar, sumando todas las cartillas. */
 export const totalGuardados = (cliente) => GUARDADOS.reduce((a, k) => a + Math.max(0, cliente?.[k] ?? 0), 0);

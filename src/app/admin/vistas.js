@@ -55,7 +55,7 @@ export const vistaFamilia = (tema, familia, meta = 6) => vistaModo(tema, modosDe
  */
 export const vistaDoble = (tema, doble, cartillas) => sobreTarjeta(tema, stripDelPase(
   { tipo: "sellos", tema: { ...tema, doble }, meta: cartillas[0].meta, cartillas },
-  { sellos: Math.round(cartillas[0].meta * 0.6), sellos2: Math.round(cartillas[1].meta * 0.3) },
+  { sellos: Math.round(cartillas[0].meta * 0.6), sellos2: Math.round(cartillas[1].meta * 0.3), sellos3: Math.round((cartillas[2]?.meta || 0) * 0.4) },
 ).svg);
 
 /** La plantilla entera: sus colores, su marca y sus casillas de una tacada. */
@@ -71,7 +71,8 @@ export const ROTULO = {
   // marcas
   taza: "Taza", vaso: "Vaso para llevar", grano: "Grano de café",
   tijeras: "Tijeras", peine: "Peine", poste: "Poste de barbero",
-  pizza: "Porción de pizza", burger: "Hamburguesa", croissant: "Croissant", galleta: "Galleta", helado: "Helado", tarta: "Tarta",
+  pizza: "Porción de pizza", burger: "Hamburguesa", croissant: "Croissant", galleta: "Galleta", helado: "Helado", tarta: "Tarta", trozo: "Trozo de tarta",
+  arbol: "Árbol de Navidad", roscon: "Roscón",
   copa: "Copa", jarra: "Jarra de cerveza",
   corazon: "Corazón", estrella: "Estrella", huella: "Huella", pesa: "Pesa", flor: "Flor", libro: "Libro",
   bote: "Bote de proteína", shaker: "Shaker", manzana: "Manzana", rayo: "Rayo",
@@ -99,8 +100,8 @@ export const ROTULO_FAMILIA = {
 };
 
 export const ROTULO_DOBLE = {
-  filas: "Una encima de otra",
-  lados: "Una al lado de otra",
+  filas: "En filas",
+  lados: "Lado a lado",
 };
 
 export const ROTULO_MODO = {

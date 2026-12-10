@@ -127,6 +127,7 @@ export default function AdminNegocio() {
     nombre: "Cliente",
     sellos: Math.max(1, Math.round((n?.meta || 1) * 0.6)),
     sellos2: Math.max(1, Math.round((n?.cartillas?.[1]?.meta || 1) * 0.3)),
+    sellos3: n?.cartillas?.[2] ? Math.max(1, Math.round(n.cartillas[2].meta * 0.4)) : 0,
     premios: 0,
   }), [n?.meta, n?.cartillas]);
 
