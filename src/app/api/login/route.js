@@ -97,9 +97,11 @@ const FICHA = /^\/w\/([0-9a-f-]{36})$/i;
  */
 async function destinoTrasLogin(acceso, next) {
   const suSitio = sitioDeSesion(acceso);
+  // El admin vuelve siempre a /admin: al darle a «Salir» desde una tienda, el
+  // `next` le devolvía a esa tienda y tenía que escribir /admin a mano.
+  if (acceso.rol === "admin") return suSitio;
   const pedido = destinoSeguro(next);
   if (!pedido) return suSitio;
-  if (acceso.rol === "admin") return pedido;
   if (negocioDeRuta(pedido) === acceso.negocio) return pedido;
   const ficha = FICHA.exec(pedido);
   if (ficha) {
