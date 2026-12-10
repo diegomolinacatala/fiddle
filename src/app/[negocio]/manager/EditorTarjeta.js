@@ -1009,7 +1009,7 @@ function CuentaDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
     <>
       <label style={etiqueta}>Dibujo de cada punto</label>
       <ElegirDibujo key={j} kit={kit} tema={tc} valor={varias ? c.marca : t.marca}
-        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={64} sinTexto={varias} />
+        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={44} sinTexto={varias} compacto />
       {!varias && <p style={ayuda}>Con una cartilla es el mismo dibujo que el logo, si no tienes imagen propia.</p>}
       <label style={etiqueta}>Cómo se llena</label>
       <Opciones opciones={NOMBRES_FAMILIA} valor={familia} rotulos={ROTULO_FAMILIA}
@@ -1043,7 +1043,7 @@ function Apartado({ titulo, texto, children }) {
 }
 
 /** El dibujo de los sellos (o del cupón): los de todos o los tuyos (kit e iconos subidos). */
-function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false }) {
+function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false, compacto = false }) {
   const { lista, setLista, slug } = useContext(Propios);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState(null);
@@ -1083,7 +1083,7 @@ function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false }) {
         )}
         predeterminados={(
           <Opciones opciones={sinTexto ? PREDETERMINADAS.filter((m) => m !== "texto") : PREDETERMINADAS} valor={valor} rotulos={ROTULO}
-            vista={(m) => vistaMarca(tema, m)} onChange={onChange} ancho={ancho} />
+            vista={(m) => vistaMarca(tema, m)} onChange={onChange} ancho={ancho} compacto={compacto} />
         )}
       />
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => subir(e.target.files?.[0])} />
@@ -1259,13 +1259,16 @@ function Segmentos({ valor, opciones, onChange, fuerte = false, accent = "#2563e
 }
 
 /** Todas las opciones a la vista, dibujadas: el panel ya ES el menú. */
-function Opciones({ opciones, valor, vista, rotulos, onChange, ancho = 92 }) {
+// `compacto`: solo el dibujo (el nombre, al pasar por encima). Para listas largas
+// como los dibujos de los puntos, que con su nombre ocupaban tres pantallas.
+function Opciones({ opciones, valor, vista, rotulos, onChange, ancho = 92, compacto = false }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${ancho}px, 1fr))`, gap: 6 }}>
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${ancho}px, 1fr))`, gap: compacto ? 4 : 6 }}>
       {opciones.map((o) => (
-        <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={o === valor} title={rotulos?.[o] || o} style={opcion(o === valor)}>
-          <img src={comoDataUri(vista(o))} alt="" style={{ height: 38, maxWidth: "100%", objectFit: "contain", display: "block" }} />
-          <span style={{ fontSize: 11, lineHeight: 1.2, color: o === valor ? C.texto : C.suave }}>{rotulos?.[o] || o}</span>
+        <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={o === valor} title={rotulos?.[o] || o}
+          aria-label={compacto ? rotulos?.[o] || o : undefined} style={{ ...opcion(o === valor), ...(compacto ? { padding: 4 } : null) }}>
+          <img src={comoDataUri(vista(o))} alt="" style={{ height: compacto ? 30 : 38, maxWidth: "100%", objectFit: "contain", display: "block" }} />
+          {!compacto && <span style={{ fontSize: 11, lineHeight: 1.2, color: o === valor ? C.texto : C.suave }}>{rotulos?.[o] || o}</span>}
         </button>
       ))}
     </div>
