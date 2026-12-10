@@ -111,6 +111,17 @@ const DIBUJOS = {
   helado: (c) => `
     <path d="M152 244 a104 104 0 0 1 208 0 z" fill="${c}"/>
     <path d="M168 268 L256 470 L344 268 z" fill="${c}"/>`,
+  // La nata que gotea y el bizcocho van separados por un hueco que sigue las
+  // gotas: con un solo color, sin él sería un bloque y no se leería como tarta.
+  tarta: (c) => {
+    const gotas = (dx) => Array.from({ length: 4 }, () => `q${dx / 2} 44 ${dx} 0`).join(" ");
+    return `
+    <path d="M256 40 C 286 74 284 98 256 98 C 228 98 226 74 256 40 z" fill="${c}"/>
+    <rect x="240" y="110" width="32" height="70" rx="10" fill="${c}"/>
+    <path d="M104 204 a24 24 0 0 1 24 -24 h256 a24 24 0 0 1 24 24 v32 ${gotas(-76)} z" fill="${c}"/>
+    <path d="M104 254 ${gotas(76)} v122 a24 24 0 0 1 -24 24 h-256 a24 24 0 0 1 -24 -24 z" fill="${c}"/>
+    <rect x="72" y="414" width="368" height="22" rx="11" fill="${c}"/>`;
+  },
   // ---- bar
   copa: (c) => `
     <path d="M148 100 h216 q-4 128 -92 172 v108 h74 a18 18 0 0 1 0 36 h-180 a18 18 0 0 1 0 -36 h74 V272 q-88 -44 -92 -172 z" fill="${c}"/>`,
@@ -180,7 +191,7 @@ const CAJA = {
   taza: [100, 378, 120, 416], vaso: [40, 478, 146, 369], jarra: [134, 434, 134, 444], copa: [98, 418, 148, 364],
   helado: [140, 470, 152, 360], galleta: [72, 452, 65, 446], corazon: [110, 436, 92, 420], burger: [126, 400, 104, 408],
   grano: [90, 422, 112, 400], bote: [86, 455, 127, 385], shaker: [62, 455, 135, 377], manzana: [56, 452, 119, 393],
-  rayo: [52, 460, 132, 380],
+  rayo: [52, 460, 132, 380], tarta: [40, 436, 72, 440],
 };
 const CAJA_POR_DEFECTO = [40, 472, 40, 472];
 

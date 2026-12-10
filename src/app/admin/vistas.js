@@ -71,7 +71,7 @@ export const ROTULO = {
   // marcas
   taza: "Taza", vaso: "Vaso para llevar", grano: "Grano de café",
   tijeras: "Tijeras", peine: "Peine", poste: "Poste de barbero",
-  pizza: "Porción de pizza", burger: "Hamburguesa", croissant: "Croissant", galleta: "Galleta", helado: "Helado",
+  pizza: "Porción de pizza", burger: "Hamburguesa", croissant: "Croissant", galleta: "Galleta", helado: "Helado", tarta: "Tarta",
   copa: "Copa", jarra: "Jarra de cerveza",
   corazon: "Corazón", estrella: "Estrella", huella: "Huella", pesa: "Pesa", flor: "Flor", libro: "Libro",
   bote: "Bote de proteína", shaker: "Shaker", manzana: "Manzana", rayo: "Rayo",
