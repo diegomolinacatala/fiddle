@@ -50,7 +50,7 @@ export default async function Page({ params }) {
 
   return (
     <main className="todolisto" style={{ ...coloresDeTienda(negocio.tema, colorDelPase(negocio.tema)), "--anillo": negocio.tema.cardBg || "#fff" }}>
-      <AbrirPase serial={serial} nombre={negocio.nombre} marca={<MarcaTienda tema={negocio.tema} tam={84} icono />} />
+      <AbrirPase serial={serial} slug={negocio.slug} nombre={negocio.nombre} marca={<MarcaTienda tema={negocio.tema} tam={84} icono />} />
     </main>
   );
 }
