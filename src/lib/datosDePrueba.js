@@ -300,7 +300,68 @@ export function generar(ahora = Date.now()) {
       },
     },
   };
+  // La tienda para probar la fila de debajo de la banda en un iPhone de verdad.
+  Object.assign(negocios, { [PRUEBA]: tiendaDePrueba(alta(1)) });
+  for (const c of clientesDePrueba(ahora)) clientes[c.serial] = c;
   return { negocios, clientes, eventos, registros };
+}
+
+// ----------------------------------------------------------------------------
+// LA TIENDA DE PRUEBA DEL PASE (11-12-2026, lo pidió Víctor)
+// Tres cartillas, una promo larga y un cliente por cada caso de la fila de debajo
+// de la banda (camposDelPase): sin nada, la promo, PARA TI, un premio, varios, y
+// premio con mensaje. Serial FIJO y legible (como el PIN 1234: cada función de
+// Vercel tiene su /tmp) para abrir cada uno en el iPhone: /p/<serial> o
+// /api/pase/<serial>. El nombre dice qué caso es (lo ve la caja).
+// ----------------------------------------------------------------------------
+export const PRUEBA = "pruebas-pase";
+const PROMO_PRUEBA = "2x1 en tostadas con tomate hasta el viernes por la tarde";
+
+function tiendaDePrueba(creado) {
+  return {
+    slug: PRUEBA, nombre: "Pruebas del pase", tipo: "sellos", creado,
+    config: {
+      cartillas: [
+        { nombre: "Cookies", marca: "galleta", meta: 8, premio: "cookie gratis", modo: "relleno" },
+        { nombre: "Cafés", marca: "taza", meta: 8, premio: "café gratis", modo: "relleno" },
+        { nombre: "Navidad", marca: "arbol", meta: 5, premio: "turrón gratis", modo: "relleno" },
+      ],
+      tema: { estilo: "coffee", doble: "lados" },
+      promo: PROMO_PRUEBA,
+      plan: "pro",
+      acciones: ["sellar", "canjear", "restar"],
+    },
+  };
+}
+
+/** Los casos, por orden. `promos_no` quita la promo (y el PARA TI): así se ven los «Faltan». */
+export const CASOS_DE_PRUEBA = [
+  { n: 1, nombre: "1 Sin nada", sellos: 3, sellos2: 4, sellos3: 1, promos_no: true },
+  { n: 2, nombre: "2 Promo", sellos: 3, sellos2: 4, sellos3: 1 },
+  { n: 3, nombre: "3 Para ti", sellos: 3, sellos2: 4, sellos3: 1, mensaje: "Te echamos de menos: el café de hoy, a mitad de precio" },
+  { n: 4, nombre: "4 Premio", sellos: 3, sellos2: 8, sellos3: 1, promos_no: true },
+  { n: 5, nombre: "5 Varios premios", sellos: 8, sellos2: 2, sellos3: 1, guardados3: 1, promos_no: true },
+  { n: 6, nombre: "6 Premio y promo", sellos: 3, sellos2: 8, sellos3: 1 },
+  { n: 7, nombre: "7 Premios y para ti", sellos: 8, sellos2: 4, sellos3: 1, guardados2: 1, mensaje: "Hoy la cookie te la invitamos" },
+];
+
+const serialDePrueba = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+function clientesDePrueba(ahora) {
+  const hace = new Date(ahora - 86_400_000).toISOString();
+  const usados = new Set();
+  return CASOS_DE_PRUEBA.map(({ n, nombre, promos_no, ...saldo }) => {
+    const serial = serialDePrueba(n);
+    const codigo = codigoLibre(usados, serial);
+    usados.add(codigo);
+    return {
+      serial, negocio: PRUEBA, auth_token: `prueba${String(n).padStart(26, "0")}`, nombre, codigo, origen: "tap",
+      sellos: 0, sellos2: 0, sellos3: 0, premios: 0, guardados: 0, guardados2: 0, guardados3: 0, mensaje: null, nota: null,
+      ...saldo,
+      promos_no: promos_no ? hace : null,
+      visitas: 1, ultima_visita: hace, creado: hace, actualizado: hace, instalado: hace, desinstalado: null,
+    };
+  });
 }
 
 /** Lo de partida para un fichero del modo demo, o undefined si no hay. */

@@ -95,20 +95,19 @@ function camposCartillas(cliente, negocio) {
 }
 
 /**
- * Lo que el cliente puede pedir en caja, en UN campo: «TU PREMIO ¡café gratis!» o,
- * con varios, «TUS PREMIOS 2 × café gratis y cookie gratis». Cuenta las cartillas
- * llenas y los premios guardados. null si no tiene ninguno (ver camposDelPase).
+ * Lo que el cliente puede pedir en caja, en UN campo y corto (deja sitio al
+ * mensaje): «TU PREMIO ¡café gratis!» o, con varios, «TUS PREMIOS 2 gratis» (cuáles,
+ * en el reverso). Cuenta las cartillas llenas y los premios guardados. null si no
+ * tiene ninguno (ver camposDelPase). `key` es la del campo: la pone quien lo coloca.
  */
-export function filaDePremios(cliente, negocio) {
+export function filaDePremios(cliente, negocio, key = "premio") {
   const premios = cartillasDe(cliente, negocio)
     .map((c) => ({ premio: c.premio, n: (c.completa ? 1 : 0) + c.guardados }))
     .filter((p) => p.n > 0);
   const total = premios.reduce((t, p) => t + p.n, 0);
   if (!total) return null;
-  if (total === 1) return { key: "premio", label: "TU PREMIO", value: `¡${premios[0].premio}!`, changeMessage: "%@" };
-  const partes = premios.map((p) => (p.n > 1 ? `${p.n} × ${p.premio}` : p.premio));
-  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0];
-  return { key: "premio", label: "TUS PREMIOS", value: lista, changeMessage: "Tienes %@" };
+  if (total === 1) return { key, label: "TU PREMIO", value: `¡${premios[0].premio}!`, changeMessage: "%@" };
+  return { key, label: "TUS PREMIOS", value: gratisTexto(total), changeMessage: "Tienes %@" };
 }
 
 function camposCupon(cliente, negocio) {
@@ -169,31 +168,32 @@ export function camposDelPase(cliente, negocio, { soloCuentas = false } = {}) {
   const campos = esCupon ? camposCupon(cliente, negocio) : camposSellos(cliente, negocio);
 
   // LA FILA DE DEBAJO DE LA BANDA (10-12-2026, lo pidió Víctor). Con banda, iOS
-  // mete secundarios y auxiliares en UNA fila, así que manda una sola cosa, por
-  // este orden:
-  //   1. Un premio (una cartilla llena o un premio guardado): «TU PREMIO ¡café
-  //      gratis!». Con varios, UN campo en plural: «TUS PREMIOS 2 × café gratis y
-  //      cookie gratis». Es lo que el cliente tiene que pedir en caja.
-  //   2. Un mensaje: PARA TI (el de una campaña o un aviso a él, `cliente.mensaje`,
-  //      que se borra en su siguiente visita) o, si no, la PROMO de la tienda (la
-  //      misma para todos, hasta que la quite). Los dos igual: la fila entera.
-  //   3. Si no, cómo va cada cartilla («COOKIES Faltan 3», o «Faltan 3 · café
-  //      gratis» con una sola).
-  // Antes la promo iba siempre a la derecha y con tres cartillas eran cuatro
-  // columnas apretadas.
+  // mete secundarios y auxiliares en UNA fila, así que lleva como mucho dos cosas:
+  //   · Sin premio ni mensaje: cómo va cada cartilla («COOKIES Faltan 3», o «Faltan
+  //     3 · café gratis» con una sola).
+  //   · Un mensaje: PARA TI (el de una campaña o un aviso a él, `cliente.mensaje`,
+  //     que se borra en su siguiente visita) o, si no, la PROMO de la tienda (la
+  //     misma para todos, hasta que la quite). Los dos igual: la fila entera; lo
+  //     que falta ya lo dice la banda.
+  //   · Un premio (cartilla llena o guardado): «TU PREMIO ¡café gratis!», o «TUS
+  //     PREMIOS 2 gratis» con varios. Corto a propósito.
+  //   · Premio y mensaje: los dos, el premio a la izquierda.
   //
-  // Todo va en la clave «premio»: iOS solo avisa en la pantalla de bloqueo cuando
-  // CAMBIA el valor de un campo que ya estaba (uno nuevo no suena). Así suenan la
-  // promo nueva, el PARA TI y el premio al completarse. A cambio, mientras manda
-  // un mensaje o un premio, sellar no suena: lo de arriba no cambia (la banda se
-  // pone al día igual, en silencio).
+  // QUÉ SUENA. iOS solo avisa en la pantalla de bloqueo cuando CAMBIA el valor de
+  // un campo que ya estaba; uno que aparece no suena. El mensaje va SIEMPRE en la
+  // clave «premio», la que está en todos los casos, así que la promo y el PARA TI
+  // suenan siempre: es lo que importa, le llegan en casa. El premio va en
+  // «premio» si está solo (suena al llenar la cartilla) y en «listo» si hay
+  // mensaje: si se llena con un mensaje puesto no suena, pero el cliente está en
+  // la caja con la tarjeta delante. Mientras haya mensaje o premio, sellar
+  // tampoco suena (la banda se pone al día igual, en silencio).
   //
-  // La promo y el PARA TI quedan además enteros en el reverso. Los cupones no
-  // tienen "Faltan": ahí el mensaje va solo en su columna. Quien dijo que no a las
-  // promos (`promos_no`) no ve ninguna de las dos: lo que escribe la tienda es
-  // promo; lo que hace la caja, servicio.
+  // La promo y el PARA TI quedan además enteros en el reverso (en la cara pueden
+  // acabar en «…»). Los cupones no tienen "Faltan": ahí el mensaje va solo en su
+  // columna. Quien dijo que no a las promos (`promos_no`) no ve ninguna de las
+  // dos: lo que escribe la tienda es promo; lo que hace la caja, servicio.
   //
-  // `soloCuentas`: la fila 3 siempre, sin mensajes ni premios encima. Es lo que
+  // `soloCuentas`: los «Faltan» siempre, sin mensajes ni premios encima. Es lo que
   // usa Google, que tiene sus huecos de puntos y lleva los mensajes aparte.
   //
   // El nombre del cliente NO va en el pase: él ya se lo sabe y la tienda lo ve
@@ -208,9 +208,11 @@ export function camposDelPase(cliente, negocio, { soloCuentas = false } = {}) {
       ? [{ key: "promo", label: avisoPersonal ? "PARA TI" : "PROMO", value: avisoPersonal || promo, changeMessage: "%@" }]
       : [];
   } else if (!soloCuentas) {
-    const encima = filaDePremios(cliente, negocio)
-      || (avisoPersonal || promo ? { key: "premio", label: avisoPersonal ? "PARA TI" : "PROMO", value: avisoPersonal || promo, changeMessage: "%@" } : null);
-    if (encima) secondaryFields = [encima];
+    const mensaje = avisoPersonal || promo
+      ? { key: "premio", label: avisoPersonal ? "PARA TI" : "PROMO", value: avisoPersonal || promo, changeMessage: "%@" }
+      : null;
+    const premio = filaDePremios(cliente, negocio, mensaje ? "listo" : "premio");
+    if (premio || mensaje) secondaryFields = [premio, mensaje].filter(Boolean);
   }
 
   // Con dos cartillas la cara solo dice cuánto falta: qué se gana, aquí.

@@ -128,7 +128,7 @@ describe("el cliente lo ve en su tarjeta", () => {
 
   it("en Apple, lo guardado ocupa la fila: es lo que tiene que pedir en caja", () => {
     const { headerFields, secondaryFields } = camposDelPase(cliente({ sellos: 3, sellos2: 5, guardados: 2 }), deli);
-    expect(secondaryFields).toEqual([{ key: "premio", label: "TUS PREMIOS", value: "2 × cookie gratis", changeMessage: "Tienes %@" }]);
+    expect(secondaryFields).toEqual([{ key: "premio", label: "TUS PREMIOS", value: "2 gratis", changeMessage: "Tienes %@" }]);
     // La cabecera sigue con la suma: es lo que tienen las tiendas de una cartilla.
     expect(headerFields[0]).toMatchObject({ label: "GUARDADOS", value: 2 });
   });
@@ -145,7 +145,7 @@ describe("el cliente lo ve en su tarjeta", () => {
 
   it("la cartilla llena y lo guardado se suman en el mismo campo", () => {
     const [campo] = camposDelPase(cliente({ sellos2: 8, guardados2: 1 }), deli).secondaryFields;
-    expect(campo).toMatchObject({ label: "TUS PREMIOS", value: "2 × café gratis" });
+    expect(campo).toMatchObject({ label: "TUS PREMIOS", value: "2 gratis" });
   });
 
   it("una sola cartilla: un premio guardado también ocupa la fila; la cabecera sigue contándolo", () => {
@@ -156,9 +156,9 @@ describe("el cliente lo ve en su tarjeta", () => {
     expect(camposDelPase(cliente({ sellos: 3 }), nube).secondaryFields[0]).toMatchObject({ key: "premio", value: "Faltan 5 · café gratis" });
   });
 
-  it("un premio gana al PARA TI; el mensaje queda entero en el reverso", () => {
+  it("premio y PARA TI van juntos; los dos, enteros en el reverso", () => {
     const { headerFields, secondaryFields, backFields } = camposDelPase(cliente({ guardados: 2, mensaje: "Hoy, tostadas a mitad de precio" }), deli);
-    expect(secondaryFields.map((f) => f.label)).toEqual(["TUS PREMIOS"]);
+    expect(secondaryFields.map((f) => [f.key, f.label])).toEqual([["listo", "TUS PREMIOS"], ["premio", "PARA TI"]]);
     expect(headerFields[0]).toMatchObject({ value: 2 });
     expect(backFields.find((f) => f.key === "parati").value).toBe("Hoy, tostadas a mitad de precio");
     expect(backFields.find((f) => f.key === "guardadosDetalle").value).toMatch(/2 × cookie gratis/);

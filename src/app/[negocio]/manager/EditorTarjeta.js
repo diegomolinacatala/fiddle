@@ -74,7 +74,7 @@ export function seccionDe(clave) {
   if (k === "nombre") return "nombre";
   if (k === "banda" || k === "puntos" || k === "puntos2") return "sellos";
   if (k === "estado") return "estado";
-  if (/^premio\d?$/.test(k) || k === "descuento" || k === "reverso.premios") return "premio";
+  if (/^premio\d?$/.test(k) || k === "listo" || k === "descuento" || k === "reverso.premios") return "premio";
   if (k === "como" || k === "reverso.como") return "reverso";
   if (k === "promo" || k.startsWith("mensaje.")) return "promo";
   if (/^(reverso|enlace)\.(telefono|web|instagram|contacto)$/.test(k)) return "contacto";

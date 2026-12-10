@@ -88,7 +88,7 @@ describe("construirPassJson", () => {
     expect(p.locations).toEqual([{ latitude: 40.4, longitude: -3.7, relevantText: expect.stringContaining("Nube Café") }]);
   });
 
-  it("la fila bajo la banda: un premio, si no PARA TI, si no la promo, si no los «Faltan»", () => {
+  it("la fila bajo la banda: los «Faltan», o el mensaje entero, o el premio, o premio y mensaje", () => {
     const deli = negocio("delicanteria", { promo: "2x1 hoy" });
     const fila = (extra, n = deli) => construirPassJson(cliente(extra), n, opciones).storeCard;
     const sinPromo = negocio("delicanteria");
@@ -110,12 +110,20 @@ describe("construirPassJson", () => {
       { key: "promo", label: "Promo", value: "2x1 hoy" },
     ]);
 
-    // Un premio gana a los dos: es lo que tiene que pedir en caja.
-    const llena = fila({ mensaje: "Hola", sellos2: 8 });
-    expect(llena.secondaryFields).toEqual([{ key: "premio", label: "TU PREMIO", value: "¡café gratis!", changeMessage: "%@" }]);
-    // Varios, en UN campo y en plural.
-    const varios = fila({ sellos: 8, guardados2: 2 });
-    expect(varios.secondaryFields).toEqual([{ key: "premio", label: "TUS PREMIOS", value: "cookie gratis y 2 × café gratis", changeMessage: "Tienes %@" }]);
+    // Un premio solo, en «premio»: suena al llenar la cartilla.
+    const sinMensaje = fila({ sellos2: 8 }, sinPromo);
+    expect(sinMensaje.secondaryFields).toEqual([{ key: "premio", label: "TU PREMIO", value: "¡café gratis!", changeMessage: "%@" }]);
+    // Varios, en UN campo corto: deja sitio al mensaje.
+    expect(fila({ sellos: 8, guardados2: 2 }, sinPromo).secondaryFields).toEqual([
+      { key: "premio", label: "TUS PREMIOS", value: "3 gratis", changeMessage: "Tienes %@" },
+    ]);
+    // Premio y mensaje, los dos: el premio a la izquierda, en otra clave; el mensaje
+    // sigue en «premio», la que está siempre, para que suene al llegar.
+    expect(fila({ mensaje: "Hola", sellos2: 8 }).secondaryFields).toEqual([
+      { key: "listo", label: "TU PREMIO", value: "¡café gratis!", changeMessage: "%@" },
+      { key: "premio", label: "PARA TI", value: "Hola", changeMessage: "%@" },
+    ]);
+    expect(fila({ sellos2: 8 }).secondaryFields.map((f) => f.label)).toEqual(["TU PREMIO", "PROMO"]);
 
     // Con una cartilla, igual; y quien no quiere promos no ve ninguno de los dos.
     expect(fila({ mensaje: "Hola" }, negocio("nube")).secondaryFields.map((f) => f.label)).toEqual(["PARA TI"]);

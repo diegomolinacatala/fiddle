@@ -408,9 +408,9 @@ guardado optimista: una columna de saldo nueva va ahí.
 
 En la tarjeta, **lo guardado dice QUÉ es** (lo pidió La Delicantería, 15-10-2026): el
 `GUARDADOS` de la cabecera es la suma y no dice si es un café o una cookie. En Apple, un premio
-(cartilla llena o guardado) ocupa la fila de debajo de la banda: «TU PREMIO ¡café gratis!» o, con
-varios, UN campo en plural, «TUS PREMIOS 2 × café gratis y cookie gratis» (`filaDePremios`, ver
-«Avisos» → la fila bajo la banda). En Google cada cartilla tiene su hueco de puntos («Cookies 3/8 ·
+(cartilla llena o guardado) va bajo la banda en UN campo corto: «TU PREMIO ¡café gratis!» o, con
+varios, «TUS PREMIOS 2 gratis» (`filaDePremios`; cuáles, en el reverso. Ver «Avisos» → la fila
+bajo la banda). En Google cada cartilla tiene su hueco de puntos («Cookies 3/8 ·
 2 gratis», `puntosDe`). Mientras tenga un premio, sellar no suena en Apple: la fila no cambia.
 
 Con las dos que se llenan lado a lado (La Delicantería), **los guardados se dibujan bajo la
@@ -640,14 +640,17 @@ nada se mide en días sueltos, sino en `retraso` = días sin venir ÷ su cadenci
   sale como PARA TI **en el sitio de los "Faltan"** (misma clave, `premio`, para que
   suene al ponerlo y al volver el sello). En la siguiente visita se borra y vuelven los
   "Faltan".
-- **La fila de debajo de la banda lleva UNA cosa** (10-12-2026, lo pidió Víctor,
-  `camposDelPase`): un premio (cartilla llena o guardado, todos en un campo en plural); si
-  no, PARA TI; si no, la PROMO de la tienda; si no, los «Faltan» de cada cartilla. PARA TI y
-  PROMO se ven igual: la diferencia es que la promo es la misma para todos y se queda hasta
-  que la tienda la quita, y el PARA TI es de ese cliente y se va en su siguiente visita. Todo
-  en la clave `premio` (suena al cambiar); los dos mensajes, también enteros en el reverso.
-  Mientras manda un mensaje o un premio, sellar no suena. Google usa `soloCuentas`: sus
-  huecos de puntos y los mensajes aparte. En Google el mensaje va en
+- **La fila de debajo de la banda lleva como mucho dos cosas** (10-12-2026, lo pidió Víctor,
+  `camposDelPase`): sin nada, los «Faltan» de cada cartilla; con un mensaje (PARA TI o, si no,
+  la PROMO), el mensaje ocupa la fila entera; con un premio, «TU PREMIO» (o «TUS PREMIOS 2
+  gratis»); con premio y mensaje, los dos, el premio a la izquierda. PARA TI y PROMO se ven
+  igual: la promo es la misma para todos y se queda hasta que la tienda la quita; el PARA TI es
+  de ese cliente y se va en su siguiente visita. **El mensaje va SIEMPRE en la clave `premio`**,
+  la que está en todos los casos, para que suene siempre (un campo que aparece no suena); el
+  premio va en `premio` si está solo y en `listo` si hay mensaje (llenar la cartilla con un
+  mensaje puesto no suena: el cliente está en la caja). Mientras haya mensaje o premio, sellar
+  no suena. Los mensajes, también enteros en el reverso. Google usa `soloCuentas`: sus huecos
+  de puntos y los mensajes aparte. En Google el mensaje va en
   `messages` y los textos siguen siendo los de la cuenta. Consecuencia: **solo se
   puede avisar a quien instaló el pase**; la pantalla lo dice antes de enviar.
 - Una campaña **recalcula el grupo en el servidor**. Del navegador llega su
