@@ -94,6 +94,22 @@ function camposCartillas(cliente, negocio) {
   }));
 }
 
+/**
+ * Lo que el cliente puede pedir en caja, en UN campo y corto (deja sitio al
+ * mensaje): «TU PREMIO ¡café gratis!» o, con varios, «TUS PREMIOS 2 gratis» (cuáles,
+ * en el reverso). Cuenta las cartillas llenas y los premios guardados. null si no
+ * tiene ninguno (ver camposDelPase). `key` es la del campo: la pone quien lo coloca.
+ */
+export function filaDePremios(cliente, negocio, key = "premio") {
+  const premios = cartillasDe(cliente, negocio)
+    .map((c) => ({ premio: c.premio, n: (c.completa ? 1 : 0) + c.guardados }))
+    .filter((p) => p.n > 0);
+  const total = premios.reduce((t, p) => t + p.n, 0);
+  if (!total) return null;
+  if (total === 1) return { key, label: "TU PREMIO", value: `¡${premios[0].premio}!`, changeMessage: "%@" };
+  return { key, label: "TUS PREMIOS", value: gratisTexto(total), changeMessage: "Tienes %@" };
+}
+
 function camposCupon(cliente, negocio) {
   const usado = cuponUsado(cliente);
   return {
@@ -125,7 +141,7 @@ export function ubicacionesApple(negocio) {
  * mismo que acaba dentro del .pkpass, sin poder desviarse.
  * @returns {{headerFields:object[], primaryFields:object[], secondaryFields:object[], auxiliaryFields:object[], backFields:object[]}}
  */
-export function camposDelPase(cliente, negocio) {
+export function camposDelPase(cliente, negocio, { soloCuentas = false } = {}) {
   // El cliente pidió borrarla (docs/RGPD.md, 3.3): sin datos y anulada. Es lo
   // que su iPhone baja tras el aviso, antes de que la fila desaparezca.
   if (cliente.borrado_en) {
@@ -151,45 +167,52 @@ export function camposDelPase(cliente, negocio) {
   const esCupon = negocio.tipo === "descuento";
   const campos = esCupon ? camposCupon(cliente, negocio) : camposSellos(cliente, negocio);
 
-  // CUÁNTOS CAMPOS CABEN. Cuando el pase lleva banda, iOS mete secundarios y
-  // auxiliares en UNA sola fila: con cuatro campos salen cuatro columnas
-  // apretadas y el texto se corta. Así que debajo de la banda va lo mínimo:
-  // el premio y, si la hay, la promo. Dos columnas como mucho.
+  // LA FILA DE DEBAJO DE LA BANDA (10-12-2026, lo pidió Víctor). Con banda, iOS
+  // mete secundarios y auxiliares en UNA fila, así que lleva como mucho dos cosas:
+  //   · Sin premio ni mensaje: cómo va cada cartilla («COOKIES Faltan 3», o «Faltan
+  //     3 · café gratis» con una sola).
+  //   · Un mensaje: PARA TI (el de una campaña o un aviso a él, `cliente.mensaje`,
+  //     que se borra en su siguiente visita) o, si no, la PROMO de la tienda (la
+  //     misma para todos, hasta que la quite). Los dos igual: la fila entera; lo
+  //     que falta ya lo dice la banda.
+  //   · Un premio (cartilla llena o guardado): «TU PREMIO ¡café gratis!», o «TUS
+  //     PREMIOS 2 gratis» con varios. Corto a propósito.
+  //   · Premio y mensaje: los dos, el premio a la izquierda.
   //
-  // La promo tiene que estar en la CARA: iOS solo avisa en la pantalla de
-  // bloqueo cuando cambia un campo visible; uno del reverso cambia en silencio.
+  // QUÉ SUENA. iOS solo avisa en la pantalla de bloqueo cuando CAMBIA el valor de
+  // un campo que ya estaba; uno que aparece no suena. El mensaje va SIEMPRE en la
+  // clave «premio», la que está en todos los casos, así que la promo y el PARA TI
+  // suenan siempre: es lo que importa, le llegan en casa. El premio va en
+  // «premio» si está solo (suena al llenar la cartilla) y en «listo» si hay
+  // mensaje: si se llena con un mensaje puesto no suena, pero el cliente está en
+  // la caja con la tarjeta delante. Mientras haya mensaje o premio, sellar
+  // tampoco suena (la banda se pone al día igual, en silencio).
+  //
+  // La promo y el PARA TI quedan además enteros en el reverso (en la cara pueden
+  // acabar en «…»). Los cupones no tienen "Faltan": ahí el mensaje va solo en su
+  // columna. Quien dijo que no a las promos (`promos_no`) no ve ninguna de las
+  // dos: lo que escribe la tienda es promo; lo que hace la caja, servicio.
+  //
+  // `soloCuentas`: los «Faltan» siempre, sin mensajes ni premios encima. Es lo que
+  // usa Google, que tiene sus huecos de puntos y lleva los mensajes aparte.
   //
   // El nombre del cliente NO va en el pase: él ya se lo sabe y la tienda lo ve
-  // en la caja. Ocupaba una columna de las dos que hay.
-  //
-  // PARA TI (el mensaje de una campaña o un aviso, `cliente.mensaje`) ocupa el
-  // sitio de los "Faltan 3" mientras está: lo que falta ya lo dicen los círculos
-  // de la banda, y así no le quita el sitio a la promo, que va SIEMPRE a la
-  // derecha. El mensaje se borra en la siguiente visita (registrarVisita) y
-  // vuelven los "Faltan".
-  //
-  // Va en la MISMA clave que el primer "Faltan" ("premio"): iOS avisa cuando
-  // cambia el valor de un campo, así que poner el mensaje suena con su texto, y
-  // al volver el sello suena "Cookies: Faltan 2". Una clave nueva no sonaría.
-  // Con dos cartillas, el aviso de vuelta dice la primera aunque el sello fuera
-  // de la segunda: el cliente está en la caja, da igual.
-  //
-  // Los cupones no tienen "Faltan": ahí el mensaje sigue tapando la promo (una
-  // sola columna). Quien dijo que no a las promos (`promos_no`) no ve ninguna de
-  // las dos: lo que escribe la tienda es promo; lo que hace la caja, servicio.
-  // Su teléfono recibe el refresco, ningún campo visible cambia y no suena.
+  // en la caja.
   const quierePromos = !cliente.promos_no;
   const avisoPersonal = quierePromos ? cliente.mensaje || null : null;
   const promo = quierePromos ? promoDe(negocio) : null; // sin promociones en su plan, tampoco (lib/planes.js)
   let { secondaryFields } = campos;
-  let auxiliaryFields;
+  let auxiliaryFields = [];
   if (esCupon) {
     auxiliaryFields = avisoPersonal || promo
       ? [{ key: "promo", label: avisoPersonal ? "PARA TI" : "PROMO", value: avisoPersonal || promo, changeMessage: "%@" }]
       : [];
-  } else {
-    if (avisoPersonal) secondaryFields = [{ key: "premio", label: "PARA TI", value: avisoPersonal, changeMessage: "%@" }];
-    auxiliaryFields = promo ? [{ key: "promo", label: "PROMO", value: promo, changeMessage: "%@" }] : [];
+  } else if (!soloCuentas) {
+    const mensaje = avisoPersonal || promo
+      ? { key: "premio", label: avisoPersonal ? "PARA TI" : "PROMO", value: avisoPersonal || promo, changeMessage: "%@" }
+      : null;
+    const premio = filaDePremios(cliente, negocio, mensaje ? "listo" : "premio");
+    if (premio || mensaje) secondaryFields = [premio, mensaje].filter(Boolean);
   }
 
   // Con dos cartillas la cara solo dice cuánto falta: qué se gana, aquí.
@@ -198,8 +221,9 @@ export function camposDelPase(cliente, negocio) {
     : [];
   const guardados = esCupon ? [] : cartillasDe(cliente, negocio).filter((c) => c.guardados > 0);
   const backFields = [
-    // Con la promo al lado, un mensaje largo se corta en la cara ("…"): entero, aquí.
+    // Enteros aquí: en la cara un mensaje largo se corta ("…") y un premio los tapa.
     ...(avisoPersonal && !esCupon ? [{ key: "parati", label: "Para ti", value: avisoPersonal }] : []),
+    ...(promo && !esCupon ? [{ key: "promo", label: "Promo", value: promo }] : []),
     ...(guardados.length
       ? [{
           // Otra clave que la de la cabecera: con dos campos «guardados» passkit

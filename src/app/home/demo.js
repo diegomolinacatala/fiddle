@@ -47,10 +47,11 @@ export function avisoDe({ negocio, cliente }) {
 
 /**
  * Lo que dice la pantalla de bloqueo cuando la tienda manda una promoción: el
- * campo PROMO del pase con su changeMessage. "" si el pase no lleva promo.
+ * campo PROMO del pase con su changeMessage (bajo la banda, en el sitio de los
+ * "Faltan"). "" si el pase no lleva promo o un premio la tapa.
  */
 export function avisoDePromo({ negocio, cliente }) {
-  const campo = camposDelPase(cliente, negocio).auxiliaryFields.find((f) => f.key === "promo" && f.changeMessage);
+  const campo = camposDelPase(cliente, negocio).secondaryFields.find((f) => f.label === "PROMO" && f.changeMessage);
   return campo ? campo.changeMessage.replace("%@", campo.value) : "";
 }
 

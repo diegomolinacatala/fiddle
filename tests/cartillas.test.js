@@ -72,7 +72,9 @@ describe("dos cartillas en un pase", () => {
   });
 
   it("el pase lleva un campo por cartilla, y el aviso dice de cuál es", () => {
-    const { secondaryFields, backFields } = camposDelPase(cliente(8, 3), deli);
+    // Las cuentas a secas (lo que usa Google): en Apple, una cartilla llena ocupa la fila.
+    const { secondaryFields, backFields } = camposDelPase(cliente(8, 3), deli, { soloCuentas: true });
+    expect(camposDelPase(cliente(2, 3), deli).secondaryFields.map((f) => f.label)).toEqual(["COOKIES", "CAFÉS"]);
     expect(secondaryFields).toEqual([
       { key: "premio", label: "COOKIES", value: "¡cookie gratis!", changeMessage: "Cookies: %@" },
       { key: "premio2", label: "CAFÉS", value: "Faltan 5", changeMessage: "Cafés: %@" },

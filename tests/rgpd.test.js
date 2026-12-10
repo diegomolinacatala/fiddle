@@ -63,10 +63,11 @@ describe("promos: soft opt-in", () => {
     const c = await nuevo("s1");
     expect(c.promos_no).toBeNull();
     const conMensaje = { ...c, mensaje: "Te echamos de menos" };
-    expect(camposDelPase(conMensaje, nube).auxiliaryFields).toHaveLength(1);
+    expect(camposDelPase(conMensaje, nube).secondaryFields.map((f) => f.label)).toEqual(["PARA TI"]);
 
     const no = { ...conMensaje, promos_no: "2026-10-01T00:00:00Z" };
-    expect(camposDelPase(no, nube).auxiliaryFields).toEqual([]);
+    expect(camposDelPase(no, nube).secondaryFields.map((f) => f.label)).toEqual(["PREMIO"]);
+    expect(camposDelPase(no, nube).backFields.some((f) => f.key === "promo" || f.key === "parati")).toBe(false);
     expect(construirObjeto(no, nube, { issuerId: "1", appUrl: "https://f.test" })).not.toHaveProperty("messages");
     // Los sellos siguen: el premio está en la cara igual.
     expect(camposDelPase(no, nube).secondaryFields[0].key).toBe("premio");

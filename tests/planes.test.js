@@ -147,7 +147,7 @@ describe("lo que esconde un plan sin funciones (si el admin se las quita)", () =
   it("sin nada: ni promo en la tarjeta, ni ubicación, ni «Abierto hasta…», ni avisos ni plantilla", () => {
     const n = conPlanes(sinNada, conTodo);
     expect(promoDe(n)).toBeNull();
-    expect(camposDelPase(cliente, n).auxiliaryFields).toEqual([]);
+    expect(camposDelPase(cliente, n).secondaryFields.some((f) => f.label === "PROMO")).toBe(false);
     expect(ubicacionesApple(n)).toEqual([]);
     expect(conAbierto(n)).toBe(false);
     expect(estadoDeTienda(n, Date.now())).toBeNull();
@@ -161,7 +161,7 @@ describe("lo que esconde un plan sin funciones (si el admin se las quita)", () =
 
   it("Básico: la promo en la tarjeta, pero ni ubicación, ni «Abierto hasta…», ni avisos ni plantilla", () => {
     const n = enPlan("basico", conTodo);
-    expect(camposDelPase(cliente, n).auxiliaryFields[0]).toMatchObject({ key: "promo", value: "2x1 hoy" });
+    expect(camposDelPase(cliente, n).secondaryFields[0]).toMatchObject({ label: "PROMO", value: "2x1 hoy" });
     expect(promoDe(n)).toBe("2x1 hoy");
     expect(ubicacionesApple(n)).toHaveLength(0);
     expect(conAbierto(n)).toBe(false);
@@ -174,7 +174,7 @@ describe("lo que esconde un plan sin funciones (si el admin se las quita)", () =
 
   it("Pro: todo como siempre", () => {
     const n = enPlan("pro", conTodo);
-    expect(camposDelPase(cliente, n).auxiliaryFields[0]).toMatchObject({ key: "promo", value: "2x1 hoy" });
+    expect(camposDelPase(cliente, n).secondaryFields[0]).toMatchObject({ label: "PROMO", value: "2x1 hoy" });
     expect(ubicacionesApple(n)).toHaveLength(1);
     expect(conAvisosAvanzados(n)).toBe(true);
     expect(conPlantilla(n)).toBe(true);

@@ -406,11 +406,12 @@ Con la cartilla llena la caja pregunta "¿lo quiere ahora o se lo guardas?"
 Todo lo que mueva el saldo pasa por `SALDO` en `store.js`, que es lo que compara el
 guardado optimista: una columna de saldo nueva va ahí.
 
-En la tarjeta, **lo guardado va con SU cartilla** (lo pidió La Delicantería, 15-10-2026): el
-`GUARDADOS` de la cabecera es la suma y no dice si es un café o una cookie. Con dos cartillas,
-el campo de cada una bajo la banda dice «2 gratis» en vez de «Faltan 3» (eso ya lo dicen sus
-casillas) y en Google cada cartilla tiene su hueco de puntos («Cookies 3/8 · 2 gratis»,
-`puntosDe`). Al guardar suena; mientras le quede uno guardado, sellar esa cartilla no suena.
+En la tarjeta, **lo guardado dice QUÉ es** (lo pidió La Delicantería, 15-10-2026): el
+`GUARDADOS` de la cabecera es la suma y no dice si es un café o una cookie. En Apple, un premio
+(cartilla llena o guardado) va bajo la banda en UN campo corto: «TU PREMIO ¡café gratis!» o, con
+varios, «TUS PREMIOS 2 gratis» (`filaDePremios`; cuáles, en el reverso. Ver «Avisos» → la fila
+bajo la banda). En Google cada cartilla tiene su hueco de puntos («Cookies 3/8 ·
+2 gratis», `puntosDe`). Mientras tenga un premio, sellar no suena en Apple: la fila no cambia.
 
 Con las dos que se llenan lado a lado (La Delicantería), **los guardados se dibujan bajo la
 cuenta de su cartilla** (31-10-2026, `svgStripLlenar`): hasta `GUARDADOS_A_LA_VISTA` (3)
@@ -472,8 +473,11 @@ y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
 - **La cuenta («5/8») se escribe con `tema.cifras`** (`gruesas`, `normales` o `cuadradas`; `cifrasDe`). Sin
   elegir, cada banda sigue como estaba: cuadradas, menos las dos cartillas que se llenan lado a
   lado, que van normales (La Delicantería se queda así a propósito, 10-11-2026). Se elige en Editar tarjeta → puntos y en el Color de «Diseña tu tarjeta».
-- **Dos cartillas**: `tema.doble` = `filas` (una encima de otra) o `lados`; y CADA
-  cartilla su `modo` y su `forma` (cualquiera de MODOS, como una tienda de una). Cada
+- **Dos o tres cartillas**: `tema.doble` = `filas` (una encima de otra) o `lados`, y cada
+  cartilla guarda su `modo` y su `forma`. **El editor las iguala** (10-12-2026, lo pidió Víctor):
+  todas cuentan igual y la colocación sale de ahí, casillas en `filas` y lo demás en `lados`
+  (`ponCuenta` en `EditorTarjeta.js`); no se elige aparte. El dibujo sí aguanta mezclas (lo de
+  antes). Cada
   modo se pinta en su trozo con la caja que aguanta (`ASPECTO` en dibujo.js: un modo
   nuevo que se coma la cifra en una mitad necesita su entrada ahí). Dos casillas en filas
   y dos rellenos lado a lado tienen dibujo propio. `llenar` es el nombre viejo de lados+relleno.
@@ -634,8 +638,19 @@ nada se mide en días sueltos, sino en `retraso` = días sin venir ÷ su cadenci
 - **Apple no tiene mensajes propios.** El aviso lo dispara un CAMPO del pase que
   cambia, así que una campaña escribe `clientes.mensaje` a cada uno y ese texto
   sale como PARA TI **en el sitio de los "Faltan"** (misma clave, `premio`, para que
-  suene al ponerlo y al volver el sello), con la promo siempre a la derecha. En la
-  siguiente visita se borra y vuelven los "Faltan". En Google el mensaje va en
+  suene al ponerlo y al volver el sello). En la siguiente visita se borra y vuelven los
+  "Faltan".
+- **La fila de debajo de la banda lleva como mucho dos cosas** (10-12-2026, lo pidió Víctor,
+  `camposDelPase`): sin nada, los «Faltan» de cada cartilla; con un mensaje (PARA TI o, si no,
+  la PROMO), el mensaje ocupa la fila entera; con un premio, «TU PREMIO» (o «TUS PREMIOS 2
+  gratis»); con premio y mensaje, los dos, el premio a la izquierda. PARA TI y PROMO se ven
+  igual: la promo es la misma para todos y se queda hasta que la tienda la quita; el PARA TI es
+  de ese cliente y se va en su siguiente visita. **El mensaje va SIEMPRE en la clave `premio`**,
+  la que está en todos los casos, para que suene siempre (un campo que aparece no suena); el
+  premio va en `premio` si está solo y en `listo` si hay mensaje (llenar la cartilla con un
+  mensaje puesto no suena: el cliente está en la caja). Mientras haya mensaje o premio, sellar
+  no suena. Los mensajes, también enteros en el reverso. Google usa `soloCuentas`: sus huecos
+  de puntos y los mensajes aparte. En Google el mensaje va en
   `messages` y los textos siguen siendo los de la cuenta. Consecuencia: **solo se
   puede avisar a quien instaló el pase**; la pantalla lo dice antes de enviar.
 - Una campaña **recalcula el grupo en el servidor**. Del navegador llega su

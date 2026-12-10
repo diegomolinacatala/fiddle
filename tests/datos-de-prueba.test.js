@@ -96,3 +96,22 @@ describe("datos de prueba de dev", () => {
     expect(fuera).toHaveLength(1);
   });
 });
+
+describe("la tienda de prueba del pase", () => {
+  it("cada cliente enseña bajo la banda el caso que dice su nombre", async () => {
+    const { componerNegocio } = await import("@/lib/negocios");
+    const { camposDelPase } = await import("@/lib/apple/pase");
+    const { PRUEBA } = await import("@/lib/datosDePrueba");
+    const { negocios, clientes } = generar(ahora);
+    const negocio = componerNegocio(PRUEBA, negocios[PRUEBA]);
+    expect(negocio.cartillas).toHaveLength(3);
+    const fila = (n) => camposDelPase(clientes[`00000000-0000-4000-8000-${String(n).padStart(12, "0")}`], negocio).secondaryFields.map((f) => f.label);
+    expect(fila(1)).toEqual(["COOKIES", "CAFÉS", "NAVIDAD"]);
+    expect(fila(2)).toEqual(["PROMO"]);
+    expect(fila(3)).toEqual(["PARA TI"]);
+    expect(fila(4)).toEqual(["TU PREMIO"]);
+    expect(fila(5)).toEqual(["TUS PREMIOS"]);
+    expect(fila(6)).toEqual(["TU PREMIO", "PROMO"]);
+    expect(fila(7)).toEqual(["TUS PREMIOS", "PARA TI"]);
+  });
+});

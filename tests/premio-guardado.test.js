@@ -126,33 +126,41 @@ describe("el cliente lo ve en su tarjeta", () => {
     expect(backFields[0].value).toMatch(/1 × cookie gratis\n2 × café gratis/);
   });
 
-  it("con dos cartillas, cada campo dice lo que tiene gratis de la suya", () => {
+  it("en Apple, lo guardado ocupa la fila: es lo que tiene que pedir en caja", () => {
     const { headerFields, secondaryFields } = camposDelPase(cliente({ sellos: 3, sellos2: 5, guardados: 2 }), deli);
-    expect(secondaryFields).toEqual([
-      { key: "premio", label: "COOKIES", value: "2 gratis", changeMessage: "Cookies: %@" },
-      { key: "premio2", label: "CAFÉS", value: "Faltan 3", changeMessage: "Cafés: %@" },
-    ]);
+    expect(secondaryFields).toEqual([{ key: "premio", label: "TUS PREMIOS", value: "2 gratis", changeMessage: "Tienes %@" }]);
     // La cabecera sigue con la suma: es lo que tienen las tiendas de una cartilla.
     expect(headerFields[0]).toMatchObject({ label: "GUARDADOS", value: 2 });
   });
 
-  it("la cartilla llena manda sobre lo guardado, y al guardar el campo cambia (suena)", () => {
-    const llena = camposDelPase(cliente({ sellos2: 8, guardados2: 1 }), deli).secondaryFields[1];
+  it("solo las cuentas (Google): cada cartilla dice lo que tiene gratis de la suya", () => {
+    const { secondaryFields } = camposDelPase(cliente({ sellos: 3, sellos2: 5, guardados: 2 }), deli, { soloCuentas: true });
+    expect(secondaryFields).toEqual([
+      { key: "premio", label: "COOKIES", value: "2 gratis", changeMessage: "Cookies: %@" },
+      { key: "premio2", label: "CAFÉS", value: "Faltan 3", changeMessage: "Cafés: %@" },
+    ]);
+    const llena = camposDelPase(cliente({ sellos2: 8, guardados2: 1 }), deli, { soloCuentas: true }).secondaryFields[1];
     expect(llena.value).toBe("¡café gratis!");
-    const guardada = camposDelPase(cliente({ sellos2: 0, guardados2: 2 }), deli).secondaryFields[1];
-    expect(guardada).toMatchObject({ value: "2 gratis", changeMessage: "Cafés: %@" });
   });
 
-  it("una sola cartilla no cambia: lo guardado sigue en la cabecera", () => {
+  it("la cartilla llena y lo guardado se suman en el mismo campo", () => {
+    const [campo] = camposDelPase(cliente({ sellos2: 8, guardados2: 1 }), deli).secondaryFields;
+    expect(campo).toMatchObject({ label: "TUS PREMIOS", value: "2 gratis" });
+  });
+
+  it("una sola cartilla: un premio guardado también ocupa la fila; la cabecera sigue contándolo", () => {
     const { headerFields, secondaryFields } = camposDelPase(cliente({ sellos: 3, guardados: 1 }), nube);
-    expect(secondaryFields[0]).toMatchObject({ key: "premio", value: "Faltan 5 · café gratis" });
+    expect(secondaryFields).toEqual([{ key: "premio", label: "TU PREMIO", value: "¡café gratis!", changeMessage: "%@" }]);
     expect(headerFields).toEqual([{ key: "guardados", label: "GUARDADOS", value: 1 }]);
+    // Sin premio, como siempre.
+    expect(camposDelPase(cliente({ sellos: 3 }), nube).secondaryFields[0]).toMatchObject({ key: "premio", value: "Faltan 5 · café gratis" });
   });
 
-  it("PARA TI sigue tapando la fila; lo guardado queda en la cabecera y el reverso", () => {
+  it("premio y PARA TI van juntos; los dos, enteros en el reverso", () => {
     const { headerFields, secondaryFields, backFields } = camposDelPase(cliente({ guardados: 2, mensaje: "Hoy, tostadas a mitad de precio" }), deli);
-    expect(secondaryFields).toEqual([{ key: "premio", label: "PARA TI", value: "Hoy, tostadas a mitad de precio", changeMessage: "%@" }]);
+    expect(secondaryFields.map((f) => [f.key, f.label])).toEqual([["listo", "TUS PREMIOS"], ["premio", "PARA TI"]]);
     expect(headerFields[0]).toMatchObject({ value: 2 });
+    expect(backFields.find((f) => f.key === "parati").value).toBe("Hoy, tostadas a mitad de precio");
     expect(backFields.find((f) => f.key === "guardadosDetalle").value).toMatch(/2 × cookie gratis/);
   });
 
