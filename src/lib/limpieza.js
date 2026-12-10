@@ -1,11 +1,11 @@
 import {
   listNegocios, getNegocio, saveNegocio, getCliente, borradosPendientes, purgarCliente, clientesSinUso,
   recortarEventos, recortarTarjetasDeDispositivo, borrarNegocio, registrarBorrado,
-  ultimoIntento, registrarIntento, vaciarEspera, borrarEventosWeb,
+  ultimoIntento, registrarIntento, vaciarEspera, borrarEventosWeb, borrarUso,
 } from "./store";
 import { borrarCliente, borrarClientesDeTienda } from "./derechos";
 import { auditar } from "./auditoria";
-import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb } from "./legal";
+import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb, limiteUso } from "./legal";
 
 // ============================================================================
 // LA PASADA DIARIA: lo que se borra solo (docs/RGPD.md, 3.3, 5.2 y 7.2)
@@ -24,6 +24,7 @@ import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb } 
 //   4. Los correos de la lista de espera (lib/listaDeEspera.js) apuntados hace
 //      más de MESES_ESPERA: la tienda nunca pudo darles la tarjeta.
 //   5. Lo que pasó en la web de fiddle hace más de MESES_WEB (lib/analitica.js).
+//   6. El uso del panel de las tiendas de hace más de MESES_USO (lib/uso.js).
 //
 // Nunca lanza hacia fuera: un fallo en una tienda no para a las demás.
 // ============================================================================
@@ -110,6 +111,11 @@ async function caducarWeb(ahora, resultado) {
   resultado.webBorrados = await borrarEventosWeb({ antesDe: limiteWeb(ahora) });
 }
 
+/** Lo del uso del panel que ya cumplió su plazo. */
+async function caducarUso(ahora, resultado) {
+  resultado.usoBorrados = await borrarUso({ antesDe: limiteUso(ahora) });
+}
+
 /**
  * La pasada entera. `forzar` la corre aunque hoy ya corriera (tests).
  * @returns {Promise<object|null>} qué hizo, o null si hoy ya tocó
@@ -117,9 +123,9 @@ async function caducarWeb(ahora, resultado) {
 export async function limpiezaDiaria({ ahora = Date.now(), forzar = false } = {}) {
   if (!forzar && !(await tocaLimpieza(ahora))) return null;
   await registrarIntento(CLAVE_LIMPIEZA).catch((e) => console.error("[limpieza] no se pudo apuntar la marca:", e));
-  const resultado = { purgados: 0, caducados: 0, tiendasAnuladas: [], tiendasBorradas: [], esperaBorrados: 0, webBorrados: 0, errores: [] };
+  const resultado = { purgados: 0, caducados: 0, tiendasAnuladas: [], tiendasBorradas: [], esperaBorrados: 0, webBorrados: 0, usoBorrados: 0, errores: [] };
   // En este orden: lo que hoy se anula cae mañana, nunca en la misma pasada.
-  for (const [nombre, paso] of [["purgar", purgar], ["caducar", caducar], ["dar de baja", darDeBaja], ["lista de espera", caducarEspera], ["web", caducarWeb]]) {
+  for (const [nombre, paso] of [["purgar", purgar], ["caducar", caducar], ["dar de baja", darDeBaja], ["lista de espera", caducarEspera], ["web", caducarWeb], ["uso", caducarUso]]) {
     await paso(ahora, resultado).catch((e) => registrarFallo(resultado, nombre, e));
   }
   return resultado;

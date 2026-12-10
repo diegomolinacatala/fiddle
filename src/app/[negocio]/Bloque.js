@@ -41,7 +41,7 @@ export default function Bloque({ icono, titulo, resumen, accion = null, interrup
           <h2 style={{ fontSize: 14.5, fontWeight: 650, margin: 0 }}>{titulo}</h2>
           <div style={{ fontSize: 13, color: falta ? C.mal : C.suave, marginTop: 2, lineHeight: 1.35 }}>{resumen}</div>
           {accion && (
-            <button type="button" onClick={accion.onClick} aria-expanded={children ? abierto : undefined}
+            <button type="button" onClick={accion.onClick} aria-expanded={children ? abierto : undefined} data-uso={typeof accion.texto === "string" ? accion.texto : typeof titulo === "string" ? titulo : undefined}
               style={{ ...botonPequeno, display: "inline-flex", alignItems: "center", gap: 6, marginTop: 9 }}>
               {accion.icono && <Icono nombre={accion.icono} tam={15} />}
               {accion.texto}
@@ -49,7 +49,9 @@ export default function Bloque({ icono, titulo, resumen, accion = null, interrup
           )}
         </div>
         {interruptor && (
+          <span data-uso={typeof titulo === "string" ? `${titulo} (interruptor)` : undefined} style={{ display: "contents" }}>
           <Interruptor on={interruptor.on} onClick={interruptor.onClick} disabled={interruptor.disabled} accent={accent} etiqueta={titulo} />
+          </span>
         )}
       </div>
       {abierto && children && <div style={{ marginTop: 14 }}>{children}</div>}

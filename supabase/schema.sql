@@ -45,6 +45,9 @@ alter table clientes add column if not exists sellos2       int not null default
 -- Premios que el cliente se guardó sin gastar (uno por cartilla, ver lib/acciones.js).
 alter table clientes add column if not exists guardados     int not null default 0;
 alter table clientes add column if not exists guardados2    int not null default 0;
+-- Tercera cartilla (10-12-2026: bollería, café y una de Navidad), igual que la segunda.
+alter table clientes add column if not exists sellos3       int not null default 0;
+alter table clientes add column if not exists guardados3    int not null default 0;
 -- Tarjeta sustituida por otra del mismo iPhone (ver lib/unaTarjeta.js): serial de la nueva.
 alter table clientes add column if not exists fusionado_en  text;
 -- RGPD (docs/RGPD.md). Promos: null = las recibe; la fecha, cuándo dijo que no
@@ -293,6 +296,24 @@ create table if not exists web (
 );
 create index if not exists web_creado on web (creado, id);
 
+-- ===================== EL USO DEL PANEL =====================
+-- Qué pantallas abre una tienda en su panel y su caja (lib/uso.js, /admin/<slug> → Uso).
+-- La tienda y el rol salen de la sesión; `ruta` va sin slug ni seriales y `que` es una
+-- etiqueta escrita en el código (data-uso), nunca un texto de la pantalla. Se borra a
+-- los MESES_USO (lib/legal.js).
+create table if not exists uso (
+  id      text primary key,
+  negocio text not null,
+  rol     text not null,              -- manager | caja
+  tipo    text not null,              -- vista | clic | sale
+  ruta    text not null,
+  que     text,
+  movil   boolean not null default false,
+  creado  timestamptz not null default now()
+);
+create index if not exists uso_negocio_creado on uso (negocio, creado, id);
+create index if not exists uso_creado on uso (creado);
+
 -- ===================== CORREOS CON SEGUIMIENTO =====================
 -- Los que mandamos a mano con un píxel (/admin → Correos, /api/abierto/<id>).
 -- `para` va cifrado (lib/cifrado.js).
@@ -361,4 +382,5 @@ alter table interesados    enable row level security;
 alter table espera         enable row level security;
 alter table tareas         enable row level security;
 alter table web            enable row level security;
+alter table uso            enable row level security;
 alter table correos        enable row level security;

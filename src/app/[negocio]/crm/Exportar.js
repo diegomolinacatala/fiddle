@@ -18,7 +18,7 @@ export default function Exportar({ cuantos, queContiene, accent, onDescargar, ti
   return (
     <span style={{ position: "relative", display: "inline-block" }}>
       <button
-        type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} disabled={!cuantos}
+        type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} disabled={!cuantos} data-uso="Exportar"
         style={{ ...botonPequeno, display: "inline-flex", alignItems: "center", gap: 6, height: "100%", opacity: cuantos ? 1 : 0.5 }}
       >
         <Icono nombre="descargar" tam={15} /> Exportar

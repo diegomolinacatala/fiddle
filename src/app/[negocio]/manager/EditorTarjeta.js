@@ -5,6 +5,7 @@ import PaseVista from "@/app/PaseVista";
 import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/LogoTienda";
 import Encuadre, { abrirImagen } from "./Encuadre";
 import DisenosDeMarca from "./DisenosDeMarca";
+import { apuntarUso } from "../UsoPanel";
 import { comoDataUri, colorDelPase, cifrasDe, piezasDeTema, modoDeCartilla } from "@/lib/apple/dibujo";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
@@ -202,6 +203,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
 
   function abrir(clave) {
     setActivo({ clave, lado: lado.current });
+    apuntarUso(`Editor: ${clave}`);
     // Tocar el campo de una cartilla ("CAFÉS · Faltan 4") la deja elegida en el panel.
     if (/premio2$/.test(clave)) setCual(1);
     else if (/\.premio$/.test(clave)) setCual(0);
@@ -291,7 +293,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
         </div>
         {cambiado && <button type="button" onClick={() => { setD(deInicio); setActivo(null); }} style={chip}>Deshacer todo</button>}
         <button type="button" onClick={salir} style={botonSecundario}>Cancelar</button>
-        <button type="button" onClick={guardar} disabled={!listo || guardando} aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
+        <button type="button" onClick={guardar} disabled={!listo || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
           style={{ ...botonPrimario(d.tema.accent), opacity: listo ? 1 : 0.5, cursor: listo ? "pointer" : "default" }}>
           {guardando ? "Guardando…" : "Guardar"}
         </button>

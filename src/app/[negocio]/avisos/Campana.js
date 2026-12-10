@@ -3,6 +3,7 @@
 import Icono from "@/app/Icono";
 import { useEffect, useMemo, useState } from "react";
 import PaseVista from "@/app/PaseVista";
+import { apuntarUso } from "../UsoPanel";
 import {
   TODOS, MOMENTO, MAX_TEXTO, esPromo, horasParaEnviar, horaSugerida, cuandoEnvioTexto, infoDestino,
 } from "@/lib/envios";
@@ -83,6 +84,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
       const d = await r.json();
       if (!r.ok) return flash(d.error || "No se pudo enviar");
       flash(resumen(d, cuerpo, esTodos));
+      apuntarUso(cuerpo ? (esTodos ? "Aviso enviado: a todos" : "Aviso enviado: a un grupo") : "Aviso quitado");
       onEnviada();
     } catch {
       flash("Sin conexión: no se ha enviado");

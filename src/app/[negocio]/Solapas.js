@@ -13,7 +13,7 @@ export default function Solapas({ pestanas, activa, accent, onCambiar, children 
     <div style={{ display: "flex", gap: 8, margin: "20px 0 16px", flexWrap: "wrap", alignItems: "center", paddingTop: 16, borderTop: `1px solid ${C.borde}` }}>
       <div role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {pestanas.map(([id, texto]) => (
-          <button key={id} type="button" role="tab" aria-selected={activa === id} onClick={() => onCambiar?.(id)} style={solapa(activa === id, accent)}>
+          <button key={id} type="button" role="tab" aria-selected={activa === id} onClick={() => onCambiar?.(id)} data-uso={`Pestaña: ${typeof texto === "string" ? texto : id}`} style={solapa(activa === id, accent)}>
             {texto}
           </button>
         ))}

@@ -13,6 +13,7 @@ import PlantillaTienda from "@/app/admin/PlantillaTienda";
 import TarjetaDuenoAdmin from "@/app/admin/TarjetaDuenoAdmin";
 import PlanTienda from "@/app/admin/PlanTienda";
 import AltaSola from "@/app/admin/AltaSola";
+import UsoTienda from "@/app/admin/UsoTienda";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, estilosDelKit, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
 import Selector from "@/app/admin/Selector";
@@ -151,6 +152,7 @@ export default function AdminNegocio() {
 
         <div style={{ marginTop: 18 }}><Accesos slug={n.slug} /></div>
         {n.alta && <div style={{ marginTop: 18 }}><AltaSola alta={n.alta} ubicaciones={n.ubicaciones} otras={otras} /></div>}
+        <div style={{ marginTop: 18 }}><UsoTienda slug={n.slug} /></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20, marginTop: 18, alignItems: "start" }}>
           {/* Su plan primero: dice qué se puede encender en los dos de al lado (lib/planes.js). */}
           <PlanTienda n={n} accent={AZUL} flash={flash} onCambio={(d) => setN((x) => ({ ...x, plan: d.plan, planId: d.planId, funciones: d.funciones, cupo: d.cupo }))} />

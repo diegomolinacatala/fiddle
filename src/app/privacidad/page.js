@@ -1,7 +1,7 @@
 import { urlWeb } from "@/lib/url";
 import { getNegocio } from "@/lib/store";
 import { esSlug } from "@/lib/negocios";
-import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA, MESES_WEB } from "@/lib/legal";
+import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA, MESES_WEB, MESES_USO } from "@/lib/legal";
 import { DIAS_REF } from "@/lib/analitica";
 import { C, pagina, panel, titulo, h2 } from "@/app/ui";
 
@@ -168,12 +168,18 @@ export default async function Privacidad({ searchParams }) {
             gestionarla), y otra mantiene la sesión del personal de la tienda. No usamos cookies de
             análisis ni de publicidad, así que no hace falta pedirte permiso para ellas.
           </p>
-          <p style={{ marginBottom: 0 }}>
+          <p>
             En la web de fiddle (la portada, la demo y el alta) contamos las visitas y qué se toca, sin
             cookies y sin guardar tu IP: cada visita es un código que cambia cada día y no se puede
             relacionar contigo. Esas cuentas se borran a los {MESES_WEB} meses. Si llegas por uno de
             nuestros enlaces (el de Instagram, por ejemplo), tu navegador recuerda cuál fue durante
             {" "}{DIAS_REF} días, solo para saber qué enlace trae cafeterías; no dice nada de ti.
+          </p>
+          <p style={{ marginBottom: 0 }}>
+            En el panel de la tienda (el del dueño y la caja) apuntamos qué pantallas abre la tienda y
+            qué botones principales toca, para ayudarla a empezar y mejorar fiddle. Va ligado a la
+            tienda, no a sus clientes: nunca lo que sale en pantalla ni lo que se escribe. Se borra a
+            los {MESES_USO} meses.
           </p>
         </section>
 
