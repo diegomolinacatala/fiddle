@@ -479,12 +479,15 @@ y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
   lado, que van normales (La Delicantería se queda así a propósito, 10-11-2026). Se elige en Editar tarjeta → puntos y en el Color de «Diseña tu tarjeta».
 - **Dos o tres cartillas**: `tema.doble` = `filas` (una encima de otra) o `lados`, y cada
   cartilla guarda su `modo` y su `forma`. **El editor las iguala** (10-12-2026, lo pidió Víctor):
-  todas cuentan igual y la colocación sale de ahí, casillas en `filas` y lo demás en `lados`
+  todas cuentan igual y la colocación sale de ahí, casillas y barras en `filas` y lo demás en `lados`
   (`ponCuenta` en `EditorTarjeta.js`); no se elige aparte. El dibujo sí aguanta mezclas (lo de
   antes). Cada
   modo se pinta en su trozo con la caja que aguanta (`ASPECTO` en dibujo.js: un modo
   nuevo que se coma la cifra en una mitad necesita su entrada ahí). Dos casillas en filas
-  y dos rellenos lado a lado tienen dibujo propio. `llenar` es el nombre viejo de lados+relleno.
+  y dos rellenos lado a lado tienen dibujo propio, y las barras en filas también
+  (`svgStripBarras`, 11-12-2026, con Forn Almenar): iconos, barras y cuentas en columnas
+  comunes y colores planos, en tres estilos (`tema.barras`: `tramos` de partida,
+  `continua`, `fichas`), que se eligen en Editar tarjeta → puntos. `llenar` es el nombre viejo de lados+relleno.
 - **De dos cartillas a una no se borra nada**: la segunda se aparca en
   `cartillasAparcadas` y los `sellos2`/`guardados2` de cada cliente se quedan. Nunca
   limpiar esas columnas al quitar la segunda cartilla.
@@ -1155,6 +1158,10 @@ plataforma: no llega a ninguna tienda.
 - **El service worker no guarda las pantallas del personal** (`DEL_PERSONAL` en
   `public/sw.js`): llevan nombres y notas en el HTML. Si cambia lo que guarda, subir
   `CACHE` para que se borre lo de antes.
+- **La copia de la base vive en el repo PRIVADO `Victrozz/fiddle-copias`**, nunca aquí
+  ([docs/COPIAS.md](docs/COPIAS.md)): este repo es público y sus artefactos y logs de Actions
+  los ve cualquiera. Cada noche, comprobada, cifrada con age y guardada `DIAS_COPIAS` (30,
+  escrito a mano también allí); alargar el plazo es cambiar `/privacidad`.
 - **`supabase/schema.sql` primero, código después.** Si una columna nueva se
   despliega antes de existir en la base, producción devuelve 500.
 

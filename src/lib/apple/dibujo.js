@@ -252,6 +252,14 @@ export const MODOS_DOBLES = ["filas", "lados"];
 export const CIFRAS = ["gruesas", "normales", "cuadradas"];
 export const cifrasDe = (tema, deSiempre = "cuadradas") => (CIFRAS.includes(tema?.cifras) ? tema.cifras : deSiempre);
 /**
+ * Cómo se pintan varias cartillas en BARRA una debajo de otra, `tema.barras`
+ * (svgStripBarras, 11-12-2026, lo eligió Víctor con Forn Almenar): un tramo por punto
+ * con rayas entre filas (de partida), una barra que se llena con una muesca por
+ * punto, o cada fila en su ficha con un tramo por punto.
+ */
+export const BARRAS = ["tramos", "continua", "fichas"];
+export const barrasDe = (tema) => (BARRAS.includes(tema?.barras) ? tema.barras : "tramos");
+/**
  * Cómo se cuentan los sellos en la banda. Lo básico, a propósito (31-10-2026):
  * las fases de la luna, la constelación, la planta y compañía se quitaron por
  * recargadas. Lo que alguien tuviera guardado con ellos se pinta con el básico
@@ -1112,6 +1120,7 @@ export function svgStripDoble(temaGuardado, filas, estado = null) {
   const { doble } = piezasDeTema(tema);
   const modos = filas.map((f) => modoDeCartilla(tema, f));
   if (doble === "filas" && modos.every((m) => m === "casillas")) return svgStripCartillas(tema, filas, estado);
+  if (doble === "filas" && modos.every((m) => m === "barra")) return svgStripBarras(tema, filas, estado);
   if (doble === "lados" && modos.every((m) => m === "relleno")) {
     return filas.length > 2 ? svgStripTres(tema, filas, estado) : svgStripLlenar(tema, filas, estado);
   }
@@ -1262,6 +1271,89 @@ export function svgStripTres(temaGuardado, filas, estado = null) {
   const raya = [0.36, 0.64].map((p) => `<rect x="${n2(w * p - 3)}" y="${n2(h * 0.2)}" width="6" height="${n2(h * 0.6)}" rx="3" fill="${tenue(tema)}" fill-opacity="0.2"/>`).join("");
   return svg(w, alto, lineaDeEstado(tema, estado, w)
     + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + cuerpo + raya}</g>`);
+}
+
+/**
+ * Dos o tres cartillas en BARRA, una por fila, en columnas comunes: los iconos en
+ * una (bajo el punto de «● Abierto hasta…»), las barras empiezan y acaban en el
+ * mismo sitio y las cuentas van a la derecha, todas del mismo tamaño. Antes cada
+ * fila era una banda de barra suelta: iconos diminutos, rayas que no casaban con
+ * nada y cuentas de tamaños distintos. El estilo, `tema.barras` (BARRAS). Colores
+ * planos: el brillo de bandaBarra en tramos tan finos parecía sucio.
+ */
+export function svgStripBarras(temaGuardado, filas, estado = null) {
+  const tema = temaDelPase(temaGuardado);
+  const variante = barrasDe(tema);
+  const [w, alto] = TAM.strip.storeCard.map((v) => v * 3);
+  const arriba = estado ? ALTO_ESTADO * 3 : 0;
+  const h = alto - arriba;
+  const color = tema.accent;
+  const hex = String(color || "").replace(/[^0-9a-z]/gi, "");
+  const id = `barras-${variante}-${banda(tema)}-${hex}-${filas.map((f) => `${f.marca}${f.meta}-${f.sellos}`).join("-")}`;
+  // Los iconos empiezan donde el punto de «● Abierto hasta…» (su borde: el aro de
+  // lineaDeEstado, 5 puntos antes de la frase): una sola columna a la izquierda.
+  const izq = Math.max(w * LATERAL_SEGURO, (X_ESTADO - 5 - 3.4 * 2 - 1.5) * 3);
+  const der = w - izq;
+  const margen = estado ? 14 : 22;
+  const altoFila = (h - margen * 2) / filas.length;
+  const grueso = cifrasDe(tema, "gruesas") !== "normales";
+
+  // La cuenta, igual de grande en todas las filas: la que más ocupa manda.
+  const cuentas = filas.map((f) => [String(Math.min(Math.max(0, f.sellos), f.meta)), `/${f.meta}`]);
+  const tamMax = altoFila * 0.5;
+  const anchoMax = Math.max(...filas.map((f) => anchoCuentaNormal(String(f.meta), `/${f.meta}`, tamMax, grueso)));
+  const tope = w * 0.15; // «10/10» no se come la barra
+  const tam = Math.min(tamMax, (tamMax * tope) / anchoMax);
+  const anchoCuenta = Math.max(...filas.map((f) => anchoCuentaNormal(String(f.meta), `/${f.meta}`, tam, grueso)));
+
+  const icono = altoFila * (variante === "fichas" ? 0.62 : 0.72);
+  const xIcono = izq + (variante === "fichas" ? altoFila * 0.2 : 0) + icono / 2;
+  const x0 = xIcono + icono / 2 + w * 0.03;
+  const x1 = der - (variante === "fichas" ? altoFila * 0.2 : 0) - anchoCuenta - w * 0.035;
+
+  const cuerpo = filas.map((f, i) => {
+    const cy = margen + altoFila * (i + 0.5);
+    const n = Math.max(1, f.meta);
+    const llenos = Math.min(Math.max(0, f.sellos), n);
+    const t = { ...tema, marca: f.marca };
+    let marcas = "";
+    if (variante === "fichas") {
+      const alto = altoFila * 0.84;
+      marcas += `<rect x="${n2(izq)}" y="${n2(cy - alto / 2)}" width="${n2(der - izq)}" height="${n2(alto)}" rx="${n2(alto / 2)}" fill="${tenue(tema)}" fill-opacity="0.1"/>`;
+    }
+    if (variante === "continua") {
+      const alto = altoFila * 0.2;
+      const y = cy - alto / 2;
+      const largo = x1 - x0;
+      marcas += `<rect x="${n2(x0)}" y="${n2(y)}" width="${n2(largo)}" height="${n2(alto)}" rx="${n2(alto / 2)}" fill="${tenue(tema)}" fill-opacity="0.16"/>`;
+      if (llenos > 0) marcas += `<rect x="${n2(x0)}" y="${n2(y)}" width="${n2(largo * (llenos / n))}" height="${n2(alto)}" rx="${n2(alto / 2)}" fill="${color}"/>`;
+      // Una muesca entre punto y punto: la barra se sigue pudiendo contar.
+      marcas += Array.from({ length: n - 1 }, (_, k) => {
+        const x = x0 + (largo * (k + 1)) / n;
+        return `<rect x="${n2(x - 2)}" y="${n2(y)}" width="4" height="${n2(alto)}" fill="${tema.cardBg || "#000000"}" fill-opacity="${k + 1 < llenos ? 0.55 : 0.35}"/>`;
+      }).join("");
+    } else {
+      // tramos y fichas: un tramo por punto (en fichas, dentro de la ficha de la fila).
+      const alto = altoFila * 0.26;
+      const hueco = Math.min(12, ((x1 - x0) / n) * 0.2);
+      const ancho = (x1 - x0 - hueco * (n - 1)) / n;
+      const rx = Math.min(ancho, alto) * 0.4;
+      marcas += Array.from({ length: n }, (_, k) => `<rect x="${n2(x0 + k * (ancho + hueco))}" y="${n2(cy - alto / 2)}" width="${n2(ancho)}" height="${n2(alto)}" rx="${n2(rx)}"`
+        + (k < llenos ? ` fill="${color}"/>` : ` fill="${tenue(tema)}" fill-opacity="0.16"/>`)).join("");
+    }
+    const [hechos, total] = cuentas[i];
+    const xCuenta = x1 + w * 0.035 + anchoCuenta - anchoCuentaNormal(hechos, total, tam, grueso);
+    return marcas + colocar(t, color, xIcono, cy, icono)
+      + trazarCuentaNormal(hechos, total, color, xCuenta, cy + (tam * ALTO_MAYUSCULA) / EM / 2, tam, grueso);
+  }).join("");
+
+  const rayas = variante === "fichas" ? "" : filas.slice(1).map((_, i) => {
+    const y = margen + altoFila * (i + 1);
+    return `<rect x="${n2(izq)}" y="${n2(y - 1.5)}" width="${n2(der - izq)}" height="3" rx="1.5" fill="${tenue(tema)}" fill-opacity="0.14"/>`;
+  }).join("");
+
+  return svg(w, alto, lineaDeEstado(tema, estado, w)
+    + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + rayas + cuerpo}</g>`);
 }
 
 /** Cuántos premios guardados se dibujan bajo la cuenta; los demás los dice su campo («5 gratis»). */
