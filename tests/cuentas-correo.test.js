@@ -160,6 +160,20 @@ describe("POST /api/recuperar", () => {
     expect((await store.listAuditoria("nube")).some((a) => a.accion === "clave" && a.detalle === "recuperada por correo")).toBe(true);
   });
 
+  it("con el código y sin contraseña, entra sin tocar la que tenía (y queda apuntado)", async () => {
+    const pedido = await pedirRecuperar({ email: EMAIL });
+    const hecho = await pedirRecuperar({ reto: pedido.data.reto, codigo: ultimoCodigo(EMAIL) });
+    expect(hecho).toMatchObject({ status: 200, data: { destino: "/nube/manager" }, sesion: { negocio: "nube", rol: "manager" } });
+    expect(await comprobarAcceso(EMAIL, "la del dueño 2026")).toBeTruthy();
+    expect((await store.listAuditoria("nube")).some((a) => a.accion === "login" && a.detalle === "con código al correo")).toBe(true);
+    // El mismo código no abre una segunda sesión.
+    expect(await pedirRecuperar({ reto: pedido.data.reto, codigo: ultimoCodigo(EMAIL) })).toMatchObject({ status: 400, data: { codigoCorreo: "caducado" }, sesion: null });
+    // Un código malo no entra, con contraseña o sin ella.
+    const otro = await pedirRecuperar({ email: EMAIL });
+    const malo = ultimoCodigo(EMAIL) === "000000" ? "111111" : "000000";
+    expect(await pedirRecuperar({ reto: otro.data.reto, codigo: malo })).toMatchObject({ status: 400, data: { campo: "codigo" }, sesion: null });
+  });
+
   it("a un correo que no es de nadie no se le manda nada, pero se contesta igual", async () => {
     const pedido = await pedirRecuperar({ email: "nadie@x.es" });
     expect(pedido).toMatchObject({ status: 200, data: { email: "nadie@x.es", reto: expect.any(String) } });

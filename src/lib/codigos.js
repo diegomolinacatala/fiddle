@@ -146,6 +146,19 @@ export async function comprobarCodigo(reto, codigo, proposito, ahora = Date.now(
   return { ok: false, codigo: "mal", motivo: "Ese código no es. Míralo otra vez en el correo." };
 }
 
+/**
+ * Gasta un código ya comprobado: para lo que deja dentro (entrar con código), que un
+ * mismo código no abra dos sesiones en sus 15 minutos. Dice si ya estaba gastado.
+ * Se apunta y luego se cuenta: dos peticiones a la vez ven las dos «gastado» (mejor
+ * pedir otro código que dos sesiones).
+ * @returns {Promise<boolean>} true si ya se había usado
+ */
+export async function gastarCodigo(reto, ahora = Date.now()) {
+  const partes = (await verificarTexto(String(reto ?? ""), ahora))?.split(".");
+  if (partes?.length !== 5) return true;
+  return pasaDe(`codigo-gastado:${partes[1]}`, 1, ahora);
+}
+
 /** El correo al que va un reto (para decir «te lo hemos mandado a…»), sin comprobar nada más que la firma. */
 export async function emailDeReto(reto, ahora = Date.now()) {
   const partes = (await verificarTexto(String(reto ?? ""), ahora))?.split(".");

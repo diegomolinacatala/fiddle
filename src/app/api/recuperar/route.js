@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { getAccesoPorLogin, getNegocio, guardarAcceso } from "@/lib/store";
-import { nuevoCodigo, mandarCodigo, comprobarCodigo } from "@/lib/codigos";
+import { nuevoCodigo, mandarCodigo, comprobarCodigo, gastarCodigo } from "@/lib/codigos";
 import { claveValida } from "@/lib/accesos";
 import { hashClave, problemaClaveElegida } from "@/lib/claves";
 import { leerEmail } from "@/lib/interesados";
@@ -13,12 +13,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // ============================================================================
-// «HE OLVIDADO MI CONTRASEÑA» (público: /recuperar)
+// ENTRAR CON UN CÓDIGO AL CORREO / «HE OLVIDADO MI CONTRASEÑA» (público: /recuperar)
 // ----------------------------------------------------------------------------
 // Solo para el dueño que entra con su correo (lib/accesos.js, `login`): la caja
 // no tiene correo y su contraseña la cambia el dueño en Ajustes.
 //   POST { email }                  manda un código -> { reto }
+//   POST { reto, codigo }           deja dentro, sin tocar la contraseña
 //   POST { reto, codigo, clave }    pone la contraseña nueva y deja dentro
+// Entrar sin contraseña no abre nada nuevo: con el mismo código ya se podía poner
+// una contraseña y entrar. Es como entra el dueño de una tienda montada, que no
+// eligió ninguna (lib/invitaciones.js, alcance "montada").
 // A quien escribe un correo que no es de nadie se le contesta igual que al resto
 // (un reto, sin correo detrás): esta pantalla no dice qué correos tienen cuenta.
 // Cambiar la contraseña saca a las demás sesiones del dueño (lib/sesionVigente.js).
@@ -67,6 +71,14 @@ export async function POST(request) {
     const dueno = await filaDelDueno(r.email);
     if (!dueno) return NextResponse.json({ error: "Ese correo no entra en ninguna cafetería. Si la caja es tuya, entra con su usuario.", campo: "email" }, { status: 400 });
     const { fila, negocio } = dueno;
+    if (!secretoSesion()) return jsonError("Login desactivado: falta AUTH_SECRET en el servidor", 503);
+    const quien = { negocio: negocio.slug, rol: "manager" };
+
+    if (clave === undefined || clave === "") {
+      if (await gastarCodigo(reto)) return yaUsado();
+      await auditar(quien, negocio.slug, "login", "con código al correo");
+      return dentro(negocio.slug);
+    }
 
     const problema = problemaClaveElegida(clave, r.email);
     if (problema) return NextResponse.json({ error: problema, campo: "clave" }, { status: 400 });
@@ -74,15 +86,22 @@ export async function POST(request) {
       return NextResponse.json({ error: "No puede ser la misma que la de la caja: la sabe quien la use", campo: "clave" }, { status: 400 });
     }
     if (await usoExcedido("invitacion", ip)) return jsonError("Demasiados intentos. Espera unos minutos.", 429);
-    if (!secretoSesion()) return jsonError("Login desactivado: falta AUTH_SECRET en el servidor", 503);
+    if (await gastarCodigo(reto)) return yaUsado();
 
     await guardarAcceso({ usuario: fila.usuario, negocio: negocio.slug, rol: "manager", hash: await hashClave(clave, "elegida") });
-    const quien = { negocio: negocio.slug, rol: "manager" };
     await auditar(quien, negocio.slug, "clave", "recuperada por correo");
-    const res = NextResponse.json({ ok: true, destino: `/${negocio.slug}/manager` });
-    res.cookies.set(COOKIE, await firmarSesion(negocio.slug, "manager"), cookieSesion("manager"));
-    return res;
+    return dentro(negocio.slug);
   } catch (e) {
     return errorInterno("recuperar", e);
   }
+}
+
+// El código ya dejó entrar una vez: la pantalla vuelve al correo para pedir otro.
+const yaUsado = () => NextResponse.json({ error: "Ese código ya se usó. Pide otro.", campo: "codigo", codigoCorreo: "caducado" }, { status: 400 });
+
+// La sesión del dueño, firmada después de guardar (lib/sesionVigente.js), y a su panel.
+async function dentro(slug) {
+  const res = NextResponse.json({ ok: true, destino: `/${slug}/manager` });
+  res.cookies.set(COOKIE, await firmarSesion(slug, "manager"), cookieSesion("manager"));
+  return res;
 }

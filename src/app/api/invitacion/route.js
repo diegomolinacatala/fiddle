@@ -22,6 +22,9 @@ export const dynamic = "force-dynamic";
 //                                        fija correo y contraseña del dueño y usuario y
 //                                        contraseña de la caja (alcance "alta") y deja dentro
 //   POST { token, reto, codigo, manager }   solo lo del dueño (alcance "manager")
+//   POST { token, reto, codigo, codigoCaja }  tienda montada (alcance "montada"): el
+//                                        código de cifras de la caja; el dueño entra
+//                                        luego con un código al correo
 // Un 410 lleva `codigo` (incompleto, desconocido, usada, caducada, sin_tienda):
 // la página aconseja con él, y aquí queda en el log de Vercel SIN el token,
 // que es lo único que permite ver desde el servidor que un enlace falló.
@@ -35,10 +38,12 @@ const LIMITE_COMPROBAR = { max: 60, ventanaMs: 10 * 60 * 1000 };
 export async function POST(request) {
   try {
     const cuerpo = await request.json().catch(() => ({}));
-    const { token, email, reto, codigo, manager } = cuerpo;
+    const { token, email, reto, codigo, manager, codigoCaja } = cuerpo;
     const ip = ipDe(request) || "?";
+    // ¿Es el último paso? Con contraseña del dueño ("alta", "manager") o con el código de la caja ("montada").
+    const acepta = manager !== undefined || codigoCaja !== undefined;
 
-    if (manager === undefined && reto === undefined && email === undefined) {
+    if (!acepta && reto === undefined && email === undefined) {
       if (limiteEnMemoria(`invitacion-leer:${ip}`, LIMITE_COMPROBAR)) return jsonError("Demasiados intentos. Espera unos minutos.", 429);
       const r = await leerInvitacion(token);
       if (!r.ok) return rechazada(r);
@@ -52,7 +57,7 @@ export async function POST(request) {
       return NextResponse.json({ reto: r.reto, email: r.email });
     }
 
-    if (manager === undefined) {
+    if (!acepta) {
       if (limiteEnMemoria(`invitacion-codigo:${ip}`, LIMITE_COMPROBAR)) return jsonError("Demasiados intentos. Espera unos minutos.", 429);
       const r = await verificarCodigoDeInvitacion(token, reto, codigo);
       if (!r.ok) return r.campo ? fallo(r) : rechazada(r);
@@ -70,8 +75,9 @@ export async function POST(request) {
     // Entra ya como manager: acaba de elegir la contraseña, pedírsela otra vez sobra.
     // Una tienda recién dada de alta empieza por sus primeros pasos (lib/primerosPasos.js);
     // quien recupera su acceso vuelve a su panel.
-    const destino = r.alcance === "alta" && (await tienePrimerosPasos(r.negocio)) ? "primeros-pasos" : "manager";
-    const res = NextResponse.json({ ok: true, destino: `/${r.negocio}/${destino}` });
+    const destino = r.alcance !== "manager" && (await tienePrimerosPasos(r.negocio)) ? "primeros-pasos" : "manager";
+    // `cajaUsuario`: la pantalla de una tienda montada lo enseña al acabar (ahí no lo eligió él).
+    const res = NextResponse.json({ ok: true, destino: `/${r.negocio}/${destino}`, ...(r.alcance === "montada" ? { cajaUsuario: r.cajaLogin } : {}) });
     res.cookies.set(COOKIE, await firmarSesion(r.negocio, "manager"), cookieSesion("manager"));
     return res;
   } catch (e) {

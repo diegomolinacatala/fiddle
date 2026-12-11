@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { crearInvitacion, getInvitacion, gastarInvitacion, reabrirInvitacion, invitacionesDeNegocio, getNegocio, guardarAcceso, hasSupabase, accesosDeNegocio } from "./store";
 import { hashClave, problemaClaveElegida } from "./claves";
-import { claveValida, correoLibre, usuarioCajaOcupado, normalizarLogin } from "./accesos";
+import { claveValida, correoLibre, usuarioCajaOcupado, normalizarLogin, problemaUsuarioCaja } from "./accesos";
+import { problemaCodigoCaja, limpiarCodigoCaja } from "./codigoCaja";
 import { nuevoCodigo, mandarCodigo, comprobarCodigo } from "./codigos";
 import { usuarioDe, claveDe } from "./auth";
 import { appUrl } from "./url";
@@ -39,7 +40,14 @@ export const DIAS_VALIDA = 7;
 // la del dueño, para recuperarla cuando la pierde; la caja no se entera. Es el mismo
 // enlace, la misma tabla y la misma pantalla: cuando la recuperación la haga Supabase
 // Auth por correo (CLAUDE.md → Cuentas), esto se convierte en eso, no se duplica.
-export const ALCANCES = ["alta", "manager"];
+//
+// "montada": la tienda que dejamos hecha nosotros (le escribimos por Instagram y le
+// montamos la tarjeta con su logo y sus colores). Lo mínimo para empezar: su correo,
+// verificado con el código, y un código de cifras para la caja (lib/codigoCaja.js).
+// El usuario de la caja lo pone el sistema y el dueño NO elige contraseña: entra con
+// un código al correo (/recuperar, «Entrar con un código») y, si quiere, pone una
+// desde ahí. Su hash es uno al azar que nadie conoce: ninguna contraseña lo abre.
+export const ALCANCES = ["alta", "manager", "montada"];
 
 const huellaDe = (token) => createHash("sha256").update(String(token)).digest("hex");
 
@@ -93,6 +101,16 @@ export async function leerInvitacion(token, ahora = Date.now()) {
   };
 }
 
+/**
+ * El usuario de la caja que se ofrece (y el que se pone solo en una tienda
+ * montada): `<slug>-caja`. Un slug largo (hasta 26) pasa de los 30 que admite un
+ * usuario de caja: se recorta el slug, no el «-caja», que es lo que se entiende.
+ */
+export function usuarioCajaDePartida(slug) {
+  const deSiempre = usuarioDe(slug, "caja");
+  return problemaUsuarioCaja(deSiempre) ? `${String(slug).slice(0, 25).replace(/-+$/, "")}-caja` : deSiempre;
+}
+
 /** Para qué es el código de un enlace: el de una invitación no vale en otra. */
 const propositoDe = (token) => `inv:${huellaDe(token).slice(0, 24)}`;
 
@@ -107,7 +125,7 @@ export async function sugerenciasDe(negocio) {
   const de = (rol) => filas.find((f) => f.usuario === usuarioDe(negocio.slug, rol));
   return {
     email: de("manager")?.login || negocio.alta?.email || null,
-    cajaUsuario: de("caja")?.login || usuarioDe(negocio.slug, "caja"),
+    cajaUsuario: de("caja")?.login || usuarioCajaDePartida(negocio.slug),
     yaEntra: filas.length > 0 || Boolean(claveDe(negocio.slug, "manager") || claveDe(negocio.slug, "caja")),
   };
 }
@@ -143,12 +161,13 @@ export async function verificarCodigoDeInvitacion(token, reto, codigo, ahora = D
 /**
  * Fija el correo y la contraseña del dueño y, con alcance "alta", el usuario y la
  * contraseña de la caja; y gasta el enlace. Las contraseñas van como ELEGIDAS
- * (lib/claves.js): se comparan tal cual.
+ * (lib/claves.js): se comparan tal cual. Con alcance "montada", en vez de
+ * contraseñas, `codigoCaja` (lib/codigoCaja.js).
  * @param {string} token
- * @param {{reto:string, codigo:string, manager:string, cajaUsuario?:string, caja?:string}} datos
- * @returns {Promise<{ok:true, negocio:string, alcance:string, email:string} | {ok:false, motivo:string, codigo?:string, campo?:string}>}
+ * @param {{reto:string, codigo:string, manager?:string, cajaUsuario?:string, caja?:string, codigoCaja?:string}} datos
+ * @returns {Promise<{ok:true, negocio:string, alcance:string, email:string, cajaLogin:string|null} | {ok:false, motivo:string, codigo?:string, campo?:string}>}
  */
-export async function aceptarInvitacion(token, { reto, codigo, manager, cajaUsuario, caja }, ahora = Date.now()) {
+export async function aceptarInvitacion(token, { reto, codigo, manager, cajaUsuario, caja, codigoCaja }, ahora = Date.now()) {
   const inv = await leerInvitacion(token, ahora);
   if (!inv.ok) return inv;
   const { negocio, alcance } = inv;
@@ -159,33 +178,12 @@ export async function aceptarInvitacion(token, { reto, codigo, manager, cajaUsua
   if (!verificado.ok) return verificado;
   const email = verificado.email;
 
-  const malManager = problemaClaveElegida(manager, email);
-  if (malManager) return { ok: false, motivo: malManager, campo: "manager" };
-
   // Qué se va a guardar. Los hashes se calculan antes de gastar el enlace (tardan).
-  let cambios;
-  if (alcance === "manager") {
-    // La caja sigue con la suya, y la sabe todo el personal: la nueva no puede ser esa.
-    if (await claveValida(slug, "caja", manager)) {
-      return { ok: false, motivo: "No puede ser la misma que la de la caja: la sabe quien la use", campo: "manager" };
-    }
-    cambios = [{ usuario: usuarioDe(slug, "manager"), rol: "manager", hash: await hashClave(manager, "elegida"), login: email }];
-  } else {
-    const loginCaja = normalizarLogin(cajaUsuario);
-    const malUsuario = await usuarioCajaOcupado(loginCaja, slug);
-    if (malUsuario) return { ok: false, motivo: malUsuario, campo: "cajaUsuario" };
-    const malCaja = problemaClaveElegida(caja, loginCaja);
-    if (malCaja) return { ok: false, motivo: malCaja, campo: "caja" };
-    // La de la caja la sabrá cualquier empleado: no puede abrir también el manager.
-    if (String(manager).trim() === String(caja).trim()) {
-      return { ok: false, motivo: "La de la caja tiene que ser distinta de la tuya", campo: "caja" };
-    }
-    const [hashManager, hashCaja] = await Promise.all([hashClave(manager, "elegida"), hashClave(caja, "elegida")]);
-    cambios = [
-      { usuario: usuarioDe(slug, "manager"), rol: "manager", hash: hashManager, login: email },
-      { usuario: usuarioDe(slug, "caja"), rol: "caja", hash: hashCaja, login: loginCaja },
-    ];
-  }
+  const r = alcance === "montada"
+    ? await cambiosDeMontada(slug, email, codigoCaja)
+    : await cambiosConContrasenas(slug, alcance, email, { manager, cajaUsuario, caja });
+  if (!r.ok) return r;
+  const { cambios, cajaLogin } = r;
 
   // Primero se gasta el enlace, que es atómico: con dos pestañas, o un reintento del
   // navegador tras un corte, solo UNA petición escribe contraseñas y firma sesión;
@@ -209,7 +207,68 @@ export async function aceptarInvitacion(token, { reto, codigo, manager, cajaUsua
     }
     throw e;
   }
-  return { ok: true, negocio: slug, alcance, email };
+  return { ok: true, negocio: slug, alcance, email, cajaLogin };
+}
+
+/**
+ * Lo que guardan "alta" y "manager": la contraseña que elige el dueño y, con "alta",
+ * el usuario y la contraseña de la caja.
+ */
+async function cambiosConContrasenas(slug, alcance, email, { manager, cajaUsuario, caja }) {
+  const malManager = problemaClaveElegida(manager, email);
+  if (malManager) return { ok: false, motivo: malManager, campo: "manager" };
+  if (alcance === "manager") {
+    // La caja sigue con la suya, y la sabe todo el personal: la nueva no puede ser esa.
+    if (await claveValida(slug, "caja", manager)) {
+      return { ok: false, motivo: "No puede ser la misma que la de la caja: la sabe quien la use", campo: "manager" };
+    }
+    return { ok: true, cajaLogin: null, cambios: [{ usuario: usuarioDe(slug, "manager"), rol: "manager", hash: await hashClave(manager, "elegida"), login: email }] };
+  }
+  const loginCaja = normalizarLogin(cajaUsuario);
+  const malUsuario = await usuarioCajaOcupado(loginCaja, slug);
+  if (malUsuario) return { ok: false, motivo: malUsuario, campo: "cajaUsuario" };
+  const malCaja = problemaClaveElegida(caja, loginCaja);
+  if (malCaja) return { ok: false, motivo: malCaja, campo: "caja" };
+  // La de la caja la sabrá cualquier empleado: no puede abrir también el manager.
+  if (String(manager).trim() === String(caja).trim()) {
+    return { ok: false, motivo: "La de la caja tiene que ser distinta de la tuya", campo: "caja" };
+  }
+  const [hashManager, hashCaja] = await Promise.all([hashClave(manager, "elegida"), hashClave(caja, "elegida")]);
+  return {
+    ok: true,
+    cajaLogin: loginCaja,
+    cambios: [
+      { usuario: usuarioDe(slug, "manager"), rol: "manager", hash: hashManager, login: email },
+      { usuario: usuarioDe(slug, "caja"), rol: "caja", hash: hashCaja, login: loginCaja },
+    ],
+  };
+}
+
+/**
+ * Lo que guarda una tienda montada: el correo del dueño con una contraseña al azar
+ * que nadie sabe (entra con código al correo) y la caja con su usuario de partida
+ * y el código de cifras que elige el dueño.
+ */
+async function cambiosDeMontada(slug, email, codigoCaja) {
+  const codigo = limpiarCodigoCaja(codigoCaja);
+  const malCodigo = problemaCodigoCaja(codigo);
+  if (malCodigo) return { ok: false, motivo: malCodigo, campo: "codigoCaja" };
+  const cajaLogin = usuarioCajaDePartida(slug);
+  const ocupado = await usuarioCajaOcupado(cajaLogin, slug);
+  // No le pasa al dueño (él no elige el usuario): que nos avise, que lo arreglamos.
+  if (ocupado) return { ok: false, motivo: "No se pudo preparar el usuario de la caja. Avísanos y lo arreglamos.", campo: "codigoCaja" };
+  const [hashManager, hashCaja] = await Promise.all([
+    hashClave(randomBytes(32).toString("base64url"), "elegida"),
+    hashClave(codigo, "elegida"),
+  ]);
+  return {
+    ok: true,
+    cajaLogin,
+    cambios: [
+      { usuario: usuarioDe(slug, "manager"), rol: "manager", hash: hashManager, login: email },
+      { usuario: usuarioDe(slug, "caja"), rol: "caja", hash: hashCaja, login: cajaLogin },
+    ],
+  };
 }
 
 /**

@@ -30,7 +30,8 @@ export async function GET(request) {
 
 // POST { slug, alcance? } -> enlace de invitación nuevo para el dueño de la tienda
 // (el middleware ya exige admin). `alcance` "alta" (las dos contraseñas; lo de
-// siempre) o "manager" (solo la suya: para recuperarla sin tocar la caja). Los
+// siempre), "manager" (solo la suya: para recuperarla sin tocar la caja) o
+// "montada" (la tarjeta se la dejamos hecha: su correo y el código de la caja). Los
 // anteriores sin usar dejan de valer, del alcance que sean. Queda en `auditoria`
 // quién lo creó y con qué alcance (sin el token).
 export async function POST(request) {
@@ -39,7 +40,7 @@ export async function POST(request) {
   try {
     const { slug, alcance = "alta" } = await request.json().catch(() => ({}));
     if (!esSlug(slug)) return jsonError("Falta slug", 400);
-    if (!ALCANCES.includes(alcance)) return jsonError("Alcance no válido (alta | manager)", 400);
+    if (!ALCANCES.includes(alcance)) return jsonError("Alcance no válido (alta | manager | montada)", 400);
     const negocio = await getNegocio(slug);
     if (!negocio) return jsonError("Esa tienda no existe (o está archivada)", 404);
     const { url, token, caduca } = await nuevaInvitacion(slug, { alcance });
