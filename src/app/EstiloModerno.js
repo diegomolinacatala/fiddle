@@ -3,10 +3,12 @@
 // ----------------------------------------------------------------------------
 // Sale de la maqueta del móvil (app/maqueta), que gustó. No cambia QUÉ hay en
 // cada pantalla ni dónde: solo cómo se ve.
-//   - En el móvil, siempre: paneles translúcidos sobre un fondo de color, ventanas
-//     que entran deslizándose y, en el panel del dueño, las pestañas en una barra
-//     que flota abajo, al alcance del pulgar.
-//   - En el ordenador, solo con «Moderno claro» u «Moderno oscuro» (BotonTema).
+//   - Paneles translúcidos sobre un fondo de color y ventanas que entran
+//     deslizándose, en el ordenador y en el móvil (desde el 11-12-2026 es el único
+//     aspecto: `data-estilo="moderno"` lo pone siempre temprano.js).
+//   - En el móvil, además, las pestañas del panel del dueño en una barra que flota
+//     abajo, al alcance del pulgar.
+// Con VIDRIO = false (temprano.js) no se pinta nada y vuelve el aspecto de antes.
 // Lo pone `<EstiloModerno acento=… />` en cada pantalla del personal (panel del
 // dueño, caja, ficha /w, admin, login, invitación, recuperar). NO en /home, /alta,
 // los primeros pasos (llevan el diseño de la web) ni en lo del cliente (/<slug>,
@@ -20,6 +22,8 @@
 // (el editor de la tarjeta) llevan el fondo de color y entran subiendo. Lo del
 // cliente (`.claro`: la tarjeta en el editor) se queda como es.
 // ============================================================================
+
+import { VIDRIO } from "@/app/temprano";
 
 export const MOVIL = "(max-width: 759px)";
 
@@ -145,6 +149,7 @@ const VERDE_FIDDLE = "#1f4d3a";
 
 /** El vidrio en esta pantalla. `acento`: el color de la tienda, que tiñe el fondo. */
 export default function EstiloModerno({ acento = VERDE_FIDDLE }) {
+  if (!VIDRIO) return null;
   const color = /^#[0-9a-f]{6}$/i.test(acento || "") ? acento : VERDE_FIDDLE;
   return <style>{`body { --acento: ${color}; }${HOJA}`}</style>;
 }
