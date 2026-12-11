@@ -447,7 +447,7 @@ Ver [docs/ANDROID.md](docs/ANDROID.md) y [docs/GOOGLE-WALLET.md](docs/GOOGLE-WAL
 - **Endpoints de push**: solo servicios reales (`push/suscripcion.js`). Aflojar esa
   lista convierte el servidor en un proxy para pegar a URLs internas.
 - **El modo, de cada dispositivo** (`app/BotonTema.js`, al lado de «Salir» en manager, caja
-  y admin; claro de partida): Claro, Oscuro, Automático (el del teléfono) y Moderno. **Moderno es el
+  y admin; claro de partida): Claro, Oscuro, Automático (el del teléfono) y Moderno claro y oscuro (no siguen al teléfono). **Moderno es el
   vidrio del panel del dueño** (`[negocio]/estiloModerno.js`, 11-12-2026, lo pidió Víctor tras la
   maqueta del móvil): en el MÓVIL el panel lo lleva siempre, con las pestañas en una barra que flota
   abajo; en el ordenador solo con «Moderno». Es CSS sobre `.gestion` que da otro valor a las

@@ -14,14 +14,15 @@ import { C, botonPequeno, RADIO } from "@/app/ui";
 // Claro de partida. Se guarda en el navegador y lo aplica TEMA_TEMPRANO al
 // cargar; aquí se cambia <html> y se apunta.
 // «Moderno» es el vidrio del panel del dueño (en el móvil lo lleva siempre); en la
-// caja y el admin se queda en el automático.
+// caja y el admin es solo claro u oscuro.
 // ============================================================================
 
 const OPCIONES = {
   claro: ["Claro", "sol"],
   oscuro: ["Oscuro", "luna"],
   auto: ["Automático", "movil"],
-  moderno: ["Moderno", "estrella"],
+  moderno: ["Moderno claro", "estrella"],
+  "moderno-oscuro": ["Moderno oscuro", "estrella"],
 };
 
 export default function BotonTema() {
@@ -34,9 +35,9 @@ export default function BotonTema() {
     try { guardado = localStorage.getItem(CLAVE_TEMA) || "claro"; } catch { /* sin almacén */ }
     setModo(MODOS_TEMA.includes(guardado) ? guardado : "claro");
   }, []);
-  // Automático y moderno siguen al teléfono también si cambia con la página abierta.
+  // El automático sigue al teléfono también si cambia con la página abierta.
   useEffect(() => {
-    if (modo !== "auto" && modo !== "moderno") return;
+    if (modo !== "auto") return;
     const mq = matchMedia("(prefers-color-scheme: dark)");
     const cambio = () => aplicarModo(modo);
     mq.addEventListener("change", cambio);
