@@ -103,7 +103,20 @@ function aplicarTema(modo) {
   const oscuro = modo === "oscuro" || (modo === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
   if (oscuro) document.documentElement.dataset.tema = "oscuro";
   else delete document.documentElement.dataset.tema;
+  // La barra de estado del teléfono, del color de la app: instalada no se nota dónde acaba una y empieza la otra.
+  let meta = document.querySelector('meta[name="theme-color"]');
+  if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); }
+  meta.content = getComputedStyle(document.documentElement).getPropertyValue("--c-fondo").trim() || "#f5f6f8";
 }
+
+/** Un toque que se nota en la mano (solo Android: Safari no deja vibrar). */
+const vibrar = (ms = 10) => { try { navigator.vibrate?.(ms); } catch { /* sin vibración */ } };
+
+// Lo mismo que la caja: lo que se puede deshacer se queda unos segundos con su botón.
+const SEGUNDOS_DESHACER = 5;
+
+// «Pon en marcha tu tarjeta»: los seis pasos del dueño nuevo (primeros-pasos).
+const PASOS = ["Diseña tu tarjeta", "Imprime el QR del mostrador", "Pon el horario", "Tu primer cliente", "Manda tu primer aviso", "Añade la tarjeta del dueño"];
 
 export default function Maqueta() {
   const [pestana, setPestana] = useState("hoy");
@@ -111,7 +124,11 @@ export default function Maqueta() {
   const [perfil, setPerfil] = useState(false);
   const [pantalla, setPantalla] = useState(null); // {tipo: "ajustes" | "fila", titulo, fila}
   const [compositor, setCompositor] = useState(null); // «Nuevo aviso»: el destino de partida
-  const [aviso, setAviso] = useState("");
+  const [aviso, setAvisoCrudo] = useState(null); // {texto, deshacer?}
+  const [dir, setDir] = useState("tab"); // cómo entra la pantalla: push, pop, tab o nada (tras deslizar)
+  const [atras, setAtras] = useState(null); // deslizar desde el borde para volver: cuánto
+  const [pasos, setPasos] = useState(2); // «Pon en marcha»: cuántos de 6 hechos
+  const [puestaFuera, setPuestaFuera] = useState(false);
   const [tema, setTema] = useState("claro");
   const [plegado, setPlegado] = useState(false);
   const [refresco, setRefresco] = useState(0); // tirar hacia abajo: 0 nada, >0 cuánto, -1 actualizando
@@ -132,12 +149,21 @@ export default function Maqueta() {
   }, [tema]);
   useEffect(() => {
     if (!aviso) return;
-    const t = setTimeout(() => setAviso(""), 2200);
+    const t = setTimeout(() => setAvisoCrudo(null), aviso.deshacer ? SEGUNDOS_DESHACER * 1000 : 2200);
     return () => clearTimeout(t);
   }, [aviso]);
+  // Hechos los seis pasos, la tarjeta de «Pon en marcha» lo celebra un momento y se va.
+  useEffect(() => {
+    if (pasos < PASOS.length) return;
+    const t = setTimeout(() => setPuestaFuera(true), 2600);
+    return () => clearTimeout(t);
+  }, [pasos]);
+
+  /** Un aviso abajo; con `deshacer`, lleva su botón y dura más (como la caja). */
+  const setAviso = (texto, deshacer = null) => setAvisoCrudo({ texto, deshacer });
 
   const maqueta = () => setAviso("Es una maqueta: no se guarda nada");
-  const escanear = () => setAviso("Aquí se abriría la caja con la cámara");
+  const escanear = () => { vibrar(); setAviso("Aquí se abriría la caja con la cámara"); };
 
   function elegirTema(modo) {
     setTema(modo);
@@ -154,11 +180,23 @@ export default function Maqueta() {
       document.getElementById("maqueta-cuerpo")?.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    setDir("tab");
     setPestana(id);
     setPantalla(null);
     arriba();
   }
-  function abrir(p) { setPantalla(p); arriba(); }
+  function abrir(p) { setDir("push"); setPantalla(p); arriba(); }
+  function volver(animar = true) { setDir(animar ? "pop" : "nada"); setPantalla(null); setAtras(null); arriba(); }
+
+  // Deslizar desde el borde izquierdo para volver, como en iOS.
+  const borde = useRef(null);
+  function bordeAbajo(e) { borde.current = e.clientX; e.currentTarget.setPointerCapture?.(e.pointerId); setAtras(0); }
+  function bordeMueve(e) { if (borde.current != null) setAtras(Math.max(0, e.clientX - borde.current)); }
+  function bordeArriba() {
+    if (borde.current == null) return;
+    borde.current = null;
+    if ((atras || 0) > 90) { vibrar(); volver(false); } else setAtras(null);
+  }
 
   const componer = (destino) => setCompositor(destino || "todos");
 
@@ -178,6 +216,21 @@ export default function Maqueta() {
       setRefresco(-1);
       setTimeout(() => { setRefresco(0); setAviso("Al día · hace un momento"); }, 900);
     } else if (refresco > 0) setRefresco(0);
+  }
+
+  function cambiarAjuste(clave, nombre) {
+    const antes = ajustes[clave];
+    setAjustes((a) => ({ ...a, [clave]: !antes }));
+    setAviso(`${nombre}, ${antes ? "apagado" : "encendido"}`, () => setAjustes((a) => ({ ...a, [clave]: antes })));
+  }
+
+  // Un paso de «Pon en marcha» hecho: vuelve a Hoy y se puede deshacer.
+  function hacerPaso() {
+    const antes = pasos;
+    vibrar();
+    setPasos(antes + 1);
+    volver();
+    setAviso(antes + 1 === PASOS.length ? "¡Todo listo!" : `Hecho: ${PASOS[antes].toLowerCase()}`, () => { setPasos(antes); setPuestaFuera(false); });
   }
 
   const abrirAjustes = () => { setPerfil(false); abrir({ tipo: "ajustes", titulo: "Ajustes" }); };
@@ -204,10 +257,10 @@ export default function Maqueta() {
       <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
         <FilaInterruptor on={ajustes.abierto} accent={ACCENT} icono="reloj" titulo="Abierto hasta…"
           texto="En la tarjeta: «● Abierto hasta las 20:00»"
-          onClick={() => setAjustes((a) => ({ ...a, abierto: !a.abierto }))} />
+          onClick={() => cambiarAjuste("abierto", "«Abierto hasta…»")} />
         <FilaInterruptor on={ajustes.nombre} accent={ACCENT} icono="editar" titulo="Pedir el nombre al escanear"
           texto="Apagado: la tarjeta sale directa"
-          onClick={() => setAjustes((a) => ({ ...a, nombre: !a.nombre }))} />
+          onClick={() => cambiarAjuste("nombre", "Pedir el nombre")} />
       </div>
       <Seccion titulo="Tu cuenta">
         <Fila icono="candado" titulo="Cambiar mi contraseña" onClick={maqueta} />
@@ -235,7 +288,7 @@ export default function Maqueta() {
       }}>
         <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", padding: "6px 12px", minHeight: 44 }}>
           {pantalla ? (
-            <button type="button" onClick={() => { setPantalla(null); arriba(); }} aria-label="Volver" style={botonRedondo}>
+            <button type="button" onClick={() => volver()} aria-label="Volver" style={botonRedondo}>
               <Icono nombre="volver" tam={22} />
             </button>
           ) : (
@@ -260,7 +313,11 @@ export default function Maqueta() {
       {/* Lo de cada pestaña; se desplaza solo esto, las dos barras se quedan. */}
       <main id="maqueta-cuerpo" onScroll={(e) => setPlegado(e.currentTarget.scrollTop > PLEGAR)}
         onTouchStart={empiezaTiron} onTouchMove={sigueTiron} onTouchEnd={sueltaTiron}
-        style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
+        style={{
+          flex: 1, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain",
+          transform: atras ? `translateX(${atras}px)` : "none", transition: atras != null && borde.current != null ? "none" : "transform .25s cubic-bezier(.2,.8,.2,1)",
+          boxShadow: atras ? "-8px 0 24px rgba(0,0,0,.12)" : "none",
+        }}>
         <div style={{
           height: refresco < 0 ? 44 : refresco, overflow: "hidden", display: "grid", placeItems: "center", color: C.suave,
           transition: refresco > 0 ? "none" : "height .2s",
@@ -269,7 +326,10 @@ export default function Maqueta() {
             <Icono nombre="deshacer" tam={20} />
           </span>
         </div>
-        <div style={{ maxWidth: 560, margin: "0 auto" }}>
+        <div key={pantalla ? `p-${pantalla.titulo}` : `t-${pestana}`} style={{
+          maxWidth: 560, margin: "0 auto",
+          animation: { push: "mq-entra .32s cubic-bezier(.2,.8,.2,1)", pop: "mq-vuelve .28s cubic-bezier(.2,.8,.2,1)", tab: "mq-fundido .16s ease-out", nada: "none" }[dir],
+        }}>
           <div style={{ padding: "0 16px" }}>
             {pestana === "hoy" && !pantalla && <div style={{ fontSize: 13, color: C.suave, fontWeight: 600 }}>Jueves, 11 de diciembre</div>}
             <h1 style={{ fontSize: 32, fontWeight: 750, margin: "0 0 12px", letterSpacing: "-0.025em", lineHeight: 1.1 }}>{tituloGrande}</h1>
@@ -298,10 +358,12 @@ export default function Maqueta() {
               pantalla.tipo === "ajustes" ? pantallaAjustes
                 : pantalla.tipo === "cifra" ? <PantallaCifra id={pantalla.id} componer={componer} />
                 : pantalla.tipo === "grupo" ? <PantallaGrupo grupo={pantalla.grupo} componer={componer} />
+                : pantalla.tipo === "pasos" ? <PantallaPasos hechos={pasos} hacer={hacerPaso} />
                 : <Detalle fila={pantalla.fila} maqueta={maqueta} />
             ) : (
               <>
-                {pestana === "hoy" && <Hoy escanear={escanear} maqueta={maqueta} irA={(id) => ir(id)} componer={componer} abrirCifra={(id) => abrir({ tipo: "cifra", id, titulo: CIFRAS[id].titulo })} />}
+                {pestana === "hoy" && <Hoy escanear={escanear} maqueta={maqueta} irA={(id) => ir(id)} componer={componer}
+                  pasos={pasos} puestaFuera={puestaFuera} abrirPasos={() => abrir({ tipo: "pasos", titulo: "Pon en marcha" })} abrirCifra={(id) => abrir({ tipo: "cifra", id, titulo: CIFRAS[id].titulo })} />}
                 {pestana === "tienda" && <Tienda abrir={(f) => abrir({ tipo: "fila", titulo: f.titulo, fila: f })} />}
                 {pestana === "clientes" && <Clientes sub={sub.clientes} maqueta={maqueta} componer={componer} abrir={abrir} />}
                 {pestana === "avisos" && <Avisos sub={sub.avisos} />}
@@ -311,6 +373,12 @@ export default function Maqueta() {
           </div>
         </div>
       </main>
+
+      {/* El borde que se arrastra para volver: solo con una pantalla abierta. */}
+      {pantalla && (
+        <div aria-hidden="true" onPointerDown={bordeAbajo} onPointerMove={bordeMueve} onPointerUp={bordeArriba} onPointerCancel={bordeArriba}
+          style={{ position: "absolute", left: 0, top: 60, bottom: 70, width: 22, zIndex: 7, touchAction: "none" }} />
+      )}
 
       {pestana === "avisos" && !pantalla && (
         <button type="button" onClick={() => componer("todos")} style={{
@@ -346,21 +414,35 @@ export default function Maqueta() {
       </nav>
 
       {perfil && <Perfil cerrar={() => setPerfil(false)} abrirAjustes={abrirAjustes} maqueta={maqueta} />}
-      {compositor && <Compositor inicial={compositor} cerrar={() => setCompositor(null)} enviar={() => { setCompositor(null); setAviso("Enviado · en la maqueta no sale nada"); }} />}
+      {compositor && <Compositor inicial={compositor} cerrar={() => setCompositor(null)} enviar={(n) => { setCompositor(null); vibrar(15); setAviso(`Enviado a ${n}`, () => setAviso("No se ha enviado")); }} />}
 
       <style>{`
         .mq-filas > :last-child { border-bottom: 0 !important; }
         @keyframes mq-sube { from { transform: translateY(100%) } to { transform: none } }
         @keyframes mq-fundido { from { opacity: 0 } to { opacity: 1 } }
         @keyframes mq-gira { to { transform: rotate(360deg) } }
+        @keyframes mq-entra { from { transform: translateX(100%) } to { transform: none } }
+        @keyframes mq-vuelve { from { transform: translateX(-30%); opacity: .6 } to { transform: none; opacity: 1 } }
+        @keyframes mq-asoma { from { transform: translateY(12px); opacity: 0 } to { transform: none; opacity: 1 } }
+        @keyframes mq-baja { from { transform: none } to { transform: translateY(110%) } }
+        html, body { overscroll-behavior: none; background: var(--c-fondo); }
         @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
       `}</style>
 
       {aviso && (
-        <div role="status" style={{
+        <div role="status" key={aviso.texto} style={{
           position: "absolute", left: 16, right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))", zIndex: 30,
-          background: C.toastFondo, color: C.toastTexto, borderRadius: 12, padding: "12px 14px", fontSize: 14, textAlign: "center",
-        }}>{aviso}</div>
+          background: C.toastFondo, color: C.toastTexto, borderRadius: 14, padding: aviso.deshacer ? "6px 6px 6px 16px" : "12px 14px",
+          fontSize: 14, display: "flex", alignItems: "center", justifyContent: aviso.deshacer ? "space-between" : "center", gap: 8,
+          animation: "mq-asoma .22s cubic-bezier(.2,.8,.2,1)", boxShadow: "0 8px 24px rgba(0,0,0,.2)",
+        }}>
+          <span>{aviso.texto}</span>
+          {aviso.deshacer && (
+            <button type="button" onClick={() => { aviso.deshacer(); setAvisoCrudo(null); vibrar(); }} style={{
+              border: 0, borderRadius: 10, padding: "9px 12px", background: "transparent", color: "inherit", fontWeight: 700, fontSize: 14, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 3,
+            }}>Deshacer</button>
+          )}
+        </div>
       )}
     </div>
   );
@@ -370,7 +452,8 @@ export default function Maqueta() {
 // Pestañas
 // ---------------------------------------------------------------------------
 
-function Hoy({ escanear, maqueta, irA, componer, abrirCifra }) {
+function Hoy({ escanear, maqueta, irA, componer, abrirCifra, pasos, puestaFuera, abrirPasos }) {
+  const listo = pasos >= PASOS.length;
   return (
     <>
       <button type="button" onClick={escanear} style={{
@@ -393,14 +476,29 @@ function Hoy({ escanear, maqueta, irA, componer, abrirCifra }) {
         <MiniCifra etiqueta="Premios" valor="2" texto="por dar" onClick={() => abrirCifra("premios")} />
       </div>
 
-      <button type="button" onClick={() => irA("tienda")} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", color: C.texto, marginBottom: 14, textAlign: "left" }}>
-        <Anillo parte={2 / 6} />
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <span style={{ display: "block", fontWeight: 650 }}>Pon en marcha tu tarjeta · 2 de 6</span>
-          <span style={{ display: "block", fontSize: 13, color: C.suave }}>Siguiente: el horario</span>
-        </span>
-        <span style={{ color: C.tenue }}><Icono nombre="adelante" tam={16} /></span>
-      </button>
+      {/* Hasta acabar, lo primero tras las cifras; hechos los seis, lo celebra y se va para siempre. */}
+      <div style={{
+        display: "grid", gridTemplateRows: puestaFuera ? "0fr" : "1fr", opacity: puestaFuera ? 0 : 1,
+        marginBottom: puestaFuera ? 0 : 14, transition: "grid-template-rows .4s ease, opacity .3s ease, margin .4s ease",
+      }}>
+        <div style={{ overflow: "hidden" }} aria-hidden={puestaFuera || undefined} inert={puestaFuera || undefined}>
+          <button type="button" onClick={listo ? undefined : abrirPasos} style={{
+            ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: listo ? "default" : "pointer", color: C.texto, textAlign: "left",
+            ...(listo ? { background: C.okFondo, borderColor: C.okBorde } : null),
+          }}>
+            {listo ? (
+              <span style={{ width: 40, height: 40, borderRadius: 99, background: C.ok, color: "#fff", display: "grid", placeItems: "center", flexShrink: 0, animation: "mq-asoma .3s ease-out" }}>
+                <Icono nombre="check" tam={22} grosor={2.6} />
+              </span>
+            ) : <Anillo parte={pasos / PASOS.length} />}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontWeight: 650 }}>{listo ? "Tu tarjeta está lista" : `Pon en marcha tu tarjeta · ${pasos} de ${PASOS.length}`}</span>
+              <span style={{ display: "block", fontSize: 13, color: listo ? C.ok : C.suave }}>{listo ? "Ya no te molestamos más con esto" : `Siguiente: ${PASOS[pasos].toLowerCase()}`}</span>
+            </span>
+            {!listo && <span style={{ color: C.tenue }}><Icono nombre="adelante" tam={16} /></span>}
+          </button>
+        </div>
+      </div>
 
       <div style={{ ...tarjeta, marginBottom: 18 }}>
         <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -424,6 +522,36 @@ function Hoy({ escanear, maqueta, irA, componer, abrirCifra }) {
           <Fila key={m.hora} icono={m.icono} titulo={`${m.nombre} · ${m.codigo}`} texto={m.que} derecha={m.hora} onClick={maqueta} />
         ))}
       </Seccion>
+    </>
+  );
+}
+
+function PantallaPasos({ hechos, hacer }) {
+  return (
+    <>
+      <div style={{ ...tarjeta, display: "flex", alignItems: "center", gap: 14, marginBottom: 16 }}>
+        <Anillo parte={hechos / PASOS.length} />
+        <div>
+          <div style={{ fontWeight: 650 }}>{hechos} de {PASOS.length} hechos</div>
+          <div style={{ fontSize: 13, color: C.suave }}>Cuando acabes, esto desaparece de Hoy.</div>
+        </div>
+      </div>
+      <div className="mq-filas" style={{ ...tarjeta, padding: "0 14px" }}>
+        {PASOS.map((p, i) => {
+          const hecho = i < hechos, ahora = i === hechos;
+          return (
+            <div key={p} style={{ ...filaBoton, cursor: "default", opacity: !hecho && !ahora ? 0.55 : 1 }}>
+              <span style={{
+                width: 28, height: 28, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700,
+                background: hecho ? C.ok : ahora ? ACCENT : "transparent", color: hecho || ahora ? "#fff" : C.suave,
+                boxShadow: hecho || ahora ? "none" : `inset 0 0 0 1.5px ${C.bordeFuerte}`,
+              }}>{hecho ? <Icono nombre="check" tam={16} grosor={2.6} /> : i + 1}</span>
+              <span style={{ flex: 1, fontWeight: ahora ? 650 : 500, textDecoration: hecho ? "line-through" : "none", color: hecho ? C.suave : C.texto }}>{p}</span>
+              {ahora && <button type="button" onClick={hacer} style={{ ...botonPildora, padding: "9px 14px" }}>Hecho</button>}
+            </div>
+          );
+        })}
+      </div>
     </>
   );
 }
@@ -585,22 +713,49 @@ function Plantilla({ sub, maqueta }) {
 // La hoja de la cuenta (el logo de arriba)
 // ---------------------------------------------------------------------------
 
+/**
+ * Una hoja que se cierra arrastrándola hacia abajo (o tocando fuera), y baja
+ * animada en vez de desaparecer de golpe. `asa` va en la parte que se agarra.
+ */
+function useArrastreAbajo(cerrar) {
+  const [y, setY] = useState(0);
+  const [saliendo, setSaliendo] = useState(false);
+  const inicio = useRef(null);
+  const salir = () => { setSaliendo(true); setTimeout(cerrar, 220); };
+  const asa = {
+    onPointerDown: (e) => { inicio.current = e.clientY; e.currentTarget.setPointerCapture?.(e.pointerId); },
+    onPointerMove: (e) => { if (inicio.current != null) setY(Math.max(0, e.clientY - inicio.current)); },
+    onPointerUp: () => { inicio.current = null; if (y > 100) salir(); else setY(0); },
+    onPointerCancel: () => { inicio.current = null; setY(0); },
+    style: { touchAction: "none", cursor: "grab" },
+  };
+  const hoja = {
+    transform: saliendo ? "translateY(110%)" : `translateY(${y}px)`,
+    transition: inicio.current != null ? "none" : "transform .22s cubic-bezier(.2,.8,.2,1)",
+  };
+  return { asa, hoja, salir, fondo: { opacity: saliendo ? 0 : 1 - Math.min(y / 400, 0.6), transition: "opacity .22s" } };
+}
+
 function Perfil({ cerrar, abrirAjustes, maqueta }) {
+  const { asa, hoja, salir, fondo } = useArrastreAbajo(cerrar);
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 20 }}>
-      <div onClick={cerrar} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", animation: "mq-fundido .18s ease-out" }} />
+      <div onClick={salir} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", animation: "mq-fundido .18s ease-out", ...fondo }} />
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, ...hoja }}>
       <div role="dialog" aria-label="Tu cuenta" style={{
-        position: "absolute", left: 0, right: 0, bottom: 0, background: C.panel, borderRadius: "22px 22px 0 0",
+        background: C.panel, borderRadius: "22px 22px 0 0",
         padding: "10px 16px calc(16px + env(safe-area-inset-bottom))", animation: "mq-sube .24s cubic-bezier(.2,.8,.2,1)",
       }}>
-        <div style={{ width: 40, height: 5, borderRadius: 9, background: C.bordeFuerte, margin: "0 auto 16px" }} />
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+        <div {...asa} style={{ ...asa.style, padding: "4px 0 14px", margin: "-10px -16px 0" }}>
+          <div style={{ width: 40, height: 5, borderRadius: 9, background: C.bordeFuerte, margin: "10px auto 0" }} />
+        </div>
+        <div {...asa} style={{ ...asa.style, display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
           <span style={{ transform: "scale(1.35)", margin: "0 6px" }}><Marca /></span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 700, fontSize: 18 }}>{TIENDA.nombre}</div>
             <div style={{ fontSize: 13, color: C.suave }}>Dueño</div>
           </div>
-          <button type="button" onClick={cerrar} aria-label="Cerrar" style={botonRedondo}><Icono nombre="cerrar" tam={18} /></button>
+          <button type="button" onClick={salir} onPointerDown={(e) => e.stopPropagation()} aria-label="Cerrar" style={botonRedondo}><Icono nombre="cerrar" tam={18} /></button>
         </div>
         <button type="button" onClick={maqueta} style={{ ...tarjeta, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 12, color: C.texto, background: C.panelSuave }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
@@ -619,6 +774,7 @@ function Perfil({ cerrar, abrirAjustes, maqueta }) {
             <span style={hueco}><Icono nombre="puerta" tam={20} /></span> Salir
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -654,6 +810,7 @@ const TIENDA_PASE = {
 };
 
 function Compositor({ inicial, cerrar, enviar }) {
+  const { asa, hoja, salir } = useArrastreAbajo(cerrar);
   const [destino, setDestino] = useState(inicial || "todos");
   const [texto, setTexto] = useState(TEXTO_DE_PARTIDA[inicial || "todos"]);
   const [tocado, setTocado] = useState(false);
@@ -682,13 +839,15 @@ function Compositor({ inicial, cerrar, enviar }) {
   const largo = texto.length;
 
   return (
+    <div style={{ position: "absolute", inset: 0, zIndex: 25, ...hoja }}>
     <div role="dialog" aria-label="Nuevo aviso" style={{
-      position: "absolute", inset: 0, zIndex: 25, background: C.fondo, display: "flex", flexDirection: "column",
+      position: "absolute", inset: 0, background: C.fondo, display: "flex", flexDirection: "column",
       animation: "mq-sube .28s cubic-bezier(.2,.8,.2,1)",
     }}>
-      <div style={{ paddingTop: "env(safe-area-inset-top)", background: C.panel, borderBottom: `1px solid ${C.borde}` }}>
+      <div {...asa} style={{ ...asa.style, paddingTop: "env(safe-area-inset-top)", background: C.panel, borderBottom: `1px solid ${C.borde}` }}>
+        <div style={{ width: 36, height: 5, borderRadius: 9, background: C.bordeFuerte, margin: "6px auto 0" }} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", padding: "8px 12px", minHeight: 44 }}>
-          <button type="button" onClick={cerrar} style={{ justifySelf: "start", border: 0, background: "none", color: legible(ACCENT), fontSize: 16, cursor: "pointer", padding: 8 }}>Cancelar</button>
+          <button type="button" onClick={salir} onPointerDown={(e) => e.stopPropagation()} style={{ justifySelf: "start", border: 0, background: "none", color: legible(ACCENT), fontSize: 16, cursor: "pointer", padding: 8 }}>Cancelar</button>
           <div style={{ fontWeight: 650, fontSize: 16 }}>Nuevo aviso</div>
           <span />
         </div>
@@ -752,13 +911,14 @@ function Compositor({ inicial, cerrar, enviar }) {
       </div>
 
       <div style={{ display: "flex", gap: 8, padding: "10px 16px calc(10px + env(safe-area-inset-bottom))", background: C.panel, borderTop: `1px solid ${C.borde}` }}>
-        <button type="button" onClick={enviar} style={{ ...botonGrande, flex: 1, background: C.panelSuave, color: C.texto, boxShadow: `inset 0 0 0 1px ${C.borde}` }}>
+        <button type="button" onClick={() => enviar(d.n)} style={{ ...botonGrande, flex: 1, background: C.panelSuave, color: C.texto, boxShadow: `inset 0 0 0 1px ${C.borde}` }}>
           <Icono nombre="reloj" tam={18} /> Programar
         </button>
-        <button type="button" onClick={enviar} disabled={!texto.trim()} style={{ ...botonGrande, flex: 1.4, opacity: texto.trim() ? 1 : 0.5 }}>
+        <button type="button" onClick={() => enviar(d.n)} disabled={!texto.trim()} style={{ ...botonGrande, flex: 1.4, opacity: texto.trim() ? 1 : 0.5 }}>
           Enviar a {d.n}
         </button>
       </div>
+    </div>
     </div>
   );
 }
