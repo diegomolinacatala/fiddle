@@ -13,8 +13,10 @@ import { camposDelPase } from "@/lib/apple/pase";
 // El panel del dueño como app de móvil, con datos inventados (ver page.js).
 // - Abre en HOY (lo que pasa ahora y «Escanear»), no en la configuración: las
 //   pestañas van por lo que se usa más. Tienda, que se toca una vez, al final.
-// - Sin menú de hamburguesa: el logo de arriba a la izquierda abre la hoja de
-//   la cuenta (plan, ajustes, recorrido, salir), como la foto de perfil.
+// - Sin menú de hamburguesa: Ajustes (con la cuenta y el plan) tiene su rueda fija
+//   arriba a la derecha. Un logo que se toca no se adivina: parece «ir al inicio».
+// - Aspecto de vidrio (iOS 26): paneles translúcidos sobre un fondo de color suave,
+//   la barra de pestañas flotando, y todo lo que se toca con su flecha y se hunde.
 // - Cada pestaña con su título grande que, al bajar, se queda pequeño arriba; las
 //   pestañas de dentro se pegan debajo.
 // Nada se guarda: cada acción enseña un aviso que lo dice.
@@ -106,7 +108,7 @@ function aplicarTema(modo) {
   // La barra de estado del teléfono, del color de la app: instalada no se nota dónde acaba una y empieza la otra.
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); }
-  meta.content = getComputedStyle(document.documentElement).getPropertyValue("--c-fondo").trim() || "#f5f6f8";
+  meta.content = oscuro ? "#121316" : "#f4eee8";
 }
 
 /** Un toque que se nota en la mano (solo Android: Safari no deja vibrar). */
@@ -121,7 +123,6 @@ const PASOS = ["Diseña tu tarjeta", "Imprime el QR del mostrador", "Pon el hora
 export default function Maqueta() {
   const [pestana, setPestana] = useState("hoy");
   const [sub, setSub] = useState({ clientes: 0, avisos: 0, plantilla: 0 });
-  const [perfil, setPerfil] = useState(false);
   const [pantalla, setPantalla] = useState(null); // {tipo: "ajustes" | "fila", titulo, fila}
   const [compositor, setCompositor] = useState(null); // «Nuevo aviso»: el destino de partida
   const [aviso, setAvisoCrudo] = useState(null); // {texto, deshacer?}
@@ -233,10 +234,21 @@ export default function Maqueta() {
     setAviso(antes + 1 === PASOS.length ? "¡Todo listo!" : `Hecho: ${PASOS[antes].toLowerCase()}`, () => { setPasos(antes); setPuestaFuera(false); });
   }
 
-  const abrirAjustes = () => { setPerfil(false); abrir({ tipo: "ajustes", titulo: "Ajustes" }); };
+  const abrirAjustes = () => abrir({ tipo: "ajustes", titulo: "Ajustes" });
 
   const pantallaAjustes = (
     <>
+      <button type="button" className="mq-toca" onClick={maqueta} style={{ ...tarjeta, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 16, color: C.texto, display: "flex", gap: 12, alignItems: "center" }}>
+        <span style={{ transform: "scale(1.2)", margin: "0 4px" }}><Marca /></span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontWeight: 700, fontSize: 17 }}>{TIENDA.nombre}</span>
+          <span style={{ display: "block", fontSize: 13, color: C.suave, margin: "1px 0 8px" }}>Plan {TIENDA.plan} · {TIENDA.usadas} de {TIENDA.cupo} tarjetas</span>
+          <span style={{ display: "block", height: 6, background: "var(--mq-linea)", borderRadius: 9 }}>
+            <span style={{ display: "block", width: `${(TIENDA.usadas / TIENDA.cupo) * 100}%`, height: 6, background: ACCENT, borderRadius: 9 }} />
+          </span>
+        </span>
+        <Flecha />
+      </button>
       <div style={rotulo}>Pantalla</div>
       <div style={{ ...tarjeta, padding: 4, display: "flex", gap: 4, marginBottom: 6 }}>
         {[["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "movil"]].map(([id, nombre, ic]) => {
@@ -267,6 +279,12 @@ export default function Maqueta() {
         <Fila icono="movil" titulo="Contraseña de la caja" onClick={maqueta} />
         <Fila icono="puerta" titulo="Cerrar todas las sesiones" onClick={maqueta} />
       </Seccion>
+      <Seccion>
+        <Fila icono="ayuda" titulo="Ver el recorrido" onClick={maqueta} />
+        <button type="button" onClick={maqueta} style={{ ...filaBoton, color: C.mal, fontWeight: 600 }}>
+          <span style={{ ...hueco, borderRadius: 10, background: tinte(C.mal, 12) }}><Icono nombre="puerta" tam={18} /></span> Salir
+        </button>
+      </Seccion>
     </>
   );
 
@@ -276,34 +294,35 @@ export default function Maqueta() {
 
   return (
     <div style={{
-      height: "100dvh", display: "flex", flexDirection: "column", background: C.fondo, color: C.texto,
+      height: "100dvh", display: "flex", flexDirection: "column", background: "var(--mq-fondo)", color: C.texto,
       overflow: "hidden", position: "relative", fontSize: 15, WebkitTapHighlightColor: "transparent",
     }}>
-      {/* La barra de arriba: la cuenta (o volver), el título cuando ya no se ve el grande, y una acción. */}
+      {/* La barra de arriba: volver, el título cuando ya no se ve el grande, y a la derecha buscar y Ajustes. */}
       <header style={{
         paddingTop: "env(safe-area-inset-top)", flexShrink: 0, position: "relative", zIndex: 5,
-        background: plegado ? tinte(C.panel, 82) : C.fondo,
-        backdropFilter: plegado ? "saturate(180%) blur(16px)" : "none", WebkitBackdropFilter: plegado ? "saturate(180%) blur(16px)" : "none",
-        borderBottom: `1px solid ${plegado && !subs ? C.borde : "transparent"}`, transition: "background .2s, border-color .2s",
+        background: plegado ? "var(--mq-vidrio-fuerte)" : "transparent",
+        backdropFilter: plegado ? "saturate(180%) blur(20px)" : "none", WebkitBackdropFilter: plegado ? "saturate(180%) blur(20px)" : "none",
+        borderBottom: `1px solid ${plegado && !subs ? "var(--mq-vidrio-borde)" : "transparent"}`, transition: "background .2s, border-color .2s",
       }}>
-        <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", padding: "6px 12px", minHeight: 44 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "92px 1fr 92px", alignItems: "center", padding: "6px 12px", minHeight: 48 }}>
           {pantalla ? (
-            <button type="button" onClick={() => volver()} aria-label="Volver" style={botonRedondo}>
+            <button type="button" className="mq-toca" onClick={() => volver()} aria-label="Volver" style={botonRedondo}>
               <Icono nombre="volver" tam={22} />
             </button>
-          ) : (
-            <button type="button" onClick={() => setPerfil(true)} aria-label="Tu cuenta" style={{ border: 0, padding: 0, background: "none", cursor: "pointer", width: 44, height: 44, display: "grid", placeItems: "center" }}>
-              <Marca />
-            </button>
-          )}
+          ) : <span />}
           <div style={{
             textAlign: "center", fontWeight: 650, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
             opacity: plegado ? 1 : 0, transform: plegado ? "none" : "translateY(4px)", transition: "opacity .18s, transform .18s",
           }}>{tituloGrande}</div>
-          <div style={{ justifySelf: "end" }}>
+          <div style={{ justifySelf: "end", display: "flex", gap: 8 }}>
             {pestana === "clientes" && !pantalla && (
-              <button type="button" onClick={() => setSub((x) => ({ ...x, clientes: 2 }))} aria-label="Buscar" style={botonRedondo}>
+              <button type="button" className="mq-toca" onClick={() => setSub((x) => ({ ...x, clientes: 2 }))} aria-label="Buscar" style={botonRedondo}>
                 <Icono nombre="lupa" tam={20} />
+              </button>
+            )}
+            {!pantalla && (
+              <button type="button" className="mq-toca" onClick={abrirAjustes} aria-label="Ajustes" style={botonRedondo}>
+                <Icono nombre="ajustes" tam={21} />
               </button>
             )}
           </div>
@@ -314,7 +333,7 @@ export default function Maqueta() {
       <main id="maqueta-cuerpo" onScroll={(e) => setPlegado(e.currentTarget.scrollTop > PLEGAR)}
         onTouchStart={empiezaTiron} onTouchMove={sigueTiron} onTouchEnd={sueltaTiron}
         style={{
-          flex: 1, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain",
+          flex: 1, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", scrollbarWidth: "none",
           transform: atras ? `translateX(${atras}px)` : "none", transition: atras != null && borde.current != null ? "none" : "transform .25s cubic-bezier(.2,.8,.2,1)",
           boxShadow: atras ? "-8px 0 24px rgba(0,0,0,.12)" : "none",
         }}>
@@ -336,21 +355,23 @@ export default function Maqueta() {
           </div>
           {subs && (
             <div style={{
-              position: "sticky", top: 0, zIndex: 4, display: "flex", gap: 6, padding: "6px 16px 10px", overflowX: "auto", scrollbarWidth: "none",
-              background: plegado ? tinte(C.panel, 82) : C.fondo,
-              backdropFilter: plegado ? "saturate(180%) blur(16px)" : "none", WebkitBackdropFilter: plegado ? "saturate(180%) blur(16px)" : "none",
-              borderBottom: `1px solid ${plegado ? C.borde : "transparent"}`,
+              position: "sticky", top: 0, zIndex: 4, padding: "4px 16px 10px",
+              background: plegado ? "var(--mq-vidrio-fuerte)" : "transparent",
+              backdropFilter: plegado ? "saturate(180%) blur(20px)" : "none", WebkitBackdropFilter: plegado ? "saturate(180%) blur(20px)" : "none",
+              borderBottom: `1px solid ${plegado ? "var(--mq-vidrio-borde)" : "transparent"}`,
             }}>
-              {subs.map((s, i) => {
-                const on = sub[pestana] === i;
-                return (
-                  <button key={s} type="button" onClick={() => setSub((x) => ({ ...x, [pestana]: i }))} style={{
-                    border: 0, borderRadius: 99, padding: "10px 16px", fontSize: 14, whiteSpace: "nowrap", cursor: "pointer", minHeight: 40,
-                    fontWeight: on ? 650 : 500, background: on ? ACCENT : C.panel, color: on ? "#fff" : C.suave,
-                    boxShadow: on ? "none" : `inset 0 0 0 1px ${C.borde}`,
-                  }}>{s}</button>
-                );
-              })}
+              <div style={{ ...vidrio, display: "flex", gap: 2, padding: 4, borderRadius: 99, overflowX: "auto", scrollbarWidth: "none" }}>
+                {subs.map((s, i) => {
+                  const on = sub[pestana] === i;
+                  return (
+                    <button key={s} type="button" onClick={() => setSub((x) => ({ ...x, [pestana]: i }))} aria-pressed={on} style={{
+                      flex: 1, border: 0, borderRadius: 99, padding: "9px 12px", fontSize: 14, whiteSpace: "nowrap", cursor: "pointer", minHeight: 38,
+                      fontWeight: on ? 650 : 500, background: on ? "var(--mq-elegido)" : "transparent", color: on ? legible(ACCENT) : C.suave,
+                      boxShadow: on ? "0 2px 8px rgba(0,0,0,.10)" : "none", transition: "background .2s, color .2s",
+                    }}>{s}</button>
+                  );
+                })}
+              </div>
             </div>
           )}
           <div style={{ padding: "8px 16px 110px" }}>
@@ -362,10 +383,10 @@ export default function Maqueta() {
                 : <Detalle fila={pantalla.fila} maqueta={maqueta} />
             ) : (
               <>
-                {pestana === "hoy" && <Hoy escanear={escanear} maqueta={maqueta} irA={(id) => ir(id)} componer={componer}
+                {pestana === "hoy" && <Hoy escanear={escanear} componer={componer}
                   pasos={pasos} puestaFuera={puestaFuera} abrirPasos={() => abrir({ tipo: "pasos", titulo: "Pon en marcha" })} abrirCifra={(id) => abrir({ tipo: "cifra", id, titulo: CIFRAS[id].titulo })} />}
                 {pestana === "tienda" && <Tienda abrir={(f) => abrir({ tipo: "fila", titulo: f.titulo, fila: f })} />}
-                {pestana === "clientes" && <Clientes sub={sub.clientes} maqueta={maqueta} componer={componer} abrir={abrir} />}
+                {pestana === "clientes" && <Clientes sub={sub.clientes} maqueta={maqueta} componer={componer} abrir={abrir} verCaja={() => setSub((x) => ({ ...x, clientes: 3 }))} />}
                 {pestana === "avisos" && <Avisos sub={sub.avisos} />}
                 {pestana === "plantilla" && <Plantilla sub={sub.plantilla} maqueta={maqueta} />}
               </>
@@ -382,42 +403,63 @@ export default function Maqueta() {
 
       {pestana === "avisos" && !pantalla && (
         <button type="button" onClick={() => componer("todos")} style={{
-          position: "absolute", right: 16, bottom: "calc(76px + env(safe-area-inset-bottom))", border: 0, borderRadius: 99,
-          background: ACCENT, color: "#fff", padding: "14px 20px", fontSize: 15, fontWeight: 650, zIndex: 6,
-          display: "flex", alignItems: "center", gap: 6, boxShadow: "0 6px 20px rgba(0,0,0,.18)", cursor: "pointer",
+          position: "absolute", right: 16, bottom: "calc(92px + env(safe-area-inset-bottom))", border: 0, borderRadius: 99,
+          background: degradado, color: "#fff", padding: "14px 20px", fontSize: 15, fontWeight: 650, zIndex: 6,
+          display: "flex", alignItems: "center", gap: 6, boxShadow: `0 10px 24px ${tinte(ACCENT, 40)}, inset 0 1px 0 rgba(255,255,255,.25)`, cursor: "pointer",
         }}>
           <Icono nombre="mas" tam={18} grosor={2.4} /> Nuevo aviso
         </button>
       )}
 
-      {/* Las pestañas, abajo, por lo que se usa más. */}
+      {/* Las pestañas, abajo y flotando sobre lo de detrás, por lo que se usa más. */}
       <nav style={{
-        display: "flex", background: tinte(C.panel, 88), borderTop: `1px solid ${C.borde}`, flexShrink: 0, zIndex: 5,
-        backdropFilter: "saturate(180%) blur(16px)", WebkitBackdropFilter: "saturate(180%) blur(16px)",
-        paddingBottom: "max(6px, env(safe-area-inset-bottom))",
+        ...vidrio, background: "var(--mq-vidrio-fuerte)", position: "absolute", left: 12, right: 12, bottom: "max(10px, env(safe-area-inset-bottom))",
+        display: "flex", padding: 5, borderRadius: 32, zIndex: 5, boxShadow: "var(--mq-sombra), 0 12px 32px rgba(0,0,0,.14)",
       }}>
         {PESTANAS.map((p) => {
           const on = p.id === pestana && !pantalla;
           return (
             <button key={p.id} type="button" onClick={() => ir(p.id)} aria-current={on ? "page" : undefined} style={{
-              flex: 1, minWidth: 0, border: 0, background: "none", padding: "8px 0 4px", cursor: "pointer",
-              display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
-              color: on ? legible(ACCENT) : C.tenue, fontSize: 11, fontWeight: on ? 650 : 500,
+              flex: 1, minWidth: 0, border: 0, padding: "7px 0 6px", cursor: "pointer", borderRadius: 26,
+              display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+              background: on ? tinte(ACCENT, 13) : "transparent", transition: "background .2s, color .2s",
+              color: on ? legible(ACCENT) : C.suave, fontSize: 11, fontWeight: on ? 650 : 500,
             }}>
-              <span style={{ padding: "3px 14px", borderRadius: 99, background: on ? tinte(ACCENT, 14) : "transparent", display: "flex", transition: "background .15s" }}>
-                <Icono nombre={p.icono} tam={22} grosor={on ? 2.2 : 1.8} />
-              </span>
+              <Icono nombre={p.icono} tam={22} grosor={on ? 2.2 : 1.8} />
               {p.nombre}
             </button>
           );
         })}
       </nav>
 
-      {perfil && <Perfil cerrar={() => setPerfil(false)} abrirAjustes={abrirAjustes} maqueta={maqueta} />}
       {compositor && <Compositor inicial={compositor} cerrar={() => setCompositor(null)} enviar={(n) => { setCompositor(null); vibrar(15); setAviso(`Enviado a ${n}`, () => setAviso("No se ha enviado")); }} />}
 
       <style>{`
+        :root {
+          --mq-fondo: radial-gradient(120% 60% at 0% 0%, ${tinte(ACCENT, 22)}, transparent 60%),
+                      radial-gradient(90% 50% at 100% 25%, #f2c48d66, transparent 60%),
+                      radial-gradient(100% 60% at 20% 100%, #a9cbb355, transparent 60%), #f4eee8;
+          --mq-vidrio: rgba(255,255,255,.55);
+          --mq-vidrio-fuerte: rgba(255,255,255,.72);
+          --mq-vidrio-borde: rgba(255,255,255,.85);
+          --mq-elegido: #fff;
+          --mq-linea: rgba(60,40,30,.09);
+          --mq-sombra: inset 0 1px 0 rgba(255,255,255,.9), 0 6px 22px rgba(70,40,25,.08);
+        }
+        :root[data-tema="oscuro"] {
+          --mq-fondo: radial-gradient(120% 60% at 0% 0%, ${tinte(ACCENT, 45)}, transparent 60%),
+                      radial-gradient(90% 50% at 100% 25%, #6b4a2244, transparent 60%),
+                      radial-gradient(100% 60% at 20% 100%, #24433044, transparent 60%), #121316;
+          --mq-vidrio: rgba(255,255,255,.06);
+          --mq-vidrio-fuerte: rgba(30,31,36,.72);
+          --mq-vidrio-borde: rgba(255,255,255,.10);
+          --mq-elegido: rgba(255,255,255,.16);
+          --mq-linea: rgba(255,255,255,.08);
+          --mq-sombra: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 26px rgba(0,0,0,.35);
+        }
         .mq-filas > :last-child { border-bottom: 0 !important; }
+        .mq-toca { transition: transform .18s cubic-bezier(.2,.8,.2,1), filter .18s; }
+        .mq-toca:active { transform: scale(.97); filter: brightness(.97); }
         @keyframes mq-sube { from { transform: translateY(100%) } to { transform: none } }
         @keyframes mq-fundido { from { opacity: 0 } to { opacity: 1 } }
         @keyframes mq-gira { to { transform: rotate(360deg) } }
@@ -425,7 +467,8 @@ export default function Maqueta() {
         @keyframes mq-vuelve { from { transform: translateX(-30%); opacity: .6 } to { transform: none; opacity: 1 } }
         @keyframes mq-asoma { from { transform: translateY(12px); opacity: 0 } to { transform: none; opacity: 1 } }
         @keyframes mq-baja { from { transform: none } to { transform: translateY(110%) } }
-        html, body { overscroll-behavior: none; background: var(--c-fondo); }
+        html, body { overscroll-behavior: none; background: #f4eee8; }
+        :root[data-tema="oscuro"], :root[data-tema="oscuro"] body { background: #121316; }
         @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
       `}</style>
 
@@ -452,15 +495,16 @@ export default function Maqueta() {
 // Pestañas
 // ---------------------------------------------------------------------------
 
-function Hoy({ escanear, maqueta, irA, componer, abrirCifra, pasos, puestaFuera, abrirPasos }) {
+function Hoy({ escanear, componer, abrirCifra, pasos, puestaFuera, abrirPasos }) {
   const listo = pasos >= PASOS.length;
   return (
     <>
-      <button type="button" onClick={escanear} style={{
-        width: "100%", border: 0, borderRadius: 20, padding: "18px 18px", background: ACCENT, color: "#fff", cursor: "pointer",
+      <button type="button" className="mq-toca" onClick={escanear} style={{
+        width: "100%", border: 0, borderRadius: 26, padding: "18px 18px", background: degradado, color: "#fff", cursor: "pointer",
         display: "flex", alignItems: "center", gap: 14, textAlign: "left", marginBottom: 14,
+        boxShadow: `0 14px 30px ${tinte(ACCENT, 35)}, inset 0 1px 0 rgba(255,255,255,.25)`,
       }}>
-        <span style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+        <span style={{ width: 52, height: 52, borderRadius: 18, background: "rgba(255,255,255,.18)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.3)", display: "grid", placeItems: "center", flexShrink: 0 }}>
           <Icono nombre="camara" tam={28} />
         </span>
         <span style={{ flex: 1 }}>
@@ -471,7 +515,7 @@ function Hoy({ escanear, maqueta, irA, componer, abrirCifra, pasos, puestaFuera,
       </button>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 14 }}>
-        <MiniCifra etiqueta="Visitas" valor="23" cambio="+4" texto="que un jueves normal" onClick={() => abrirCifra("visitas")} />
+        <MiniCifra etiqueta="Visitas" valor="23" cambio="+4" onClick={() => abrirCifra("visitas")} />
         <MiniCifra etiqueta="Puntos" valor="31" cambio="+6" onClick={() => abrirCifra("visitas")} />
         <MiniCifra etiqueta="Premios" valor="2" texto="por dar" onClick={() => abrirCifra("premios")} />
       </div>
@@ -482,7 +526,7 @@ function Hoy({ escanear, maqueta, irA, componer, abrirCifra, pasos, puestaFuera,
         marginBottom: puestaFuera ? 0 : 14, transition: "grid-template-rows .4s ease, opacity .3s ease, margin .4s ease",
       }}>
         <div style={{ overflow: "hidden" }} aria-hidden={puestaFuera || undefined} inert={puestaFuera || undefined}>
-          <button type="button" onClick={listo ? undefined : abrirPasos} style={{
+          <button type="button" className={listo ? undefined : "mq-toca"} onClick={listo ? undefined : abrirPasos} style={{
             ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: listo ? "default" : "pointer", color: C.texto, textAlign: "left",
             ...(listo ? { background: C.okFondo, borderColor: C.okBorde } : null),
           }}>
@@ -495,33 +539,22 @@ function Hoy({ escanear, maqueta, irA, componer, abrirCifra, pasos, puestaFuera,
               <span style={{ display: "block", fontWeight: 650 }}>{listo ? "Tu tarjeta está lista" : `Pon en marcha tu tarjeta · ${pasos} de ${PASOS.length}`}</span>
               <span style={{ display: "block", fontSize: 13, color: listo ? C.ok : C.suave }}>{listo ? "Ya no te molestamos más con esto" : `Siguiente: ${PASOS[pasos].toLowerCase()}`}</span>
             </span>
-            {!listo && <span style={{ color: C.tenue }}><Icono nombre="adelante" tam={16} /></span>}
+            {!listo && <Flecha />}
           </button>
         </div>
       </div>
 
-      <div style={{ ...tarjeta, marginBottom: 18 }}>
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-          <span style={{ width: 36, height: 36, borderRadius: 10, background: tinte(ACCENT, 14), color: legible(ACCENT), display: "grid", placeItems: "center", flexShrink: 0 }}>
-            <Icono nombre="diana" tam={18} />
-          </span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>Para hoy</div>
-            <div style={{ fontWeight: 600, lineHeight: 1.35, marginTop: 2 }}>{cuantos("punto")} clientes están a un punto del premio.</div>
-          </div>
+      {/* Una sola cosa que hacer hoy, con su botón al lado. Lo que ha pasado en la caja vive en Clientes. */}
+      <div style={{ ...tarjeta, display: "flex", gap: 12, alignItems: "center" }}>
+        <span style={{ width: 40, height: 40, borderRadius: 13, background: tinte(ACCENT, 14), color: legible(ACCENT), display: "grid", placeItems: "center", flexShrink: 0 }}>
+          <Icono nombre="diana" tam={20} />
+        </span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>Para hoy</div>
+          <div style={{ fontWeight: 600, lineHeight: 1.3, marginTop: 1 }}>{cuantos("punto")} están a un punto del premio</div>
         </div>
-        <button type="button" onClick={() => componer("punto")} style={{ ...botonPildora, width: "100%", marginTop: 12, padding: "11px 14px" }}>Avisarles</button>
+        <button type="button" className="mq-toca" onClick={() => componer("punto")} style={{ ...botonPildora, padding: "10px 14px", minHeight: 40 }}>Avisar</button>
       </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 4px 8px" }}>
-        <span style={{ fontSize: 17, fontWeight: 700 }}>Hoy en la caja</span>
-        <button type="button" onClick={() => irA("clientes")} style={{ border: 0, background: "none", color: legible(ACCENT), fontSize: 14, fontWeight: 600, cursor: "pointer", padding: 6 }}>Ver todo</button>
-      </div>
-      <Seccion>
-        {HOY_CAJA.map((m) => (
-          <Fila key={m.hora} icono={m.icono} titulo={`${m.nombre} · ${m.codigo}`} texto={m.que} derecha={m.hora} onClick={maqueta} />
-        ))}
-      </Seccion>
     </>
   );
 }
@@ -583,7 +616,7 @@ function Detalle({ fila, maqueta }) {
   );
 }
 
-function Clientes({ sub, maqueta, componer, abrir }) {
+function Clientes({ sub, maqueta, componer, abrir, verCaja }) {
   if (sub === 1) {
     return (
       <Seccion>
@@ -605,6 +638,20 @@ function Clientes({ sub, maqueta, componer, abrir }) {
   const ver = (id) => abrir({ tipo: "cifra", id, titulo: CIFRAS[id].titulo });
   return (
     <>
+      <button type="button" className="mq-toca" onClick={verCaja} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", color: C.texto, textAlign: "left", marginBottom: 12 }}>
+        <span style={{ display: "flex", flexShrink: 0 }}>
+          {HOY_CAJA.slice(0, 3).map((m, i) => (
+            <span key={m.codigo} style={{ width: 30, height: 30, borderRadius: 99, background: tonoDe(m.codigo), color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700, marginLeft: i ? -9 : 0, boxShadow: "0 0 0 2px var(--mq-elegido)" }}>
+              {m.nombre[0]}
+            </span>
+          ))}
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontWeight: 650 }}>Hoy en la caja</span>
+          <span style={{ display: "block", fontSize: 13, color: C.suave }}>{HOY_CAJA.length} atendidos · el último a las {HOY_CAJA[0].hora}</span>
+        </span>
+        <Flecha />
+      </button>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
         <Cifra id="clientes" onClick={() => ver("clientes")} />
         <Cifra id="siguen" color={C.ok} onClick={() => ver("siguen")} />
@@ -710,7 +757,7 @@ function Plantilla({ sub, maqueta }) {
 }
 
 // ---------------------------------------------------------------------------
-// La hoja de la cuenta (el logo de arriba)
+// Hojas que se cierran arrastrándolas
 // ---------------------------------------------------------------------------
 
 /**
@@ -734,50 +781,6 @@ function useArrastreAbajo(cerrar) {
     transition: inicio.current != null ? "none" : "transform .22s cubic-bezier(.2,.8,.2,1)",
   };
   return { asa, hoja, salir, fondo: { opacity: saliendo ? 0 : 1 - Math.min(y / 400, 0.6), transition: "opacity .22s" } };
-}
-
-function Perfil({ cerrar, abrirAjustes, maqueta }) {
-  const { asa, hoja, salir, fondo } = useArrastreAbajo(cerrar);
-  return (
-    <div style={{ position: "absolute", inset: 0, zIndex: 20 }}>
-      <div onClick={salir} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", animation: "mq-fundido .18s ease-out", ...fondo }} />
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, ...hoja }}>
-      <div role="dialog" aria-label="Tu cuenta" style={{
-        background: C.panel, borderRadius: "22px 22px 0 0",
-        padding: "10px 16px calc(16px + env(safe-area-inset-bottom))", animation: "mq-sube .24s cubic-bezier(.2,.8,.2,1)",
-      }}>
-        <div {...asa} style={{ ...asa.style, padding: "4px 0 14px", margin: "-10px -16px 0" }}>
-          <div style={{ width: 40, height: 5, borderRadius: 9, background: C.bordeFuerte, margin: "10px auto 0" }} />
-        </div>
-        <div {...asa} style={{ ...asa.style, display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-          <span style={{ transform: "scale(1.35)", margin: "0 6px" }}><Marca /></span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>{TIENDA.nombre}</div>
-            <div style={{ fontSize: 13, color: C.suave }}>Dueño</div>
-          </div>
-          <button type="button" onClick={salir} onPointerDown={(e) => e.stopPropagation()} aria-label="Cerrar" style={botonRedondo}><Icono nombre="cerrar" tam={18} /></button>
-        </div>
-        <button type="button" onClick={maqueta} style={{ ...tarjeta, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 12, color: C.texto, background: C.panelSuave }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ fontSize: 13, color: C.suave }}>Tu plan</span>
-            <span style={{ fontSize: 13, color: legible(ACCENT), fontWeight: 600 }}>Ver planes</span>
-          </div>
-          <div style={{ fontWeight: 650, margin: "2px 0 8px" }}>{TIENDA.plan} · {TIENDA.usadas} de {TIENDA.cupo} tarjetas</div>
-          <div style={{ height: 6, background: C.borde, borderRadius: 9 }}>
-            <div style={{ width: `${(TIENDA.usadas / TIENDA.cupo) * 100}%`, height: 6, background: ACCENT, borderRadius: 9 }} />
-          </div>
-        </button>
-        <div className="mq-filas">
-          <Fila icono="ajustes" titulo="Ajustes" onClick={abrirAjustes} plana />
-          <Fila icono="ayuda" titulo="Ver el recorrido" onClick={maqueta} plana />
-          <button type="button" onClick={maqueta} style={{ ...filaBoton, color: C.mal, padding: "8px 0", fontWeight: 500 }}>
-            <span style={hueco}><Icono nombre="puerta" tam={20} /></span> Salir
-          </button>
-        </div>
-      </div>
-      </div>
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -814,6 +817,7 @@ function Compositor({ inicial, cerrar, enviar }) {
   const [destino, setDestino] = useState(inicial || "todos");
   const [texto, setTexto] = useState(TEXTO_DE_PARTIDA[inicial || "todos"]);
   const [tocado, setTocado] = useState(false);
+  const [verAntes, setVerAntes] = useState(false); // la tarjeta como está ahora, sin el aviso
   const d = DESTINOS.find((x) => x.id === destino);
   const fila = useRef(null);
   // El destino elegido, siempre a la vista en la fila que se desliza.
@@ -834,6 +838,8 @@ function Compositor({ inicial, cerrar, enviar }) {
     ? ejemplo({ ...TIENDA_PASE, promo: limpio }, 6)
     : ejemplo(TIENDA_PASE, 6);
   const cliente = d.promo ? ej.cliente : { ...ej.cliente, mensaje: limpio };
+  // Antes: la misma tarjeta del mismo cliente, sin promo ni PARA TI.
+  const antes = ejemplo(TIENDA_PASE, 6);
   const campo = camposDelPase(cliente, ej.negocio).secondaryFields.find((f) => f.key === "premio" && f.changeMessage);
   const aviso = campo ? campo.changeMessage.replace("%@", campo.value) : limpio;
   const largo = texto.length;
@@ -841,10 +847,10 @@ function Compositor({ inicial, cerrar, enviar }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 25, ...hoja }}>
     <div role="dialog" aria-label="Nuevo aviso" style={{
-      position: "absolute", inset: 0, background: C.fondo, display: "flex", flexDirection: "column",
+      position: "absolute", inset: 0, background: "var(--mq-fondo)", display: "flex", flexDirection: "column",
       animation: "mq-sube .28s cubic-bezier(.2,.8,.2,1)",
     }}>
-      <div {...asa} style={{ ...asa.style, paddingTop: "env(safe-area-inset-top)", background: C.panel, borderBottom: `1px solid ${C.borde}` }}>
+      <div {...asa} style={{ ...asa.style, paddingTop: "env(safe-area-inset-top)", background: "var(--mq-vidrio-fuerte)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderBottom: "1px solid var(--mq-vidrio-borde)" }}>
         <div style={{ width: 36, height: 5, borderRadius: 9, background: C.bordeFuerte, margin: "6px auto 0" }} />
         <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", padding: "8px 12px", minHeight: 44 }}>
           <button type="button" onClick={salir} onPointerDown={(e) => e.stopPropagation()} style={{ justifySelf: "start", border: 0, background: "none", color: legible(ACCENT), fontSize: 16, cursor: "pointer", padding: 8 }}>Cancelar</button>
@@ -860,8 +866,8 @@ function Compositor({ inicial, cerrar, enviar }) {
             const on = x.id === destino;
             return (
               <button key={x.id} type="button" onClick={() => elegir(x.id)} aria-pressed={on} style={{
-                ...botonPildora, padding: "10px 14px", minHeight: 40, background: on ? ACCENT : C.panel, color: on ? "#fff" : C.texto,
-                boxShadow: on ? "none" : `inset 0 0 0 1px ${C.borde}`, fontWeight: on ? 650 : 500,
+                ...botonPildora, ...(on ? null : vidrio), padding: "10px 14px", minHeight: 40, background: on ? ACCENT : "var(--mq-vidrio)", color: on ? "#fff" : C.texto,
+                fontWeight: on ? 650 : 500,
               }}>{x.nombre}</button>
             );
           })}
@@ -903,18 +909,39 @@ function Compositor({ inicial, cerrar, enviar }) {
               <div style={{ overflowWrap: "anywhere" }}>{aviso}</div>
             </div>
           </div>
-          <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>Y al abrir la tarjeta:</div>
-          <div style={{ width: "min(280px, 100%)" }}>
-            <CaraDelPase cliente={cliente} negocio={ej.negocio} />
-          </div>
+        </div>
+
+        <div style={{ ...rotulo, marginTop: 18 }}>Así cambia su tarjeta</div>
+        <div style={{ ...vidrio, display: "flex", gap: 2, padding: 4, borderRadius: 99, marginBottom: 12 }}>
+          {[[true, "Ahora"], [false, "Con el aviso"]].map(([v, t]) => (
+            <button key={t} type="button" onClick={() => setVerAntes(v)} aria-pressed={verAntes === v} style={{
+              flex: 1, border: 0, borderRadius: 99, padding: "9px 12px", fontSize: 14, cursor: "pointer", minHeight: 38,
+              fontWeight: verAntes === v ? 650 : 500, background: verAntes === v ? "var(--mq-elegido)" : "transparent",
+              color: verAntes === v ? legible(ACCENT) : C.suave, boxShadow: verAntes === v ? "0 2px 8px rgba(0,0,0,.10)" : "none",
+            }}>{t}</button>
+          ))}
+        </div>
+        {/* Las dos tarjetas una encima de otra: al cambiar se funden y se ve qué se mueve. */}
+        <div style={{ display: "grid", justifyContent: "center" }}>
+          {[[antes, true], [{ cliente, negocio: ej.negocio }, false]].map(([x, esAntes]) => (
+            <div key={String(esAntes)} aria-hidden={verAntes !== esAntes} style={{
+              gridArea: "1 / 1", width: "min(300px, 86vw)", opacity: verAntes === esAntes ? 1 : 0,
+              transform: verAntes === esAntes ? "none" : "scale(.98)", transition: "opacity .35s ease, transform .35s ease",
+            }}>
+              <CaraDelPase cliente={x.cliente} negocio={x.negocio} />
+            </div>
+          ))}
+        </div>
+        <div style={{ fontSize: 13, color: C.suave, textAlign: "center", margin: "10px 8px 0", lineHeight: 1.4 }}>
+          {d.promo ? "El texto sale bajo la banda, en lugar de los puntos que le faltan." : "Solo en la suya: sale bajo la banda en lugar de los puntos que le faltan."} {d.nota}.
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 8, padding: "10px 16px calc(10px + env(safe-area-inset-bottom))", background: C.panel, borderTop: `1px solid ${C.borde}` }}>
-        <button type="button" onClick={() => enviar(d.n)} style={{ ...botonGrande, flex: 1, background: C.panelSuave, color: C.texto, boxShadow: `inset 0 0 0 1px ${C.borde}` }}>
+      <div style={{ display: "flex", gap: 8, padding: "10px 16px calc(10px + env(safe-area-inset-bottom))", background: "var(--mq-vidrio-fuerte)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderTop: "1px solid var(--mq-vidrio-borde)" }}>
+        <button type="button" className="mq-toca" onClick={() => enviar(d.n)} style={{ ...botonGrande, ...vidrio, flex: 1, color: C.texto }}>
           <Icono nombre="reloj" tam={18} /> Programar
         </button>
-        <button type="button" onClick={() => enviar(d.n)} disabled={!texto.trim()} style={{ ...botonGrande, flex: 1.4, opacity: texto.trim() ? 1 : 0.5 }}>
+        <button type="button" className="mq-toca" onClick={() => enviar(d.n)} disabled={!texto.trim()} style={{ ...botonGrande, flex: 1.4, opacity: texto.trim() ? 1 : 0.5 }}>
           Enviar a {d.n}
         </button>
       </div>
@@ -1006,6 +1033,7 @@ function ListaClientes({ clientes, titulo, buscar = false, maqueta, componer }) 
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState("todos");
   const [abierta, setAbierta] = useState(null); // la fila deslizada
+  const asoma = usePista(buscar); // cuánto asoma la primera fila para enseñar que se desliza
   const f = FILTROS.find((x) => x.id === filtro).f;
   const norm = (s) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const lista = clientes.filter((c) => f(c) && (!q || norm(`${c.nombre} ${c.codigo}`).includes(norm(q))));
@@ -1013,7 +1041,7 @@ function ListaClientes({ clientes, titulo, buscar = false, maqueta, componer }) 
   return (
     <>
       {buscar && (
-        <div style={{ position: "sticky", top: 60, zIndex: 3, background: C.fondo, padding: "4px 0 10px", margin: "-8px 0 0" }}>
+        <div style={{ position: "sticky", top: 60, zIndex: 3, padding: "4px 0 10px", margin: "-8px 0 0" }}>
           <label style={{ ...tarjeta, display: "flex", alignItems: "center", gap: 8, padding: "0 12px", minHeight: 44, color: C.tenue }}>
             <Icono nombre="lupa" tam={18} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nombre o código" aria-label="Buscar cliente" style={{
@@ -1028,8 +1056,8 @@ function ListaClientes({ clientes, titulo, buscar = false, maqueta, componer }) 
               return (
                 <button key={x.id} type="button" onClick={() => setFiltro(x.id)} aria-pressed={on} style={{
                   border: 0, borderRadius: 99, padding: "7px 12px", fontSize: 13, cursor: "pointer", whiteSpace: "nowrap", minHeight: 34,
-                  fontWeight: on ? 650 : 500, background: on ? tinte(ACCENT, 14) : C.panel, color: on ? legible(ACCENT) : C.suave,
-                  boxShadow: on ? `inset 0 0 0 1px ${tinte(ACCENT, 40)}` : `inset 0 0 0 1px ${C.borde}`,
+                  ...vidrio, fontWeight: on ? 650 : 500, background: on ? ACCENT : "var(--mq-vidrio-fuerte)", color: on ? "#fff" : C.suave,
+                  border: 0,
                 }}>{x.nombre} · {n}</button>
               );
             })}
@@ -1039,11 +1067,11 @@ function ListaClientes({ clientes, titulo, buscar = false, maqueta, componer }) 
       {titulo && <div style={rotulo}>{buscar ? `${lista.length} clientes` : titulo}</div>}
       {lista.length ? (
         <div className="mq-filas" style={{ ...tarjeta, padding: 0, overflow: "hidden" }}>
-          {lista.map((c) => (
-            <FilaDeslizable key={c.codigo} abierta={abierta === c.codigo} onAbrir={(si) => setAbierta(si ? c.codigo : null)}
+          {lista.map((c, i) => (
+            <FilaDeslizable key={c.codigo} asoma={i === 0 ? asoma : 0} abierta={abierta === c.codigo} onAbrir={(si) => setAbierta(si ? c.codigo : null)}
               acciones={[
-                { nombre: "Aviso", icono: "megafono", color: ACCENT, hacer: () => (componer ? componer(c.riesgo ? "riesgo" : "todos") : maqueta?.()) },
                 { nombre: "Ficha", icono: "credencial", color: "#5c6371", hacer: () => maqueta?.() },
+                { nombre: "Aviso", icono: "megafono", color: ACCENT, hacer: () => (componer ? componer(c.riesgo ? "riesgo" : "todos") : maqueta?.()) },
               ]}
               onTocar={() => maqueta?.()}>
               <span style={{ width: 40, height: 40, borderRadius: 99, background: tonoDe(c.codigo), color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, flexShrink: 0 }}>
@@ -1065,19 +1093,43 @@ function ListaClientes({ clientes, titulo, buscar = false, maqueta, componer }) 
       ) : (
         <div style={{ ...tarjeta, textAlign: "center", color: C.suave, padding: 28 }}>Nadie con «{q}»</div>
       )}
-      {buscar && <div style={{ fontSize: 12, color: C.tenue, textAlign: "center", marginTop: 10 }}>Desliza un cliente a la izquierda para avisarle</div>}
     </>
   );
 }
 
 const ANCHO_ACCION = 76;
 
+// La pista de que las filas se deslizan: al entrar, la primera asoma sus botones y
+// vuelve; unos segundos después, otra vez un poco. Una vez por semana en cada
+// teléfono (?pista=1 la fuerza, para enseñarla).
+const CLAVE_PISTA = "fiddle-maqueta-pista";
+const SEMANA = 7 * 24 * 3600 * 1000;
+
+function usePista(activa) {
+  const [px, setPx] = useState(0);
+  useEffect(() => {
+    if (!activa) return;
+    let ultima = 0;
+    try { ultima = Number(localStorage.getItem(CLAVE_PISTA)) || 0; } catch { /* sin almacén */ }
+    const forzada = new URLSearchParams(location.search).has("pista");
+    if (!forzada && Date.now() - ultima < SEMANA) return;
+    try { localStorage.setItem(CLAVE_PISTA, String(Date.now())); } catch { /* sin almacén */ }
+    // Asoma entero el botón del borde (Aviso), vuelve, y luego solo un poco.
+    const pasos = [[900, ANCHO_ACCION], [1500, 0], [5200, 28], [5650, 0]];
+    const t = pasos.map(([ms, v]) => setTimeout(() => setPx(v), ms));
+    return () => t.forEach(clearTimeout);
+  }, [activa]);
+  return px;
+}
+
 /** Una fila que se desliza a la izquierda y enseña sus acciones, como en Mail o WhatsApp. */
-function FilaDeslizable({ children, acciones, abierta, onAbrir, onTocar }) {
+function FilaDeslizable({ children, acciones, abierta, onAbrir, onTocar, asoma = 0 }) {
   const total = ANCHO_ACCION * acciones.length;
   const [dx, setDx] = useState(0);
   const [arrastre, setArrastre] = useState(null); // {x, y, base, eje}
-  const pos = arrastre ? dx : abierta ? -total : 0;
+  const pos = arrastre ? dx : abierta ? -total : -asoma;
+  // Al volver de la pista, con rebote; al soltar el dedo, sin él.
+  const mov = arrastre ? "none" : asoma || !abierta ? "transform .5s cubic-bezier(.34,1.56,.64,1), width .5s cubic-bezier(.34,1.56,.64,1)" : "transform .25s cubic-bezier(.2,.8,.2,1), width .25s cubic-bezier(.2,.8,.2,1)";
 
   function abajo(e) {
     setArrastre({ x: e.clientX, y: e.clientY, base: abierta ? -total : 0, eje: null, id: e.pointerId });
@@ -1103,11 +1155,12 @@ function FilaDeslizable({ children, acciones, abierta, onAbrir, onTocar }) {
   }
 
   return (
-    <div style={{ position: "relative", overflow: "hidden", borderBottom: `1px solid ${C.borde}` }}>
-      <div style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "flex-end" }}>
+    <div style={{ position: "relative", overflow: "hidden", borderBottom: "1px solid var(--mq-linea)" }}>
+      {/* Los botones solo ocupan lo que la fila ha dejado libre: la fila es de vidrio y no los tapa. */}
+      <div style={{ position: "absolute", top: 0, bottom: 0, right: 0, width: Math.max(0, -pos), overflow: "hidden", display: "flex", justifyContent: "flex-end", transition: mov }}>
         {acciones.map((a) => (
           <button key={a.nombre} type="button" onClick={() => { onAbrir(false); a.hacer(); }} tabIndex={abierta ? 0 : -1} style={{
-            width: ANCHO_ACCION, border: 0, background: a.color, color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer",
+            width: ANCHO_ACCION, flexShrink: 0, border: 0, background: a.color, color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer",
             display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
           }}>
             <Icono nombre={a.icono} tam={20} /> {a.nombre}
@@ -1115,8 +1168,8 @@ function FilaDeslizable({ children, acciones, abierta, onAbrir, onTocar }) {
         ))}
       </div>
       <div onPointerDown={abajo} onPointerMove={mueve} onPointerUp={arriba} onPointerCancel={() => setArrastre(null)} style={{
-        position: "relative", background: C.panel, display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
-        transform: `translateX(${pos}px)`, transition: arrastre ? "none" : "transform .25s cubic-bezier(.2,.8,.2,1)",
+        position: "relative", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px",
+        transform: `translateX(${pos}px)`, transition: mov,
         touchAction: "pan-y", cursor: "pointer", userSelect: "none",
       }}>
         {children}
@@ -1156,19 +1209,22 @@ function Fila({ icono, titulo, texto, onClick, derecha, plana }) {
         {texto && <span style={{ display: "block", fontSize: 13, color: C.suave, marginTop: 1 }}>{texto}</span>}
       </span>
       {derecha && <span style={{ fontSize: 13, color: C.suave }}>{derecha}</span>}
-      {onClick && !plana && <span style={{ color: C.tenue }}><Icono nombre="adelante" tam={16} /></span>}
+      {onClick && !plana && <Flecha />}
     </>
   );
   const estilo = { ...filaBoton, ...(plana ? { padding: "8px 0" } : null) };
   return onClick
-    ? <button type="button" onClick={onClick} style={estilo}>{dentro}</button>
+    ? <button type="button" className="mq-toca" onClick={onClick} style={estilo}>{dentro}</button>
     : <div style={{ ...estilo, cursor: "default" }}>{dentro}</div>;
 }
 
 function MiniCifra({ etiqueta, valor, cambio, texto, onClick }) {
   return (
-    <button type="button" onClick={onClick} style={{ ...tarjeta, padding: "12px 12px", textAlign: "left", color: C.texto, cursor: "pointer", font: "inherit" }}>
-      <div style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>{etiqueta}</div>
+    <button type="button" className="mq-toca" onClick={onClick} style={{ ...tarjeta, padding: "11px 10px 11px 12px", textAlign: "left", color: C.texto, cursor: "pointer", font: "inherit" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>{etiqueta}</span>
+        <Flecha pequena />
+      </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "2px 0 0" }}>
         <span style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{valor}</span>
         {cambio && <span style={{ fontSize: 12, fontWeight: 650, color: C.ok }}>{cambio}</span>}
@@ -1194,10 +1250,10 @@ const rotulo = { fontSize: 13, color: C.suave, fontWeight: 600, margin: "0 4px 8
 function Cifra({ id, color, onClick }) {
   const k = CIFRAS[id];
   return (
-    <button type="button" onClick={onClick} style={{ ...tarjeta, padding: "12px 14px 10px", textAlign: "left", color: C.texto, cursor: "pointer", font: "inherit" }}>
+    <button type="button" className="mq-toca" onClick={onClick} style={{ ...tarjeta, padding: "12px 12px 10px 14px", textAlign: "left", color: C.texto, cursor: "pointer", font: "inherit" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>{k.titulo}</span>
-        <span style={{ color: C.tenue }}><Icono nombre="adelante" tam={14} /></span>
+        <Flecha pequena />
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "2px 0 6px" }}>
         <span style={{ fontSize: 28, fontWeight: 750, color: color || C.texto, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{k.valor}</span>
@@ -1209,21 +1265,40 @@ function Cifra({ id, color, onClick }) {
   );
 }
 
+/** La señal de «esto se abre»: una flecha en su círculo, la misma en todas partes. */
+function Flecha({ pequena }) {
+  const t = pequena ? 22 : 26;
+  return (
+    <span aria-hidden="true" style={{
+      width: t, height: t, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center",
+      background: tinte(ACCENT, 10), color: legible(ACCENT),
+    }}>
+      <Icono nombre="adelante" tam={pequena ? 12 : 14} grosor={2.4} />
+    </span>
+  );
+}
+
 function Etiqueta({ color, fondo, children }) {
   return <span style={{ fontSize: 12, fontWeight: 600, color, background: fondo, padding: "3px 8px", borderRadius: 99, whiteSpace: "nowrap" }}>{children}</span>;
 }
 
 const hueco = { width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0 };
-const tarjeta = { background: C.panel, border: `1px solid ${C.borde}`, borderRadius: 16, padding: 14, boxSizing: "border-box" };
+// El vidrio: translúcido sobre el fondo de color, con un filo de luz arriba.
+const vidrio = {
+  background: "var(--mq-vidrio)", border: "1px solid var(--mq-vidrio-borde)", boxShadow: "var(--mq-sombra)",
+  backdropFilter: "blur(22px) saturate(180%)", WebkitBackdropFilter: "blur(22px) saturate(180%)",
+};
+const tarjeta = { ...vidrio, borderRadius: 22, padding: 14, boxSizing: "border-box" };
+const degradado = `linear-gradient(140deg, #a4442b, ${ACCENT} 55%, #5e2114)`;
 const filaBoton = {
-  width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 0", border: 0, borderBottom: `1px solid ${C.borde}`,
+  width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "12px 0", border: 0, borderBottom: "1px solid var(--mq-linea)",
   background: "none", color: C.texto, fontSize: 15, cursor: "pointer", fontFamily: "inherit",
 };
 const botonRedondo = {
-  width: 38, height: 38, borderRadius: 99, border: 0, background: C.panelSuave, color: C.texto,
-  display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0,
+  ...vidrio, background: "var(--mq-vidrio-fuerte)", width: 40, height: 40, borderRadius: 99, color: C.texto,
+  display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0, padding: 0,
 };
-const botonPildora = { border: 0, borderRadius: 99, padding: "8px 14px", fontSize: 14, fontWeight: 600, background: ACCENT, color: "#fff", cursor: "pointer", whiteSpace: "nowrap" };
+const botonPildora = { border: 0, borderRadius: 99, padding: "8px 14px", fontSize: 14, fontWeight: 600, background: ACCENT, color: "#fff", cursor: "pointer", whiteSpace: "nowrap", boxShadow: "inset 0 1px 0 rgba(255,255,255,.22)" };
 const botonGrande = {
   width: "100%", border: 0, borderRadius: 14, padding: "15px", fontSize: 16, fontWeight: 650, background: ACCENT, color: "#fff",
   cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
