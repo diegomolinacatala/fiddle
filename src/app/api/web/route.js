@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { addEventoWeb } from "@/lib/store";
-import { leerEvento, esRobot, esMovil } from "@/lib/analitica";
+import { leerEvento, esRobot, esMovil, lugarDe } from "@/lib/analitica";
 import { verificarSesion, COOKIE } from "@/lib/auth";
 import { limiteEnMemoria, ipDe } from "@/lib/limitador";
 import { appUrl } from "@/lib/url";
@@ -42,7 +42,7 @@ export async function POST(request) {
     const cuerpo = await request.text().then((t) => JSON.parse(t)).catch(() => null);
     const evento = leerEvento(cuerpo, new URL(appUrl()).hostname);
     if (!evento) return nada();
-    await addEventoWeb({ ...evento, visitante: huella(ip, ua), movil: esMovil(ua) });
+    await addEventoWeb({ ...evento, visitante: huella(ip, ua), movil: esMovil(ua), ...lugarDe(request.headers) });
   } catch (e) {
     // Una cuenta de visitas que falla no merece más que una línea.
     console.error("[web] no se pudo guardar:", e?.message || e);

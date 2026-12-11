@@ -171,7 +171,8 @@ export default async function Privacidad({ searchParams }) {
           <p>
             En la web de fiddle (la portada, la demo y el alta) contamos las visitas y qué se toca, sin
             cookies y sin guardar tu IP: cada visita es un código que cambia cada día y no se puede
-            relacionar contigo. Esas cuentas se borran a los {MESES_WEB} meses. Si llegas por uno de
+            relacionar contigo. Sí guardamos de qué país y región llega la visita, que se deduce
+            de la IP al momento. Esas cuentas se borran a los {MESES_WEB} meses. Si llegas por uno de
             nuestros enlaces (el de Instagram, por ejemplo), tu navegador recuerda cuál fue durante
             {" "}{DIAS_REF} días, solo para saber qué enlace trae cafeterías; no dice nada de ti.
           </p>

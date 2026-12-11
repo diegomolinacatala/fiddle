@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb, leerRefRecordado, textoRefRecordado, DIAS_REF } from "@/lib/analitica";
+import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb, leerRefRecordado, textoRefRecordado, DIAS_REF, lugarDe } from "@/lib/analitica";
 import { reglaDeRuta } from "@/lib/acceso";
 import { urlWeb, esRutaWeb, WEB_PRODUCCION } from "@/lib/url";
 import { PREGUNTAS } from "@/app/home/seo";
@@ -147,5 +147,21 @@ describe("lo público de la web", () => {
     expect(ofertas).toHaveLength(PLANES.length);
     expect(ofertas.find((o) => o.name === `Plan ${pro.nombre}`).price).toBe(String(pro.precio));
     for (const p of PLANES) expect(textoLlms()).toContain(`- ${p.nombre}:`);
+  });
+});
+
+describe("lugarDe (país por las cabeceras de Vercel)", () => {
+  const cab = (o) => new Headers(o);
+  it("lee país y región, y nada más", () => {
+    expect(lugarDe(cab({ "x-vercel-ip-country": "es", "x-vercel-ip-country-region": "vc" }))).toEqual({ pais: "ES", region: "VC" });
+    expect(lugarDe(cab({}))).toEqual({ pais: null, region: null });
+    expect(lugarDe(cab({ "x-vercel-ip-country": "<x>", "x-vercel-ip-country-region": "VC" }))).toEqual({ pais: null, region: null });
+  });
+  it("el resumen cuenta personas por país, España por región", () => {
+    const ahora = Date.parse("2026-12-11T10:00:00Z");
+    const f = (visitante, pais, region) => ({ tipo: "vista", ruta: "/home", visitante, pais, region, creado: "2026-12-11T09:00:00Z" });
+    const r = resumenWeb([f("a", "ES", "VC"), f("a", "ES", "VC"), f("b", "MX", "CMX"), f("c", null, null)], { ahora });
+    expect(r.paises.map((p) => p.n)).toEqual([1, 1]);
+    expect(r.paises.some((p) => p.nombre.includes("VC"))).toBe(true);
   });
 });
