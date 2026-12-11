@@ -142,7 +142,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
           />
           {plan && (
             <Bloque
-              accent={accent} icono="estrella" titulo={`Tu plan: ${plan.nombre}`}
+              id="plan" accent={accent} icono="estrella" titulo={`Tu plan: ${plan.nombre}`}
               resumen={textoDelPlan(plan, slug)}
               accion={mejoraDe(plan, n.nombre)}
             />

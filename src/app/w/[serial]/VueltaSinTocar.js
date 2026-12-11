@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { cuentaSinTocar, SEGUNDOS_AVISO, TOQUES } from "@/lib/sinTocar";
-import Icono from "@/app/Icono";
 import { C, legible } from "@/app/ui";
 
 // ============================================================================
@@ -13,8 +12,8 @@ import { C, legible } from "@/app/ui";
 // (`cuentaSinTocar`) y un solo temporizador la mira cuando le toca cambiar de
 // fase: un toque solo apunta la hora, y al mirar la cuenta ya ha vuelto a empezar.
 //
-// Los últimos segundos, arriba del todo, una barra que se vacía y «Volviendo al
-// escáner». Al llegar a cero, `prepararSalida` (TarjetaCaja) vacía la fila por
+// Los últimos segundos (`SEGUNDOS_AVISO`, 10), arriba del todo, una pastilla con
+// un círculo que se vacía y los segundos que quedan dentro, y «Volviendo al escáner». Al llegar a cero, `prepararSalida` (TarjetaCaja) vacía la fila por
 // el camino normal; si alguien toca mientras tanto, o algo no se guardó, se
 // queda y la cuenta vuelve a empezar. Se va con `replace`: «atrás» no devuelve
 // a la ficha que se quería dejar.
@@ -53,7 +52,7 @@ export default function VueltaSinTocar({ destino, accent, prepararSalida }) {
         avisando = true;
         clearTimeout(cierre);
         setCerrando(false);
-        setAviso({ quedan: c.quedan });
+        setAviso({ quedan: c.quedan, desde: Date.now() });
       }
       temporizador = setTimeout(mirar, c.mirar);
     }
@@ -106,17 +105,12 @@ export default function VueltaSinTocar({ destino, accent, prepararSalida }) {
   }, [destino, router]);
 
   if (!aviso) return null;
-  const total = SEGUNDOS_AVISO * 1000;
   return (
     <div role="status" style={capa}>
       <style>{CSS}</style>
-      <div aria-hidden="true" style={pista}>
-        {/* Si el aviso empezó tarde (la pantalla estuvo apagada), la barra arranca ya mermada. */}
-        <div className="caja-sin-tocar" style={{ height: "100%", background: accent, animationDuration: `${total}ms`, animationDelay: `${aviso.quedan - total}ms` }} />
-      </div>
       {/* Tocarla es tocar la ficha: la cuenta ya se para con el toque, el botón no hace nada más. */}
       <button type="button" style={{ ...pastilla, opacity: cerrando ? 0 : 1 }}>
-        <Icono nombre="camara" tam={16} />
+        <CuentaAtras key={aviso.desde} quedan={aviso.quedan} accent={accent} />
         <span>Volviendo al escáner</span>
         <span style={{ color: legible(accent), fontWeight: 650, textDecoration: "underline" }}>Quedarme aquí</span>
       </button>
@@ -124,9 +118,35 @@ export default function VueltaSinTocar({ destino, accent, prepararSalida }) {
   );
 }
 
+const RADIO = 12;
+const VUELTA = 2 * Math.PI * RADIO;
+
+// El círculo que se vacía, con los segundos dentro. El aro lo mueve el CSS (sin
+// pintar cada fotograma); el número, un reloj que mira cada 200 ms. Si el aviso
+// empezó tarde (la pantalla estuvo apagada), los dos arrancan ya mermados.
+function CuentaAtras({ quedan, accent }) {
+  const total = SEGUNDOS_AVISO * 1000;
+  const [fin] = useState(() => Date.now() + quedan);
+  const [segundos, setSegundos] = useState(Math.ceil(quedan / 1000));
+  useEffect(() => {
+    const t = setInterval(() => setSegundos(Math.max(0, Math.ceil((fin - Date.now()) / 1000))), 200);
+    return () => clearInterval(t);
+  }, [fin]);
+  return (
+    <span aria-label={`${segundos} segundos`} style={{ position: "relative", width: 30, height: 30, flexShrink: 0, display: "inline-grid", placeItems: "center" }}>
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true" style={{ position: "absolute", inset: 0, transform: "rotate(-90deg)" }}>
+        <circle cx="15" cy="15" r={RADIO} fill="none" stroke={C.borde} strokeWidth="3" />
+        <circle className="caja-sin-tocar" cx="15" cy="15" r={RADIO} fill="none" stroke={accent} strokeWidth="3" strokeLinecap="round"
+          strokeDasharray={VUELTA} style={{ "--vuelta": VUELTA, animationDuration: `${total}ms`, animationDelay: `${quedan - total}ms` }} />
+      </svg>
+      <span style={{ fontSize: 12, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{segundos}</span>
+    </span>
+  );
+}
+
 const CSS = `
-@keyframes caja-sin-tocar { from { transform: scaleX(1) } to { transform: scaleX(0) } }
-.caja-sin-tocar { transform-origin: left; animation: caja-sin-tocar linear forwards; }
+@keyframes caja-sin-tocar { from { stroke-dashoffset: 0 } to { stroke-dashoffset: var(--vuelta) } }
+.caja-sin-tocar { animation: caja-sin-tocar linear forwards; }
 @media (prefers-reduced-motion: reduce) { .caja-sin-tocar { animation: none } }
 `;
 
@@ -137,11 +157,10 @@ const capa = {
   display: "flex", flexDirection: "column", alignItems: "center",
   pointerEvents: "none",
 };
-const pista = { alignSelf: "stretch", height: 4, background: C.borde };
 const pastilla = {
   pointerEvents: "auto", margin: "10px 16px 0", maxWidth: "calc(100% - 32px)",
   display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "center",
-  padding: "8px 14px", borderRadius: 999, cursor: "pointer",
+  padding: "6px 14px 6px 6px", borderRadius: 999, cursor: "pointer",
   border: `1px solid ${C.borde}`, background: C.panel, color: C.texto,
   boxShadow: "0 6px 18px rgba(16,20,28,.16)",
   font: "inherit", fontSize: 13, fontWeight: 500,

@@ -22,6 +22,18 @@ function apuntarParada(como, errs, pais) {
   }
 }
 
+// Qué campo empieza a rellenar (11-12-2026, lo pidió Víctor: uno llegó a /alta desde
+// la demo a las 2:40 y se fue sin tocar «Crear», y no sabíamos si llegó a escribir).
+// Un evento la PRIMERA vez que cambia cada campo, y al irse sin crearla, el último que
+// tocó. Solo el nombre del campo, nunca lo escrito. El campo trampa no cuenta.
+const CAMPOS_ESCRITOS = new Set(["tienda", "nombre", "email", "telefono", "acepto"]);
+function campoDe(el) {
+  if (!el?.closest) return null;
+  if (el.closest(".alta-mapa")) return "lugar";
+  if (el.closest(".alta-tel")) return "telefono";
+  return CAMPOS_ESCRITOS.has(el.id) ? el.id : null;
+}
+
 // sessionStorage puede no estar (datos bloqueados): sin él, sin tarjeta, y ya.
 function leerEleccion() {
   try {
@@ -61,8 +73,33 @@ export default function Formulario({ cerca = null }) {
   const [enviando, setEnviando] = useState(false);
   const [eleccion, setEleccion] = useState(null);
   const raiz = useRef(null);
+  const escritos = useRef([]);
+  const creada = useRef(false);
 
   useEffect(() => { setEleccion(leerEleccion()); }, []);
+
+  function empieza(campo) {
+    if (!campo || escritos.current.includes(campo)) return;
+    escritos.current.push(campo);
+    apuntar("clic", { que: `Alta escribe: ${campo}` });
+  }
+
+  // Se va (cierra, cambia de app, sale de la página) con algo empezado y sin crearla.
+  // Una vez por visita: volver a la pestaña y volver a salir no suma otra.
+  useEffect(() => {
+    let dicho = false;
+    const alIrse = (e) => {
+      if ((e.type !== "pagehide" && document.visibilityState !== "hidden") || dicho || creada.current || !escritos.current.length) return;
+      dicho = true;
+      apuntar("clic", { que: `Alta dejada tras: ${escritos.current.at(-1)} (${escritos.current.length} campos)` });
+    };
+    document.addEventListener("visibilitychange", alIrse);
+    window.addEventListener("pagehide", alIrse);
+    return () => {
+      document.removeEventListener("visibilitychange", alIrse);
+      window.removeEventListener("pagehide", alIrse);
+    };
+  }, []);
 
   const poner = (k) => (e) => {
     setDatos((d) => ({ ...d, [k]: e.target.value }));
@@ -103,6 +140,7 @@ export default function Formulario({ cerca = null }) {
       if (r.ok && d.ir) {
         // Ya está creada: se va a elegir contraseñas. El diseño ya no hace falta guardarlo.
         try { window.sessionStorage.removeItem(CLAVE_ELECCION); } catch { /* da igual */ }
+        creada.current = true;
         marcarMeta("alta");
         window.location.href = d.ir;
         return;
@@ -132,7 +170,7 @@ export default function Formulario({ cerca = null }) {
 
       {/* No es un <form>: así Enter en el buscador de sitios solo elige un resultado y no
           envía el alta. Se envía con el botón. */}
-      <div className="alta-form">
+      <div className="alta-form" onInputCapture={(e) => empieza(campoDe(e.target))}>
         <Campo id="tienda" etiqueta="Nombre de la cafetería" error={errores.tienda}>
           <input id="tienda" type="text" value={datos.tienda} onChange={poner("tienda")} maxLength={MAX_NOMBRE_TIENDA}
             autoComplete="organization" aria-invalid={Boolean(errores.tienda)} aria-describedby={errores.tienda ? "tienda-error" : undefined} />
@@ -163,7 +201,7 @@ export default function Formulario({ cerca = null }) {
               cerca={cerca}
               valor={lugar}
               sugerencia={datos.tienda}
-              onChange={(v) => { setLugar(v); setErrores((x) => ({ ...x, lugar: undefined })); }}
+              onChange={(v) => { if (v) empieza("lugar"); setLugar(v); setErrores((x) => ({ ...x, lugar: undefined })); }}
             />
           </div>
           {errores.lugar && <span className="alta-error" role="alert">{errores.lugar}</span>}

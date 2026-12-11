@@ -25,7 +25,7 @@ import { C, pagina, panel, campo, titulo, subtitulo, botonPrimario, botonSecunda
 // La tienda, si hay alguien en la plantilla y si ya vio el recorrido llegan de la
 // página (en el servidor). Antes la caja los pedía al abrirse: tres funciones de
 // Vercel más cada vez, y la caja se abre tras cada cliente.
-export default function Caja({ inicial, conPlantilla, recorridoVisto }) {
+export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = null }) {
   const { negocio } = useParams();
   const router = useRouter();
   const n = inicial;
@@ -185,10 +185,20 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto }) {
               )}
             </div>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div style={{ position: "relative", display: "flex", gap: 8, alignItems: "center" }}>
             <BotonAyuda />
             <BotonTema />
             <LogoutButton negocio={negocio} rol="caja" />
+            {/* Tarjetas en uso del plan Gratis, solo cerca del límite: discreto, en la
+                esquina bajo los botones (sin quitarle sitio al nombre), que es el móvil
+                del mostrador; en rojo desde el 90 %. Nada que tocar aquí: el plan lo
+                cambia el dueño en Ajustes. */}
+            {cupo && (
+              <span title={`${cupo.emitidas} de ${cupo.max} tarjetas del plan`} aria-label={`${cupo.emitidas} de ${cupo.max} tarjetas del plan`}
+                style={{ position: "absolute", top: "100%", right: 2, marginTop: 4, fontSize: 11, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", color: cupo.alerta ? C.mal : C.tenue, fontWeight: cupo.alerta ? 600 : 400 }}>
+                {cupo.emitidas}/{cupo.max}
+              </span>
+            )}
           </div>
         </header>
 

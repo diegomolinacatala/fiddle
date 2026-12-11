@@ -5,7 +5,8 @@ import MarcoGestion from "./MarcoGestion";
 import UsoPanel from "./UsoPanel";
 import { ROLES_USO } from "@/lib/uso";
 import { conPlantilla } from "@/lib/plantilla";
-import { conAvisosAvanzados } from "@/lib/planes";
+import { conAvisosAvanzados, cupoDe, cupoALaVista, PLANES_DE_PARTIDA } from "@/lib/planes";
+import { contarTarjetas } from "@/lib/store";
 
 const leerNegocio = (slug) => negocioDePeticion(slug).catch(() => null);
 import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
@@ -35,8 +36,9 @@ export default async function NegocioLayout({ children, params }) {
   const { negocio: slug } = await params;
   const [n, sesion] = await Promise.all([leerNegocio(slug), sesionDePeticion().catch(() => null)]);
   // La cabecera del dueño, solo a quien puede entrar: al resto la página le manda al login.
-  const cabecera = n && puedeAcceder(sesion, slug, "manager")
-    ? { nombre: n.nombre, tema: n.tema, avisosAvanzados: conAvisosAvanzados(n), plantillaActiva: conPlantilla(n), funciones: n.funciones ?? null }
+  const dueno = n && puedeAcceder(sesion, slug, "manager");
+  const cabecera = dueno
+    ? { nombre: n.nombre, tema: n.tema, avisosAvanzados: conAvisosAvanzados(n), plantillaActiva: conPlantilla(n), funciones: n.funciones ?? null, plan: await planDeCabecera(n, slug) }
     : null;
   return (
     <>
@@ -48,4 +50,17 @@ export default async function NegocioLayout({ children, params }) {
       <MarcoGestion slug={slug} negocio={cabecera}>{children}</MarcoGestion>
     </>
   );
+}
+
+/**
+ * El plan junto al nombre de la tienda (como «Victor · Pro» en Claude): su nombre y,
+ * si tiene límite (Gratis), cuántas tarjetas lleva. Solo se cuentan con límite: a las
+ * demás no les cuesta una consulta. Si contar falla, sale el nombre solo.
+ */
+async function planDeCabecera(n, slug) {
+  const nombre = PLANES_DE_PARTIDA[n.planId]?.nombre ?? null;
+  if (!nombre) return null;
+  if (!n.cupo) return { nombre, cupo: null };
+  const emitidas = await contarTarjetas(slug).catch(() => null);
+  return { nombre, cupo: emitidas === null ? null : cupoALaVista(cupoDe(n, emitidas)) };
 }

@@ -46,9 +46,10 @@ describe("la vista de la caja", () => {
   });
 
   it("volver al escáner sin tocarla: apagado de partida, y se puede encender", () => {
-    expect(normalizarCaja({}).volverSinTocar).toBe(false);
+    expect(normalizarCaja({}).volverSinTocar).toBe(true);
+    expect(normalizarCaja({ volverSinTocar: false }).volverSinTocar).toBe(false);
     expect(OPCIONES_CAJA.volverSinTocar.descripcion).toMatch(/30 segundos/);
     expect(patchNegocio({ caja: { volverSinTocar: true } }, []).patch.caja.volverSinTocar).toBe(true);
-    expect(normalizarCaja({ volverSinTocar: "si" }).volverSinTocar).toBe(false);
+    expect(normalizarCaja({ volverSinTocar: "si" }).volverSinTocar).toBe(true);
   });
 });

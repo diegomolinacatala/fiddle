@@ -295,6 +295,9 @@ create table if not exists web (
   creado    timestamptz not null default now()
 );
 create index if not exists web_creado on web (creado, id);
+-- El país y la región que dice Vercel por la IP (11-12-2026). La IP no se guarda.
+alter table web add column if not exists pais text;
+alter table web add column if not exists region text;
 
 -- ===================== EL USO DEL PANEL =====================
 -- Qué pantallas abre una tienda en su panel y su caja (lib/uso.js, /admin/<slug> → Uso).

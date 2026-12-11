@@ -276,9 +276,10 @@ si la tienda lo quiere. Un botón nuevo de la caja = una fila en `filasDeCaja`, 
 - **Un premio guardado se enseña con SU dibujo** (la cookie, la taza: `premiosDe` lleva la
   `marca` de su cartilla) y su nombre en grande, no con un icono genérico.
 - **Sin tocarla, la ficha vuelve al escáner** (`volverSinTocar`, Editar vista de caja,
-  apagado de partida; lo pidió La Delicantería, con un móvil fijo en el mostrador): a los
-  `SEGUNDOS_SIN_TOCAR` (30, fijos) sin toques, scroll ni teclado va a `/<slug>/caja`, con
-  una barra arriba los últimos 5 s (`lib/sinTocar.js`, `VueltaSinTocar`). Antes de irse,
+  encendido de partida desde el 11-12-2026; lo pidió La Delicantería, con un móvil fijo en el
+  mostrador): a los `SEGUNDOS_SIN_TOCAR` (30, fijos) sin toques, scroll ni teclado va a
+  `/<slug>/caja`, con una pastilla arriba los últimos 10 s y los segundos en un círculo que se
+  vacía (`lib/sinTocar.js`, `VueltaSinTocar`). Antes de irse,
   lo pendiente sale por la fila con `vaciar` y se espera la respuesta, nunca con
   `sendBeacon` (desde el panel del ordenador no llega). Si alguien toca mientras, o algo
   no se guardó, se queda.
@@ -377,6 +378,9 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   `UMBRALES.descartadaDias`, la misma regla que `perfil.descartada` del CRM). Quien escanea y se va
   no le quita sitio a nadie; una tarjeta con puntos de alguien que no viene hace meses SÍ cuenta
   (es de alguien) y nunca se libera sola. Avisa al dueño al 90 % y al llegar (Ajustes → Tu plan);
+  **el plan va junto al nombre de la tienda en la cabecera del dueño** («· Gratis 38/50», lleva a
+  Tu plan) y, desde el 80 %, la caja enseña «40/50» discreto arriba, en rojo desde el 90 %
+  (`cupoALaVista`, 11-12-2026);
   pasado el límite + el margen, el cliente nuevo puede apuntarse a la **lista de espera**. Las que
   ya existen funcionan siempre, también las de una tienda gratis que no paga nunca. Solo se cuenta
   si el plan tiene límite: a las demás no les cuesta nada.
@@ -824,7 +828,8 @@ Ver [`src/lib/accesos.js`](src/lib/accesos.js) y [`src/lib/claves.js`](src/lib/c
   cuando le queda menos de la mitad (`renovarSesion`), conservando el `iat`. Por eso la
   vigencia se compara con `iat` y nunca con la caducidad: una renovada sigue cayendo si la
   contraseña cambió después de entrar. El token es `negocio.rol.usuario.iat.exp.firma`;
-  el de antes (4 partes) se acepta hasta el 15-11-2026 (`deCuatroPartes` en `auth.js`).
+  el de antes (4 partes, sin `iat`) se aceptó hasta el 15-11-2026 y ya no vale: no volver
+  a meterlo.
 - **Lo de `/api/admin/*` comprueba el admin también dentro** (`exigirAdmin`), aunque el
   middleware ya lo haga: si una ruta se le escapa, no queda abierta.
 - **Una tienda no puede llamarse como un usuario** (`slugDeTiendaLibre`): `pan-caja` haría

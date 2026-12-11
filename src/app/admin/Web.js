@@ -177,6 +177,8 @@ export default function Web({ flash }) {
             columnas={[["nombre", "Botón o enlace"], ["n", "Veces"]]} />
           <Lista titulo="Desde qué web llegan" filas={datos.origenes} vacio="Todos escribieron la dirección o venían de una app."
             columnas={[["nombre", "Web"], ["n", "Vistas"]]} />
+          <Lista titulo="Desde qué país" filas={datos.paises} vacio="Aún no hay visitas con país (se apunta desde el 11-12-2026)."
+            columnas={[["nombre", "País"], ["n", "Visitas"]]} />
         </>
       )}
 

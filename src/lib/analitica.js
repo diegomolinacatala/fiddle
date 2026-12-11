@@ -94,6 +94,25 @@ export function origenDe(referrer, propio) {
 const ROBOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse|pagespeed|curl|wget|python|axios|node-fetch|vercel/i;
 export const esRobot = (ua) => !ua || ROBOT.test(ua);
 
+/**
+ * El país (y la región) de quien mira, de las cabeceras que pone Vercel al ver la IP
+ * (11-12-2026, lo pidió Víctor). La IP no se guarda: solo «ES» y «VC». Sin Vercel (en
+ * local) no hay cabeceras y no hay país.
+ */
+export function lugarDe(cabeceras) {
+  const pais = (cabeceras?.get?.("x-vercel-ip-country") || "").toUpperCase();
+  const region = (cabeceras?.get?.("x-vercel-ip-country-region") || "").toUpperCase();
+  return {
+    pais: /^[A-Z]{2}$/.test(pais) ? pais : null,
+    region: /^[A-Z]{2}$/.test(pais) && /^[A-Z0-9]{1,3}$/.test(region) ? region : null,
+  };
+}
+
+/** El nombre del país en español («España»), o el código si el navegador no lo sabe. */
+export function nombrePais(codigo) {
+  try { return new Intl.DisplayNames(["es"], { type: "region" }).of(codigo) || codigo; } catch { return codigo; }
+}
+
 /** ¿Es un móvil? Lo justo para partir las cuentas en dos. */
 export const esMovil = (ua) => /mobi|iphone|android/i.test(ua || "");
 
@@ -143,6 +162,18 @@ const contar = (filas, clave) => {
     if (k) m.set(k, (m.get(k) || 0) + 1);
   }
   return [...m].map(([nombre, n]) => ({ nombre, n })).sort((a, b) => b.n - a.n || (a.nombre < b.nombre ? -1 : 1));
+};
+
+// Como `contar`, pero una persona por día: si no, quien toca 30 cosas pesa 30.
+const contarVisitantes = (filas, clave) => {
+  const m = new Map();
+  for (const f of filas) {
+    const k = clave(f);
+    if (!k) continue;
+    if (!m.has(k)) m.set(k, new Set());
+    m.get(k).add(`${f.creado.slice(0, 10)}:${f.visitante}`);
+  }
+  return [...m].map(([nombre, s]) => ({ nombre, n: s.size })).sort((a, b) => b.n - a.n || (a.nombre < b.nombre ? -1 : 1));
 };
 
 const distintos = (filas) => new Set(filas.map((f) => f.visitante).filter(Boolean)).size;
@@ -205,6 +236,8 @@ export function resumenWeb(filas, { dias = 30, ahora = Date.now() } = {}) {
     clics: contar(clics, (f) => `${f.que}`).slice(0, 15),
     refs: refs.slice(0, 15),
     origenes: contar(vistas, (f) => f.origen).slice(0, 10),
+    // Personas (una por día) de cada país; España, además, por región.
+    paises: contarVisitantes(dentro, (f) => f.pais && (f.pais === "ES" && f.region ? `${nombrePais(f.pais)} · ${f.region}` : nombrePais(f.pais))).slice(0, 12),
     pasos,
   };
 }
