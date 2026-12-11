@@ -11,7 +11,7 @@ import { C, solapa } from "@/app/ui";
 export default function Solapas({ pestanas, activa, accent, onCambiar, children }) {
   return (
     <div style={{ display: "flex", gap: 8, margin: "20px 0 16px", flexWrap: "wrap", alignItems: "center", paddingTop: 16, borderTop: `1px solid ${C.borde}` }}>
-      <div role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div role="tablist" className="gestion-solapas" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {pestanas.map(([id, texto]) => (
           <button key={id} type="button" role="tab" aria-selected={activa === id} onClick={() => onCambiar?.(id)} data-uso={`Pestaña: ${typeof texto === "string" ? texto : id}`} style={solapa(activa === id, accent)}>
             {texto}

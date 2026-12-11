@@ -446,8 +446,13 @@ Ver [docs/ANDROID.md](docs/ANDROID.md) y [docs/GOOGLE-WALLET.md](docs/GOOGLE-WAL
   guardar y nunca lanzan hacia fuera.
 - **Endpoints de push**: solo servicios reales (`push/suscripcion.js`). Aflojar esa
   lista convierte el servidor en un proxy para pegar a URLs internas.
-- **Modo oscuro, de cada dispositivo** (`app/BotonTema.js`, al lado de «Salir» en manager, caja
-  y admin; claro de partida). Los colores de `C` son variables CSS con su valor claro y oscuro
+- **El modo, de cada dispositivo** (`app/BotonTema.js`, al lado de «Salir» en manager, caja
+  y admin; claro de partida): Claro, Oscuro, Automático (el del teléfono) y Moderno. **Moderno es el
+  vidrio del panel del dueño** (`[negocio]/estiloModerno.js`, 11-12-2026, lo pidió Víctor tras la
+  maqueta del móvil): en el MÓVIL el panel lo lleva siempre, con las pestañas en una barra que flota
+  abajo; en el ordenador solo con «Moderno». Es CSS sobre `.gestion` que da otro valor a las
+  variables de `C` y pone el vidrio a lo que pinta su fondo con `C.panel`: una pantalla nueva que use
+  `C` y `panel` sale bien sola. Lo que flota abajo a 24 px sube sobre la barra. Los colores de `C` son variables CSS con su valor claro y oscuro
   en `COLORES` (`app/ui.js`): nada de `"#fff"` de fondo en lo del personal (`C.panel`), nada de
   `${C.x}55` (alfa: `tinte`) y el color de la tienda como TEXTO va con `legible(accent)`. Lo del
   cliente (`/<slug>`, `/p/…`, `/privacidad`) lleva la clase `claro`: siempre de día.

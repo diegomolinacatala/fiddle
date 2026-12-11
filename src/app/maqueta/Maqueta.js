@@ -436,21 +436,24 @@ export default function Maqueta() {
 
       <style>{`
         :root {
-          --mq-fondo: radial-gradient(120% 60% at 0% 0%, ${tinte(ACCENT, 22)}, transparent 60%),
-                      radial-gradient(90% 50% at 100% 25%, #f2c48d66, transparent 60%),
-                      radial-gradient(100% 60% at 20% 100%, #a9cbb355, transparent 60%), #f4eee8;
-          --mq-vidrio: rgba(255,255,255,.55);
-          --mq-vidrio-fuerte: rgba(255,255,255,.72);
-          --mq-vidrio-borde: rgba(255,255,255,.85);
+          --mq-fondo: radial-gradient(110% 55% at 0% 0%, ${tinte(ACCENT, 34)}, transparent 62%),
+                      radial-gradient(80% 45% at 100% 22%, #f1b97a8c, transparent 62%),
+                      radial-gradient(90% 55% at 15% 100%, #9ec7aa80, transparent 62%),
+                      radial-gradient(70% 40% at 95% 85%, ${tinte(ACCENT, 20)}, transparent 60%), #f3ece5;
+          --mq-vidrio: rgba(255,255,255,.42);
+          --mq-vidrio-fuerte: rgba(255,255,255,.66);
+          --mq-vidrio-borde: rgba(255,255,255,.95);
+          --mq-brillo: linear-gradient(150deg, rgba(255,255,255,.6), rgba(255,255,255,0) 55%);
           --mq-elegido: #fff;
           --mq-linea: rgba(60,40,30,.09);
-          --mq-sombra: inset 0 1px 0 rgba(255,255,255,.9), 0 6px 22px rgba(70,40,25,.08);
+          --mq-sombra: inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(70,40,25,.12);
         }
         :root[data-tema="oscuro"] {
-          --mq-fondo: radial-gradient(120% 60% at 0% 0%, ${tinte(ACCENT, 45)}, transparent 60%),
-                      radial-gradient(90% 50% at 100% 25%, #6b4a2244, transparent 60%),
-                      radial-gradient(100% 60% at 20% 100%, #24433044, transparent 60%), #121316;
+          --mq-fondo: radial-gradient(110% 55% at 0% 0%, ${tinte(ACCENT, 60)}, transparent 62%),
+                      radial-gradient(80% 45% at 100% 22%, #7a522477, transparent 62%),
+                      radial-gradient(90% 55% at 15% 100%, #24503666, transparent 62%), #111215;
           --mq-vidrio: rgba(255,255,255,.06);
+          --mq-brillo: linear-gradient(150deg, rgba(255,255,255,.08), rgba(255,255,255,0) 55%);
           --mq-vidrio-fuerte: rgba(30,31,36,.72);
           --mq-vidrio-borde: rgba(255,255,255,.10);
           --mq-elegido: rgba(255,255,255,.16);
@@ -1285,8 +1288,8 @@ function Etiqueta({ color, fondo, children }) {
 const hueco = { width: 36, height: 36, display: "grid", placeItems: "center", flexShrink: 0 };
 // El vidrio: translúcido sobre el fondo de color, con un filo de luz arriba.
 const vidrio = {
-  background: "var(--mq-vidrio)", border: "1px solid var(--mq-vidrio-borde)", boxShadow: "var(--mq-sombra)",
-  backdropFilter: "blur(22px) saturate(180%)", WebkitBackdropFilter: "blur(22px) saturate(180%)",
+  background: "var(--mq-brillo), var(--mq-vidrio)", border: "1px solid var(--mq-vidrio-borde)", boxShadow: "var(--mq-sombra)",
+  backdropFilter: "blur(28px) saturate(200%)", WebkitBackdropFilter: "blur(28px) saturate(200%)",
 };
 const tarjeta = { ...vidrio, borderRadius: 22, padding: 14, boxSizing: "border-box" };
 const degradado = `linear-gradient(140deg, #a4442b, ${ACCENT} 55%, #5e2114)`;
