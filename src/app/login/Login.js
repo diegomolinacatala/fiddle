@@ -138,7 +138,7 @@ function LoginForm() {
 
           {error && <div role="alert" style={{ ...aviso(false), marginTop: 14 }}>{error.texto}</div>}
 
-          <a href="/recuperar" style={{ ...enlaceAyuda, display: "block", marginTop: 10 }}>¿Has olvidado tu contraseña?</a>
+          <a href="/recuperar" style={{ ...enlaceAyuda, display: "block", marginTop: 10 }}>Entrar con un código al correo</a>
 
           <button type="button" onClick={() => setAyuda((v) => !v)} aria-expanded={ayuda} style={enlaceAyuda}>
             ¿No puedes entrar?

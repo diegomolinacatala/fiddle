@@ -20,8 +20,10 @@ import { confirmar, ensenarParaCopiar } from "@/app/Dialogo";
 // admins: sin esto, uno mataba el enlace que el otro ya había mandado sin
 // enterarse (docs/AUDITORIA-ACCESOS.md, A3).
 //
-// Dos usos del mismo enlace (`alcance`): el alta de una tienda (las dos
-// contraseñas) y recuperar la del dueño sin tocar la caja. Un enlace nuevo anula
+// Tres usos del mismo enlace (`alcance`): el alta de una tienda (las dos
+// contraseñas), recuperar la del dueño sin tocar la caja y la tienda que le
+// dejamos montada (solo su correo y el código de la caja; el enlace se le pasa
+// por donde nos escribió, Instagram o WhatsApp: «Copiar mensaje»). Un enlace nuevo anula
 // el pendiente de la tienda, sea del uso que sea: la situación del enlace se pinta
 // una vez, en el bloque del alta, que va primero.
 // ============================================================================
@@ -34,6 +36,11 @@ const TEXTOS = {
     boton: "Invitar al dueño por correo",
     nota: "Le llega un enlace para poner su correo (recibe un código), elegir su contraseña y el usuario y la contraseña de la caja. Caduca en 7 días y sirve una vez; los accesos de arriba dejan de valer cuando lo use.",
     listo: "Invitación lista",
+  },
+  montada: {
+    boton: "Enlace de tarjeta montada (correo y código de caja)",
+    nota: "Para la tienda que le dejamos hecha: pone su correo (recibe un código) y un código de cifras para la caja, y ya funciona. No elige contraseña: entra con un código al correo. Caduca en 7 días y sirve una vez.",
+    listo: "Enlace de tarjeta montada listo",
   },
   manager: {
     boton: "Enlace para que el dueño elija su contraseña",
@@ -142,6 +149,7 @@ export default function Invitar({ slug, alcance = "alta", onCreado = null }) {
               <Icono nombre="correo" tam={16} /> Abrir en mi correo
             </a>
             <button type="button" onClick={copiar} style={botonPequeno}>{copiado ? "Copiado" : "Copiar enlace"}</button>
+            {alcance === "montada" && <CopiarMensaje inv={inv} />}
             <button type="button" onClick={crear} disabled={busy} style={botonPequeno}>Otro enlace</button>
           </div>
           <p style={nota}>
@@ -154,6 +162,33 @@ export default function Invitar({ slug, alcance = "alta", onCreado = null }) {
       {error && <p style={{ color: C.mal, fontSize: 13, margin: "8px 0 0" }}>{error}</p>}
     </div>
   );
+}
+
+// Para pegarlo en el chat donde nos escribió (Instagram, WhatsApp): corto y sin el
+// código suelto, que en un chat el enlace llega entero.
+function mensajeMontada({ url, nombre, caduca }) {
+  return [
+    `Ya tienes la tarjeta de ${nombre} hecha, con tu logo y tus colores.`,
+    "",
+    "Para dejarla funcionando, entra aquí, pon tu correo y elige un código para el móvil de la caja (2 minutos):",
+    url,
+    "",
+    `El enlace sirve una vez y caduca el ${fecha(caduca)}.`,
+  ].join("\n");
+}
+
+function CopiarMensaje({ inv }) {
+  const [hecho, setHecho] = useState(false);
+  async function copiar() {
+    const texto = mensajeMontada(inv);
+    try {
+      await navigator.clipboard.writeText(texto);
+      setHecho(true);
+    } catch {
+      ensenarParaCopiar({ titulo: "Copia el mensaje", valor: texto });
+    }
+  }
+  return <button type="button" onClick={copiar} style={botonPequeno}>{hecho ? "Mensaje copiado" : "Copiar mensaje"}</button>;
 }
 
 // Cómo está el enlace de esta tienda, antes de tocar nada.
@@ -176,6 +211,9 @@ function Situacion({ estado }) {
 // la página lo acepta pegado (lib/tokenInvitacion.js).
 function mailto(email, { url, token, caduca, alcance, nombre }) {
   const soloManager = alcance === "manager";
+  if (alcance === "montada") {
+    return `mailto:${encodeURIComponent(email.trim())}?subject=${encodeURIComponent(`Tu tarjeta de ${nombre} está lista`)}&body=${encodeURIComponent(["Hola:", "", mensajeMontada({ url, nombre, caduca }), "", `Si al abrirlo te pide el código, es este: ${token}`, "", "Un saludo"].join("\n"))}`;
+  }
   const asunto = soloManager ? `Tu nueva contraseña para las tarjetas de ${nombre}` : `Tu acceso a las tarjetas de ${nombre}`;
   const cuerpo = [
     "Hola:",

@@ -7,10 +7,12 @@ import { Clave, Coinciden, Ayuda, revisar, lista } from "@/app/ClaveElegida";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso } from "@/app/ui";
 
 // ============================================================================
-// RECUPERAR LA CONTRASEÑA — el dueño entra con su correo
+// ENTRAR CON UN CÓDIGO / RECUPERAR LA CONTRASEÑA — el dueño entra con su correo
 // ----------------------------------------------------------------------------
 // Dos pasos en la misma pantalla: el correo (le llega un código de 6 cifras) y,
-// con el código, la contraseña nueva. Entra directo al terminar. El servidor
+// con el código, «Entrar» a secas o, si la quiere, una contraseña nueva. El dueño
+// de una tienda montada (lib/invitaciones.js) no tiene contraseña: entra siempre
+// así. Entra directo al terminar. El servidor
 // contesta igual exista o no la cuenta (app/api/recuperar/route.js), así que aquí
 // tampoco se promete nada: «si ese correo entra en una cafetería…». La de la caja
 // no se recupera aquí: la cambia el dueño en Ajustes.
@@ -25,6 +27,7 @@ export default function Recuperar() {
   const [ver, setVer] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [conClave, setConClave] = useState(false); // además de entrar, pone una contraseña
 
   const escribir = (set) => (v) => { set(v); setError(null); };
 
@@ -67,9 +70,9 @@ export default function Recuperar() {
 
   async function guardar(e) {
     e.preventDefault();
-    const problema = revisar(clave, clave2, email);
+    const problema = conClave ? revisar(clave, clave2, email) : null;
     if (problema) return setError(problema);
-    const d = await llamar({ reto, codigo: codigo.trim(), clave });
+    const d = await llamar({ reto, codigo: codigo.trim(), ...(conClave ? { clave } : {}) });
     if (!d) return;
     window.location.assign(d.destino);
   }
@@ -80,7 +83,7 @@ export default function Recuperar() {
     setError(null);
   }
 
-  const listo = codigo.trim().length >= 6 && lista(clave, clave2) && !busy;
+  const listo = codigo.trim().length >= 6 && (!conClave || lista(clave, clave2)) && !busy;
 
   return (
     <main style={paginaCentrada}>
@@ -89,12 +92,12 @@ export default function Recuperar() {
           <h1 style={{ margin: "0 0 10px", fontSize: "inherit" }}>
             <LogoFiddle tam={36} />
           </h1>
-          <p style={{ color: C.suave, fontSize: 14, margin: 0 }}>¿Has olvidado tu contraseña?</p>
+          <p style={{ color: C.suave, fontSize: 14, margin: 0 }}>Entra con un código al correo</p>
         </div>
 
         {!reto ? (
           <form onSubmit={mandarCodigo} style={{ ...panel, display: "flex", flexDirection: "column" }}>
-            <p style={texto}>Pon el correo con el que entras y te mandamos un código para elegir una contraseña nueva.</p>
+            <p style={texto}>Pon el correo con el que entras y te mandamos un código. Con él entras, y si quieres eliges una contraseña.</p>
             <label style={etiqueta} htmlFor="correo">Tu correo</label>
             <input
               id="correo" type="email" name="email" value={email} onChange={(e) => escribir(setEmail)(e.target.value)}
@@ -113,17 +116,25 @@ export default function Recuperar() {
             </p>
             <label style={etiqueta} htmlFor="codigo">Código</label>
             <CampoCodigo id="codigo" valor={codigo} onChange={escribir(setCodigo)} autoFocus />
-            {/* Para que el gestor de contraseñas la guarde con su correo. */}
-            <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
-            <label style={etiqueta} htmlFor="clave-nueva">Tu contraseña nueva</label>
-            <Clave id="clave-nueva" valor={clave} onChange={escribir(setClave)} ver={ver} setVer={setVer} />
-            <Ayuda valor={clave} />
-            <label style={etiqueta} htmlFor="clave-nueva-2">Repítela</label>
-            <Clave id="clave-nueva-2" valor={clave2} onChange={escribir(setClave2)} ver={ver} />
-            <Coinciden clave={clave} repetida={clave2} />
+            {conClave ? (
+              <>
+                {/* Para que el gestor de contraseñas la guarde con su correo. */}
+                <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
+                <label style={etiqueta} htmlFor="clave-nueva">Tu contraseña nueva</label>
+                <Clave id="clave-nueva" valor={clave} onChange={escribir(setClave)} ver={ver} setVer={setVer} />
+                <Ayuda valor={clave} />
+                <label style={etiqueta} htmlFor="clave-nueva-2">Repítela</label>
+                <Clave id="clave-nueva-2" valor={clave2} onChange={escribir(setClave2)} ver={ver} />
+                <Coinciden clave={clave} repetida={clave2} />
+              </>
+            ) : (
+              <button type="button" onClick={() => { setConClave(true); setError(null); }} style={{ ...enlacePequeno, alignSelf: "flex-start", marginTop: 10 }}>
+                Elegir también una contraseña
+              </button>
+            )}
             {error && <div role="alert" style={{ ...aviso(false), marginTop: 12 }}>{error}</div>}
             <button type="submit" disabled={!listo} aria-busy={busy || undefined} style={principal(listo)}>
-              {busy ? "Guardando…" : "Guardar y entrar"}
+              {busy ? "Entrando…" : conClave ? "Guardar y entrar" : "Entrar"}
             </button>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 14 }}>
               <button type="button" onClick={cambiarCorreo} style={enlacePequeno}>Cambiar el correo</button>

@@ -5,6 +5,7 @@ import MarcaTienda from "@/app/MarcaTienda";
 import { Clave, Coinciden, Ayuda, revisar, lista } from "@/app/ClaveElegida";
 import CampoCodigo from "@/app/CampoCodigo";
 import { problemaUsuarioCaja } from "@/lib/usuarioCaja";
+import { problemaCodigoCaja, limpiarCodigoCaja, MAX_CIFRAS_CAJA } from "@/lib/codigoCaja";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso, botonSecundario, legible } from "@/app/ui";
 import { tokenAlAbrir, tokenDeTexto, CLAVE_GUARDADO, LARGO_TOKEN } from "@/lib/tokenInvitacion";
 
@@ -18,6 +19,10 @@ import { tokenAlAbrir, tokenDeTexto, CLAVE_GUARDADO, LARGO_TOKEN } from "@/lib/t
 //              y contraseña que elige). Cada contraseña, escrita dos veces: con una
 //              sola no sabes si la has tecleado bien, y el enlace no se repite.
 //   "manager"  perdió la suya: correo con código y la contraseña nueva. La caja no cambia.
+//   "montada"  la tarjeta se la dejamos hecha: su correo (con el código) y un código de
+//              cifras para la caja, nada más. Al acabar se le enseña con qué entra la
+//              caja (el usuario lo pone el sistema) y él entra después con un código al
+//              correo, sin contraseña (lib/codigoCaja.js, /recuperar).
 // Mientras no termina, los accesos de antes siguen valiendo (`info.yaEntra`). Al
 // terminar entra directo a su manager. El token vive detrás de `#`: se lee
 // aquí y viaja en el cuerpo de la petición, nunca en una URL que quede en un log.
@@ -73,6 +78,8 @@ export default function Invitacion() {
   const [caja2, setCaja2] = useState("");
   const [ver, setVer] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [codigoCaja, setCodigoCaja] = useState("");
+  const [listo, setListo] = useState(null); // tienda montada ya guardada: { destino, cajaUsuario }
 
   // Con qué token se abre: el de la barra o el guardado en la pestaña. Y otra vez
   // cada vez que cambie el hash.
@@ -139,6 +146,7 @@ export default function Invitacion() {
   }
 
   const soloManager = info?.alcance === "manager";
+  const montada = info?.alcance === "montada";
 
   // Al volver a escribir se quita el aviso: si no, «No son iguales» sigue ahí
   // debajo de un «Son iguales.» recién arreglado.
@@ -175,7 +183,7 @@ export default function Invitacion() {
 
   function irAlCampo(nombreCampo) {
     if (nombreCampo === "email" || nombreCampo === "codigo") setPaso(1);
-    else if (nombreCampo === "manager") setPaso(2);
+    else if (nombreCampo === "manager" || nombreCampo === "codigoCaja") setPaso(2);
     else if (nombreCampo === "cajaUsuario" || nombreCampo === "caja") setPaso(3);
   }
 
@@ -212,14 +220,30 @@ export default function Invitacion() {
   }
 
   // Guarda lo que toque y entra.
-  async function terminarTodo(extra) {
-    const d = await llamar({ reto, codigo: codigo.trim(), manager, ...extra });
+  const terminarTodo = (extra) => llamarYTerminar({ manager, ...extra });
+
+  async function llamarYTerminar(extra) {
+    const d = await llamar({ reto, codigo: codigo.trim(), ...extra });
     if (!d) return;
     // Gastado: fuera de la pestaña y de la barra, que «atrás» no vuelva a enseñarlo.
     terminado.current = true;
     guardado.borrar();
     window.history.replaceState(null, "", "/invitacion");
+    // La montada no salta todavía: primero ve con qué entra la caja (ya está dentro: la cookie va en la respuesta).
+    if (montada) {
+      setBusy(false);
+      return setListo({ destino: d.destino, cajaUsuario: d.cajaUsuario || info.cajaUsuario });
+    }
     window.location.assign(d.destino);
+  }
+
+  // Tienda montada, paso 2: el código de la caja y listo.
+  function terminarMontada(e) {
+    e.preventDefault();
+    setError(null);
+    const problema = problemaCodigoCaja(codigoCaja);
+    if (problema) return setError({ texto: problema });
+    llamarYTerminar({ codigoCaja: limpiarCodigoCaja(codigoCaja) });
   }
 
   // Paso 2: la contraseña suya. Con alcance "manager" es también el último: se guarda ya.
@@ -260,7 +284,9 @@ export default function Invitacion() {
 
   const accent = info.tema?.accent || C.texto;
   const listaManager = lista(manager, manager2) && !busy;
-  const subtitulo = soloManager
+  const subtitulo = montada
+    ? "Tu tarjeta ya está hecha. Dos pasos y la tienes funcionando."
+    : soloManager
     ? "Pon tu correo y elige tu nueva contraseña. Sigues donde estabas."
     : info.yaEntra
       ? "Pon tu correo y elige tus accesos nuevos. Hasta que acabes, los de ahora siguen valiendo."
@@ -277,15 +303,23 @@ export default function Invitacion() {
           </div>
         </div>
 
+        {listo ? (
+          <Listo listo={listo} codigoCaja={limpiarCodigoCaja(codigoCaja)} email={email} accent={accent} />
+        ) : (
+        <>
         <ol style={pasos} aria-label="Pasos">
           <li style={pasoEstilo(paso === 1, paso > 1, accent)}>1 Tu correo</li>
-          <li style={pasoEstilo(paso === 2, paso > 2, accent)}>2 Tu contraseña</li>
-          {!soloManager && <li style={pasoEstilo(paso === 3, false, accent)}>3 La caja</li>}
+          {montada
+            ? <li style={pasoEstilo(paso === 2, false, accent)}>2 La caja</li>
+            : <li style={pasoEstilo(paso === 2, paso > 2, accent)}>2 Tu contraseña</li>}
+          {!soloManager && !montada && <li style={pasoEstilo(paso === 3, false, accent)}>3 La caja</li>}
         </ol>
 
         {paso === 1 && !reto && (
           <form onSubmit={mandarCodigo} style={panel}>
-            <p style={texto}>Te mandamos un código para comprobar que el correo es tuyo. Con él entrarás al <strong style={{ color: C.texto }}>manager</strong>: la tarjeta, las promos y tus clientes.</p>
+            {montada
+              ? <p style={texto}>Te mandamos un código para comprobar que es tuyo. Con tu correo entrarás a tu panel (la tarjeta, las promos y tus clientes), sin contraseña: te llega un código cada vez.</p>
+              : <p style={texto}>Te mandamos un código para comprobar que el correo es tuyo. Con él entrarás al <strong style={{ color: C.texto }}>manager</strong>: la tarjeta, las promos y tus clientes.</p>}
             <label style={etiqueta} htmlFor="correo-dueno">Tu correo</label>
             <input
               id="correo-dueno" type="email" name="email" value={email} onChange={(e) => escribir(setEmail)(e.target.value)}
@@ -316,7 +350,27 @@ export default function Invitacion() {
           </form>
         )}
 
-        {paso === 2 && (
+        {paso === 2 && montada && (
+          <form onSubmit={terminarMontada} style={panel}>
+            <p style={texto}>
+              Elige un código de cifras para el <strong style={{ color: C.texto }}>móvil de la caja</strong>, el que suma los puntos.
+              Solo sirve para eso: quien lo sepa no ve tus clientes ni cambia la tarjeta.
+            </p>
+            <label style={etiqueta} htmlFor="codigo-caja">Código de la caja</label>
+            <input
+              id="codigo-caja" type="text" inputMode="numeric" pattern="[0-9 ]*" name="codigo-caja" value={codigoCaja}
+              onChange={(e) => escribir(setCodigoCaja)(e.target.value.replace(/[^\d ]/g, "").slice(0, MAX_CIFRAS_CAJA + 4))}
+              autoComplete="off" autoFocus placeholder="6 cifras o más"
+              style={{ ...campo, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 20, letterSpacing: "0.12em" }}
+            />
+            {error && <Aviso error={error} />}
+            <button type="submit" disabled={busy} aria-busy={busy || undefined} style={principal(accent, !problemaCodigoCaja(codigoCaja) && !busy)}>
+              {busy ? "Guardando…" : "Terminar"}
+            </button>
+          </form>
+        )}
+
+        {paso === 2 && !montada && (
           <form onSubmit={siguiente} style={panel}>
             <p style={texto}>
               Entrarás con <strong style={{ color: C.texto, wordBreak: "break-all" }}>{email}</strong>.
@@ -366,15 +420,46 @@ export default function Invitacion() {
         )}
 
         <p style={{ fontSize: 12, color: C.tenue, textAlign: "center", marginTop: 14 }}>
-          {soloManager
+          {montada
+            ? "Este enlace solo sirve una vez."
+            : soloManager
             ? "Este enlace solo sirve una vez. Tu contraseña de antes dejará de valer; la de la caja sigue igual."
             : "Este enlace solo sirve una vez. Al terminar, los accesos de antes dejan de valer y el móvil de la caja tendrá que entrar con el usuario nuevo."}
           {" "}Puedes recargar o volver más tarde a esta pestaña: el enlace se queda.
         </p>
+        </>
+        )}
       </div>
     </main>
   );
 }
+
+// Tienda montada, ya guardada: con qué entra la caja (el usuario no lo eligió él) y
+// cómo entra él la próxima vez. Ya tiene la sesión puesta: el botón va a su panel.
+function Listo({ listo, codigoCaja, email, accent }) {
+  return (
+    <div style={panel}>
+      <h2 style={{ ...titulo, fontSize: "1.2rem" }}>Ya está funcionando</h2>
+      <p style={texto}>En el <strong style={{ color: C.texto }}>móvil de la caja</strong>, entra en fiddle.es/login con esto. Apúntalo:</p>
+      <dl style={datosCaja}>
+        <dt style={datoEtiqueta}>Usuario</dt>
+        <dd style={datoValor}>{listo.cajaUsuario}</dd>
+        <dt style={datoEtiqueta}>Código</dt>
+        <dd style={datoValor}>{codigoCaja}</dd>
+      </dl>
+      <p style={texto}>
+        Tú entras con <strong style={{ color: C.texto, wordBreak: "break-all" }}>{email}</strong>: en «Entrar», toca «Entrar con un código al correo».
+      </p>
+      <a href={listo.destino} style={{ ...principal(accent, true), display: "block", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>
+        Ver mi tarjeta
+      </a>
+    </div>
+  );
+}
+
+const datosCaja = { display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 14px", margin: "12px 0 14px", padding: "12px 14px", borderRadius: 10, background: C.panelSuave, border: `1px solid ${C.borde}` };
+const datoEtiqueta = { color: C.suave, fontSize: 13, alignSelf: "center" };
+const datoValor = { margin: 0, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 17, fontWeight: 600, wordBreak: "break-all" };
 
 // El servidor dijo que no (o no se le pudo preguntar): qué pasa y qué hacer. Solo
 // cuando lo rechazó de verdad se dice que el enlace no sirve: con la red caída o un
