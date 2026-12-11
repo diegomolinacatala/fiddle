@@ -6,7 +6,7 @@ import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/Logo
 import Encuadre, { abrirImagen } from "./Encuadre";
 import DisenosDeMarca from "./DisenosDeMarca";
 import { apuntarUso } from "../UsoPanel";
-import { comoDataUri, colorDelPase, cifrasDe, piezasDeTema, modoDeCartilla, resolverModo } from "@/lib/apple/dibujo";
+import { comoDataUri, colorDelPase, cifrasDe, barrasDe, piezasDeTema, modoDeCartilla, resolverModo } from "@/lib/apple/dibujo";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
 import { normalizarContacto } from "@/lib/contacto";
@@ -168,9 +168,10 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
   });
 
   // Todas las cartillas cuentan igual (10-12-2026, lo pidió Víctor), y cómo se
-  // colocan sale de ahí: casillas, una debajo de otra; lo que se llena, se cierra
-  // o va en fila, una al lado de otra. Nada de elegir las dos cosas por separado.
-  const colocacion = (modo) => (resolverModo(modo) || "casillas") === "casillas" ? "filas" : "lados";
+  // colocan sale de ahí: casillas y barras, una debajo de otra (una barra es una
+  // fila: tres lado a lado no caben); lo que se llena o se cierra, una al lado de
+  // otra. Nada de elegir las dos cosas por separado.
+  const colocacion = (modo) => (["casillas", "barra"].includes(resolverModo(modo) || "casillas") ? "filas" : "lados");
   const ponCuenta = (k, v) => setD((p) => {
     const tema = { ...p.tema, [k]: v };
     if (!p.cartillas) return { ...p, tema };
@@ -263,7 +264,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
           tema: {
             estilo: t.estilo, emoji: t.emoji, atras: t.atras,
             accent: t.accent, cardBg: t.cardBg, ink: t.ink, pageInk: t.pageInk, detalle: t.detalle || null,
-            marca: t.marca, texto: t.texto || "", forma: t.forma, banda: t.banda, modo: t.modo, doble: t.doble, cifras: t.cifras,
+            marca: t.marca, texto: t.texto || "", forma: t.forma, banda: t.banda, modo: t.modo, doble: t.doble, cifras: t.cifras, barras: t.barras,
             abierto: t.abierto !== false, google: t.google || "acento", logoImagen: logoImagenDe(t), logoAncho: logoAnchoDe(t), fondoFoto: fotoDe(t),
           },
           contacto: d.contacto,
@@ -987,7 +988,7 @@ function PanelSellos(props) {
 
       <Apartado titulo="Cómo se ven los puntos"
         texto={varias
-          ? "Todas las cartillas igual. Con casillas van una debajo de otra; si se llenan, se cierran o van en fila, una al lado de otra."
+          ? "Todas las cartillas igual. Con casillas o en fila van una debajo de otra; si se llenan o se cierran, una al lado de otra."
           : null}>
         <Cuenta {...props} tc={tc} />
       </Apartado>
@@ -1030,7 +1031,7 @@ function DibujoDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
  * los lados. Lo que tenga mezclado una tienda de antes se enseña con el de la
  * primera y se iguala al tocarlo.
  */
-function Cuenta({ d, ponCuenta, tc }) {
+function Cuenta({ d, ponCuenta, setTema, tc }) {
   const t = d.tema;
   const varias = Boolean(d.cartillas);
   const c = varias ? d.cartillas[0] : null;
@@ -1050,6 +1051,13 @@ function Cuenta({ d, ponCuenta, tc }) {
           <label style={etiqueta}>Variante</label>
           <Opciones opciones={variantes} valor={modo} rotulos={ROTULO_MODO}
             vista={(m) => vistaModo(temaDe, m, meta)} onChange={(m) => ponCuenta("modo", m)} ancho={120} />
+        </>
+      )}
+      {varias && modo === "barra" && (
+        <>
+          <label style={etiqueta}>Estilo de las barras</label>
+          <Segmentos valor={barrasDe(t)} opciones={[["continua", "Barra"], ["puntos", "Puntos"], ["fichas", "Fichas"]]}
+            onChange={(v) => setTema("barras", v)} />
         </>
       )}
       {modo === "casillas" && (
