@@ -303,6 +303,10 @@ export function generar(ahora = Date.now()) {
   // La tienda para probar la fila de debajo de la banda en un iPhone de verdad.
   Object.assign(negocios, { [PRUEBA]: tiendaDePrueba(alta(1)) });
   for (const c of clientesDePrueba(ahora)) clientes[c.serial] = c;
+  for (const { tienda, cliente } of pruebasDeBarras(alta(1), ahora)) {
+    negocios[tienda.slug] = tienda;
+    clientes[cliente.serial] = cliente;
+  }
   return { negocios, clientes, eventos, registros };
 }
 
@@ -360,6 +364,45 @@ function clientesDePrueba(ahora) {
       ...saldo,
       promos_no: promos_no ? hace : null,
       visitas: 1, ultima_visita: hace, creado: hace, actualizado: hace, instalado: hace, desinstalado: null,
+    };
+  });
+}
+
+// ----------------------------------------------------------------------------
+// LAS BARRAS EN FILAS, EN UN IPHONE (11-12-2026, lo pidió Víctor)
+// Una tienda por estilo de `tema.barras` (el estilo es de la tienda) con tres
+// cartillas en barra y un cliente de serial FIJO: /api/pase/<serial> lo instala.
+// ----------------------------------------------------------------------------
+export const PRUEBAS_DE_BARRAS = [
+  { n: 101, barras: "tramos" },
+  { n: 102, barras: "continua" },
+  { n: 103, barras: "fichas" },
+];
+
+function pruebasDeBarras(creado, ahora) {
+  const hace = new Date(ahora - 86_400_000).toISOString();
+  return PRUEBAS_DE_BARRAS.map(({ n, barras }) => {
+    const slug = `pruebas-barras-${barras}`;
+    const serial = serialDePrueba(n);
+    return {
+      tienda: {
+        slug, nombre: `Barras ${barras}`, tipo: "sellos", creado,
+        config: {
+          cartillas: [
+            { nombre: "Tartas", marca: "tarta", meta: 8, premio: "tarta gratis", modo: "barra" },
+            { nombre: "Cafés", marca: "taza", meta: 10, premio: "café gratis", modo: "barra" },
+            { nombre: "Navidad", marca: "arbol", meta: 6, premio: "turrón gratis", modo: "barra" },
+          ],
+          tema: { estilo: "coffee", doble: "filas", banda: "degradado", cifras: "gruesas", accent: "#561c24", cardBg: "#561c24", ink: "#ffffff", detalle: "#e5d4c1", barras },
+          plan: "pro",
+          acciones: ["sellar", "canjear", "restar"],
+        },
+      },
+      cliente: {
+        serial, negocio: slug, auth_token: `prueba${String(n).padStart(26, "0")}`, nombre: `Barras ${barras}`, codigo: codigoLibre(new Set(), serial), origen: "tap",
+        sellos: 5, sellos2: 5, sellos3: 0, premios: 0, guardados: 0, guardados2: 0, guardados3: 0, mensaje: null, nota: null,
+        promos_no: hace, visitas: 1, ultima_visita: hace, creado: hace, actualizado: hace, instalado: null, desinstalado: null,
+      },
     };
   });
 }

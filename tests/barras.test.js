@@ -32,3 +32,21 @@ describe("barras en filas", () => {
     expect(piezasDeDibujo({ barras: "<script>" }).barras).toBeUndefined();
   });
 });
+
+describe("las tiendas de prueba de las barras (dev)", () => {
+  it("una por estilo, con su cliente de serial fijo", async () => {
+    process.env.DATOS_DE_PRUEBA = "1";
+    try {
+      const { semillaDe, PRUEBAS_DE_BARRAS } = await import("@/lib/datosDePrueba");
+      const negocios = semillaDe("negocios");
+      const clientes = semillaDe("clientes");
+      for (const { barras } of PRUEBAS_DE_BARRAS) {
+        const tienda = negocios[`pruebas-barras-${barras}`];
+        expect(barrasDe(tienda.config.tema)).toBe(barras);
+        expect(Object.values(clientes).filter((c) => c.negocio === tienda.slug)).toHaveLength(1);
+      }
+    } finally {
+      delete process.env.DATOS_DE_PRUEBA;
+    }
+  });
+});
