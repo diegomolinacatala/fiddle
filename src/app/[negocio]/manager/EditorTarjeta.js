@@ -1056,7 +1056,7 @@ function Cuenta({ d, ponCuenta, setTema, tc }) {
       {varias && modo === "barra" && (
         <>
           <label style={etiqueta}>Estilo de las barras</label>
-          <Segmentos valor={barrasDe(t)} opciones={[["continua", "Barra"], ["puntos", "Puntos"], ["fichas", "Fichas"]]}
+          <Segmentos valor={barrasDe(t)} opciones={[["tramos", "Tramos"], ["continua", "Barra"], ["fichas", "Fichas"]]}
             onChange={(v) => setTema("barras", v)} />
         </>
       )}

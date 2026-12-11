@@ -12,14 +12,14 @@ const filas = [
 ];
 
 describe("barras en filas", () => {
-  it("sin elegir, la barra continua; lo que no es un estilo, también", () => {
-    expect(barrasDe({})).toBe("continua");
-    expect(barrasDe({ barras: "otra" })).toBe("continua");
-    expect(barrasDe({ barras: "puntos" })).toBe("puntos");
+  it("sin elegir, los tramos; lo que no es un estilo, también", () => {
+    expect(barrasDe({})).toBe("tramos");
+    expect(barrasDe({ barras: "otra" })).toBe("tramos");
+    expect(barrasDe({ barras: "continua" })).toBe("continua");
   });
 
   it("cada estilo dibuja algo distinto, y con su color plano", () => {
-    const dibujos = ["continua", "puntos", "fichas"].map((barras) => svgStripDoble({ ...tema, barras }, filas));
+    const dibujos = ["tramos", "continua", "fichas"].map((barras) => svgStripDoble({ ...tema, barras }, filas));
     expect(new Set(dibujos).size).toBe(3);
     for (const d of dibujos) {
       expect(d).toContain('fill="#e5d4c1"');

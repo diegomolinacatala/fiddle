@@ -253,12 +253,12 @@ export const CIFRAS = ["gruesas", "normales", "cuadradas"];
 export const cifrasDe = (tema, deSiempre = "cuadradas") => (CIFRAS.includes(tema?.cifras) ? tema.cifras : deSiempre);
 /**
  * Cómo se pintan varias cartillas en BARRA una debajo de otra, `tema.barras`
- * (svgStripBarras, 11-12-2026, lo eligió Víctor con Forn Almenar): una barra que se
- * llena con una muesca por punto (de partida), un círculo por punto, o cada fila en
- * su ficha con un tramo por punto.
+ * (svgStripBarras, 11-12-2026, lo eligió Víctor con Forn Almenar): un tramo por punto
+ * con rayas entre filas (de partida), una barra que se llena con una muesca por
+ * punto, o cada fila en su ficha con un tramo por punto.
  */
-export const BARRAS = ["continua", "puntos", "fichas"];
-export const barrasDe = (tema) => (BARRAS.includes(tema?.barras) ? tema.barras : "continua");
+export const BARRAS = ["tramos", "continua", "fichas"];
+export const barrasDe = (tema) => (BARRAS.includes(tema?.barras) ? tema.barras : "tramos");
 /**
  * Cómo se cuentan los sellos en la banda. Lo básico, a propósito (31-10-2026):
  * las fases de la luna, la constelación, la planta y compañía se quitaron por
@@ -1332,17 +1332,8 @@ export function svgStripBarras(temaGuardado, filas, estado = null) {
         const x = x0 + (largo * (k + 1)) / n;
         return `<rect x="${n2(x - 2)}" y="${n2(y)}" width="4" height="${n2(alto)}" fill="${tema.cardBg || "#000000"}" fill-opacity="${k + 1 < llenos ? 0.55 : 0.35}"/>`;
       }).join("");
-    } else if (variante === "puntos") {
-      const paso = (x1 - x0) / n;
-      const r = Math.min(paso * 0.36, altoFila * 0.16);
-      marcas += Array.from({ length: n }, (_, k) => {
-        const cx = x0 + paso * (k + 0.5);
-        return k < llenos
-          ? `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r)}" fill="${color}"/>`
-          : `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r - 2.5)}" fill="none" stroke="${tenue(tema)}" stroke-opacity="0.35" stroke-width="5"/>`;
-      }).join("");
     } else {
-      // fichas: un tramo por punto, dentro de la ficha de la fila.
+      // tramos y fichas: un tramo por punto (en fichas, dentro de la ficha de la fila).
       const alto = altoFila * 0.26;
       const hueco = Math.min(12, ((x1 - x0) / n) * 0.2);
       const ancho = (x1 - x0 - hueco * (n - 1)) / n;
@@ -1356,7 +1347,7 @@ export function svgStripBarras(temaGuardado, filas, estado = null) {
       + trazarCuentaNormal(hechos, total, color, xCuenta, cy + (tam * ALTO_MAYUSCULA) / EM / 2, tam, grueso);
   }).join("");
 
-  const rayas = variante === "fichas" || variante === "puntos" ? "" : filas.slice(1).map((_, i) => {
+  const rayas = variante === "fichas" ? "" : filas.slice(1).map((_, i) => {
     const y = margen + altoFila * (i + 1);
     return `<rect x="${n2(izq)}" y="${n2(y - 1.5)}" width="${n2(der - izq)}" height="3" rx="1.5" fill="${tenue(tema)}" fill-opacity="0.14"/>`;
   }).join("");

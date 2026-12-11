@@ -486,8 +486,8 @@ y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
   nuevo que se coma la cifra en una mitad necesita su entrada ahí). Dos casillas en filas
   y dos rellenos lado a lado tienen dibujo propio, y las barras en filas también
   (`svgStripBarras`, 11-12-2026, con Forn Almenar): iconos, barras y cuentas en columnas
-  comunes y colores planos, en tres estilos (`tema.barras`: `continua` de partida,
-  `puntos`, `fichas`), que se eligen en Editar tarjeta → puntos. `llenar` es el nombre viejo de lados+relleno.
+  comunes y colores planos, en tres estilos (`tema.barras`: `tramos` de partida,
+  `continua`, `fichas`), que se eligen en Editar tarjeta → puntos. `llenar` es el nombre viejo de lados+relleno.
 - **De dos cartillas a una no se borra nada**: la segunda se aparca en
   `cartillasAparcadas` y los `sellos2`/`guardados2` de cada cliente se quedan. Nunca
   limpiar esas columnas al quitar la segunda cartilla.
