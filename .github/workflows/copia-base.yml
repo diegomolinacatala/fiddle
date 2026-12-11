@@ -1,0 +1,119 @@
+# Copia de la base de producción, cada noche (ver docs/COPIAS.md).
+#
+# El repo es PÚBLICO: los artefactos los puede bajar cualquiera con cuenta de GitHub.
+# Por eso la copia sale cifrada con age a una clave pública (variable del repo) y
+# nunca toca el disco del runner en claro más que lo justo para comprobarla. La
+# privada la tienen Víctor y Diego en su gestor de contraseñas, no está en GitHub.
+#
+# Solo corre desde la rama por defecto (main): GitHub ignora el `schedule` de las demás.
+
+name: Copia de la base
+
+on:
+  schedule:
+    # 03:17 UTC: de madrugada en España y fuera de la hora en punto, que es cuando
+    # GitHub va más cargado y retrasa los cron.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-base
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    # Una Postgres vacía en el runner: cada copia se restaura en ella antes de
+    # guardarse. Una copia que no se puede restaurar no es una copia.
+    services:
+      prueba:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: prueba
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      COPIA_CLAVE_PUBLICA: ${{ vars.COPIA_CLAVE_PUBLICA }}
+      PGSSLMODE: require
+      PRUEBA_URL: postgresql://postgres:prueba@localhost:5432/postgres?sslmode=disable
+
+    steps:
+      - name: Comprobar que está configurada
+        run: |
+          falta=0
+          [ -n "$SUPABASE_DB_URL" ] || { echo "::error::Falta el secreto SUPABASE_DB_URL (ver docs/COPIAS.md)"; falta=1; }
+          case "$COPIA_CLAVE_PUBLICA" in
+            age1*) ;;
+            *) echo "::error::Falta la variable COPIA_CLAVE_PUBLICA (una clave pública de age, age1…)"; falta=1 ;;
+          esac
+          exit $falta
+
+      - name: Instalar pg_dump 17 y age
+        run: |
+          # La base es Postgres 17: un pg_dump más viejo se niega a copiarla.
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-common age
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Copiar, comprobar y cifrar
+        id: copia
+        run: |
+          set -euo pipefail
+          umask 077
+          fecha=$(date -u +%Y-%m-%d)
+          mkdir -p copia
+          claro="$RUNNER_TEMP/fiddle.dump"
+
+          # Solo `public`: ahí está todo lo de fiddle. auth, storage, cron… son de
+          # Supabase y un proyecto nuevo los trae hechos. Sin dueños ni permisos,
+          # para poder restaurar en cualquier Postgres.
+          pg_dump "$SUPABASE_DB_URL" \
+            --format=custom --compress=9 \
+            --schema=public --no-owner --no-privileges \
+            --file="$claro"
+
+          tablas=$(pg_restore --list "$claro" | grep -c " TABLE DATA public " || true)
+          echo "Tablas con datos en la copia: $tablas"
+          if [ "$tablas" -lt 5 ]; then
+            echo "::error::La copia solo trae $tablas tablas con datos: algo va mal"
+            exit 1
+          fi
+
+          # Restaurarla de verdad, entera o nada.
+          pg_restore --dbname="$PRUEBA_URL" --no-owner --no-privileges \
+            --exit-on-error --single-transaction "$claro"
+          # Solo cifras al log: el log de un repo público lo lee cualquiera.
+          psql "$PRUEBA_URL" -At -c "select 'negocios: ' || count(*) from negocios union all select 'clientes: ' || count(*) from clientes union all select 'eventos: ' || count(*) from eventos"
+
+          cifrado="copia/fiddle-$fecha.dump.age"
+          age --recipient "$COPIA_CLAVE_PUBLICA" --output "$cifrado" "$claro"
+          shred -u "$claro"
+          (cd copia && sha256sum "fiddle-$fecha.dump.age" > "fiddle-$fecha.dump.age.sha256")
+          ls -l copia
+          echo "fecha=$fecha" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar la copia
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiddle-base-${{ steps.copia.outputs.fecha }}
+          path: copia/
+          if-no-files-found: error
+          # El plazo que promete /privacidad: DIAS_COPIAS en src/lib/legal.js
+          # (un test comprueba que son el mismo número).
+          retention-days: 30
+          # Ya va comprimida y cifrada: volver a comprimir no gana nada.
+          compression-level: 0

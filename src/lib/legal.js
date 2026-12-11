@@ -12,8 +12,8 @@
  * la que vio al darse de alta (`clientes.aviso_version`). Subirla cada vez que
  * cambie lo que dice /privacidad.
  */
-export const VERSION_AVISO = "2026-12-11";
-export const VERSION_AVISO_TEXTO = "11 de diciembre de 2026";
+export const VERSION_AVISO = "2026-12-12";
+export const VERSION_AVISO_TEXTO = "12 de diciembre de 2026";
 
 /** Una tarjeta sin ninguna actividad en este tiempo se borra sola. */
 export const MESES_SIN_USO = 24;
@@ -43,6 +43,13 @@ export const MESES_WEB = 13;
  * empezar y ver si lo deja. Con un año basta.
  */
 export const MESES_USO = 12;
+/**
+ * Lo que dura cada copia de la base que hacemos nosotros (cifrada, cada noche,
+ * .github/workflows/copia-base.yml, docs/COPIAS.md). Ahí está como `retention-days`
+ * y un test comprueba que es este número. Una copia guarda también a quien se
+ * borró después: por eso tiene plazo y no se alarga sin cambiar /privacidad.
+ */
+export const DIAS_COPIAS = 30;
 
 const DIA = 24 * 60 * 60 * 1000;
 /** Antes de esta fecha (ISO), nada se guarda: el plazo de los clientes y de su historial. */

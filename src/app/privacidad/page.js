@@ -1,7 +1,7 @@
 import { urlWeb } from "@/lib/url";
 import { getNegocio } from "@/lib/store";
 import { esSlug } from "@/lib/negocios";
-import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA, MESES_WEB, MESES_USO } from "@/lib/legal";
+import { VERSION_AVISO_TEXTO, MESES_SIN_USO, DIAS_BAJA_TIENDA, SUBENCARGADOS, MESES_ESPERA, MESES_WEB, MESES_USO, DIAS_COPIAS } from "@/lib/legal";
 import { DIAS_REF } from "@/lib/analitica";
 import { C, pagina, panel, titulo, h2 } from "@/app/ui";
 
@@ -130,7 +130,7 @@ export default async function Privacidad({ searchParams }) {
             <li>Una tarjeta sin ningún uso en <strong>{MESES_SIN_USO} meses</strong> se borra sola, con sus datos. El historial de más de {MESES_SIN_USO} meses también.</li>
             <li>Si pides borrarla, queda vacía y anulada al momento, y desaparece del todo al día siguiente.</li>
             <li>Si la tienda deja el servicio, sus datos se borran a los <strong>{DIAS_BAJA_TIENDA} días</strong>.</li>
-            <li>Las copias de seguridad de la base de datos caducan solas según el plazo de nuestro proveedor.</li>
+            <li>Las copias de seguridad de la base de datos van cifradas y caducan solas: las nuestras, a los <strong>{DIAS_COPIAS} días</strong>; las de nuestro proveedor, según su plazo.</li>
           </ul>
         </section>
 

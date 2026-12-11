@@ -211,3 +211,5 @@ Cosas de configuración que no se ven desde el código. Tachar o borrar al confi
 - **Copias:** `certs/pass.key.pem`, `certs/apple.env`, `certs/secretos.env` y
   `CIFRADO_CLAVE` en el gestor de contraseñas. Sin la clave privada hay que sacar otro
   certificado en Apple; sin `CIFRADO_CLAVE` no se leen los nombres.
+- **Copia de la base:** cada noche, cifrada, 30 días en GitHub Actions ([docs/COPIAS.md](docs/COPIAS.md)).
+  Su clave privada, también en el gestor.
