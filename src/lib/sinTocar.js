@@ -5,22 +5,23 @@
 // ficha del último cliente y, al cogerlo para el siguiente, se le suma o se le
 // quita un sello al anterior sin querer. Si nadie toca la ficha en
 // `SEGUNDOS_SIN_TOCAR`, vuelve sola al escáner. Es una opción de la caja
-// (Tienda → Editar vista de caja, `volverSinTocar`), apagada de partida: con el
-// móvil en el bolsillo hay quien abre la ficha, prepara el café y sella después.
+// (Tienda → Editar vista de caja, `volverSinTocar`), encendida de partida desde el
+// 11-12-2026: con la cuenta a la vista, quien abre la ficha y prepara el café antes
+// de sellar la ve venir y la para con un toque.
 //
 // Los segundos son fijos a propósito: un número más que elegir es una duda más
 // para el dueño, y 30 s dan para cobrar y charlar sin que el siguiente cliente
 // encuentre la ficha del anterior.
 //
-// Los últimos `SEGUNDOS_AVISO` se ve una barra que se vacía: cualquier toque la
-// para y la cuenta vuelve a empezar. Antes de irse, lo pendiente sale por la
+// Los últimos `SEGUNDOS_AVISO` se ve un círculo con los segundos que quedan:
+// cualquier toque lo para y la cuenta vuelve a empezar. Antes de irse, lo pendiente sale por la
 // fila de siempre (lib/filaCaja.js, `vaciar`).
 //
 // Funciones puras: la hora llega de fuera. La usa la ficha y la prueban los tests.
 // ============================================================================
 
 export const SEGUNDOS_SIN_TOCAR = 30;
-export const SEGUNDOS_AVISO = 5;
+export const SEGUNDOS_AVISO = 10;
 
 // Lo que cuenta como tocar la ficha: un toque (o un clic), el scroll y el
 // teclado (escribir el nombre del cliente). El scroll cuenta por lo que lo

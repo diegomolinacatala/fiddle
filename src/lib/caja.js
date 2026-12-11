@@ -38,7 +38,9 @@ export const OPCIONES_CAJA = {
   volverSinTocar: {
     label: "Volver al escáner si nadie la toca",
     descripcion: `A los ${SEGUNDOS_SIN_TOCAR} segundos sin tocar la ficha, vuelve sola a la cámara. Para un móvil fijo en el mostrador: así nadie suma al cliente anterior.`,
-    def: false,
+    // Encendido de partida desde el 11-12-2026 (lo pidió Víctor): los últimos 10 s se
+    // ven contando, y un toque lo para.
+    def: true,
   },
   historial: {
     label: "Ver su actividad reciente",

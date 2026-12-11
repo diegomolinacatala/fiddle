@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  normalizarPlanes, validarPlanes, conPlan, tiene, conAvisosAvanzados, conAbierto, promoDe, cupoDe, quedaCupo,
+  normalizarPlanes, validarPlanes, conPlan, tiene, conAvisosAvanzados, conAbierto, promoDe, cupoDe, quedaCupo, cupoALaVista,
   IDS_PLAN, FUNCIONES, PLAN_POR_DEFECTO, PLAN_DEL_ALTA, planQueLoLleva,
 } from "@/lib/planes";
 import { componerNegocio } from "@/lib/negocios";
@@ -256,5 +256,18 @@ describe("dar tarjetas con el límite (backend de ficheros)", () => {
     // Una que se quitó del Wallet sigue contando: tiene dueño.
     await store.marcarInstalacion(instalada, false);
     expect(await store.contarTarjetas("nube", pasado)).toBe(2);
+  });
+});
+
+describe("el cupo a la vista (cabecera del dueño y caja)", () => {
+  const gratis = { cupo: { max: 50, margen: 0 } };
+  it("en la caja sale desde el 80 % y en rojo desde el 90 %", () => {
+    expect(cupoALaVista(cupoDe(gratis, 39))).toEqual({ emitidas: 39, max: 50, visible: false, alerta: false });
+    expect(cupoALaVista(cupoDe(gratis, 40))).toMatchObject({ visible: true, alerta: false });
+    expect(cupoALaVista(cupoDe(gratis, 45))).toMatchObject({ visible: true, alerta: true });
+    expect(cupoALaVista(cupoDe(gratis, 52))).toMatchObject({ visible: true, alerta: true });
+  });
+  it("sin límite, nada", () => {
+    expect(cupoALaVista(cupoDe({ cupo: null }, 999))).toBeNull();
   });
 });

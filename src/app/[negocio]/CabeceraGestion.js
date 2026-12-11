@@ -4,7 +4,7 @@ import BotonTema from "@/app/BotonTema";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
 import { BotonAyuda } from "@/app/Recorrido";
-import { titulo, solapa } from "@/app/ui";
+import { titulo, solapa, C, tinte } from "@/app/ui";
 
 // Cuatro pestañas, una por pregunta, y cada cosa en UNA de ellas:
 //   Tienda     cómo es la tarjeta, qué hace la caja, cuándo abre, el QR
@@ -35,7 +35,12 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
           <MarcaTienda tema={negocio.tema} tam={42} icono />
-          <h1 style={{ ...titulo, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{negocio.nombre}</h1>
+          {/* Con sitio, el plan va al lado del nombre; sin él, baja a la línea de debajo
+              (flex-wrap): nunca le quita al nombre el sitio que necesita. */}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 4, minWidth: 0 }}>
+            <h1 style={{ ...titulo, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{negocio.nombre}</h1>
+            {negocio.plan && <PlanDeLaTienda plan={negocio.plan} slug={slug} />}
+          </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {ayuda && <BotonAyuda />}
@@ -53,5 +58,30 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
         ))}
       </nav>
     </header>
+  );
+}
+
+// El plan junto al nombre, como «Victor · Pro» en Claude (11-12-2026, lo pidió
+// Víctor). Fuera del <h1>: si el nombre no cabe, se corta él y el plan sigue a la
+// vista (en el móvil, debajo). Lleva a Ajustes → Tu plan, que es donde vive cambiarlo:
+// aquí solo se señala.
+// Con límite (Gratis), cuántas lleva; desde el 90 % en rojo y con «Mejorar».
+function PlanDeLaTienda({ plan, slug }) {
+  const { nombre, cupo } = plan;
+  const alerta = cupo?.alerta;
+  return (
+    <Link href={`/${slug}/ajustes#plan`} data-uso="cabecera-plan"
+      title={cupo ? `Plan ${nombre}: ${cupo.emitidas} de ${cupo.max} tarjetas en uso` : `Plan ${nombre}`}
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, flexShrink: 0, whiteSpace: "nowrap", textDecoration: "none", fontSize: 12, lineHeight: "18px", color: C.tenue, border: `1px solid ${alerta ? tinte(C.mal, 35) : C.borde}`, borderRadius: 999, padding: "2px 4px 2px 9px" }}>
+      <span style={{ color: C.suave, fontWeight: 600 }}>{nombre}</span>
+      {cupo && (
+        <span style={{ fontVariantNumeric: "tabular-nums", color: alerta ? C.mal : C.tenue, fontWeight: alerta ? 600 : 400 }}>
+          {cupo.emitidas}/{cupo.max}
+        </span>
+      )}
+      {alerta ? (
+        <span style={{ fontWeight: 600, color: C.panel, background: C.mal, borderRadius: 999, padding: "0 8px" }}>Mejorar</span>
+      ) : <span style={{ width: 5 }} />}
+    </Link>
   );
 }

@@ -7,6 +7,8 @@ import { negocioDelPersonal } from "@/lib/tarjeta";
 import { empleadosActivos, plantillaDeCaja } from "@/lib/plantilla";
 import { recorridoVisto } from "@/lib/tutorial";
 import ErrorDatos from "@/app/ErrorDatos";
+import { contarTarjetas } from "@/lib/store";
+import { cupoDe, cupoALaVista } from "@/lib/planes";
 import Caja from "./Caja";
 
 export const dynamic = "force-dynamic";
@@ -36,5 +38,9 @@ export default async function Page({ params }) {
   if (!n) notFound();
   // Solo con alguien en la plantilla (y encendida) hay que preguntar quién atiende.
   const conPlantilla = empleadosActivos(plantillaDeCaja(n)).length > 0;
-  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto} />;
+  // Con límite (Gratis), cuántas lleva: la caja lo enseña discreto desde el 80 %
+  // (`cupoALaVista`). Solo se cuenta con límite; si contar falla, no sale.
+  const emitidas = n.cupo ? await contarTarjetas(slug).catch(() => null) : null;
+  const cupo = emitidas === null ? null : cupoALaVista(cupoDe(n, emitidas));
+  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto} cupo={cupo?.visible ? cupo : null} />;
 }

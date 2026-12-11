@@ -169,6 +169,23 @@ export function cupoDe(negocio, emitidas) {
 // Lo que lee el cliente si la tienda ya no puede dar tarjetas. Sin hablar de
 // planes: eso es cosa del dueño, no de quien está en la cola. Debajo, la lista de
 // espera (lib/listaDeEspera.js).
+/**
+ * Cómo se enseña el cupo en la cabecera del dueño y en la caja (11-12-2026, lo pidió
+ * Víctor): desde el 80 % se ve («40/50»), y desde «cerca» (el 90 %, lo mismo que
+ * avisa Ajustes → Tu plan) en rojo. En la caja solo con `visible`: es el móvil del
+ * mostrador y con 3/50 no tiene nada que decir.
+ * @param {ReturnType<typeof cupoDe>} cupo
+ */
+export function cupoALaVista(cupo) {
+  if (!cupo) return null;
+  return {
+    emitidas: cupo.emitidas,
+    max: cupo.max,
+    visible: cupo.emitidas >= Math.ceil(cupo.max * 0.8),
+    alerta: cupo.estado !== "libre",
+  };
+}
+
 export const TEXTO_LLENA = "Ahora mismo no podemos darte la tarjeta. Déjanos tu correo y te la mandamos en cuanto podamos.";
 
 /** ¿Se puede dar UNA tarjeta más? */
