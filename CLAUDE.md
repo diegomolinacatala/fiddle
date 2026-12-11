@@ -446,8 +446,20 @@ Ver [docs/ANDROID.md](docs/ANDROID.md) y [docs/GOOGLE-WALLET.md](docs/GOOGLE-WAL
   guardar y nunca lanzan hacia fuera.
 - **Endpoints de push**: solo servicios reales (`push/suscripcion.js`). Aflojar esa
   lista convierte el servidor en un proxy para pegar a URLs internas.
-- **Modo oscuro, de cada dispositivo** (`app/BotonTema.js`, al lado de «Salir» en manager, caja
-  y admin; claro de partida). Los colores de `C` son variables CSS con su valor claro y oscuro
+- **Claro u oscuro, de cada dispositivo** (`app/BotonTema.js`, al lado de «Salir» en manager, caja
+  y admin; claro de partida; un toque cambia). **El aspecto es siempre el vidrio** (`app/EstiloModerno.js`,
+  11-12-2026, lo pidió Víctor tras la maqueta del móvil) en las pantallas del personal: panel del dueño,
+  caja, ficha `/w`, admin, login, invitación y recuperar; en el móvil, el panel lleva además las
+  pestañas en una barra que flota abajo. El aspecto de antes NO se ofrece pero no se borra: vuelve
+  con `VIDRIO = false` en `app/temprano.js`. Es CSS que da otro valor a las variables de `C`, pone el
+  vidrio a lo que pinta su fondo con `C.panel` y hace entrar las capas y ventanas: una pantalla nueva
+  que use `C` y `panel` sale bien sola, pero una PÁGINA nueva del personal pone `<EstiloModerno />`.
+  Nunca en /home, /alta, primeros pasos ni lo del cliente. Un padre con vidrio atrapa a los
+  `position: fixed`: lo que flote sobre todo va con `createPortal`. Lo que flota abajo a 24 px sube
+  sobre la barra.
+- **Los colores se eligen con `app/SelectorColor.js`**, nunca con `<input type="color">` (la
+  ventana de Windows; 11-12-2026, lo pidió Víctor).
+- **Los colores de `C` son variables CSS con su valor claro y oscuro
   en `COLORES` (`app/ui.js`): nada de `"#fff"` de fondo en lo del personal (`C.panel`), nada de
   `${C.x}55` (alfa: `tinte`) y el color de la tienda como TEXTO va con `legible(accent)`. Lo del
   cliente (`/<slug>`, `/p/…`, `/privacidad`) lleva la clase `claro`: siempre de día.

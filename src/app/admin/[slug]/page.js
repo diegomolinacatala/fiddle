@@ -1,6 +1,7 @@
 "use client";
 
 import MarcaTienda from "@/app/MarcaTienda";
+import SelectorColor from "@/app/SelectorColor";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import PaseVista from "@/app/PaseVista";
@@ -20,6 +21,7 @@ import Selector from "@/app/admin/Selector";
 import Cartillas from "@/app/admin/Cartillas";
 import { vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla, vistaDoble, ROTULO, ROTULO_MODO, ROTULO_FAMILIA, ROTULO_PLANTILLA, ROTULO_DOBLE } from "@/app/admin/vistas";
 import { C, pagina, panel, campo, etiqueta, h2, titulo, subtitulo, botonPrimario, botonSecundario, aviso } from "@/app/ui";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // ============================================================================
 // ADMIN — una tienda
@@ -138,6 +140,7 @@ export default function AdminNegocio() {
 
   return (
     <main style={pagina}>
+      <EstiloModerno />
       <div style={{ width: "min(1080px, 100%)" }}>
         <a href="/admin" style={volver}>← Plataforma</a>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 6 }}>
@@ -194,7 +197,7 @@ export default function AdminNegocio() {
             <div style={{ display: "flex", gap: 12 }}>
               <div style={{ flex: 1 }}>
                 <label style={etiqueta}>Color</label>
-                <input type="color" value={n.tema.accent} onChange={(e) => setTema("accent", e.target.value)} style={{ ...campo, padding: 4, height: 42 }} />
+                <SelectorColor valor={n.tema.accent} onChange={(hex) => setTema("accent", hex)} etiqueta="Color de la tienda" />
               </div>
             </div>
 

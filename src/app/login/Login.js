@@ -7,6 +7,7 @@ import { destinoSeguro } from "@/lib/acceso";
 import { CORREO, TELEFONO_VISIBLE, enlaceWhatsApp, enlaceCorreo } from "@/app/home/datos";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso, botonSecundario } from "@/app/ui";
 import LogoFiddle from "@/app/LogoFiddle";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // PRIMERA PANTALLA de la app: usuario + contraseña, para todos los negocios.
 // El rol lo decide el usuario. Si el servidor tiene activo el modo pruebas,
@@ -89,6 +90,7 @@ function LoginForm() {
 
   return (
     <main style={paginaCentrada}>
+      <EstiloModerno />
       <div style={{ width: "min(400px, 100%)" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
           <h1 style={{ margin: "0 0 10px", fontSize: "inherit" }}>

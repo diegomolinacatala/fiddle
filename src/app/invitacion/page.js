@@ -8,6 +8,7 @@ import { problemaUsuarioCaja } from "@/lib/usuarioCaja";
 import { problemaCodigoCaja, limpiarCodigoCaja, MAX_CIFRAS_CAJA } from "@/lib/codigoCaja";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso, botonSecundario, legible } from "@/app/ui";
 import { tokenAlAbrir, tokenDeTexto, CLAVE_GUARDADO, LARGO_TOKEN } from "@/lib/tokenInvitacion";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // ============================================================================
 // INVITACIÓN — el dueño pone su correo y elige sus accesos
@@ -269,6 +270,7 @@ export default function Invitacion() {
   if (!info) {
     return (
       <main style={paginaCentrada}>
+        <EstiloModerno />
         <div style={{ width: "min(420px, 100%)" }}>
           {token === undefined
             ? null
@@ -294,6 +296,7 @@ export default function Invitacion() {
 
   return (
     <main style={paginaCentrada}>
+      <EstiloModerno />
       <div style={{ width: "min(420px, 100%)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
           {info.tema && <MarcaTienda tema={info.tema} tam={44} icono />}

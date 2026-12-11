@@ -48,7 +48,8 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
           <LogoutButton negocio={slug} />
         </div>
       </div>
-      <nav style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      {/* En el móvil esta fila es la barra que flota abajo (estiloModerno.js). */}
+      <nav className="gestion-pestanas" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {[...secciones, AJUSTES].map(([ruta, texto, icono]) => (
           <Link key={ruta} href={`/${slug}/${ruta}`} aria-current={ruta === activa ? "page" : undefined}
             style={{ ...solapa(ruta === activa, accent), ...(ruta === "ajustes" ? { marginLeft: "auto" } : {}) }}

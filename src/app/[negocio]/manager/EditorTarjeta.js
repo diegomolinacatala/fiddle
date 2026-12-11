@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import SelectorColor from "@/app/SelectorColor";
 import PaseVista from "@/app/PaseVista";
 import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/LogoTienda";
 import Encuadre, { abrirImagen } from "./Encuadre";
@@ -1370,12 +1371,8 @@ function Color({ titulo, valor, onChange, ayuda: texto }) {
     <div>
       <label style={etiqueta}>{titulo}</label>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <input type="color" value={valor || "#000000"} onChange={(e) => onChange(e.target.value)}
-          style={{ width: 52, height: 40, padding: 2, border: `1px solid ${C.borde}`, borderRadius: 8, background: C.panel, cursor: "pointer" }} />
-        {/* Se escribe libre y solo cuenta al quedar un color entero ("#a1b2c3"). */}
-        <input defaultValue={valor || ""} key={valor} onChange={(e) => { const v = e.target.value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v.toLowerCase()); }}
-          maxLength={7} aria-label={`${titulo} en hexadecimal`}
-          style={{ ...campo, fontFamily: "ui-monospace, Menlo, monospace", width: 110 }} />
+        {/* Nuestra ventana (con el hexadecimal dentro), no la del sistema. */}
+        <SelectorColor valor={valor} onChange={onChange} etiqueta={titulo} />
         {/* Los de su manual de marca, a un toque. */}
         {paleta.map((m) => {
           const puesto = String(valor || "").toLowerCase() === m.hex;

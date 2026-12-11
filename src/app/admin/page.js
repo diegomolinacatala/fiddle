@@ -1,6 +1,7 @@
 "use client";
 
 import { DIAS_BAJA_TIENDA } from "@/lib/legal";
+import SelectorColor from "@/app/SelectorColor";
 import Icono from "@/app/Icono";
 import MarcaTienda from "@/app/MarcaTienda";
 import { useEffect, useState } from "react";
@@ -20,6 +21,7 @@ import { PLANES_DE_PARTIDA, PLAN_POR_DEFECTO } from "@/lib/planes";
 import { vistaMarca, vistaForma, vistaBanda, vistaModo, vistaPlantilla, ROTULO, ROTULO_PLANTILLA } from "@/app/admin/vistas";
 import { C, pagina, panel, campo, etiqueta, h2, titulo, botonPrimario, botonSecundario, botonPequeno, aviso, solapa } from "@/app/ui";
 import { NumeroVisto } from "@/app/useVisto";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // ============================================================================
 // ADMIN DE LA PLATAFORMA — lista de tiendas
@@ -109,6 +111,7 @@ export default function Admin() {
 
   return (
     <main style={pagina}>
+      <EstiloModerno />
       <div style={{ width: "min(960px, 100%)" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <h1 style={titulo}>Plataforma</h1>
@@ -379,7 +382,7 @@ function NuevaTienda({ onCreada, onCancelar }) {
         </div>
         <div>
           <label style={{ ...etiqueta, marginTop: 0 }}>Color</label>
-          <input type="color" value={f.tema.accent} onChange={(e) => setTema("accent", e.target.value)} style={{ ...campo, padding: 4, height: 42 }} />
+          <SelectorColor valor={f.tema.accent} onChange={(hex) => setTema("accent", hex)} etiqueta="Color de la tienda" />
         </div>
         {f.tipo === "sellos" && (
           <div>
