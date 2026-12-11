@@ -136,9 +136,8 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
   (motivo `plazo`); los `eventos` y las `tarjetas_de_dispositivo` más viejos que eso, fuera.
   **Sin el reloj encendido no pasa nada de esto.**
 - [x] **5.3 Bajas de Apple y Google: registro y token fuera.** Como antes.
-- [ ] **5.4 Las copias tienen un plazo fijo.** Las nuestras (GitHub Actions, cifradas), 30
-  días: `DIAS_COPIAS` en `lib/legal.js`, con un test que lo ata al workflow
-  ([COPIAS.md](COPIAS.md)). Falta lo que no es código: el plazo de las de Supabase y de las
+- [ ] **5.4 Las copias tienen un plazo fijo.** Las nuestras (GitHub Actions en un repo
+  privado, cifradas), 30 días: `DIAS_COPIAS` en `lib/legal.js` ([COPIAS.md](COPIAS.md)). Falta lo que no es código: el plazo de las de Supabase y de las
   nuestras en el contrato y en el registro de actividades. `/privacidad` lo dice.
 
 5.1 (plazo elegido por cada tienda): ver [No lo haríamos](#no-lo-haríamos-y-por-qué).

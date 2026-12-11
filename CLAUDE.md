@@ -1155,10 +1155,10 @@ plataforma: no llega a ninguna tienda.
 - **El service worker no guarda las pantallas del personal** (`DEL_PERSONAL` en
   `public/sw.js`): llevan nombres y notas en el HTML. Si cambia lo que guarda, subir
   `CACHE` para que se borre lo de antes.
-- **Copia de la base cada noche** (`.github/workflows/copia-base.yml`, [docs/COPIAS.md](docs/COPIAS.md)):
-  `pg_dump` de `public`, restaurada en una Postgres vacía para ver que sirve, cifrada con age
-  (el repo es público: los artefactos los baja cualquiera) y guardada `DIAS_COPIAS` (30). Nada
-  en claro en el artefacto ni nombres en el log; alargar el plazo es cambiar `/privacidad`.
+- **La copia de la base vive en el repo PRIVADO `Victrozz/fiddle-copias`**, nunca aquí
+  ([docs/COPIAS.md](docs/COPIAS.md)): este repo es público y sus artefactos y logs de Actions
+  los ve cualquiera. Cada noche, comprobada, cifrada con age y guardada `DIAS_COPIAS` (30,
+  escrito a mano también allí); alargar el plazo es cambiar `/privacidad`.
 - **`supabase/schema.sql` primero, código después.** Si una columna nueva se
   despliega antes de existir en la base, producción devuelve 500.
 
