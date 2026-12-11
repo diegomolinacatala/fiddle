@@ -5,6 +5,7 @@ import LogoFiddle from "@/app/LogoFiddle";
 import CampoCodigo from "@/app/CampoCodigo";
 import { Clave, Coinciden, Ayuda, revisar, lista } from "@/app/ClaveElegida";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso } from "@/app/ui";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // ============================================================================
 // ENTRAR CON UN CÓDIGO / RECUPERAR LA CONTRASEÑA — el dueño entra con su correo
@@ -87,6 +88,7 @@ export default function Recuperar() {
 
   return (
     <main style={paginaCentrada}>
+      <EstiloModerno />
       <div style={{ width: "min(400px, 100%)" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
           <h1 style={{ margin: "0 0 10px", fontSize: "inherit" }}>

@@ -6,6 +6,7 @@ import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
 import { cadenciaTexto } from "@/lib/crm";
 import { C, pagina, panel, h2, titulo, botonPequeno } from "@/app/ui";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // ============================================================================
 // CRM DE LA PLATAFORMA — las tiendas, comparadas
@@ -35,6 +36,7 @@ export default function AdminCRM() {
 
   return (
     <main style={pagina}>
+      <EstiloModerno />
       <div style={{ width: "min(1060px, 100%)" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div>

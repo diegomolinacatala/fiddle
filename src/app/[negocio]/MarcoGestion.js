@@ -4,7 +4,7 @@ import { createContext, useContext, useRef, useState } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
 import CabeceraGestion from "./CabeceraGestion";
 import { pagina } from "@/app/ui";
-import { HOJA_MODERNA } from "./estiloModerno";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // ============================================================================
 // EL MARCO DE LAS PANTALLAS DEL DUEÑO (Tienda, Clientes, Avisos, Plantilla, Ajustes)
@@ -38,8 +38,8 @@ export default function MarcoGestion({ slug, negocio, children }) {
   if (!cabecera || !SECCIONES.includes(seccion)) return children;
   return (
     <Contexto.Provider value={{ ...cabecera, actualizar: setCabecera, memoria: memoria.current }}>
-      {/* El vidrio: siempre en el móvil, en el ordenador con el modo «Moderno» (estiloModerno.js). */}
-      <style>{HOJA_MODERNA}</style>
+      {/* El vidrio: siempre en el móvil, en el ordenador con el modo «Moderno» (EstiloModerno.js). */}
+      <EstiloModerno acento={cabecera.tema.accent} />
       <main className="gestion" style={{ ...pagina, "--acento": cabecera.tema.accent }}>
         <div style={{ width: "min(1100px, 100%)" }}>
           <CabeceraGestion negocio={cabecera} slug={slug} activa={seccion} ayuda={seccion === "manager"} />

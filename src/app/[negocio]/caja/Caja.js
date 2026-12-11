@@ -14,6 +14,7 @@ import { useEnVivo } from "@/app/useEnVivo";
 import { normalizarCodigo } from "@/lib/codigo";
 import { horaDeHoyTexto, zonaDe } from "@/lib/actividad";
 import { C, pagina, panel, campo, titulo, subtitulo, botonPrimario, botonSecundario, chipCodigo, aviso, legible } from "@/app/ui";
+import EstiloModerno from "@/app/EstiloModerno";
 
 // App de CAJA de un negocio (móvil, instalable). Escanea el pase; si el QR no se
 // deja leer, se teclea el código de 3 caracteres que el cliente ve en su pase.
@@ -169,6 +170,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
 
   return (
     <main style={pagina}>
+      <EstiloModerno acento={accent} />
       <div style={{ width: "min(430px, 100%)" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>

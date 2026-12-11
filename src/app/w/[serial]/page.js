@@ -16,6 +16,7 @@ import SetNombre from "./SetNombre";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
 import { C, pagina, chipCodigo, botonSecundario } from "@/app/ui";
+import EstiloModerno from "@/app/EstiloModerno";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function Page({ params }) {
   if (!cliente) {
     return (
       <main style={pagina}>
+        <EstiloModerno />
         <Aviso titulo="No hay ninguna tarjeta con ese código" texto="Puede que el QR esté dañado. Prueba a escribir el código de 3 letras." />
       </main>
     );
@@ -42,6 +44,7 @@ export default async function Page({ params }) {
   if (cliente.borrado_en) {
     return (
       <main style={pagina}>
+        <EstiloModerno />
         <Aviso titulo="Esta tarjeta se borró" texto="El cliente pidió borrar sus datos. Si quiere seguir, que saque una tarjeta nueva." />
       </main>
     );
@@ -55,6 +58,7 @@ export default async function Page({ params }) {
   if (!puedeAcceder(sesion, cliente.negocio, "caja")) {
     return (
       <main style={pagina}>
+        <EstiloModerno />
         <Aviso titulo="Esta tarjeta es de otra tienda" texto="Solo la caja de su tienda puede sumarle puntos.">
           <a href={`/login?b=${cliente.negocio}&next=/w/${serial}`} style={{ fontSize: 14 }}>Entrar con la caja de esa tienda</a>
         </Aviso>
@@ -69,6 +73,7 @@ export default async function Page({ params }) {
   if (!n) {
     return (
       <main style={pagina}>
+        <EstiloModerno />
         <Aviso titulo="Esta tienda ya no está activa" texto="La tarjeta es de una tienda archivada: no se le pueden sumar puntos." />
       </main>
     );
@@ -92,6 +97,7 @@ export default async function Page({ params }) {
 
   return (
     <main style={pagina}>
+      <EstiloModerno acento={accent} />
       <div style={{ width: "min(430px, 100%)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
           <a href={`/${n.slug}/caja`} style={volver}>
