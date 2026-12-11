@@ -3,24 +3,28 @@
 import { useEffect, useState } from "react";
 import Icono from "@/app/Icono";
 import { FilaInterruptor, Interruptor } from "@/app/Interruptor";
-import { CLAVE_TEMA } from "@/app/temprano";
 import { C, legible, tinte } from "@/app/ui";
 
 // ============================================================================
 // El panel del dueño como app de móvil, con datos inventados (ver page.js).
-// Arriba una barra fina (tienda y menú), abajo las cuatro pestañas al alcance
-// del pulgar, y lo que no es una pestaña en el menú lateral. Nada se guarda:
-// cada acción enseña un aviso que lo dice.
+// - Abre en HOY (lo que pasa ahora y «Escanear»), no en la configuración: las
+//   pestañas van por lo que se usa más. Tienda, que se toca una vez, al final.
+// - Sin menú de hamburguesa: el logo de arriba a la izquierda abre la hoja de
+//   la cuenta (plan, ajustes, recorrido, salir), como la foto de perfil.
+// - Cada pestaña con su título grande que, al bajar, se queda pequeño arriba; las
+//   pestañas de dentro se pegan debajo.
+// Nada se guarda: cada acción enseña un aviso que lo dice.
 // ============================================================================
 
 const ACCENT = "#7a2e1f";
 const TIENDA = { nombre: "Tu cafetería", plan: "Gratis", usadas: 38, cupo: 50 };
 
 const PESTANAS = [
-  { id: "tienda", nombre: "Tienda", icono: "tienda" },
+  { id: "hoy", nombre: "Hoy", icono: "reloj" },
   { id: "clientes", nombre: "Clientes", icono: "clientes" },
   { id: "avisos", nombre: "Avisos", icono: "megafono" },
   { id: "plantilla", nombre: "Plantilla", icono: "credencial" },
+  { id: "tienda", nombre: "Tienda", icono: "tienda" },
 ];
 
 const SUBS = {
@@ -48,6 +52,14 @@ const CLIENTES = [
   { codigo: "H3N", nombre: "Jorge", puntos: 7, cuando: "hace 12 días", riesgo: true },
 ];
 
+const HOY_CAJA = [
+  { hora: "11:40", nombre: "Marta", codigo: "K7P", que: "Punto 6/8", icono: "check" },
+  { hora: "11:02", nombre: "Lucía", codigo: "M4X", que: "Premio dado: café", icono: "regalo" },
+  { hora: "10:15", nombre: "Pablo", codigo: "2QA", que: "Punto 3/8", icono: "check" },
+  { hora: "9:48", nombre: "Sin nombre", codigo: "T9D", que: "Tarjeta nueva", icono: "brote" },
+  { hora: "9:12", nombre: "Andrés", codigo: "B2R", que: "Punto 5/8", icono: "check" },
+];
+
 const GRUPOS = [
   { nombre: "A un punto del premio", n: 4, icono: "diana" },
   { nombre: "Premio sin recoger", n: 2, icono: "regalo" },
@@ -68,17 +80,43 @@ const EQUIPO = [
   { nombre: "Irene", hoy: 0, pin: false },
 ];
 
+// Cuánto hay que bajar para que el título grande pase a la barra.
+const PLEGAR = 44;
+
+// Su propia clave: «Automático» no existe aún en el resto de la app y no debe tocarla.
+const CLAVE_TEMA = "fiddle-maqueta-tema";
+
+/** Aplica el tema elegido: «auto» sigue al teléfono. */
+function aplicarTema(modo) {
+  const oscuro = modo === "oscuro" || (modo === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  if (oscuro) document.documentElement.dataset.tema = "oscuro";
+  else delete document.documentElement.dataset.tema;
+}
+
 export default function Maqueta() {
-  const [pestana, setPestana] = useState("tienda");
+  const [pestana, setPestana] = useState("hoy");
   const [sub, setSub] = useState({ clientes: 0, avisos: 0, plantilla: 0 });
-  const [menu, setMenu] = useState(false);
-  const [pantalla, setPantalla] = useState(null); // una fila abierta: {titulo, cuerpo}
+  const [perfil, setPerfil] = useState(false);
+  const [pantalla, setPantalla] = useState(null); // {tipo: "ajustes" | "fila", titulo, fila}
   const [hoja, setHoja] = useState(false); // «Nuevo aviso»
   const [aviso, setAviso] = useState("");
-  const [oscuro, setOscuro] = useState(false);
+  const [tema, setTema] = useState("claro");
+  const [plegado, setPlegado] = useState(false);
   const [ajustes, setAjustes] = useState({ abierto: true, nombre: false });
 
-  useEffect(() => setOscuro(document.documentElement.dataset.tema === "oscuro"), []);
+  useEffect(() => {
+    let guardado = "claro";
+    try { guardado = localStorage.getItem(CLAVE_TEMA) || "claro"; } catch { /* sin almacén */ }
+    setTema(guardado);
+    aplicarTema(guardado);
+  }, []);
+  useEffect(() => {
+    if (tema !== "auto") return;
+    const mq = matchMedia("(prefers-color-scheme: dark)");
+    const cambio = () => aplicarTema("auto");
+    mq.addEventListener("change", cambio);
+    return () => mq.removeEventListener("change", cambio);
+  }, [tema]);
   useEffect(() => {
     if (!aviso) return;
     const t = setTimeout(() => setAviso(""), 2200);
@@ -86,26 +124,50 @@ export default function Maqueta() {
   }, [aviso]);
 
   const maqueta = () => setAviso("Es una maqueta: no se guarda nada");
+  const escanear = () => setAviso("Aquí se abriría la caja con la cámara");
 
-  function cambiarTema() {
-    const siguiente = !oscuro;
-    setOscuro(siguiente);
-    if (siguiente) document.documentElement.dataset.tema = "oscuro";
-    else delete document.documentElement.dataset.tema;
-    try { localStorage.setItem(CLAVE_TEMA, siguiente ? "oscuro" : "claro"); } catch { /* sin almacén */ }
+  function elegirTema(modo) {
+    setTema(modo);
+    aplicarTema(modo);
+    try { localStorage.setItem(CLAVE_TEMA, modo); } catch { /* sin almacén */ }
   }
 
+  function arriba() {
+    document.getElementById("maqueta-cuerpo")?.scrollTo({ top: 0 });
+    setPlegado(false);
+  }
   function ir(id) {
+    if (id === pestana && !pantalla) {
+      document.getElementById("maqueta-cuerpo")?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     setPestana(id);
     setPantalla(null);
-    document.getElementById("maqueta-cuerpo")?.scrollTo({ top: 0 });
+    arriba();
   }
+  function abrir(p) { setPantalla(p); arriba(); }
 
-  const abrirAjustes = () => { setMenu(false); setPantalla({ tipo: "ajustes", titulo: "Ajustes" }); };
+  const abrirAjustes = () => { setPerfil(false); abrir({ tipo: "ajustes", titulo: "Ajustes" }); };
 
   const pantallaAjustes = (
     <>
-      <div style={{ fontSize: 13, color: C.suave, fontWeight: 600, margin: "0 4px 8px" }}>La tienda</div>
+      <div style={rotulo}>Pantalla</div>
+      <div style={{ ...tarjeta, padding: 4, display: "flex", gap: 4, marginBottom: 6 }}>
+        {[["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "movil"]].map(([id, nombre, ic]) => {
+          const on = tema === id;
+          return (
+            <button key={id} type="button" onClick={() => elegirTema(id)} aria-pressed={on} style={{
+              flex: 1, border: 0, borderRadius: 12, padding: "10px 4px", cursor: "pointer", fontSize: 13,
+              fontWeight: on ? 650 : 500, background: on ? tinte(ACCENT, 14) : "transparent",
+              color: on ? legible(ACCENT) : C.suave, display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
+            }}>
+              <Icono nombre={ic} tam={20} /> {nombre}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 12, color: C.tenue, margin: "0 4px 16px" }}>Automático sigue lo que tenga puesto el teléfono.</div>
+      <div style={rotulo}>La tienda</div>
       <div style={{ display: "grid", gap: 8, marginBottom: 16 }}>
         <FilaInterruptor on={ajustes.abierto} accent={ACCENT} icono="reloj" titulo="Abierto hasta…"
           texto="En la tarjeta: «● Abierto hasta las 20:00»"
@@ -123,94 +185,111 @@ export default function Maqueta() {
   );
 
   const actual = PESTANAS.find((p) => p.id === pestana);
-  const subs = SUBS[pestana];
+  const subs = pantalla ? null : SUBS[pestana];
+  const tituloGrande = pantalla ? pantalla.titulo : actual.nombre;
 
   return (
     <div style={{
       height: "100dvh", display: "flex", flexDirection: "column", background: C.fondo, color: C.texto,
       overflow: "hidden", position: "relative", fontSize: 15, WebkitTapHighlightColor: "transparent",
     }}>
-      {/* La barra de arriba: la tienda y el menú. */}
+      {/* La barra de arriba: la cuenta (o volver), el título cuando ya no se ve el grande, y una acción. */}
       <header style={{
-        paddingTop: "env(safe-area-inset-top)", background: C.panel, borderBottom: `1px solid ${C.borde}`, flexShrink: 0,
+        paddingTop: "env(safe-area-inset-top)", flexShrink: 0, position: "relative", zIndex: 5,
+        background: plegado ? tinte(C.panel, 82) : C.fondo,
+        backdropFilter: plegado ? "saturate(180%) blur(16px)" : "none", WebkitBackdropFilter: plegado ? "saturate(180%) blur(16px)" : "none",
+        borderBottom: `1px solid ${plegado && !subs ? C.borde : "transparent"}`, transition: "background .2s, border-color .2s",
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "44px 1fr 44px", alignItems: "center", padding: "6px 12px", minHeight: 44 }}>
           {pantalla ? (
-            <button type="button" onClick={() => setPantalla(null)} aria-label="Volver" style={botonRedondo}>
-              <Icono nombre="volver" tam={20} />
+            <button type="button" onClick={() => { setPantalla(null); arriba(); }} aria-label="Volver" style={botonRedondo}>
+              <Icono nombre="volver" tam={22} />
             </button>
           ) : (
-            <Marca />
+            <button type="button" onClick={() => setPerfil(true)} aria-label="Tu cuenta" style={{ border: 0, padding: 0, background: "none", cursor: "pointer", width: 44, height: 44, display: "grid", placeItems: "center" }}>
+              <Marca />
+            </button>
           )}
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 650, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {pantalla ? pantalla.titulo : TIENDA.nombre}
-            </div>
-            {!pantalla && (
-              <div style={{ fontSize: 12, color: C.suave }}>{TIENDA.plan} · {TIENDA.usadas}/{TIENDA.cupo} tarjetas</div>
+          <div style={{
+            textAlign: "center", fontWeight: 650, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+            opacity: plegado ? 1 : 0, transform: plegado ? "none" : "translateY(4px)", transition: "opacity .18s, transform .18s",
+          }}>{tituloGrande}</div>
+          <div style={{ justifySelf: "end" }}>
+            {pestana === "clientes" && !pantalla && (
+              <button type="button" onClick={() => setSub((x) => ({ ...x, clientes: 2 }))} aria-label="Buscar" style={botonRedondo}>
+                <Icono nombre="lupa" tam={20} />
+              </button>
             )}
           </div>
-          <button type="button" onClick={() => setMenu(true)} aria-label="Menú" style={botonRedondo}>
-            <Hamburguesa />
-          </button>
         </div>
-        {!pantalla && subs && (
-          <div style={{ display: "flex", gap: 6, padding: "0 14px 10px", overflowX: "auto", scrollbarWidth: "none" }}>
-            {subs.map((s, i) => {
-              const on = sub[pestana] === i;
-              return (
-                <button key={s} type="button" onClick={() => setSub((x) => ({ ...x, [pestana]: i }))} style={{
-                  border: 0, borderRadius: 99, padding: "7px 14px", fontSize: 14, whiteSpace: "nowrap", cursor: "pointer",
-                  fontWeight: on ? 600 : 500, background: on ? ACCENT : C.panelSuave, color: on ? "#fff" : C.suave,
-                  boxShadow: on ? "none" : `inset 0 0 0 1px ${C.borde}`,
-                }}>{s}</button>
-              );
-            })}
-          </div>
-        )}
       </header>
 
       {/* Lo de cada pestaña; se desplaza solo esto, las dos barras se quedan. */}
-      <main id="maqueta-cuerpo" style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
-        <div style={{ padding: "16px 14px 96px", maxWidth: 560, margin: "0 auto" }}>
-          {pantalla ? (pantalla.tipo === "ajustes" ? pantallaAjustes : <Detalle fila={pantalla.fila} maqueta={maqueta} />) : (
-            <>
-              {!subs && <h1 style={{ fontSize: 28, fontWeight: 700, margin: "4px 0 14px", letterSpacing: "-0.02em" }}>{actual.nombre}</h1>}
-              {pestana === "tienda" && <Tienda abrir={(f) => setPantalla({ tipo: "fila", titulo: f.titulo, fila: f })} maqueta={maqueta} />}
-              {pestana === "clientes" && <Clientes sub={sub.clientes} maqueta={maqueta} />}
-              {pestana === "avisos" && <Avisos sub={sub.avisos} />}
-              {pestana === "plantilla" && <Plantilla sub={sub.plantilla} maqueta={maqueta} />}
-            </>
+      <main id="maqueta-cuerpo" onScroll={(e) => setPlegado(e.currentTarget.scrollTop > PLEGAR)}
+        style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain" }}>
+        <div style={{ maxWidth: 560, margin: "0 auto" }}>
+          <div style={{ padding: "0 16px" }}>
+            {pestana === "hoy" && !pantalla && <div style={{ fontSize: 13, color: C.suave, fontWeight: 600 }}>Jueves, 11 de diciembre</div>}
+            <h1 style={{ fontSize: 32, fontWeight: 750, margin: "0 0 12px", letterSpacing: "-0.025em", lineHeight: 1.1 }}>{tituloGrande}</h1>
+          </div>
+          {subs && (
+            <div style={{
+              position: "sticky", top: 0, zIndex: 4, display: "flex", gap: 6, padding: "6px 16px 10px", overflowX: "auto", scrollbarWidth: "none",
+              background: plegado ? tinte(C.panel, 82) : C.fondo,
+              backdropFilter: plegado ? "saturate(180%) blur(16px)" : "none", WebkitBackdropFilter: plegado ? "saturate(180%) blur(16px)" : "none",
+              borderBottom: `1px solid ${plegado ? C.borde : "transparent"}`,
+            }}>
+              {subs.map((s, i) => {
+                const on = sub[pestana] === i;
+                return (
+                  <button key={s} type="button" onClick={() => setSub((x) => ({ ...x, [pestana]: i }))} style={{
+                    border: 0, borderRadius: 99, padding: "10px 16px", fontSize: 14, whiteSpace: "nowrap", cursor: "pointer", minHeight: 40,
+                    fontWeight: on ? 650 : 500, background: on ? ACCENT : C.panel, color: on ? "#fff" : C.suave,
+                    boxShadow: on ? "none" : `inset 0 0 0 1px ${C.borde}`,
+                  }}>{s}</button>
+                );
+              })}
+            </div>
           )}
+          <div style={{ padding: "8px 16px 110px" }}>
+            {pantalla ? (pantalla.tipo === "ajustes" ? pantallaAjustes : <Detalle fila={pantalla.fila} maqueta={maqueta} />) : (
+              <>
+                {pestana === "hoy" && <Hoy escanear={escanear} maqueta={maqueta} irA={(id) => ir(id)} />}
+                {pestana === "tienda" && <Tienda abrir={(f) => abrir({ tipo: "fila", titulo: f.titulo, fila: f })} />}
+                {pestana === "clientes" && <Clientes sub={sub.clientes} maqueta={maqueta} />}
+                {pestana === "avisos" && <Avisos sub={sub.avisos} />}
+                {pestana === "plantilla" && <Plantilla sub={sub.plantilla} maqueta={maqueta} />}
+              </>
+            )}
+          </div>
         </div>
       </main>
 
       {pestana === "avisos" && !pantalla && (
         <button type="button" onClick={() => setHoja(true)} style={{
           position: "absolute", right: 16, bottom: "calc(76px + env(safe-area-inset-bottom))", border: 0, borderRadius: 99,
-          background: ACCENT, color: "#fff", padding: "13px 18px", fontSize: 15, fontWeight: 600,
+          background: ACCENT, color: "#fff", padding: "14px 20px", fontSize: 15, fontWeight: 650, zIndex: 6,
           display: "flex", alignItems: "center", gap: 6, boxShadow: "0 6px 20px rgba(0,0,0,.18)", cursor: "pointer",
         }}>
           <Icono nombre="mas" tam={18} grosor={2.4} /> Nuevo aviso
         </button>
       )}
 
-      {/* Las pestañas, abajo. */}
+      {/* Las pestañas, abajo, por lo que se usa más. */}
       <nav style={{
-        display: "flex", background: C.panel, borderTop: `1px solid ${C.borde}`, flexShrink: 0,
+        display: "flex", background: tinte(C.panel, 88), borderTop: `1px solid ${C.borde}`, flexShrink: 0, zIndex: 5,
+        backdropFilter: "saturate(180%) blur(16px)", WebkitBackdropFilter: "saturate(180%) blur(16px)",
         paddingBottom: "max(6px, env(safe-area-inset-bottom))",
       }}>
         {PESTANAS.map((p) => {
           const on = p.id === pestana && !pantalla;
           return (
             <button key={p.id} type="button" onClick={() => ir(p.id)} aria-current={on ? "page" : undefined} style={{
-              flex: 1, border: 0, background: "none", padding: "8px 0 4px", cursor: "pointer",
+              flex: 1, minWidth: 0, border: 0, background: "none", padding: "8px 0 4px", cursor: "pointer",
               display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
               color: on ? legible(ACCENT) : C.tenue, fontSize: 11, fontWeight: on ? 650 : 500,
             }}>
-              <span style={{
-                padding: "3px 16px", borderRadius: 99, background: on ? tinte(ACCENT, 14) : "transparent", display: "flex",
-              }}>
+              <span style={{ padding: "3px 14px", borderRadius: 99, background: on ? tinte(ACCENT, 14) : "transparent", display: "flex", transition: "background .15s" }}>
                 <Icono nombre={p.icono} tam={22} grosor={on ? 2.2 : 1.8} />
               </span>
               {p.nombre}
@@ -219,17 +298,19 @@ export default function Maqueta() {
         })}
       </nav>
 
-      {menu && (
-        <Menu cerrar={() => setMenu(false)} oscuro={oscuro} cambiarTema={cambiarTema} abrirAjustes={abrirAjustes} maqueta={maqueta} />
-      )}
+      {perfil && <Perfil cerrar={() => setPerfil(false)} abrirAjustes={abrirAjustes} maqueta={maqueta} />}
       {hoja && <HojaAviso cerrar={() => setHoja(false)} enviar={() => { setHoja(false); maqueta(); }} />}
 
-      {/* La raya de debajo, solo entre filas. */}
-      <style>{`.mq-filas > :last-child { border-bottom: 0 !important; }`}</style>
+      <style>{`
+        .mq-filas > :last-child { border-bottom: 0 !important; }
+        @keyframes mq-sube { from { transform: translateY(100%) } to { transform: none } }
+        @keyframes mq-fundido { from { opacity: 0 } to { opacity: 1 } }
+        @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+      `}</style>
 
       {aviso && (
         <div role="status" style={{
-          position: "absolute", left: 16, right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))",
+          position: "absolute", left: 16, right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))", zIndex: 30,
           background: C.toastFondo, color: C.toastTexto, borderRadius: 12, padding: "12px 14px", fontSize: 14, textAlign: "center",
         }}>{aviso}</div>
       )}
@@ -241,25 +322,69 @@ export default function Maqueta() {
 // Pestañas
 // ---------------------------------------------------------------------------
 
-function Tienda({ abrir, maqueta }) {
+function Hoy({ escanear, maqueta, irA }) {
   return (
     <>
-      <button type="button" onClick={maqueta} style={{ ...tarjeta, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 16, color: C.texto }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <span style={{ fontWeight: 650 }}>Pon en marcha tu tarjeta</span>
-          <span style={{ fontSize: 13, color: C.suave }}>2 de 6</span>
-        </div>
-        <div style={{ height: 6, background: C.borde, borderRadius: 9, margin: "10px 0" }}>
-          <div style={{ width: "33%", height: 6, background: ACCENT, borderRadius: 9 }} />
-        </div>
-        <div style={{ fontSize: 14, color: C.suave, display: "flex", alignItems: "center", gap: 4 }}>
-          Siguiente: el horario <Icono nombre="adelante" tam={14} />
-        </div>
+      <button type="button" onClick={escanear} style={{
+        width: "100%", border: 0, borderRadius: 20, padding: "18px 18px", background: ACCENT, color: "#fff", cursor: "pointer",
+        display: "flex", alignItems: "center", gap: 14, textAlign: "left", marginBottom: 14,
+      }}>
+        <span style={{ width: 52, height: 52, borderRadius: 16, background: "rgba(255,255,255,.16)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+          <Icono nombre="camara" tam={28} />
+        </span>
+        <span style={{ flex: 1 }}>
+          <span style={{ display: "block", fontSize: 19, fontWeight: 700 }}>Escanear tarjeta</span>
+          <span style={{ display: "block", fontSize: 14, opacity: 0.85, marginTop: 2 }}>Suma un punto o da un premio</span>
+        </span>
+        <Icono nombre="adelante" tam={20} />
       </button>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, marginBottom: 14 }}>
+        <MiniCifra etiqueta="Visitas" valor="23" cambio="+4" texto="que un jueves normal" />
+        <MiniCifra etiqueta="Puntos" valor="31" cambio="+6" />
+        <MiniCifra etiqueta="Premios" valor="2" />
+      </div>
+
+      <button type="button" onClick={() => irA("tienda")} style={{ ...tarjeta, width: "100%", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", color: C.texto, marginBottom: 14, textAlign: "left" }}>
+        <Anillo parte={2 / 6} />
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontWeight: 650 }}>Pon en marcha tu tarjeta · 2 de 6</span>
+          <span style={{ display: "block", fontSize: 13, color: C.suave }}>Siguiente: el horario</span>
+        </span>
+        <span style={{ color: C.tenue }}><Icono nombre="adelante" tam={16} /></span>
+      </button>
+
+      <div style={{ ...tarjeta, marginBottom: 18 }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <span style={{ width: 36, height: 36, borderRadius: 10, background: tinte(ACCENT, 14), color: legible(ACCENT), display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <Icono nombre="diana" tam={18} />
+          </span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>Para hoy</div>
+            <div style={{ fontWeight: 600, lineHeight: 1.35, marginTop: 2 }}>4 clientes están a un punto del premio.</div>
+          </div>
+        </div>
+        <button type="button" onClick={maqueta} style={{ ...botonPildora, width: "100%", marginTop: 12, padding: "11px 14px" }}>Avisarles</button>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 4px 8px" }}>
+        <span style={{ fontSize: 17, fontWeight: 700 }}>Hoy en la caja</span>
+        <button type="button" onClick={() => irA("clientes")} style={{ border: 0, background: "none", color: legible(ACCENT), fontSize: 14, fontWeight: 600, cursor: "pointer", padding: 6 }}>Ver todo</button>
+      </div>
       <Seccion>
-        {FILAS_TIENDA.map((f) => <Fila key={f.id} icono={f.icono} titulo={f.titulo} texto={f.texto} onClick={() => abrir(f)} />)}
+        {HOY_CAJA.map((m) => (
+          <Fila key={m.hora} icono={m.icono} titulo={`${m.nombre} · ${m.codigo}`} texto={m.que} derecha={m.hora} onClick={maqueta} />
+        ))}
       </Seccion>
     </>
+  );
+}
+
+function Tienda({ abrir }) {
+  return (
+    <Seccion>
+      {FILAS_TIENDA.map((f) => <Fila key={f.id} icono={f.icono} titulo={f.titulo} texto={f.texto} onClick={() => abrir(f)} />)}
+    </Seccion>
   );
 }
 
@@ -432,48 +557,41 @@ function Plantilla({ sub, maqueta }) {
 // Menú lateral y hoja de «Nuevo aviso»
 // ---------------------------------------------------------------------------
 
-function Menu({ cerrar, oscuro, cambiarTema, abrirAjustes, maqueta }) {
+function Perfil({ cerrar, abrirAjustes, maqueta }) {
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 20 }}>
       <div onClick={cerrar} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", animation: "mq-fundido .18s ease-out" }} />
-      <aside style={{
-        position: "absolute", top: 0, bottom: 0, right: 0, width: "min(82%, 340px)", background: C.panel,
-        padding: "calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))",
-        display: "flex", flexDirection: "column", animation: "mq-entra .22s cubic-bezier(.2,.8,.2,1)",
+      <div role="dialog" aria-label="Tu cuenta" style={{
+        position: "absolute", left: 0, right: 0, bottom: 0, background: C.panel, borderRadius: "22px 22px 0 0",
+        padding: "10px 16px calc(16px + env(safe-area-inset-bottom))", animation: "mq-sube .24s cubic-bezier(.2,.8,.2,1)",
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-          <Marca />
+        <div style={{ width: 40, height: 5, borderRadius: 9, background: C.bordeFuerte, margin: "0 auto 16px" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+          <span style={{ transform: "scale(1.35)", margin: "0 6px" }}><Marca /></span>
           <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 650 }}>{TIENDA.nombre}</div>
+            <div style={{ fontWeight: 700, fontSize: 18 }}>{TIENDA.nombre}</div>
             <div style={{ fontSize: 13, color: C.suave }}>Dueño</div>
           </div>
           <button type="button" onClick={cerrar} aria-label="Cerrar" style={botonRedondo}><Icono nombre="cerrar" tam={18} /></button>
         </div>
-        <button type="button" onClick={maqueta} style={{ ...tarjeta, textAlign: "left", cursor: "pointer", marginBottom: 14, color: C.texto, background: C.panelSuave }}>
-          <div style={{ fontSize: 13, color: C.suave }}>Tu plan</div>
+        <button type="button" onClick={maqueta} style={{ ...tarjeta, width: "100%", textAlign: "left", cursor: "pointer", marginBottom: 12, color: C.texto, background: C.panelSuave }}>
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            <span style={{ fontSize: 13, color: C.suave }}>Tu plan</span>
+            <span style={{ fontSize: 13, color: legible(ACCENT), fontWeight: 600 }}>Ver planes</span>
+          </div>
           <div style={{ fontWeight: 650, margin: "2px 0 8px" }}>{TIENDA.plan} · {TIENDA.usadas} de {TIENDA.cupo} tarjetas</div>
           <div style={{ height: 6, background: C.borde, borderRadius: 9 }}>
             <div style={{ width: `${(TIENDA.usadas / TIENDA.cupo) * 100}%`, height: 6, background: ACCENT, borderRadius: 9 }} />
           </div>
         </button>
-        <Fila icono="movil" titulo="Abrir la caja" onClick={maqueta} plana />
-        <Fila icono="ajustes" titulo="Ajustes" onClick={abrirAjustes} plana />
-        <Fila icono="ayuda" titulo="Ver el recorrido" onClick={maqueta} plana />
-        <div style={{ ...filaBoton, cursor: "default", padding: "8px 0" }}>
-          <span style={hueco}><Icono nombre={oscuro ? "sol" : "luna"} tam={20} /></span>
-          <span style={{ flex: 1, fontWeight: 500 }}>Modo oscuro</span>
-          <Interruptor on={oscuro} accent={ACCENT} etiqueta="Modo oscuro" onClick={cambiarTema} />
+        <div className="mq-filas">
+          <Fila icono="ajustes" titulo="Ajustes" onClick={abrirAjustes} plana />
+          <Fila icono="ayuda" titulo="Ver el recorrido" onClick={maqueta} plana />
+          <button type="button" onClick={maqueta} style={{ ...filaBoton, color: C.mal, padding: "8px 0", fontWeight: 500 }}>
+            <span style={hueco}><Icono nombre="puerta" tam={20} /></span> Salir
+          </button>
         </div>
-        <div style={{ flex: 1 }} />
-        <button type="button" onClick={maqueta} style={{ ...filaBoton, color: C.mal, padding: "8px 0", borderBottom: 0, fontWeight: 500 }}>
-          <span style={hueco}><Icono nombre="puerta" tam={20} /></span> Salir
-        </button>
-      </aside>
-      <style>{`
-        @keyframes mq-entra { from { transform: translateX(100%) } to { transform: none } }
-        @keyframes mq-sube { from { transform: translateY(100%) } to { transform: none } }
-        @keyframes mq-fundido { from { opacity: 0 } to { opacity: 1 } }
-      `}</style>
+      </div>
     </div>
   );
 }
@@ -525,14 +643,6 @@ function Marca() {
   );
 }
 
-function Hamburguesa() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
-  );
-}
-
 function Seccion({ titulo, children }) {
   return (
     <div style={{ marginBottom: 16 }}>
@@ -564,6 +674,32 @@ function Fila({ icono, titulo, texto, onClick, derecha, plana }) {
     ? <button type="button" onClick={onClick} style={estilo}>{dentro}</button>
     : <div style={{ ...estilo, cursor: "default" }}>{dentro}</div>;
 }
+
+function MiniCifra({ etiqueta, valor, cambio, texto }) {
+  return (
+    <div style={{ ...tarjeta, padding: "12px 12px" }}>
+      <div style={{ fontSize: 12, color: C.suave, fontWeight: 600 }}>{etiqueta}</div>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "2px 0 0" }}>
+        <span style={{ fontSize: 26, fontWeight: 750, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{valor}</span>
+        {cambio && <span style={{ fontSize: 12, fontWeight: 650, color: C.ok }}>{cambio}</span>}
+      </div>
+      {texto && <div style={{ fontSize: 11, color: C.tenue, lineHeight: 1.25 }}>{texto}</div>}
+    </div>
+  );
+}
+
+function Anillo({ parte }) {
+  const r = 16, l = 2 * Math.PI * r;
+  return (
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <circle cx="20" cy="20" r={r} fill="none" stroke="var(--c-borde)" strokeWidth="4" />
+      <circle cx="20" cy="20" r={r} fill="none" stroke={ACCENT} strokeWidth="4" strokeLinecap="round"
+        strokeDasharray={`${l * parte} ${l}`} transform="rotate(-90 20 20)" />
+    </svg>
+  );
+}
+
+const rotulo = { fontSize: 13, color: C.suave, fontWeight: 600, margin: "0 4px 8px" };
 
 function Cifra({ etiqueta, valor, texto, color }) {
   return (
