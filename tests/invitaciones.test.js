@@ -158,17 +158,18 @@ describe("invitación a una tienda", () => {
   });
 
   describe("tienda montada por nosotros (alcance «montada»)", () => {
-    it("solo correo y código de la caja: la caja entra con su usuario de partida, el dueño sin contraseña", async () => {
+    it("correo, contraseña del dueño y PIN de la caja: la caja entra con su usuario de partida", async () => {
       const token = tokenDe((await nuevaInvitacion("nube", { alcance: "montada" })).url);
-      expect(await aceptar(token, { codigoCaja: "123456" })).toMatchObject({ ok: false, campo: "codigoCaja" });
-      expect(await aceptar(token, { codigoCaja: "12a456" })).toMatchObject({ ok: false, campo: "codigoCaja" });
-      // Una contraseña del dueño que venga en el cuerpo se ignora: no se guarda.
-      expect(await aceptar(token, { codigoCaja: "48 21 07", manager: "la del dueño 2026" })).toEqual({ ok: true, negocio: "nube", alcance: "montada", email: EMAIL, cajaLogin: "nube-caja" });
+      const CLAVE = "la del dueño 2026";
+      expect(await aceptar(token, { codigoCaja: "482107" })).toMatchObject({ ok: false, campo: "manager" });
+      expect(await aceptar(token, { codigoCaja: "123456", manager: CLAVE })).toMatchObject({ ok: false, campo: "codigoCaja" });
+      expect(await aceptar(token, { codigoCaja: "4821073956", manager: "4821073956" })).toMatchObject({ ok: false, campo: "codigoCaja" });
+      expect(await aceptar(token, { codigoCaja: "48 21 07", manager: CLAVE })).toEqual({ ok: true, negocio: "nube", alcance: "montada", email: EMAIL, cajaLogin: "nube-caja" });
       expect(await comprobarAcceso("nube-caja", "482107")).toMatchObject({ negocio: "nube", rol: "caja" });
       expect(await comprobarAcceso("nube-caja", "482108")).toBeNull();
-      expect(await comprobarAcceso(EMAIL, "la del dueño 2026")).toBeNull();
+      expect(await comprobarAcceso(EMAIL, CLAVE)).toMatchObject({ negocio: "nube", rol: "manager" });
       expect(await comprobarAcceso(EMAIL, "482107")).toBeNull();
-      expect(await aceptar(token, { codigoCaja: "482107" })).toMatchObject({ ok: false, motivo: expect.stringMatching(/ya se usó/) });
+      expect(await aceptar(token, { codigoCaja: "482107", manager: CLAVE })).toMatchObject({ ok: false, motivo: expect.stringMatching(/ya se usó/) });
     });
 
     it("por la ruta: entra al manager y la respuesta dice el usuario de la caja", async () => {
@@ -177,7 +178,7 @@ describe("invitación a una tienda", () => {
       const leida = await (await rutaInvitacion.POST(await pedir("/api/invitacion", { token }))).json();
       expect(leida).toMatchObject({ alcance: "montada", cajaUsuario: "nube-caja" });
       const { reto } = await (await rutaInvitacion.POST(await pedir("/api/invitacion", { token, email: EMAIL }))).json();
-      const r = await rutaInvitacion.POST(await pedir("/api/invitacion", { token, reto, codigo: ultimoCodigo(EMAIL), codigoCaja: "905173" }));
+      const r = await rutaInvitacion.POST(await pedir("/api/invitacion", { token, reto, codigo: ultimoCodigo(EMAIL), manager: "la del dueño 2026", codigoCaja: "905173" }));
       expect(r.status).toBe(200);
       expect(await r.json()).toEqual({ ok: true, destino: "/nube/manager", cajaUsuario: "nube-caja" });
       expect(await verificarSesion(r.cookies.get("sesion")?.value)).toMatchObject({ negocio: "nube", rol: "manager" });

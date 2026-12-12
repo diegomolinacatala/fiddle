@@ -5,11 +5,12 @@ import MarcaTienda from "@/app/MarcaTienda";
 import { Clave, Coinciden, Ayuda, revisar, lista } from "@/app/ClaveElegida";
 import CampoCodigo from "@/app/CampoCodigo";
 import { problemaUsuarioCaja } from "@/lib/usuarioCaja";
-import { problemaCodigoCaja, limpiarCodigoCaja, MAX_CIFRAS_CAJA } from "@/lib/codigoCaja";
+import { limpiarCodigoCaja } from "@/lib/codigoCaja";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso, botonSecundario, legible } from "@/app/ui";
 import { tokenAlAbrir, tokenDeTexto, CLAVE_GUARDADO, LARGO_TOKEN } from "@/lib/tokenInvitacion";
 import EstiloModerno from "@/app/EstiloModerno";
 import DosCuentas from "./DosCuentas";
+import PinCaja from "./PinCaja";
 
 // ============================================================================
 // INVITACIÓN — el dueño pone su correo y elige sus accesos
@@ -21,10 +22,10 @@ import DosCuentas from "./DosCuentas";
 //              y contraseña que elige). Cada contraseña, escrita dos veces: con una
 //              sola no sabes si la has tecleado bien, y el enlace no se repite.
 //   "manager"  perdió la suya: correo con código y la contraseña nueva. La caja no cambia.
-//   "montada"  la tarjeta se la dejamos hecha: su correo (con el código) y un código de
-//              cifras para la caja, nada más. Al acabar se le enseña con qué entra la
-//              caja (el usuario lo pone el sistema) y él entra después con un código al
-//              correo, sin contraseña (lib/codigoCaja.js, /recuperar).
+//   "montada"  la tarjeta se la dejamos hecha: su correo (con el código), su contraseña
+//              (dos veces, como todos) y un PIN de 6 cifras para la caja, con teclado
+//              como el del iPhone (PinCaja.js). El usuario de la caja lo pone el sistema
+//              (`<slug>-caja`) y se le enseña antes del PIN y al acabar.
 // Mientras no termina, los accesos de antes siguen valiendo (`info.yaEntra`). Al
 // terminar entra directo a su manager. El token vive detrás de `#`: se lee
 // aquí y viaja en el cuerpo de la petición, nunca en una URL que quede en un log.
@@ -185,8 +186,8 @@ export default function Invitacion() {
 
   function irAlCampo(nombreCampo) {
     if (nombreCampo === "email" || nombreCampo === "codigo") setPaso(1);
-    else if (nombreCampo === "manager" || nombreCampo === "codigoCaja") setPaso(2);
-    else if (nombreCampo === "cajaUsuario" || nombreCampo === "caja") setPaso(3);
+    else if (nombreCampo === "manager") setPaso(2);
+    else if (nombreCampo === "cajaUsuario" || nombreCampo === "caja" || nombreCampo === "codigoCaja") setPaso(3);
   }
 
   // Paso 1a: se manda el código al correo. Sirve también para «Mandar otro código».
@@ -239,13 +240,11 @@ export default function Invitacion() {
     window.location.assign(d.destino);
   }
 
-  // Tienda montada, paso 2: el código de la caja y listo.
-  function terminarMontada(e) {
-    e.preventDefault();
+  // Tienda montada, paso 3: el PIN de la caja (ya escrito dos veces) y listo.
+  function terminarMontada(pin) {
     setError(null);
-    const problema = problemaCodigoCaja(codigoCaja);
-    if (problema) return setError({ texto: problema });
-    llamarYTerminar({ codigoCaja: limpiarCodigoCaja(codigoCaja) });
+    setCodigoCaja(pin);
+    llamarYTerminar({ manager, codigoCaja: pin });
   }
 
   // Paso 2: la contraseña suya. Con alcance "manager" es también el último: se guarda ya.
@@ -288,7 +287,7 @@ export default function Invitacion() {
   const accent = info.tema?.accent || C.texto;
   const listaManager = lista(manager, manager2) && !busy;
   const subtitulo = montada
-    ? "Tu tarjeta ya está hecha. Dos pasos y la tienes funcionando."
+    ? "Tu tarjeta ya está hecha. Tres pasos y la tienes funcionando."
     : soloManager
     ? "Pon tu correo y elige tu nueva contraseña. Sigues donde estabas."
     : info.yaEntra
@@ -313,10 +312,8 @@ export default function Invitacion() {
         <>
         <ol style={pasos} aria-label="Pasos">
           <li style={pasoEstilo(paso === 1, paso > 1, accent)}>1 Tu correo</li>
-          {montada
-            ? <li style={pasoEstilo(paso === 2, false, accent)}>2 La caja</li>
-            : <li style={pasoEstilo(paso === 2, paso > 2, accent)}>2 Tu contraseña</li>}
-          {!soloManager && !montada && <li style={pasoEstilo(paso === 3, false, accent)}>3 La caja</li>}
+          <li style={pasoEstilo(paso === 2, paso > 2, accent)}>2 Tu contraseña</li>
+          {!soloManager && <li style={pasoEstilo(paso === 3, false, accent)}>3 La caja</li>}
         </ol>
 
         {paso === 1 && !reto && !soloManager && <DosCuentas montada={montada} />}
@@ -356,27 +353,7 @@ export default function Invitacion() {
           </form>
         )}
 
-        {paso === 2 && montada && (
-          <form onSubmit={terminarMontada} style={panel}>
-            <p style={texto}>
-              Elige un código de cifras para el <strong style={{ color: C.texto }}>móvil de la caja</strong>, el que suma los puntos.
-              Solo sirve para eso: quien lo sepa no ve tus clientes ni cambia la tarjeta.
-            </p>
-            <label style={etiqueta} htmlFor="codigo-caja">Código de la caja</label>
-            <input
-              id="codigo-caja" type="text" inputMode="numeric" pattern="[0-9 ]*" name="codigo-caja" value={codigoCaja}
-              onChange={(e) => escribir(setCodigoCaja)(e.target.value.replace(/[^\d ]/g, "").slice(0, MAX_CIFRAS_CAJA + 4))}
-              autoComplete="off" autoFocus placeholder="6 cifras o más"
-              style={{ ...campo, fontFamily: "ui-monospace, Menlo, monospace", fontSize: 20, letterSpacing: "0.12em" }}
-            />
-            {error && <Aviso error={error} />}
-            <button type="submit" disabled={busy} aria-busy={busy || undefined} style={principal(accent, !problemaCodigoCaja(codigoCaja) && !busy)}>
-              {busy ? "Guardando…" : "Terminar"}
-            </button>
-          </form>
-        )}
-
-        {paso === 2 && !montada && (
+        {paso === 2 && (
           <form onSubmit={siguiente} style={panel}>
             <p style={texto}>
               Entrarás con <strong style={{ color: C.texto, wordBreak: "break-all" }}>{email}</strong>.
@@ -397,7 +374,16 @@ export default function Invitacion() {
           </form>
         )}
 
-        {paso === 3 && (
+        {paso === 3 && montada && (
+          <div style={panel}>
+            <PinCaja usuario={info.cajaUsuario} accent={accent} busy={busy} error={error?.texto ?? null} onListo={terminarMontada} />
+            <button type="button" onClick={() => { setPaso(2); setError(null); }} disabled={busy} style={{ ...botonSecundario, width: "100%", marginTop: 14 }}>
+              Volver
+            </button>
+          </div>
+        )}
+
+        {paso === 3 && !montada && (
           <form onSubmit={terminar} style={panel}>
             <p style={texto}>
               La usará el <strong style={{ color: C.texto }}>móvil de la caja</strong> para sumar puntos. Solo sirve para eso:
@@ -450,11 +436,11 @@ function Listo({ listo, codigoCaja, email, accent }) {
       <dl style={datosCaja}>
         <dt style={datoEtiqueta}>Usuario</dt>
         <dd style={datoValor}>{listo.cajaUsuario}</dd>
-        <dt style={datoEtiqueta}>Código</dt>
+        <dt style={datoEtiqueta}>PIN</dt>
         <dd style={datoValor}>{codigoCaja}</dd>
       </dl>
       <p style={texto}>
-        Tú entras con <strong style={{ color: C.texto, wordBreak: "break-all" }}>{email}</strong>: en «Entrar», toca «Entrar con un código al correo».
+        Tú entras con <strong style={{ color: C.texto, wordBreak: "break-all" }}>{email}</strong> y la contraseña que acabas de elegir.
       </p>
       <a href={listo.destino} style={{ ...principal(accent, true), display: "block", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>
         Ver mi tarjeta

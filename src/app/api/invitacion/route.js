@@ -22,9 +22,9 @@ export const dynamic = "force-dynamic";
 //                                        fija correo y contraseña del dueño y usuario y
 //                                        contraseña de la caja (alcance "alta") y deja dentro
 //   POST { token, reto, codigo, manager }   solo lo del dueño (alcance "manager")
-//   POST { token, reto, codigo, codigoCaja }  tienda montada (alcance "montada"): el
-//                                        código de cifras de la caja; el dueño entra
-//                                        luego con un código al correo
+//   POST { token, reto, codigo, manager, codigoCaja }  tienda montada (alcance
+//                                        "montada"): la contraseña del dueño y el PIN
+//                                        de la caja, que entra con su usuario de partida
 // Un 410 lleva `codigo` (incompleto, desconocido, usada, caducada, sin_tienda):
 // la página aconseja con él, y aquí queda en el log de Vercel SIN el token,
 // que es lo único que permite ver desde el servidor que un enlace falló.

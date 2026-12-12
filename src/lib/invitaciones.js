@@ -161,8 +161,8 @@ export async function verificarCodigoDeInvitacion(token, reto, codigo, ahora = D
 /**
  * Fija el correo y la contraseña del dueño y, con alcance "alta", el usuario y la
  * contraseña de la caja; y gasta el enlace. Las contraseñas van como ELEGIDAS
- * (lib/claves.js): se comparan tal cual. Con alcance "montada", en vez de
- * contraseñas, `codigoCaja` (lib/codigoCaja.js).
+ * (lib/claves.js): se comparan tal cual. Con alcance "montada", la del dueño y,
+ * para la caja, `codigoCaja` (el PIN, lib/codigoCaja.js) con su usuario de partida.
  * @param {string} token
  * @param {{reto:string, codigo:string, manager?:string, cajaUsuario?:string, caja?:string, codigoCaja?:string}} datos
  * @returns {Promise<{ok:true, negocio:string, alcance:string, email:string, cajaLogin:string|null} | {ok:false, motivo:string, codigo?:string, campo?:string}>}
@@ -180,7 +180,7 @@ export async function aceptarInvitacion(token, { reto, codigo, manager, cajaUsua
 
   // Qué se va a guardar. Los hashes se calculan antes de gastar el enlace (tardan).
   const r = alcance === "montada"
-    ? await cambiosDeMontada(slug, email, codigoCaja)
+    ? await cambiosDeMontada(slug, email, { manager, codigoCaja })
     : await cambiosConContrasenas(slug, alcance, email, { manager, cajaUsuario, caja });
   if (!r.ok) return r;
   const { cambios, cajaLogin } = r;
@@ -245,11 +245,13 @@ async function cambiosConContrasenas(slug, alcance, email, { manager, cajaUsuari
 }
 
 /**
- * Lo que guarda una tienda montada: el correo del dueño con una contraseña al azar
- * que nadie sabe (entra con código al correo) y la caja con su usuario de partida
- * y el código de cifras que elige el dueño.
+ * Lo que guarda una tienda montada: el correo del dueño con la contraseña que elige
+ * (como todos: antes era una al azar y entraba con código al correo, y el dueño no
+ * sabía con qué entrar) y la caja con su usuario de partida y el PIN que elige él.
  */
-async function cambiosDeMontada(slug, email, codigoCaja) {
+async function cambiosDeMontada(slug, email, { manager, codigoCaja }) {
+  const malManager = problemaClaveElegida(manager, email);
+  if (malManager) return { ok: false, motivo: malManager, campo: "manager" };
   const codigo = limpiarCodigoCaja(codigoCaja);
   const malCodigo = problemaCodigoCaja(codigo);
   if (malCodigo) return { ok: false, motivo: malCodigo, campo: "codigoCaja" };
@@ -257,10 +259,9 @@ async function cambiosDeMontada(slug, email, codigoCaja) {
   const ocupado = await usuarioCajaOcupado(cajaLogin, slug);
   // No le pasa al dueño (él no elige el usuario): que nos avise, que lo arreglamos.
   if (ocupado) return { ok: false, motivo: "No se pudo preparar el usuario de la caja. Avísanos y lo arreglamos.", campo: "codigoCaja" };
-  const [hashManager, hashCaja] = await Promise.all([
-    hashClave(randomBytes(32).toString("base64url"), "elegida"),
-    hashClave(codigo, "elegida"),
-  ]);
+  // El PIN lo sabrá cualquier empleado: no puede abrir también el manager.
+  if (String(manager).trim() === codigo) return { ok: false, motivo: "El PIN de la caja tiene que ser distinto de tu contraseña", campo: "codigoCaja" };
+  const [hashManager, hashCaja] = await Promise.all([hashClave(manager, "elegida"), hashClave(codigo, "elegida")]);
   return {
     ok: true,
     cajaLogin,
