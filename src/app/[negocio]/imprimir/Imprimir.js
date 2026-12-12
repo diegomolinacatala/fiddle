@@ -205,7 +205,8 @@ export default function Imprimir({ slug, inicial, tapUrl }) {
                         return (
                           <button key={id} type="button" role="radio" aria-checked={opciones.tamano === id} className="imp-opcion imp-tamano"
                             onClick={() => elegir({ tamano: id }, { seguir: id !== "a6" })} data-uso={`Imprimir: tamaño ${id}`}>
-                            <span className="imp-regla"><span style={{ width: `${(w / 297) * 100}%`, aspectRatio: `${w} / ${h}` }} /></span>
+                            {/* A escala entre ellos: el A4 llena la caja y los demás, en proporción. */}
+                            <span className="imp-regla"><span style={{ width: (w / 297) * 72, height: (h / 297) * 72 }} /></span>
                             <strong>{t.nombre}</strong>
                             <span>{opciones.formato === "vertical" ? `${t.texto.split(" × ").reverse().join(" × ").replace(" cm", "")} cm` : t.texto}</span>
                           </button>
@@ -459,8 +460,8 @@ const ESTILO = `
 .imp-forma{display:block;color:var(--acento-legible);padding:4px 2px}
 .imp-forma svg{display:block;width:100%;height:auto}
 .imp-mini{display:block;width:100%;border-radius:4px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.18);margin-bottom:4px}
-.imp-regla{display:flex;align-items:flex-end;height:64px;padding:4px 0}
-.imp-regla span{display:block;border:2px solid var(--acento-legible);background:var(--acento-suave);border-radius:3px}
+.imp-regla{display:flex;align-items:flex-end;height:80px;padding:4px 0;box-sizing:border-box}
+.imp-regla span{display:block;box-sizing:border-box;flex:none;border:2px solid var(--acento-legible);background:var(--acento-suave);border-radius:3px}
 .imp-segmentos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .imp-segmentos button{display:flex;flex-direction:column;gap:2px;text-align:left;border:1.5px solid ${C.borde};background:${C.panel};color:${C.texto};border-radius:10px;padding:8px 10px;font:inherit;cursor:pointer}
 .imp-segmentos button[aria-checked=true]{border-color:var(--acento);background:var(--acento-suave)}
