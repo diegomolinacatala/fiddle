@@ -9,6 +9,7 @@ import { problemaCodigoCaja, limpiarCodigoCaja, MAX_CIFRAS_CAJA } from "@/lib/co
 import { C, paginaCentrada, panel, campo, etiqueta, aviso, botonSecundario, legible } from "@/app/ui";
 import { tokenAlAbrir, tokenDeTexto, CLAVE_GUARDADO, LARGO_TOKEN } from "@/lib/tokenInvitacion";
 import EstiloModerno from "@/app/EstiloModerno";
+import DosCuentas from "./DosCuentas";
 
 // ============================================================================
 // INVITACIÓN — el dueño pone su correo y elige sus accesos
@@ -318,10 +319,12 @@ export default function Invitacion() {
           {!soloManager && !montada && <li style={pasoEstilo(paso === 3, false, accent)}>3 La caja</li>}
         </ol>
 
+        {paso === 1 && !reto && !soloManager && <DosCuentas montada={montada} />}
+
         {paso === 1 && !reto && (
           <form onSubmit={mandarCodigo} style={panel}>
-            {montada
-              ? <p style={texto}>Te mandamos un código para comprobar que es tuyo. Con tu correo entrarás a tu panel (la tarjeta, las promos y tus clientes), sin contraseña: te llega un código cada vez.</p>
+            {!soloManager
+              ? <p style={texto}>Empezamos por la tuya. Te mandamos un código para comprobar que el correo es tuyo.</p>
               : <p style={texto}>Te mandamos un código para comprobar que el correo es tuyo. Con él entrarás al <strong style={{ color: C.texto }}>manager</strong>: la tarjeta, las promos y tus clientes.</p>}
             <label style={etiqueta} htmlFor="correo-dueno">Tu correo</label>
             <input
