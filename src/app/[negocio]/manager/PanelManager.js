@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { normalizarCodigo } from "@/lib/codigo";
 import { estadoDeTienda, resumenHorario } from "@/lib/horario";
 import QrImagen from "@/app/QrImagen";
@@ -260,6 +261,10 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
                 </button>
               </div>
             </div>
+            {/* Carteles, tarjetas y el triángulo del mostrador, en PDF (lib/imprimibles). */}
+            <Link href={`/${negocio}/imprimir`} style={{ ...botonSecundario, display: "inline-flex", alignItems: "center", gap: 8, marginTop: 12, textDecoration: "none" }} data-uso="Tienda: imprimir para el mostrador">
+              <Icono nombre="descargar" tam={16} /> Imprimir para el mostrador
+            </Link>
             <GrabarTag url={origin ? tapUrl : null} accent={accent} />
             {/* «Pedir el nombre al escanear» y «Abierto hasta…» viven en Ajustes (31-10-2026). */}
           </section>

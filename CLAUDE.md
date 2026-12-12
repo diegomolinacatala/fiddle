@@ -749,6 +749,21 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
 - Un aviso ocupa `clientes.mensaje`, como una campaña: solo le llega a quien tiene la
   tarjeta en el teléfono, y la caja lo ve arriba de la ficha ("En su tarjeta pone…").
 
+## Imprimibles del mostrador (12-12-2026)
+
+Ver [docs/IMPRIMIBLES.md](docs/IMPRIMIBLES.md) y `src/lib/imprimibles/`. Tienda → «QR y tag del
+mostrador» → **Imprimir para el mostrador** (`/<slug>/imprimir`): apaisado, vertical o el triángulo
+que se dobla de un A4, en PDF. Lo pidió Víctor, desde las tarjetas de Efecto y Forn Almenar.
+
+- **Un dibujo para la pantalla y el PDF** (`hojas.js`, puro): la vista previa lo pinta en SVG en el
+  navegador y `/api/imprimir` lo pasa a PDF con sharp. La tarjeta pequeña sale de `camposDelPase`,
+  `stripDelPase` y `svgLogo`, como el pase. Las letras van en trazos (`letras.js`, nada de `<text>`).
+- **Los diseños son variantes del de color** (el original, con marco y QR grande): los de fondo
+  blanco quedaban genéricos (lo dijo Víctor). Nada de diseños «creativos» aparte.
+- **`/api/imprimir` se abre con la sesión del dueño o con `Authorization: Bearer
+  <CLAVE_API_IMPRIMIR>`** (para pedirlo sin navegador); el middleware la deja pasar y la ruta mira
+  las dos. La llave vive en Vercel y en `.env.local`, nunca en el repo.
+
 ## La tarjeta del dueño (de prueba, desde el 16-11-2026)
 
 Ver [docs/TARJETA-DUENO.md](docs/TARJETA-DUENO.md) y `src/lib/dueno/`. Un pase de Wallet para

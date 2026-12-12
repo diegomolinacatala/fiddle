@@ -315,6 +315,7 @@ export default function AdminNegocio() {
               <button onClick={guardar} style={botonPrimario(AZUL)}>Guardar</button>
               <a href={`/${n.slug}/manager`} style={{ ...botonSecundario, textDecoration: "none" }}>Abrir manager</a>
               <a href={`/${n.slug}/caja`} style={{ ...botonSecundario, textDecoration: "none" }}>Abrir caja</a>
+              <a href={`/${n.slug}/imprimir`} style={{ ...botonSecundario, textDecoration: "none" }}>Imprimir mostrador</a>
             </div>
           </section>
 
