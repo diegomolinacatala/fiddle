@@ -67,3 +67,11 @@ describe("imprimibles del mostrador", () => {
     expect(texto.trimEnd().endsWith("%%EOF")).toBe(true);
   }, 20000);
 });
+
+describe("las letras del imprimible", () => {
+  it("tienen todo lo que escriben las hojas (las medidas llevan ×)", async () => {
+    const { LETRAS } = await import("@/lib/imprimibles/letras");
+    const textos = Object.values(TAMANOS).map((t) => t.texto).join("") + "Imprimir al 100 % (tamaño real) y cortar por las marcas";
+    for (const c of new Set(textos)) expect(LETRAS.medio.glifos[c], c).toBeTruthy();
+  });
+});
