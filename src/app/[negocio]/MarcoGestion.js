@@ -23,7 +23,8 @@ import EstiloModerno from "@/app/EstiloModerno";
 // esqueleto y, en cuanto llega lo del servidor, rueda a lo nuevo.
 // ============================================================================
 
-const SECCIONES = ["manager", "crm", "avisos", "plantilla", "ajustes"];
+// «imprimir» (los imprimibles del mostrador) cuelga de Tienda: su pestaña sale marcada.
+const SECCIONES = ["manager", "crm", "avisos", "plantilla", "ajustes", "imprimir"];
 const Contexto = createContext(null);
 
 /** {nombre, tema, avisosAvanzados, plantillaActiva, actualizar, memoria} dentro de una pantalla del dueño; null fuera. */
@@ -42,7 +43,7 @@ export default function MarcoGestion({ slug, negocio, children }) {
       <EstiloModerno acento={cabecera.tema.accent} />
       <main className="gestion" style={{ ...pagina, "--acento": cabecera.tema.accent }}>
         <div style={{ width: "min(1100px, 100%)" }}>
-          <CabeceraGestion negocio={cabecera} slug={slug} activa={seccion} ayuda={seccion === "manager"} />
+          <CabeceraGestion negocio={cabecera} slug={slug} activa={seccion === "imprimir" ? "manager" : seccion} ayuda={seccion === "manager"} />
           {children}
         </div>
       </main>
