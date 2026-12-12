@@ -6,22 +6,20 @@ import { C } from "@/app/ui";
 // dos cuentas con poderes muy distintos y eso tiene que leerse en un vistazo: la
 // suya lo ve todo; la de la caja solo suma puntos.
 //
-// `montada`: él entra con un código al correo (sin contraseña) y la caja con un
-// código de cifras. Si no, los dos con contraseña (alta normal).
+// `montada`: la caja entra con su usuario de partida y un PIN de 6 cifras. Si no,
+// con el usuario y la contraseña que elige (alta normal). Él, siempre con correo y contraseña.
 export default function DosCuentas({ montada }) {
   const filas = [
     {
       icono: "correo",
       titulo: "Tu cuenta, con tu correo",
-      texto: montada
-        ? "Para ti. Cambias la tarjeta, mandas promociones y ves a tus clientes. Sin contraseña: cada vez te llega un código al correo."
-        : "Para ti. Cambias la tarjeta, mandas promociones y ves a tus clientes.",
+      texto: "Para ti. Cambias la tarjeta, mandas promociones y ves a tus clientes. Entras con tu correo y una contraseña que eliges ahora.",
     },
     {
       icono: "movil",
       titulo: "La cuenta de la caja",
       texto: montada
-        ? "Para el móvil o la tablet del mostrador, con un código de cifras. Solo escanea la tarjeta del cliente y suma puntos: quien lo sepa no ve tus clientes ni cambia nada."
+        ? "Para el móvil o la tablet del mostrador. Entra con un usuario que ya te damos y un PIN de 6 cifras. Solo escanea la tarjeta del cliente y suma puntos: quien lo sepa no ve tus clientes ni cambia nada."
         : "Para el móvil o la tablet del mostrador. Solo escanea la tarjeta del cliente y suma puntos: quien la sepa no ve tus clientes ni cambia nada.",
     },
   ];

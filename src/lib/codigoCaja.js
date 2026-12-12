@@ -2,8 +2,8 @@
 // EL CÓDIGO DE LA CAJA (tienda montada por nosotros)
 // ----------------------------------------------------------------------------
 // Cuando les dejamos la tarjeta hecha (invitación de alcance "montada",
-// lib/invitaciones.js), el dueño solo pone su correo y un código de cifras para
-// el móvil de la caja: se teclea en el mostrador y se dicta a un empleado.
+// lib/invitaciones.js), el dueño elige un PIN de 6 cifras para el móvil de la
+// caja (app/invitacion/PinCaja.js): se teclea en el mostrador y se dicta a un empleado.
 //
 // Seis cifras bastan porque el login limita los fallos por conexión y por tienda
 // (lib/limitador.js: 10 por IP y 100 por tienda cada 15 minutos): un millón de

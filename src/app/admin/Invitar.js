@@ -22,7 +22,7 @@ import { confirmar, ensenarParaCopiar } from "@/app/Dialogo";
 //
 // Tres usos del mismo enlace (`alcance`): el alta de una tienda (las dos
 // contraseñas), recuperar la del dueño sin tocar la caja y la tienda que le
-// dejamos montada (solo su correo y el código de la caja; el enlace se le pasa
+// dejamos montada (su correo, su contraseña y el PIN de la caja; el enlace se le pasa
 // por donde nos escribió, Instagram o WhatsApp: «Copiar mensaje»). Un enlace nuevo anula
 // el pendiente de la tienda, sea del uso que sea: la situación del enlace se pinta
 // una vez, en el bloque del alta, que va primero.
@@ -38,8 +38,8 @@ const TEXTOS = {
     listo: "Invitación lista",
   },
   montada: {
-    boton: "Enlace de tarjeta montada (correo y código de caja)",
-    nota: "Para la tienda que le dejamos hecha: pone su correo (recibe un código) y un código de cifras para la caja, y ya funciona. No elige contraseña: entra con un código al correo. Caduca en 7 días y sirve una vez.",
+    boton: "Enlace de tarjeta montada (correo, contraseña y PIN de caja)",
+    nota: "Para la tienda que le dejamos hecha: pone su correo (recibe un código), elige su contraseña y un PIN de 6 cifras para la caja, que entra con el usuario <tienda>-caja. Caduca en 7 días y sirve una vez.",
     listo: "Enlace de tarjeta montada listo",
   },
   manager: {
@@ -170,7 +170,7 @@ function mensajeMontada({ url, nombre, caduca }) {
   return [
     `Ya tienes la tarjeta de ${nombre} hecha, con tu logo y tus colores.`,
     "",
-    "Para dejarla funcionando, entra aquí, pon tu correo y elige un código para el móvil de la caja (2 minutos):",
+    "Para dejarla funcionando, entra aquí (2 minutos): pon tu correo, elige tu contraseña (para cambiar la tarjeta, mandar promociones y ver a tus clientes) y un PIN de 6 cifras para el móvil de la caja (solo suma puntos).",
     url,
     "",
     `El enlace sirve una vez y caduca el ${fecha(caduca)}.`,
