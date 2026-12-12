@@ -284,8 +284,9 @@ function FormaDibujo({ id }) {
   if (id === "triangulo") {
     return (
       <svg viewBox="0 0 100 70" aria-hidden="true">
-        <path d="M18 58 L40 14 L88 14 L66 58 Z" fill="var(--acento-suave)" {...trazo} />
-        <path d="M40 14 L28 50 L18 58" {...trazo} strokeDasharray="4 3" />
+        {/* De tres cuartos: la punta del triángulo delante y el lomo hacia atrás. */}
+        <path d="M30 14 L72 8 L90 52 L48 58 Z" fill="var(--acento-suave)" {...trazo} />
+        <path d="M12 58 L30 14 L48 58 Z" fill="currentColor" fillOpacity=".25" {...trazo} />
         <path d="M8 62 H92" {...trazo} strokeWidth={2} opacity=".4" />
       </svg>
     );
