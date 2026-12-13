@@ -30,10 +30,8 @@ tiendas de fiddle, que sigue dentro como la vista «En fiddle» (`admin/crm/EnLa
 - **A la par con `Tiendas/`** (`npm run cartera`), como las tareas: `crm: <id>` en la nota y
   `vault = { archivo, base }` en la fila. Van y vienen los `CAMPOS` (etapa ↔ `estado`, quién ↔
   `responsable`, próximo paso ↔ `proxima_accion`, tienda ↔ `slug`…). Solo del vault (aquí se leen): el
-  `## Resumen` y las citas de `Citas/`. El historial de aquí va a la nota
+  `## Resumen`, las personas de `Personas/` y las citas de `Citas/`. El historial de aquí va a la nota
   en `## Historial` (`- AAAA-MM-DD · Tipo · Quién: texto ^crm-<id>`); una línea sin `^crm-` que
-  escribe Claude entra aquí y se marca. **Las personas (teléfonos, correos) se quedan en el vault** (13-12-2026, lo decidió
-  Víctor): sin la clave de cifrado en local, su copia en la base salía en claro. La columna `personas`
-  sigue, vacía, y nada la llena (tampoco «Meter en el CRM» de un alta: lo suyo está en su ficha del admin).
+  escribe Claude entra aquí y se marca. `personas` va cifrado (lleva teléfonos).
 - Mismas piezas y mismo vidrio que el tablero de tareas (`app/admin/tablero.js`). En dev, cafeterías
   inventadas (`carteraDePrueba` en `datosDePrueba.js`), nunca las del vault.
