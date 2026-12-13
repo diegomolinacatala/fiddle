@@ -138,7 +138,7 @@ export default function Admin() {
             );
           })}
           <a href="/admin/tareas" style={solapa(false)}><Icono nombre="check" tam={16} /> Tareas</a>
-          <a href="/admin/crm" style={solapa(false)}><Icono nombre="clientes" tam={16} /> Clientes</a>
+          <a href="/admin/crm" style={solapa(false)}><Icono nombre="clientes" tam={16} /> CRM</a>
         </nav>
 
         {pestana === "archivadas" && (

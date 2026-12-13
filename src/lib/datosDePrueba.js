@@ -409,7 +409,7 @@ function pruebasDeBarras(creado, ahora) {
 
 /** Lo de partida para un fichero del modo demo, o undefined si no hay. */
 export function semillaDe(nombre) {
-  if (!activos() || !["negocios", "clientes", "eventos", "registros"].includes(nombre)) return undefined;
+  if (!activos() || !["negocios", "clientes", "eventos", "registros", "cartera", "cartera_actividad"].includes(nombre)) return undefined;
   cache ||= generar();
   return structuredClone(cache[nombre]);
 }

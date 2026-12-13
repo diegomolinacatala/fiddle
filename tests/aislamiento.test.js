@@ -117,6 +117,12 @@ const DEL_ADMIN = [
   ["admin/tareas", "PATCH", () => "/api/admin/tareas?id=x", () => ({ columna: "hecha" })],
   ["admin/tareas", "DELETE", () => "/api/admin/tareas?id=x"],
   ["admin/tareas/etiquetas", "PUT", () => "/api/admin/tareas/etiquetas", () => ([])],
+  ["admin/cartera", "GET", () => "/api/admin/cartera"],
+  ["admin/cartera", "POST", () => "/api/admin/cartera", () => ({ nombre: "x" })],
+  ["admin/cartera", "PATCH", () => "/api/admin/cartera?id=x", () => ({ etapa: "cliente" })],
+  ["admin/cartera/actividad", "POST", () => "/api/admin/cartera/actividad", () => ({ cuenta: "x", tipo: "nota", texto: "x" })],
+  ["admin/cartera/actividad", "PATCH", () => "/api/admin/cartera/actividad?id=x", () => ({ borrada: false })],
+  ["admin/cartera/actividad", "DELETE", () => "/api/admin/cartera/actividad?id=x"],
   ["estado", "GET", () => "/api/estado"],
 ];
 

@@ -28,7 +28,7 @@ function supa() {
 }
 
 // Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager).
-export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso"];
+export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso", "cartera", "cartera_actividad"];
 
 /**
  * ¿Supabase responde y existen todas las tablas? Consulta barata (solo cuenta).
@@ -530,6 +530,127 @@ export async function etiquetasDeTareas() {
 export async function guardarEtiquetasDeTareas(etiquetas) {
   await escribirPlataforma("etiquetas_tareas", etiquetas);
   return etiquetas;
+}
+
+// ---------------------------------------------------------- el CRM (cartera)
+// Las cafeterías con las que hablamos (/admin/crm, lib/cartera.js). Como las tareas:
+// una fila por cafetería y otra por cada cosa que pasó, para que los dos y la
+// sincronía con el vault toquen cada uno la suya. `personas` (con teléfono y correo)
+// va cifrado entero, atado a su fila.
+
+const cifraPersonas = (id, personas) => (Array.isArray(personas) && personas.length
+  ? cifrar(JSON.stringify(personas), { serial: id, campo: "personas" })
+  : null);
+function leerCuentaGuardada(fila) {
+  let personas = [];
+  try {
+    const t = descifrar(fila.personas, { serial: fila.id, campo: "personas" });
+    if (t) personas = JSON.parse(t);
+  } catch { personas = []; }
+  return { ...fila, cuota: fila.cuota == null ? null : Number(fila.cuota), personas: Array.isArray(personas) ? personas : [] };
+}
+const conPersonasCifradas = (id, cambios) => ("personas" in cambios ? { ...cambios, personas: cifraPersonas(id, cambios.personas) } : cambios);
+
+export async function listCartera() {
+  if (hasSupabase()) {
+    const filas = await porPaginas(() => supa().from("cartera").select("*").order("nombre").order("id"), "listar cartera");
+    return filas.map(leerCuentaGuardada);
+  }
+  const filas = await enFila(() => leer("cartera", []));
+  return filas.map(leerCuentaGuardada).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** `cuenta` ya pasada por `leerCuenta` (o la que arma la sincronía). */
+export async function crearCuenta(cuenta, { autor = null } = {}) {
+  const ahora = ahoraISO();
+  // Con id: la que entra del vault, que ya lo escribió en su nota (`crm:`).
+  const id = cuenta.id || randomUUID();
+  const fila = conPersonasCifradas(id, {
+    etapa: "prospecto", prioridad: "media",
+    ...cuenta,
+    id, autor, creado: ahora, actualizado: ahora,
+  });
+  if (hasSupabase()) sinError(await supa().from("cartera").insert(fila), "crear cuenta");
+  else await enFila(async () => escribir("cartera", [...(await leer("cartera", [])), fila]));
+  return leerCuentaGuardada(fila);
+}
+
+/** Cambia lo que venga. `null` si ya no existe. `tocar: false` no mueve `actualizado` (la sincronía, que solo apunta la base). */
+export async function cambiarCuenta(id, cambios, { tocar = true } = {}) {
+  const fila = conPersonasCifradas(id, tocar ? { ...cambios, actualizado: ahoraISO() } : cambios);
+  if (hasSupabase()) {
+    const filas = sinError(await supa().from("cartera").update(fila).eq("id", id).select(), "cambiar cuenta");
+    return filas?.[0] ? leerCuentaGuardada(filas[0]) : null;
+  }
+  return enFila(async () => {
+    const todas = await leer("cartera", []);
+    const i = todas.findIndex((c) => c.id === id);
+    if (i < 0) return null;
+    todas[i] = { ...todas[i], ...fila };
+    await escribir("cartera", todas);
+    return leerCuentaGuardada(todas[i]);
+  });
+}
+
+/** Lo que pasó, de todas (la pantalla lo reparte), el más nuevo primero. */
+export async function listActividades() {
+  if (hasSupabase()) {
+    return porPaginas(() => supa().from("cartera_actividad").select("*").order("fecha", { ascending: false }).order("id"), "listar actividad");
+  }
+  const filas = await enFila(() => leer("cartera_actividad", []));
+  return filas.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+}
+
+export async function crearActividad(actividad, { autor = null } = {}) {
+  const fila = { texto: null, vault: null, ...actividad, id: actividad.id || randomUUID(), autor, creado: ahoraISO(), borrada: null };
+  if (hasSupabase()) sinError(await supa().from("cartera_actividad").insert(fila), "apuntar actividad");
+  else await enFila(async () => escribir("cartera_actividad", [...(await leer("cartera_actividad", [])), fila]));
+  return fila;
+}
+
+/** `borrada` (sí o no) guarda cuándo: la lápida que lee la sincronía. */
+export async function cambiarActividad(id, cambios) {
+  const fila = { ...cambios };
+  if ("borrada" in cambios) fila.borrada = cambios.borrada ? ahoraISO() : null;
+  if (hasSupabase()) {
+    const filas = sinError(await supa().from("cartera_actividad").update(fila).eq("id", id).select(), "cambiar actividad");
+    return filas?.[0] ?? null;
+  }
+  return enFila(async () => {
+    const todas = await leer("cartera_actividad", []);
+    const i = todas.findIndex((a) => a.id === id);
+    if (i < 0) return null;
+    todas[i] = { ...todas[i], ...fila };
+    await escribir("cartera_actividad", todas);
+    return todas[i];
+  });
+}
+
+/** Quita la fila del todo (la sincronía, tras quitar su línea del vault). */
+export async function borrarActividad(id) {
+  if (hasSupabase()) {
+    sinError(await supa().from("cartera_actividad").delete().eq("id", id), "borrar actividad");
+    return;
+  }
+  await enFila(async () => escribir("cartera_actividad", (await leer("cartera_actividad", [])).filter((a) => a.id !== id)));
+}
+
+/** ¿Cambió algo? Como `huellaDeTareas`: cuántas y la última tocada, de las dos tablas (cuatro consultas de una fila). */
+export async function huellaDeCartera() {
+  if (hasSupabase()) {
+    const db = supa();
+    const [n, u, na, ua] = await Promise.all([
+      db.from("cartera").select("id", { count: "exact", head: true }),
+      db.from("cartera").select("actualizado").order("actualizado", { ascending: false }).limit(1).maybeSingle(),
+      db.from("cartera_actividad").select("id", { count: "exact", head: true }).is("borrada", null),
+      db.from("cartera_actividad").select("creado").order("creado", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    // Las vivas, no todas: borrar y deshacer un borrado cambian la cuenta.
+    return [sinError(n, "huella cartera"), sinError(u, "huella cartera")?.actualizado, sinError(na, "huella actividad"), sinError(ua, "huella actividad")?.creado].map((x) => x ?? "").join("|");
+  }
+  const [c, a] = await enFila(() => Promise.all([leer("cartera", []), leer("cartera_actividad", [])]));
+  const max = (l, k) => l.reduce((m, x) => ((x[k] || "") > m ? x[k] : m), "");
+  return [c.length, max(c, "actualizado"), a.filter((x) => !x.borrada).length, max(a, "creado")].join("|");
 }
 
 /** Los tres planes como están ahora (los de partida si nadie los ha tocado). */
