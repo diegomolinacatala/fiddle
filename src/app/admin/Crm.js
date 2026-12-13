@@ -551,20 +551,7 @@ function Ficha({ cuenta, hoy, actividades, tiendas, onGuardar, onApuntar, onBorr
           )}
           {error && <p className="cr-error">{error}</p>}
 
-          {(cuenta.personas?.length > 0 || cuenta.resumen) && <span className="tk-rotulo">Del vault</span>}
-          {cuenta.personas?.length > 0 && (
-            <div className="cr-personas">
-              {cuenta.personas.map((p) => (
-                <div key={p.nombre} className="cr-persona">
-                  <strong>{p.nombre}</strong>{p.rol && <span className="cr-tenue"> · {p.rol}</span>}
-                  <div className="cr-persona-datos">
-                    {p.telefono && /\d{6,}/.test(p.telefono.replace(/\s/g, "")) && <a href={`tel:${p.telefono.replace(/\s/g, "")}`}><Ico n="telefono" s={13} />{p.telefono}</a>}
-                    {p.email && /@/.test(p.email) && <a href={`mailto:${p.email.split(" ")[0]}`}><Ico n="correo" s={13} />{p.email}</a>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {cuenta.resumen && <span className="tk-rotulo">Del vault</span>}
           {cuenta.resumen && <Resumen texto={cuenta.resumen} />}
           {tienda && (
             <div className="cr-enlaces">
@@ -759,11 +746,6 @@ const CSS_CRM = `
   .cr-plegable:hover { background: var(--velo); color: var(--tinta); }
   .cr-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
   .cr-datos label:first-child { grid-column: 1 / -1; }
-  .cr-personas { display: grid; gap: 8px; }
-  .cr-persona { padding: 8px 12px; border-radius: 14px; background: var(--velo); font-size: 13.5px; }
-  .cr-persona-datos { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 3px; }
-  .cr-persona-datos a { display: inline-flex; align-items: center; gap: 5px; color: var(--suave); text-decoration: none; font-size: 12.5px; font-weight: 600; }
-  .cr-persona-datos a:hover { color: var(--tinta); }
   .cr-resumen { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--velo); font-size: 13px; line-height: 1.5; color: var(--suave); }
   .cr-resumen p { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .cr-enlaces { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }

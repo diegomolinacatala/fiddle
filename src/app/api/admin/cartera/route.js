@@ -52,10 +52,9 @@ export async function POST(request) {
       const n = (await listNegocios()).find((x) => x.slug === slug);
       if (!n?.alta) return jsonError("Esa tienda no se dio de alta sola", 404);
       if ((await listCartera()).some((c) => c.negocio === slug)) return jsonError("Ya está en el CRM", 409);
-      const persona = n.alta.nombre ? [{ nombre: n.alta.nombre, rol: "dueño", telefono: n.alta.telefono || null, email: n.alta.email || null }] : [];
       return NextResponse.json(await crearCuenta({
         nombre: n.nombre, etapa: "prueba", prioridad: "media", negocio: slug,
-        origen: n.alta.ref ? `alta (${n.alta.ref})` : "alta", plan: "Gratis", personas: persona,
+        origen: n.alta.ref ? `alta (${n.alta.ref})` : "alta", plan: "Gratis",
       }, { autor }));
     }
     const r = leerCuenta(await request.json().catch(() => null));

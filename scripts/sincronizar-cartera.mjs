@@ -59,14 +59,13 @@ if (!notas.length) {
   console.error("Tiendas/ está vacía: no se sincroniza nada (¿copia del vault a medias?).");
   process.exit(1);
 }
-const personas = leerCarpeta("Personas");
 const citas = leerCarpeta("Citas", true);
 
 const [cuentas, actividades] = await Promise.all([store.listCartera(), store.listActividades()]);
 const hoy = new Date().toISOString().slice(0, 10);
-const plan = planDeCartera({ notas, personas, citas, cuentas, actividades, hoy, nuevoId: randomUUID });
+const plan = planDeCartera({ notas, citas, cuentas, actividades, hoy, nuevoId: randomUUID });
 
-console.log(`CRM: ${store.hasSupabase() ? "Supabase" : "ficheros locales"} · ${cuentas.length} cafeterías, ${actividades.length} en el historial. Vault: ${notas.length} tiendas, ${personas.length} personas, ${citas.length} citas.`);
+console.log(`CRM: ${store.hasSupabase() ? "Supabase" : "ficheros locales"} · ${cuentas.length} cafeterías, ${actividades.length} en el historial. Vault: ${notas.length} tiendas, ${citas.length} citas.`);
 console.log(resumenDelPlan(plan));
 const nombreDe = (id) => cuentas.find((c) => c.id === id)?.nombre || id;
 const detalle = [
@@ -81,15 +80,6 @@ if (detalle.length) console.log(detalle.join("\n"));
 if (!aplicar) {
   console.log("\nNo se ha tocado nada. Para hacerlo: lo mismo con --aplicar.");
   process.exit(0);
-}
-
-// Las personas llevan teléfonos y van cifradas. Con la base de verdad y sin la clave,
-// `cifrar` las dejaría en claro (fuera de producción no lanza): el 13-12-2026 pasó así.
-// Sin clave tampoco se leen las que cifró la web, y se pisarían con lo del vault.
-const tocaPersonas = plan.importar.some((i) => i.cuenta.personas?.length) || plan.cambiarFila.some((c) => "personas" in c.cambios);
-if (store.hasSupabase() && !process.env.CIFRADO_CLAVE && tocaPersonas) {
-  console.error("Falta CIFRADO_CLAVE (la de producción) en .env.local: hay personas que guardar y saldrían en claro. No se ha tocado nada.");
-  process.exit(1);
 }
 
 const leer = (archivo) => readFileSync(path.join(vault, archivo), "utf8");

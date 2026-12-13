@@ -74,15 +74,6 @@ Una cafetería de prueba.
 ## Tareas
 ![[Tareas.base#Por tienda]]
 `;
-const PERSONA = `---
-tipo: persona
-rol: dueña
-tienda: ["[[Café X]]"]
-telefono: 600000000
-email:
----
-# Ana (Café X)
-`;
 const CITA = `---
 tipo: cita
 estado: hecha
@@ -120,18 +111,17 @@ function vuelta(estado, hoy = HOY) {
 describe("cartera: a la par con el vault", () => {
   const inicio = () => ({
     notas: [{ archivo: "Tiendas/Café X.md", texto: NOTA, editado: "2026-12-12T10:00:00Z" }],
-    personas: [{ archivo: "Personas/Ana (Café X).md", texto: PERSONA }],
     citas: [{ archivo: "Citas/Visita a Café X.md", texto: CITA }],
     cuentas: [],
     actividades: [],
   });
 
-  it("importa la tienda con sus personas, su resumen y sus citas, y la segunda vuelta no hace nada", () => {
+  it("importa la tienda con su resumen y sus citas (las personas se quedan en el vault), y la segunda vuelta no hace nada", () => {
     const { plan, estado } = vuelta(inicio());
     expect(plan.importar).toHaveLength(1);
     const c = estado.cuentas[0];
     expect(c).toMatchObject({ nombre: "Café X", etapa: "interesada", proximo: "Volver a pasar", resumen: "Una cafetería de prueba." });
-    expect(c.personas).toEqual([{ nombre: "Ana (Café X)", rol: "dueña", telefono: "600000000", email: null }]);
+    expect(c.personas ?? []).toEqual([]);
     expect(estado.actividades).toHaveLength(1);
     expect(estado.actividades[0]).toMatchObject({ tipo: "visita", fecha: "2026-12-01", cuenta: c.id });
     expect(leerTienda(estado.notas[0].texto, "Tiendas/Café X.md").crm).toBe(c.id);

@@ -15,8 +15,10 @@ import { quienDeResponsable } from "./sincronia.js";
 // - Van a la par los campos de `CAMPOS` (lib/cartera.js): etapa ↔ `estado`, quién ↔
 //   `responsable`, próximo paso ↔ `proxima_accion`, la tienda de fiddle ↔ `slug`, y
 //   los demás con su nombre. El nombre es el del archivo: cambiarlo aquí renombra.
-// - Solo del vault (aquí se leen, no se escriben): el `## Resumen` y las personas de
-//   `Personas/` que enlazan a la tienda. Las citas de `Citas/` entran en el historial.
+// - Solo del vault (aquí se leen, no se escriben): el `## Resumen`. Las citas de `Citas/`
+//   entran en el historial. Las PERSONAS (teléfonos, correos) se quedan en el vault y no
+//   pasan a la base (13-12-2026, lo decidió Víctor): sin la clave de cifrado aquí, la
+//   copia salía en claro, y para mirarlas ya está Obsidian.
 // - El historial de aquí va a la nota, en `## Historial`, una línea por cosa:
 //   `- 2026-12-13 · WhatsApp · Víctor: lo que pasó ^crm-<id>`. Una línea que escribe
 //   Claude sin `^crm-…` entra aquí y se le pone. Quitar la línea en el vault la quita
@@ -243,24 +245,7 @@ export function archivoPara(nombre, ocupados) {
   return archivo;
 }
 
-// ------------------------------------------------------------ personas y citas (solo del vault)
-/** Las de `Personas/` por tienda (el nombre de su nota). */
-export function personasPorTienda(personas) {
-  const por = new Map();
-  for (const { archivo, texto } of personas) {
-    const { props } = leerPropiedades(texto);
-    if (props.tipo !== "persona") continue;
-    const nombre = archivo.split("/").pop().replace(/\.md$/i, "");
-    const p = { nombre, rol: props.rol || null, telefono: props.telefono || null, email: props.email || null };
-    for (const t of enlaces(props.tienda)) {
-      if (!por.has(plano(t))) por.set(plano(t), []);
-      por.get(plano(t)).push(p);
-    }
-  }
-  for (const lista of por.values()) lista.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-  return por;
-}
-
+// ------------------------------------------------------------ citas (solo del vault)
 /** Cada cita hecha o programada, una por tienda que enlaza: { clave, tienda, tipo, fecha, texto }. */
 export function citasPorTienda(citas) {
   const salida = [];
@@ -288,14 +273,13 @@ const igual = (a, b) => (a ?? null) === (b ?? null) || JSON.stringify(a ?? null)
  * Qué hay que tocar en cada lado.
  * @param {object} p
  * @param {{archivo, texto, editado?}[]} p.notas      las de `Tiendas/`
- * @param {{archivo, texto}[]} p.personas             las de `Personas/`
  * @param {{archivo, texto, editado?}[]} p.citas      las de `Citas/`
  * @param {object[]} p.cuentas       filas de `cartera`
  * @param {object[]} p.actividades   filas de `cartera_actividad`, lápidas incluidas
  * @param {string} p.hoy  AAAA-MM-DD
  * @param {() => string} p.nuevoId   para las filas y líneas que nacen aquí
  */
-export function planDeCartera({ notas, personas = [], citas = [], cuentas, actividades, hoy, nuevoId }) {
+export function planDeCartera({ notas, citas = [], cuentas, actividades, hoy, nuevoId }) {
   const plan = {
     importar: [], cambiarFila: [], crearNota: [], cambiarNota: new Map(), renombrar: [],
     crearActividad: [], cambiarActividad: [], borrarActividad: [],
@@ -319,17 +303,15 @@ export function planDeCartera({ notas, personas = [], citas = [], cuentas, activ
     else n.crm = null;
   }
 
-  const gente = personasPorTienda(personas);
   const ocupados = new Set(leidas.map((n) => n.archivo));
   const cuentaDeNota = new Map(); // archivo -> id de la cuenta (las que se importan, con id nuevo)
 
   for (const n of leidas) {
     const fila = n.crm ? porId.get(n.crm) : null;
-    const suyas = gente.get(plano(n.nombre)) || [];
     if (!fila) {
       const id = nuevoId();
       const campos = { ...n.campos, etapa: n.campos.etapa || "prospecto" };
-      plan.importar.push({ archivo: n.archivo, cuenta: { id, ...campos, resumen: n.resumen, personas: suyas, vault: { archivo: n.archivo, base: campos } } });
+      plan.importar.push({ archivo: n.archivo, cuenta: { id, ...campos, resumen: n.resumen, vault: { archivo: n.archivo, base: campos } } });
       tocaNota(n.archivo).props.crm = id;
       cuentaDeNota.set(n.archivo, id);
       continue;
@@ -362,7 +344,6 @@ export function planDeCartera({ notas, personas = [], citas = [], cuentas, activ
     const aFila = {};
     for (const c of CAMPOS) if (!igual(final[c], fila[c] ?? null)) aFila[c] = final[c];
     if (!igual(n.resumen, fila.resumen)) aFila.resumen = n.resumen;
-    if (!igual(suyas, fila.personas || [])) aFila.personas = suyas;
     const nuevaBase = Object.fromEntries(CAMPOS.map((c) => [c, final[c] ?? null]));
     const vaultCambia = !igual(nuevaBase, base) || fila.vault?.archivo !== archivo;
     if (Object.keys(aFila).length || vaultCambia) {

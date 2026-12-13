@@ -236,10 +236,9 @@ export function cifras(cuentas) {
 }
 
 const plano = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-/** ¿Sale con esta búsqueda? Nombre, sector, dirección, próximo paso, plan, tienda y personas. */
+/** ¿Sale con esta búsqueda? Nombre, sector, dirección, próximo paso, plan y tienda. */
 export function coincide(c, busca) {
   const b = plano(busca).trim();
   if (!b) return true;
-  const personas = (c.personas || []).map((p) => `${p.nombre} ${p.rol || ""}`).join(" ");
-  return [c.nombre, c.sector, c.direccion, c.proximo, c.plan, c.negocio, c.competencia, c.origen, personas].some((x) => plano(x).includes(b));
+  return [c.nombre, c.sector, c.direccion, c.proximo, c.plan, c.negocio, c.competencia, c.origen].some((x) => plano(x).includes(b));
 }
