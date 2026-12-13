@@ -1,4 +1,5 @@
 import { ejemplo, CAFETERIA } from "../demo";
+import { regaloValido } from "@/lib/regalo";
 
 // ============================================================================
 // LO QUE SE PUEDE ELEGIR EN «DISEÑA TU TARJETA» (/home/tarjeta)
@@ -102,6 +103,7 @@ export const MAX_NOMBRE = 24;
 export const SECCIONES = [
   { id: "cuantas", nombre: "Premios", titulo: "¿Uno o dos premios?", parte: "todo", pista: "Toca el que quieras" },
   { id: "puntos", nombre: "Puntos", titulo: "Los puntos", parte: "banda", pista: "Cómo ve el cliente lo que lleva" },
+  { id: "regalo", nombre: "Regalo", titulo: "¿Les regalas puntos?", parte: "banda", pista: "Empezar con camino hecho hace que vuelvan" },
   { id: "color", nombre: "Color", titulo: "El color", parte: "todo", pista: "Desliza para probar", boton: true },
   { id: "icono", nombre: "Icono", titulo: "El icono", parte: "cabecera banda", pista: "Y con él, el premio que das" },
   { id: "nombre", nombre: "Nombre", titulo: "Tu cafetería", parte: "cabecera", pista: "Así sale arriba, junto al icono", boton: true },
@@ -120,6 +122,8 @@ export const INICIAL = {
   modo: "relleno",
   fondo: "liso",
   cifras: "gruesas",
+  // Puntos de regalo con que empieza cada tarjeta (lib/regalo.js): se elige en la demo.
+  regalo: 0,
 };
 
 const de = (lista, id) => lista.find((x) => x.id === id) || lista[0];
@@ -141,6 +145,7 @@ export function limpiar(e = {}) {
     modo: modos.some((m) => m.id === e.modo) ? e.modo : INICIAL.modo,
     fondo: de(FONDOS, e.fondo).id,
     cifras: de(NUMEROS, e.cifras).id,
+    regalo: regaloValido(e.regalo, META),
   };
 }
 
@@ -174,16 +179,18 @@ function cartillasDe(e) {
  * Tienda + cliente de ejemplo, como los ve el navegador (para CaraDelPase).
  * `puntos` es para la web (/home), donde el visitante suma puntos a su tarjeta;
  * sin él, los de siempre. `promo` es lo que la tienda manda a todos: sale como el
- * campo PROMO del pase.
+ * campo PROMO del pase. `premios`: los que lleva dados en la prueba (con alguno, sus
+ * puntos dejan de marcarse como regalo).
  */
-export function tarjetaDe(eleccion, { puntos = PUNTOS, promo = null } = {}) {
+export function tarjetaDe(eleccion, { puntos = PUNTOS, promo = null, premios = 0 } = {}) {
   const e = limpiar(eleccion);
   const nombre = e.nombre.trim() || NOMBRE_POR_DEFECTO;
   const cartillas = e.cartillas === 2 ? cartillasDe(e) : null;
   const premio = cartillas ? cartillas[0].premio : de(ICONOS, e.icono).premio;
-  const tienda = { ...CAFETERIA, slug: "tu-tarjeta", nombre, premio, tema: temaDe(e), ...(cartillas ? { cartillas } : {}), ...(promo ? { promo } : {}) };
+  const tienda = { ...CAFETERIA, slug: "tu-tarjeta", nombre, premio, tema: temaDe(e), regalo: e.regalo, ...(cartillas ? { cartillas } : {}), ...(promo ? { promo } : {}) };
   const llevados = Math.max(0, Math.min(META, Math.round(Number(puntos)) || 0));
-  return ejemplo(tienda, llevados, { meta: META, sellos2: cartillas ? PUNTOS_2 : 0 });
+  // `premios`: con alguno dado, sus puntos ya no son los de regalo (lib/regalo.js).
+  return ejemplo(tienda, llevados, { meta: META, sellos2: cartillas ? PUNTOS_2 : 0, premios });
 }
 
 /** Cuántos puntos pide la tarjeta de la web y con cuántos empieza. */

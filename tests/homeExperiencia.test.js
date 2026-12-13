@@ -3,6 +3,7 @@ import {
   trasSumar, cartillaLlena, PUNTOS_DE_PARTIDA, PROMOS, promoTras, pasoPorId,
   PASOS, PASOS_DEL_PANEL, pasoDeHash, siguienteDe, anteriorDe, avanceDe, hashDe,
 } from "@/app/home/experiencia/logica";
+import { stripDelPase } from "@/lib/apple/dibujo";
 import { INICIAL, META_WEB, SECCIONES, tarjetaDe } from "@/app/home/tarjeta/opciones";
 import { avisoDePromo } from "@/app/home/demo";
 import { camposDelPase } from "@/lib/apple/pase";
@@ -33,12 +34,12 @@ describe("la prueba de la web: sumar puntos", () => {
 
 describe("el recorrido: los pasos y la URL", () => {
   it("los pasos van en este orden y no repiten id", () => {
-    expect(PASOS.map((p) => p.id)).toEqual(["hola", "premios", "puntos", "color", "icono", "prueba", "guarda", "precios"]);
+    expect(PASOS.map((p) => p.id)).toEqual(["hola", "premios", "puntos", "regalo", "color", "icono", "prueba", "guarda", "precios"]);
     expect(new Set(PASOS.map((p) => p.id)).size).toBe(PASOS.length);
   });
 
-  it("el panel cuenta siete pasos: los precios son otra pantalla", () => {
-    expect(PASOS_DEL_PANEL).toHaveLength(7);
+  it("el panel cuenta ocho pasos: los precios son otra pantalla", () => {
+    expect(PASOS_DEL_PANEL).toHaveLength(8);
     expect(PASOS_DEL_PANEL.some((p) => p.id === "precios")).toBe(false);
   });
 
@@ -87,6 +88,18 @@ describe("el recorrido: los pasos y la URL", () => {
     expect(Math.max(...avances)).toBe(1);
     expect(avanceDe("guarda")).toBe(1);
     expect(avanceDe("desconocido")).toBe(0);
+  });
+});
+
+describe("la tarjeta del visitante: el regalo", () => {
+  it("con regalo, la tarjeta nueva lo marca; tras el primer premio ya no", () => {
+    const nueva = tarjetaDe({ ...INICIAL, regalo: 2 }, { puntos: 2 });
+    expect(nueva.cliente.sellos).toBe(2);
+    const dado = tarjetaDe({ ...INICIAL, regalo: 2 }, { puntos: 2, premios: 1 });
+    const sin = tarjetaDe(INICIAL, { puntos: 2 });
+    const banda = (t) => stripDelPase(t.negocio, t.cliente).svg;
+    expect(banda(nueva)).not.toBe(banda(sin));
+    expect(banda(dado)).toBe(banda(sin));
   });
 });
 

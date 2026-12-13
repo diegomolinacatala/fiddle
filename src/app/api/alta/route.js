@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { conRegalo, regaloValido } from "@/lib/regalo";
 import { crearNegocio, archivarNegocio } from "@/lib/store";
 import { esSlug, ESTILOS, temaPorDefecto } from "@/lib/negocios";
 import { datosNegocioNuevo } from "@/lib/validacion";
@@ -38,7 +39,9 @@ function disenoDe(eleccion) {
   if (!eleccion || typeof eleccion !== "object") return { premio: PREMIO_DE_PARTIDA, tema: {} };
   const e = limpiar({ ...eleccion, cartillas: 1 });
   const premio = ICONOS.find((i) => i.id === e.icono)?.premio || PREMIO_DE_PARTIDA;
-  return { premio, tema: temaDe(e) };
+  // Los puntos de regalo que eligió en la demo (lib/regalo.js), desde ya.
+  const regalo = regaloValido(e.regalo, META);
+  return { premio, tema: temaDe(e), ...(regalo ? { regalos: conRegalo([], regalo) } : {}) };
 }
 
 // Crea la tienda con el primer slug libre: «cafe», «cafe-2», «cafe-3»… `extra`
@@ -76,8 +79,10 @@ export async function POST(request) {
     const { datos, errores } = leerAlta(body);
     if (errores) return NextResponse.json({ error: Object.values(errores)[0], errores }, { status: 400 });
 
-    const negocio = await crearConSlugLibre(datos.tienda, disenoDe(body.eleccion), {
+    const diseno = disenoDe(body.eleccion);
+    const negocio = await crearConSlugLibre(datos.tienda, diseno, {
       plan: PLAN_DEL_ALTA,
+      ...(diseno.regalos ? { regalos: diseno.regalos } : {}),
       // Lo que la web promete en Gratis: automáticos y programados, y el equipo con
       // su PIN. Encendido para la tienda NO es mandar nada: cada regla nace apagada
       // y necesita horario (lib/automatizaciones.js), y sin nadie en la plantilla la

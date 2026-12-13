@@ -27,13 +27,15 @@
 // ============================================================================
 
 import { cartillasDe } from "./cartillas";
+import { regaloRepetido } from "./regalo";
 
 /**
  * Lo que queda en la tarjeta nueva al fusionar la vieja en ella. PURA.
  *
  * Los sellos se SUMAN: si las dos se usaron, las dos compras fueron de verdad.
  * Si la suma pasa de la meta, las cartillas llenas de sobra se convierten en
- * premios guardados (nunca se pierde un sello ni se regala uno).
+ * premios guardados (nunca se pierde un sello ni se regala uno). Los puntos de
+ * regalo del alta solo cuentan una vez (lib/regalo.js).
  */
 export function fusionar(viejo, nuevo, negocio) {
   const r = {};
@@ -42,8 +44,11 @@ export function fusionar(viejo, nuevo, negocio) {
     r.premios = Math.max(viejo.premios || 0, nuevo.premios || 0);
   } else {
     r.premios = (viejo.premios || 0) + (nuevo.premios || 0);
+    // Los puntos de regalo, una vez: si la vieja ya los tuvo, los de la nueva sobran.
+    const repetido = regaloRepetido(negocio, viejo, nuevo);
     for (const c of cartillasDe(nuevo, negocio)) {
-      const total = (viejo[c.clave] || 0) + (nuevo[c.clave] || 0);
+      const deLaNueva = (nuevo[c.clave] || 0) - (c.indice === 0 ? repetido : 0);
+      const total = (viejo[c.clave] || 0) + deLaNueva;
       const deSobra = total > c.meta ? Math.floor((total - 1) / c.meta) : 0;
       r[c.clave] = total - deSobra * c.meta;
       r[c.claveGuardados] = (viejo[c.claveGuardados] || 0) + (nuevo[c.claveGuardados] || 0) + deSobra;

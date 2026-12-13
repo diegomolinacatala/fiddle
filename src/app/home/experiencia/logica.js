@@ -19,6 +19,7 @@ export const PASOS = [
   { id: "hola", nombre: "Tu cafetería", parte: "todo" },
   { id: "premios", nombre: "Premios", parte: "todo", seccion: "cuantas" },
   { id: "puntos", nombre: "Puntos", parte: "banda", seccion: "puntos" },
+  { id: "regalo", nombre: "Regalo", parte: "banda", seccion: "regalo" },
   { id: "color", nombre: "Color", parte: "todo", seccion: "color" },
   { id: "icono", nombre: "Icono", parte: "cabecera banda", seccion: "icono" },
   { id: "prueba", nombre: "Pruébala", parte: "todo" },

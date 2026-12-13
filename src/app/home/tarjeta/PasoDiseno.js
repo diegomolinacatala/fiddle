@@ -2,8 +2,9 @@
 
 import CaraDelPase from "@/app/CaraDelPase";
 import { LogoApple } from "@/app/LogoTienda";
-import { ICONOS, FONDOS, NUMEROS, MAX_NOMBRE, NOMBRE_POR_DEFECTO, tarjetaDe } from "./opciones";
+import { ICONOS, FONDOS, NUMEROS, MAX_NOMBRE, NOMBRE_POR_DEFECTO, META_WEB, tarjetaDe } from "./opciones";
 import Colores from "./Colores";
+import OpcionesRegalo from "./Regalo";
 import { Modos, Opcion, Segmentos, Grupo } from "./controles";
 
 /**
@@ -12,7 +13,7 @@ import { Modos, Opcion, Segmentos, Grupo } from "./controles";
  * <Guardar />, no de aquí.
  *
  * @param {object}   props
- * @param {"cuantas"|"puntos"|"color"|"icono"|"nombre"} props.id  qué paso pintar (PASOS_DISENO[i].id)
+ * @param {"cuantas"|"puntos"|"regalo"|"color"|"icono"|"nombre"} props.id  qué paso pintar (PASOS_DISENO[i].id)
  * @param {object}   props.e          lo elegido, ya pasado por limpiar()
  * @param {string}   props.nombre     el nombre tal como se escribe (sin limpiar)
  * @param {0|1}      props.hueco      con dos premios, de cuál se elige el icono (0 el primero)
@@ -43,6 +44,8 @@ export default function PasoDiseno({ id, e, nombre, hueco, tema, quieto, cambiar
   }
 
   if (id === "puntos") return <Modos eleccion={e} alElegir={(modo) => elegirYSeguir({ modo })} />;
+
+  if (id === "regalo") return <OpcionesRegalo valor={e.regalo} meta={META_WEB} alElegir={(regalo) => elegirYSeguir({ regalo })} />;
 
   if (id === "color") {
     return (

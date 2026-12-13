@@ -20,6 +20,7 @@
 // una combinación de partida con nombre; a partir de ahí cada tienda cambia lo
 // que quiera sin tocar código.
 export { MARCAS, FORMAS, BANDAS, MODOS, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia } from "./apple/dibujo";
+import { normalizarRegalos } from "./regalo";
 import { normalizarPrimerosPasos } from "./primerosPasos";
 import { FORMAS, BANDAS, piezasDeTema, resolverMarca, resolverModo } from "./apple/dibujo";
 import { ESTILOS_DE_KITS, kitDe } from "./kits";
@@ -425,6 +426,8 @@ export function componerNegocio(slug, guardado) {
     cartillasAparcadas: tipo === "descuento" ? null : normalizarCartillas(c.cartillasAparcadas),
     acciones: c.acciones ?? semilla?.acciones ?? (tipo === "descuento" ? ["canjear"] : ["sellar", "canjear"]),
     promo: c.promo ?? null,
+    // Puntos de regalo al darse de alta (lib/regalo.js): cuántos y desde cuándo.
+    regalos: tipo === "descuento" ? [] : normalizarRegalos(c.regalos),
     ubicaciones: Array.isArray(c.ubicaciones) ? c.ubicaciones : [],
     // Texto libre que escribe el admin para que Claude sepa qué es esta tienda.
     brief: typeof c.brief === "string" ? c.brief : semilla?.brief ?? "",
