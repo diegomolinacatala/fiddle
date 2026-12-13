@@ -13,7 +13,8 @@
 // dueño, caja, ficha /w, admin, login, invitación, recuperar). NO en /home, /alta,
 // los primeros pasos (llevan el diseño de la web) ni en lo del cliente (/<slug>,
 // /p, /privacidad), que va con los colores de su tienda. Una pantalla nueva del
-// personal = ponerlo también. El tablero de tareas tiene su estilo propio.
+// personal = ponerlo también. Tareas y CRM (/admin/tareas, /admin/crm) tapan la
+// pantalla con sus piezas (app/admin/tablero.js), pero también lo ponen y beben de él.
 // Va todo en CSS, sin tocar las pantallas: los colores de `C` son variables, así
 // que basta con darles otro valor aquí, y el vidrio se pone a lo que pinta su
 // fondo con `C.panel` (en el estilo en línea sale como `var(--c-panel)`) y a los

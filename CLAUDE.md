@@ -25,6 +25,10 @@ tareas y el estado del negocio salen de ahí, no de `NEXT-STEPS.md`.
   de `Tareas/` del vault y el tablero de `/admin/tareas`. Claude mira los dos: antes de leer
   o tocar tareas, y después de cambiarlas, `npm run tareas -- <copia del vault>` (enseña qué
   cambiaría) y luego con `--aplicar`, y commit y push en el vault. Ver «El tablero de tareas».
+- **Las tiendas también** (13-12-2026): `Tiendas/` del vault y el CRM de `/admin/crm` van a la par
+  con `npm run cartera -- <copia del vault>` (y `--aplicar`), igual que las tareas. Lo que Claude
+  saque de nuestras conversaciones o del grupo de WhatsApp se apunta en el vault (la nota de la
+  tienda y su `## Historial`) y luego se sincroniza. Ver «El CRM».
 
 ## Qué es esto
 
@@ -1114,7 +1118,7 @@ plataforma: no llega a ninguna tienda.
   con el tablero a la vista, `useEnVivo` pregunta cada 5 s por `GET /api/admin/tareas?huella=1`
   (`huellaDeTareas`: tres consultas de una fila) y solo si cambió pide el tablero entero.
 - Quitar una etiqueta no toca las tareas: salen sin etiqueta.
-- **Es una pantalla APARTE: `/admin/tareas`** (16-11-2026, lo pidió Víctor), a pantalla completa y sin la cabecera del admin, con un «‹ fiddle» para volver. Vive aquí por comodidad pero no sigue el estilo de la app: sus colores, sus iconos y sus piezas van DENTRO de `admin/Tareas.js` (clases `tk-…`, nada de `app/ui.js` ni `app/Icono.js`); solo comparte el tema claro/oscuro y `confirmar`. Las reglas de aspecto del resto de este fichero no le tocan. En `/admin`, «Tareas» es un enlace.
+- **Es una pantalla APARTE: `/admin/tareas`** (16-11-2026, lo pidió Víctor), a pantalla completa y sin la cabecera del admin, con un «‹ fiddle» para volver. Sus piezas y estilos (`tk-…`) los comparte con el CRM en `app/admin/tablero.js`, y **desde el 13-12-2026 llevan el vidrio de la app** (lo pidió Víctor): la página pone `<EstiloModerno />` y los paneles beben de sus variables (`--c-panel`, `--vidrio-filo`…). Iconos propios (`TRAZOS`), no `app/Icono.js`. En `/admin`, «Tareas» es un enlace.
 - **La tarjeta es su color**: la etiqueta la rellena entera (`tintaSobre` elige letra blanca u oscura); lo terminado va en blanco con su punto. Listas que se desplazan por dentro, tarea nueva escrita en su lista, y al arrastrar queda el hueco donde caería. Terminar, archivar y borrar salen al pasar el ratón; con el dedo, dentro de la tarea.
 - **Lo que mete Claude va abajo, en montones** (`esDeClaude`, `repartir`): las que entran del vault llegan sin `autor` y se apilan por etiqueta en «De Claude». Un montón se abre y cada tarea tiene ahí «Al tablero» (`adoptar` en el PATCH: el autor lo pone la sesión), archivar y borrar. Lo creado en el tablero lleva siempre autor.
 - **Nada pregunta «¿seguro?»** (01-12-2026, lo pidió Víctor): borrar, archivar, terminar y subir
@@ -1127,6 +1131,33 @@ plataforma: no llega a ninguna tienda.
   Se arrastra, o tres botones, o las flechas; «Atrás» deshace (`adoptar: false` devuelve una a
   Claude). Teclas del tablero: N, /, R, Z.
 - **Archivar no borra** (`archivada`, una fecha): la quita de la vista sin tocar el vault; se devuelve o se borra desde el archivo. Archivar y borrar salen al pasar el ratón; con el dedo, dentro de la tarea. Antes de llevarlo a `main`, añadir las columnas `archivada` y `borrada` (`schema.sql`).
+
+## El CRM (/admin/crm, 13-12-2026)
+
+Las cafeterías con las que hablamos y en qué punto está cada una. Ver [`src/lib/cartera.js`](src/lib/cartera.js)
+y [`src/lib/sincroniaCartera.js`](src/lib/sincroniaCartera.js). Sustituye a la pantalla que comparaba las
+tiendas de fiddle, que sigue dentro como la vista «En fiddle» (`admin/crm/EnLaApp.js`, `/api/admin/crm`).
+
+- **Es para MIRAR; lo apunta sobre todo Claude** (lo pidió Víctor): junta el vault, nuestras
+  conversaciones y el grupo de WhatsApp, lo escribe en el vault y sincroniza. A mano solo se crea una
+  cafetería, se mueve de etapa, se pone el próximo paso y se apunta algo que pasó. No añadir más a mano.
+- **Una cuenta = una cafetería**, sea tienda en fiddle (`negocio`, su slug) o no. Tablas `cartera` y
+  `cartera_actividad` (lo que pasó: visitas, llamadas, WhatsApp, notas y cada cambio de etapa, que
+  apunta el servidor). Las cuentas no se borran: «No sigue» o «No volvemos».
+- **No todas importan**: `prioridad` alta (estrella), media o baja («No volvemos»: visitamos muchas a
+  las que no vamos a volver). Las de baja y las cerradas no salen salvo con «Todas», ni se enfrían.
+- **Las etapas son los `estado` del vault con el mismo nombre** (`ETAPAS`). «Quiere pagar» es de ahora
+  y puede quitarse pronto: se borra su entrada y las que estén en ella pasan a «Probando» (`RETIRADAS`).
+- **Hoy**: se pasó la fecha, hoy, esta semana, se enfrían (días sin nada según la etapa, `dias`), sin
+  próximo paso, y las tiendas dadas de alta solas que aún no están (un botón las mete en «Probando»).
+- **A la par con `Tiendas/`** (`npm run cartera`), como las tareas: `crm: <id>` en la nota y
+  `vault = { archivo, base }` en la fila. Van y vienen los `CAMPOS` (etapa ↔ `estado`, quién ↔
+  `responsable`, próximo paso ↔ `proxima_accion`, tienda ↔ `slug`…). Solo del vault (aquí se leen): el
+  `## Resumen`, las personas de `Personas/` y las citas de `Citas/`. El historial de aquí va a la nota
+  en `## Historial` (`- AAAA-MM-DD · Tipo · Quién: texto ^crm-<id>`); una línea sin `^crm-` que
+  escribe Claude entra aquí y se marca. `personas` va cifrado (lleva teléfonos).
+- Mismas piezas y mismo vidrio que el tablero de tareas (`app/admin/tablero.js`). En dev, cafeterías
+  inventadas (`carteraDePrueba` en `datosDePrueba.js`), nunca las del vault.
 
 ## Pantallas en el móvil
 

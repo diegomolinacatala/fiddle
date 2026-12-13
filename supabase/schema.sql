@@ -374,6 +374,53 @@ alter table tareas add column if not exists archivada timestamptz;
 alter table tareas add column if not exists borrada timestamptz;
 create index if not exists tareas_orden on tareas (orden, id);
 
+-- ===================== EL CRM DE VÍCTOR Y DIEGO =====================
+-- Las cafeterías con las que hablamos, sean ya tienda en fiddle o no (/admin/crm,
+-- lib/cartera.js). Van a la par con `Tiendas/` del vault (lib/sincroniaCartera.js,
+-- `npm run cartera`): `vault = { archivo, base }` como en `tareas`. `personas` (las
+-- de `Personas/` del vault, con teléfono y correo) va cifrado (lib/cifrado.js).
+create table if not exists cartera (
+  id            text primary key,
+  nombre        text not null,
+  etapa         text not null default 'prospecto',   -- lib/cartera.js ETAPAS
+  prioridad     text not null default 'media',       -- alta | media | baja (baja: no volvemos)
+  quien         text,                                -- victor | diego | ambos | null
+  proximo       text,                                -- el próximo paso
+  proxima_fecha date,
+  negocio       text,                                -- el slug de su tienda en fiddle, si la tiene
+  sector        text,
+  direccion     text,
+  origen        text,
+  competencia   text,
+  plan          text,
+  cuota         numeric,                             -- €/mes que paga (o pagaría)
+  motivo        text,                                -- por qué se paró o se perdió
+  resumen       text,                                -- el `## Resumen` del vault (solo se lee aquí)
+  personas      text,                                -- cifrado: [{nombre, rol, telefono, email}]
+  autor         text,                                -- quién la creó aquí (null = entró del vault)
+  creado        timestamptz not null default now(),
+  actualizado   timestamptz not null default now(),
+  vault         jsonb
+);
+create index if not exists cartera_actualizado on cartera (actualizado desc);
+
+-- Lo que pasó con cada una: visitas, llamadas, WhatsApp, notas y cambios de etapa.
+-- Las de las citas del vault llevan `vault = { archivo }` y solo se leen aquí; las de
+-- aquí van a la nota de la tienda (`## Historial`, una línea con `^crm-<id>`).
+create table if not exists cartera_actividad (
+  id       text primary key,
+  cuenta   text not null,
+  tipo     text not null,          -- visita | llamada | whatsapp | correo | reunion | nota | etapa
+  fecha    date not null,
+  texto    text,
+  autor    text,
+  creado   timestamptz not null default now(),
+  borrada  timestamptz,            -- lápida: la sincronía quita su línea del vault y luego la fila
+  vault    jsonb
+);
+create index if not exists cartera_actividad_cuenta on cartera_actividad (cuenta, fecha desc);
+create index if not exists cartera_actividad_creado on cartera_actividad (creado desc);
+
 alter table tarjetas_de_dispositivo enable row level security;
 alter table accesos        enable row level security;
 alter table invitaciones   enable row level security;
@@ -387,3 +434,5 @@ alter table tareas         enable row level security;
 alter table web            enable row level security;
 alter table uso            enable row level security;
 alter table correos        enable row level security;
+alter table cartera        enable row level security;
+alter table cartera_actividad enable row level security;
