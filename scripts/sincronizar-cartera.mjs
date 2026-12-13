@@ -83,6 +83,15 @@ if (!aplicar) {
   process.exit(0);
 }
 
+// Las personas llevan teléfonos y van cifradas. Con la base de verdad y sin la clave,
+// `cifrar` las dejaría en claro (fuera de producción no lanza): el 13-12-2026 pasó así.
+// Sin clave tampoco se leen las que cifró la web, y se pisarían con lo del vault.
+const tocaPersonas = plan.importar.some((i) => i.cuenta.personas?.length) || plan.cambiarFila.some((c) => "personas" in c.cambios);
+if (store.hasSupabase() && !process.env.CIFRADO_CLAVE && tocaPersonas) {
+  console.error("Falta CIFRADO_CLAVE (la de producción) en .env.local: hay personas que guardar y saldrían en claro. No se ha tocado nada.");
+  process.exit(1);
+}
+
 const leer = (archivo) => readFileSync(path.join(vault, archivo), "utf8");
 const escribir = (archivo, texto) => writeFileSync(path.join(vault, archivo), texto);
 

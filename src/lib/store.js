@@ -256,6 +256,19 @@ export async function listUso(negocio, { desde }) {
   return (await enFila(() => leer("uso", []))).filter((f) => f.negocio === negocio && f.creado >= desde);
 }
 
+/** La última vez que entró cada rol (`manager`, `caja`) en el panel de una tienda: ISO o null. */
+export async function ultimoUso(negocio) {
+  const roles = ["manager", "caja"];
+  if (hasSupabase()) {
+    const filas = await Promise.all(roles.map(async (rol) =>
+      sinError(await supa().from("uso").select("creado").eq("negocio", negocio).eq("rol", rol).order("creado", { ascending: false }).limit(1), "último uso")?.[0]?.creado ?? null));
+    return Object.fromEntries(roles.map((r, i) => [r, filas[i]]));
+  }
+  const todas = (await enFila(() => leer("uso", []))).filter((f) => f.negocio === negocio);
+  const ultima = (rol) => todas.filter((f) => f.rol === rol).reduce((m, f) => (!m || f.creado > m ? f.creado : m), null);
+  return Object.fromEntries(roles.map((r) => [r, ultima(r)]));
+}
+
 /** Borra lo de antes de `antesDe` (la pasada diaria). @returns cuántos */
 export async function borrarUso({ antesDe }) {
   if (hasSupabase()) {
