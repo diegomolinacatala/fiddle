@@ -362,7 +362,9 @@ export function planDeCartera({ notas, personas = [], citas = [], cuentas, activ
     const aFila = {};
     for (const c of CAMPOS) if (!igual(final[c], fila[c] ?? null)) aFila[c] = final[c];
     if (!igual(n.resumen, fila.resumen)) aFila.resumen = n.resumen;
-    if (!igual(suyas, fila.personas || [])) aFila.personas = suyas;
+    // Sin nadie en `Personas/` no se borra lo que hay: una tienda dada de alta sola trae
+    // el contacto de su alta («Meter en el CRM») y en el vault aún no tiene nota de persona.
+    if (suyas.length && !igual(suyas, fila.personas || [])) aFila.personas = suyas;
     const nuevaBase = Object.fromEntries(CAMPOS.map((c) => [c, final[c] ?? null]));
     const vaultCambia = !igual(nuevaBase, base) || fila.vault?.archivo !== archivo;
     if (Object.keys(aFila).length || vaultCambia) {

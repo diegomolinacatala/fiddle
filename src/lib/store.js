@@ -549,12 +549,13 @@ export async function guardarEtiquetasDeTareas(etiquetas) {
 // ---------------------------------------------------------- el CRM (cartera)
 // Las cafeterías con las que hablamos (/admin/crm, lib/cartera.js). Como las tareas:
 // una fila por cafetería y otra por cada cosa que pasó, para que los dos y la
-// sincronía con el vault toquen cada uno la suya. `personas` (con teléfono y correo)
-// va cifrado entero, atado a su fila.
+// sincronía con el vault toquen cada uno la suya. `personas` (teléfono y correo de los
+// dueños de las cafeterías) va EN CLARO a propósito (13-12-2026, lo decidió Víctor): son
+// contactos de negocio que ya están en claro en el vault, la tabla es solo del admin y la
+// sincronía corre en un ordenador sin la clave de producción. Las que cifró la web antes
+// se siguen leyendo (`descifrar` deja pasar lo que no va cifrado).
 
-const cifraPersonas = (id, personas) => (Array.isArray(personas) && personas.length
-  ? cifrar(JSON.stringify(personas), { serial: id, campo: "personas" })
-  : null);
+const guardaPersonas = (personas) => (Array.isArray(personas) && personas.length ? JSON.stringify(personas) : null);
 function leerCuentaGuardada(fila) {
   let personas = [];
   try {
@@ -563,7 +564,7 @@ function leerCuentaGuardada(fila) {
   } catch { personas = []; }
   return { ...fila, cuota: fila.cuota == null ? null : Number(fila.cuota), personas: Array.isArray(personas) ? personas : [] };
 }
-const conPersonasCifradas = (id, cambios) => ("personas" in cambios ? { ...cambios, personas: cifraPersonas(id, cambios.personas) } : cambios);
+const conPersonas = (cambios) => ("personas" in cambios ? { ...cambios, personas: guardaPersonas(cambios.personas) } : cambios);
 
 export async function listCartera() {
   if (hasSupabase()) {
@@ -579,7 +580,7 @@ export async function crearCuenta(cuenta, { autor = null } = {}) {
   const ahora = ahoraISO();
   // Con id: la que entra del vault, que ya lo escribió en su nota (`crm:`).
   const id = cuenta.id || randomUUID();
-  const fila = conPersonasCifradas(id, {
+  const fila = conPersonas({
     etapa: "prospecto", prioridad: "media",
     ...cuenta,
     id, autor, creado: ahora, actualizado: ahora,
@@ -591,7 +592,7 @@ export async function crearCuenta(cuenta, { autor = null } = {}) {
 
 /** Cambia lo que venga. `null` si ya no existe. `tocar: false` no mueve `actualizado` (la sincronía, que solo apunta la base). */
 export async function cambiarCuenta(id, cambios, { tocar = true } = {}) {
-  const fila = conPersonasCifradas(id, tocar ? { ...cambios, actualizado: ahoraISO() } : cambios);
+  const fila = conPersonas(tocar ? { ...cambios, actualizado: ahoraISO() } : cambios);
   if (hasSupabase()) {
     const filas = sinError(await supa().from("cartera").update(fila).eq("id", id).select(), "cambiar cuenta");
     return filas?.[0] ? leerCuentaGuardada(filas[0]) : null;

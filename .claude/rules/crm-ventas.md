@@ -32,6 +32,9 @@ tiendas de fiddle, que sigue dentro como la vista «En fiddle» (`admin/crm/EnLa
   `responsable`, próximo paso ↔ `proxima_accion`, tienda ↔ `slug`…). Solo del vault (aquí se leen): el
   `## Resumen`, las personas de `Personas/` y las citas de `Citas/`. El historial de aquí va a la nota
   en `## Historial` (`- AAAA-MM-DD · Tipo · Quién: texto ^crm-<id>`); una línea sin `^crm-` que
-  escribe Claude entra aquí y se marca. `personas` va cifrado (lleva teléfonos).
+  escribe Claude entra aquí y se marca. `personas` (teléfonos y correos de los dueños) va **en claro a propósito** (13-12-2026, lo
+  decidió Víctor): contactos de negocio que ya están en claro en el vault, tabla solo del admin, y la
+  sincronía corre sin la clave de producción. No es la regla de los clientes de las tarjetas. Con alguien en `Personas/`, el vault manda;
+  sin nadie, se queda lo que haya (el contacto del alta).
 - Mismas piezas y mismo vidrio que el tablero de tareas (`app/admin/tablero.js`). En dev, cafeterías
   inventadas (`carteraDePrueba` en `datosDePrueba.js`), nunca las del vault.
