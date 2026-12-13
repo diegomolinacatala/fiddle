@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listNegocios, listClientes, listEventosDeNegocio, serialesRegistrados } from "@/lib/store";
+import { listNegocios, listClientes, listEventosDeNegocio, serialesRegistrados, ultimoUso } from "@/lib/store";
 import { perfilesDe, metricas } from "@/lib/crm";
 import { errorInterno, exigirAdmin } from "@/lib/http";
 
@@ -13,6 +13,19 @@ export const dynamic = "force-dynamic";
 // comparar: cuál crece, cuál se está apagando, cuál no consigue que instalen
 // el pase. El middleware ya deja esta ruta solo para el admin.
 //
+// La última vez que el dueño y la caja usaron la app: lo más nuevo entre el panel
+// (`uso`, desde el 10-12-2026) y lo que hicieron en una tarjeta (`eventos` con su
+// `actor`, ordenados del más nuevo; solo los de la VENTANA). null si no hay nada.
+function ultimoDelPersonal(uso, eventos) {
+  // Por la hora, no por el texto: la base escribe «+00:00» y lo nuestro «Z».
+  const mayor = (a, b) => (!a ? b || null : !b ? a : Date.parse(a) > Date.parse(b) ? a : b);
+  const deEventos = (actor) => eventos.find((e) => e.actor === actor)?.ts ?? null;
+  return {
+    manager: mayor(uso.manager, deEventos("manager")),
+    caja: mayor(uso.caja, deEventos("caja")),
+  };
+}
+
 // GET /api/admin/crm
 export async function GET(request) {
   const { respuesta } = await exigirAdmin(request);
@@ -21,10 +34,11 @@ export async function GET(request) {
     const negocios = await listNegocios();
 
     const tiendas = await Promise.all(negocios.map(async (n) => {
-      const [clientes, eventos, registrados] = await Promise.all([
+      const [clientes, eventos, registrados, uso] = await Promise.all([
         listClientes(n.slug),
         listEventosDeNegocio(n.slug, VENTANA),
         serialesRegistrados(n.slug),
+        ultimoUso(n.slug),
       ]);
       const { perfiles } = perfilesDe(clientes.map((c) => ({ ...c, instalado: c.instalado || (registrados.has(c.serial) ? c.creado : null) })), n);
       return {
@@ -33,6 +47,7 @@ export async function GET(request) {
         tema: n.tema,
         accent: n.tema.accent,
         tipo: n.tipo,
+        ultimo: ultimoDelPersonal(uso, eventos),
         // Con el tope lleno, el mes anterior no está entero: sin flecha (ver metricas).
         metricas: metricas(perfiles, eventos, clientes, Date.now(), {
           historialDesde: eventos.length >= VENTANA.limite ? Date.parse(eventos.at(-1).ts) : Date.now() - VENTANA.dias * 864e5,

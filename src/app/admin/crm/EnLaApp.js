@@ -4,6 +4,7 @@ import MarcaTienda from "@/app/MarcaTienda";
 import { useEffect, useState } from "react";
 import { cadenciaTexto } from "@/lib/crm";
 import { C, panel, h2, botonPequeno } from "@/app/ui";
+import { hace } from "@/app/admin/tablero";
 
 // ============================================================================
 // LAS TIENDAS DE FIDDLE, COMPARADAS (CRM → En fiddle)
@@ -50,7 +51,7 @@ export default function EnLaApp() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
             <thead>
               <tr>
-                {["Tienda", "Clientes", "Activos", "En riesgo", "Altas 30d", "Visitas 30d", "Instalan", "Vuelven", "Ritmo", ""].map((x) => (
+                {["Tienda", "Clientes", "Activos", "En riesgo", "Altas 30d", "Visitas 30d", "Instalan", "Vuelven", "Ritmo", "Dueño", "Caja", ""].map((x) => (
                   <th key={x} style={th}>{x}</th>
                 ))}
               </tr>
@@ -73,6 +74,8 @@ export default function EnLaApp() {
                   <td style={td}><Barra pct={s.metricas.tasaInstalacion} color={s.accent} /></td>
                   <td style={td}><Barra pct={s.metricas.tasaVuelta} color={s.accent} /></td>
                   <td style={{ ...td, color: C.suave }}>{cadenciaTexto(s.metricas.cadenciaHabitual)}</td>
+                  <td style={td}><Ultimo iso={s.ultimo?.manager} /></td>
+                  <td style={td}><Ultimo iso={s.ultimo?.caja} /></td>
                   <td style={td}>
                     <a href={`/${s.slug}/crm`} style={{ ...botonPequeno, textDecoration: "none", whiteSpace: "nowrap" }}>Ver</a>
                   </td>
@@ -86,6 +89,7 @@ export default function EnLaApp() {
 
       <p style={{ fontSize: 13, color: C.suave, marginTop: 14 }}>
         «Instalan»: pases emitidos que acabaron en un Wallet. «Vuelven»: clientes con más de una visita.
+        «Dueño» y «Caja»: la última vez que entraron en la app o tocaron una tarjeta (de los últimos 60 días).
       </p>
     </div>
   );
@@ -97,6 +101,20 @@ function Total({ label, valor, color }) {
       <div style={{ fontSize: 11, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8 }}>{label}</div>
       <div style={{ fontSize: 26, fontWeight: 650, color: color || AZUL, marginTop: 6, lineHeight: 1 }}>{valor}</div>
     </div>
+  );
+}
+
+// Cuándo usó la app por última vez: hoy con la hora; si no, «hace…». Más de una semana, en ámbar.
+function Ultimo({ iso }) {
+  if (!iso) return <span style={{ color: C.tenue }}>—</span>;
+  const d = new Date(iso);
+  const dias = (Date.now() - d) / 864e5;
+  const esHoy = d.toDateString() === new Date().toDateString();
+  const texto = esHoy ? `hoy ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}` : hace(iso);
+  return (
+    <span title={d.toLocaleString("es-ES")} style={{ whiteSpace: "nowrap", color: dias > 7 ? C.ojo : C.suave }}>
+      {texto}
+    </span>
   );
 }
 

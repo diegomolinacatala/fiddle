@@ -775,57 +775,11 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
 
 ## Imprimibles del mostrador (12-12-2026)
 
-Ver [docs/IMPRIMIBLES.md](docs/IMPRIMIBLES.md) y `src/lib/imprimibles/`. Tienda → «QR y tag del
-mostrador» → **Imprimir para el mostrador** (`/<slug>/imprimir`): apaisado, vertical o el triángulo
-que se dobla de un A4, en PDF. Lo pidió Víctor, desde las tarjetas de Efecto y Forn Almenar.
-
-- **Un dibujo para la pantalla y el PDF** (`hojas.js`, puro): la vista previa lo pinta en SVG en el
-  navegador y `/api/imprimir` lo pasa a PDF con sharp. La tarjeta pequeña sale de `camposDelPase`,
-  `stripDelPase` y `svgLogo`, como el pase. Las letras van en trazos (`letras.js`, nada de `<text>`).
-- **Los diseños son variantes del de color** (el original, con marco y QR grande): los de fondo
-  blanco quedaban genéricos (lo dijo Víctor). Nada de diseños «creativos» aparte.
-- **`/api/imprimir` se abre con la sesión del dueño o con `Authorization: Bearer
-  <CLAVE_API_IMPRIMIR>`** (para pedirlo sin navegador); el middleware la deja pasar y la ruta mira
-  las dos. La llave vive en Vercel y en `.env.local`, nunca en el repo.
+Ver [.claude/rules/imprimibles.md](.claude/rules/imprimibles.md) (se carga sola al tocar sus ficheros).
 
 ## La tarjeta del dueño (de prueba, desde el 16-11-2026)
 
-Ver [docs/TARJETA-DUENO.md](docs/TARJETA-DUENO.md) y `src/lib/dueno/`. Un pase de Wallet para
-el DUEÑO: el informe de la última semana entera cada lunes y, cuando «lo que dicen los
-números» tiene algo que se puede hacer hoy, un aviso con el enlace a Avisos → Enviar relleno.
-
-- **No comparte nada con el pase de los clientes**: su web service es `/api/dueno` (una sola
-  ruta a propósito: en dev cada función tiene su `/tmp`), firma con el Pass Type ID GENERAL
-  (no debe apilarse con las tarjetas de la tienda) y lleva los colores de fiddle, no los de
-  la tienda. Lo de `lib/apple/pase.js`, `/api/wallet` y `/api/pase` no se toca por ella.
-- **Todo vive en `negocio.tarjetaDueno`** (config, sin tabla): serial, token, los iPhone
-  registrados y lo último que calculó el reloj. Lleva el token del pase: **nunca sale a un
-  navegador** (`negocioDelPersonal` lo quita; la caja es una cuenta compartida) y ninguna
-  ruta que guarda config lo deja escribir.
-- **Apagada de partida** (`tarjetaDueno.activa`). La enciende el admin en `/admin/<slug>` → «Tarjeta del dueño» (y la semilla de dev). Apagar no borra: al reencender es la misma (serial y token). «Cambiar la llave» es la forma de anular un pase perdido: token nuevo y sin iPhone.
-- **Vive en Tienda, debajo del QR** (`manager/TarjetaDueno.js`), plegada en una línea; no en
-  Ajustes (desde el 18-11-2026). Al abrirla, lo que el dueño elige recibir
-  (`tarjetaDueno.recibir`, `lib/dueno/recibir.js`: el resumen del lunes, ideas para sus
-  clientes y cuántas a la semana) y su tarjeta. `PUT /api/dueno/recibir` solo escribe esas
-  tres claves. Una opción nueva = una clave ahí y su efecto en `estado.js` o `pase.js`.
-- **En el ordenador, un QR para el iPhone** (`manager/AnadirEnIphone.js`); en el iPhone, el
-  botón. El QR lleva una llave firmada de 10 minutos atada al token del pase
-  (`lib/dueno/enlace.js`): `/api/dueno/pase?t=` es la ÚNICA descarga sin sesión, y el
-  middleware la deja pasar solo sin `?b=`.
-- **Solo cifras**: ni nombres, ni códigos, ni seriales de clientes en el pase ni en sus enlaces.
-- **Los botones de debajo son de Apple** (`featuredActions`, iOS 27, dos como mucho,
-  `accionesDelDueno`): el texto y el icono salen del `type`, que tiene que ser de su lista.
-- **Las claves de los campos son fijas y los campos están siempre**: un campo nuevo no
-  suena; suena el que cambia de valor con `changeMessage` en la versión nueva. `semana`
-  cambia cada lunes (su mensaje es el informe); `aviso` lleva `changeMessage` solo con
-  aviso y vuelve a «PREMIOS DADOS» en silencio.
-- **Nada sale solo hacia los clientes**: el aviso al dueño le lleva a Enviar ya relleno
-  (`enlaceDeAccion`), como el botón de «lo que dicen los números». Un aviso nuevo para el
-  dueño = una observación con `accion` en `lib/observaciones.js`, no un caso aquí.
-- **La banda se dibuja entre x=42 y x=333**: Wallet la pinta a 139 de alto y recorta los
-  lados (`WALLET` en `lib/vistaWallet.js`). El número grande va dibujado, no en un campo.
-- **En dev el iPhone no llega al web service** (la web de dev está tras el acceso de
-  Vercel): la tarjeta se instala y se ve, pero no se actualiza ni suena.
+Ver [.claude/rules/tarjeta-dueno.md](.claude/rules/tarjeta-dueno.md) (se carga sola al tocar sus ficheros).
 
 ## Contraseñas
 
@@ -948,236 +902,27 @@ el **PIN por defecto** (la propuesta es "solo para premios") y si se entra con
 
 ## El alta sola desde la web (/alta, 20-11-2026)
 
-Ver [`src/lib/alta.js`](src/lib/alta.js) y [`src/app/api/alta/route.js`](src/app/api/alta/route.js).
-
-- **Una cafetería se da de alta sin nosotros**: nombre, su nombre, email, teléfono y el local
-  marcado en el mapa (OpenStreetMap: Nominatim y teselas, lo único que abre la CSP). La tienda
-  nace en el plan **Gratis** (en la misma escritura: `crearNegocio(datos, extra)`; sin plan sería
-  Pro), con `ubicaciones` en ese punto, `negocio.alta` (quién y dónde, solo para el admin:
-  `negocioDelPersonal` lo quita) y los interruptores de automáticos y plantilla encendidos, que es
-  lo que promete la web (cada regla sigue naciendo apagada). Si viene de «Diseña tu tarjeta», con ese diseño
-  (`sessionStorage` `fiddle:eleccion`, `temaDe` de `home/tarjeta/opciones.js`).
-- **Después va a `/invitacion#<token>`** (alcance `alta`): elige su contraseña y la de la caja como
-  cualquier tienda nueva. No hace falta proveedor de correo para empezar.
-- **Lo que frena los abusos es saber dónde está el local**: no hay correo verificado (aún no hay
-  cuentas de persona). Cada alta queda en `auditoria` y en su ficha de `/admin/<slug>`, con aviso
-  si hay otra tienda a menos de `METROS_MISMO_LOCAL`. Si algo huele mal, se la llama o se va.
-  Además: límite por conexión (`alta`, 3 por hora), campo trampa y nada desde otra web.
-- **El teléfono lleva su prefijo** (11-12-2026, lo pidió Víctor; `lib/prefijos.js`, `alta/Telefono.js`):
-  bandera y prefijo delante (España de partida) con buscador por nombre o cifras, y escribir o
-  pegar «+52…» cambia el país solo. Se manda «+34 612…». Las banderas son SVG redondos de `public/banderas/`
-  (circle-flags, MIT; no emojis: en Windows salían como «ES»). Un país nuevo, con su fichero.
-- **Lo que para un alta queda apuntado** (`apuntarParada` en `alta/Formulario.js`): un clic
-  «Alta parada: <campo>» (o «rechazada» si lo dice el servidor, «fallida: <estado>» si falla)
-  por campo, el teléfono con su prefijo. Solo el nombre del campo, nunca lo escrito. Se ve en
-  `/admin` → Web.
-- **Cada alta nos llega por correo** (10-12-2026, `lib/avisoDeAlta.js`): a `CORREO_ALTAS` o al de
-  `home/datos.js`, con la tienda, el `ref`, su plan, su ficha del admin, el enlace del tap y su QR.
-  Sale tras contestar (`after`), nunca frena ni tumba el alta y sin Resend no hace nada.
+Ver [.claude/rules/alta.md](.claude/rules/alta.md) (se carga sola al tocar sus ficheros).
 
 ## La web (/home)
 
-Lo que se le da a una cafetería que aún no es cliente: qué es, cómo va, precios y
-contacto (`app/home/`). Estática: no lee la base ni la sesión.
-
-- **Precios, teléfono y correo viven en `app/home/datos.js`** y en ningún otro sitio
-  (13-10-2026). Desde el 24-11-2026, tres planes: **Gratis** (0 €, para siempre, hasta 50
-  tarjetas en uso y con todo; su botón lleva a `/alta`), **Básico** (29 €/mes o 276 € al año:
-  23 €/mes; sin límite, promociones y estadísticas) y **Pro** (49 €/mes o 468 € al año: 39 €/mes;
-  sin límite y con todo). Los de pago se los dejamos montados y se piden por WhatsApp; Ajustes →
-  Tu plan saca sus precios de aquí.
-  Lo que dice cada plan es lo que la app hace hoy. Lo que la app DEJA a cada plan está en
-  `/admin` → Planes (ver «Los planes»): esta página no lo lee, así que si cambia allí se cambia
-  aquí a mano.
-- **«Ya funciona en cafeterías»** (`home/Cifras.js`, antes de los precios): dos cifras
-  reales de La Delicantería (los segundos hasta tenerla en el Wallet y las visitas por
-  semana), en `DELICANTERIA` de `datos.js` con cómo se sacaron (09-11-2026). Cifras fijas,
-  no se leen de la base. Si se actualizan, solo semanas enteras y sin festivos.
-- **El correo de contacto** (`home/Correo.js`): con dedo, `mailto:`; con ratón, Gmail web
-  con el correo escrito (un `mailto:` en un ordenador sin app de correo no hace nada).
-  Al lado, «Copiar».
-- **«Sabes quién vuelve»** (`home/Panel.js`) enseña el panel del dueño con los nombres y
-  frases de la app y números de ejemplo. Los grupos y el aviso de ubicación se importan
-  (`GRUPOS`, `ubicacionesApple`); las etiquetas de las cifras y la frase de «Lo que dicen
-  los números» están copiadas del Resumen: si cambian allí, se cambian aquí.
-- **Las tarjetas de ejemplo son de verdad** (`demo.js`): tiendas inventadas con un estilo
-  de partida, pintadas con `CaraDelPase`, y el aviso sale de `camposDelPase`. Nunca un
-  kit de marca ni una tienda real. Salen de UN catálogo (`DISENOS`, 14-10-2026): cada una
-  con su paleta (NO la de fiddle: se enseña la variedad) y todas «Tu cafetería», nunca un
-  nombre inventado que parezca un cliente. El móvil de la portada pasa una cada 2,2 s
-  (`CARRUSEL`; quién se ve lo decide `Carrusel.js`) y las dos cintas de tarjetitas que
-  separan secciones (`CINTAS`, `Cinta.js`) no repiten diseño entre sí. **Lo básico** (07-11-2026): sobre todo la
-  marca que se llena y dos cartillas lado a lado (la taza a la derecha: a la izquierda su asa
-  pisa la cifra), café y cookies; nada de la banda «oscura» (lleva el poste de barbería),
-  rayas ni porciones. Un diseño nuevo se mira rasterizado antes de entrar. Con el ratón
-  encima, la cinta frena hasta pararse y la tarjeta de debajo se acerca y se inclina
-  (`Desfile.js`, un bucle de rAF: el panel oculto de Claude no lo mueve, se mira en Chrome sin
-  ventana). Una novedad del
-  pase que se quiera enseñar = una entrada en `DISENOS`. «● Abierto hasta…» lo escribe
-  `estadoParaPase`. Un test fija el contraste de cada una.
-- **En el móvil es otra página** (`estiloMovil.js`, `CONSULTA_MOVIL`: hasta 759 px y el
-  móvil en horizontal): menú desplegable (`Menu.js`), pasos, panel y precios en filas que
-  se deslizan con pestañas o puntos (`Indicador.js`) y WhatsApp siempre abajo
-  (`BarraMovil.js`). Lo que se diga en /home se mira a 320, 375 y 430 px y en horizontal.
-- **Los precios entran por tiempo, no con el scroll** (`Aparece.js`): con la entrada de
-  `.revela` (opacidad atada al scroll) la tarjeta clara se quedaba sucia a medio bajar.
-- **La marca**: el lacre de `lib/lacre.js` (desde el 10-11-2026: cera que se derrite, anillo y
-  la f recortada, con el nombre en trazos; las demás propuestas y el violín de antes están en el
-  vault, en «Logo de Fiddle») y la paleta de `app/home/paleta.js` («Verde y
-  espresso» desde el 13-10-2026: verde botella para la marca y camel, avena, visón y espresso,
-  más el papel y los tintes que salen de ellos). El verde y el espresso se distinguen siempre:
-  son las dos bandas oscuras y no pueden parecer el mismo color. Los colores
-  de la marca en la web, todos de ahí (el iPhone de la portada lleva los de iOS). El logo viejo («f.» rosa)
-  sigue en el Perfil de Empresa de Google Wallet hasta que se suba `docs/marca/fiddle-lacre-1024.png`.
-- **`fiddle.es` (la raíz) es la web**: sin sesión, `/` lleva a `/home`; con sesión, a su
-  sitio (`sitioDeSesion`: panel, caja o admin). «Entrar» va a `/login`, que a quien ya está
-  dentro también lo manda a su sitio (salvo con `next`: ahí lo manda el middleware y tiene
-  que poder entrar con otro usuario). El login enlaza de vuelta a `/home`. `home` está en
-  `RESERVADOS`.
-- Las imágenes (icono, vista previa de WhatsApp, logo para subir) salen de
-  `scripts/gen-marca-web.mjs` y van en `public/marcas/`, que no pasa por el middleware.
-- **Las medidas de la tarjeta salen de una captura de iPhone** (`WALLET` en `lib/vistaWallet.js`,
-  09-11-2026): 360 × 506 puntos, y la banda a 139 de alto aunque el PNG sea de 123 (Wallet la
-  agranda y recorta los lados). Las usan `CaraDelPase` y `PaseVista`. La letra es la San
-  Francisco donde existe; en Windows y Android, Inter (`FUENTE_PASE`, `app/fuentePase.js`): Apple
-  no deja servir la suya. /p y la página de la tienda no cargan Inter a propósito.
-- **«Diseña tu tarjeta» se contesta de un toque** (`home/tarjeta`, 09-11-2026): elegir pasa solo
-  al siguiente paso; con botón, solo el color (se desliza) y el nombre (se escribe). El orden es
-  `SECCIONES`. El premio sale del icono (`ICONOS`), no se elige.
-- **La tarjeta del probador se pinta al doble y la cámara la encoge** (`RESOLUCION`, el `zoom` de
-  `.prob-tarjeta`): un `transform` agranda lo ya pintado y se veía borroso. Y la sombra es UNA,
-  fuera de las capas del fundido: con una por capa, al quitar la vieja saltaba de golpe.
-- **Quien termina deja un email, un teléfono o los dos, sin verificar** (con uno basta;
-  `leerContactos`, `POST /api/interesados`, tabla `interesados`, cada uno cifrado en su columna)
-  y sale en `/admin` → Interesados con la tarjeta que diseñó. Antes de llevarlo a `main`, crear
-  la tabla (`schema.sql`).
-- **Guardada, el probador se cierra** (10-11-2026, lo pidió Víctor): el panel entero (pestañas,
-  flecha de atrás, pasos) pasa a «Tarjeta guardada» y la tarjeta ya no lleva a ningún paso. Con
-  «Hecho» dentro del último paso se volvía atrás y se mandaba otra vez, una fila por vuelta.
+Ver [.claude/rules/web.md](.claude/rules/web.md) (se carga sola al tocar sus ficheros).
 
 ## La cuenta de la web, los `?ref=` y los correos con píxel (01-12-2026)
 
-Ver [`src/lib/analitica.js`](src/lib/analitica.js). Lo pidió Víctor: saber qué pasa en la web,
-de dónde llega la gente y si abren los correos que mandamos.
-
-- **Nuestra, sin nada de fuera**: `/api/web` guarda vistas, toques y metas (`alta`, `interesado`)
-  en la tabla `web`. Solo en /home, la demo y /alta (`app/Analitica.js`), nunca en las páginas de
-  una tienda ni del personal. Sin cookies ni IP: el visitante es una huella que cambia cada día.
-  Se borra a los `MESES_WEB` (pasada diaria). Lo ve el admin en `/admin` → Web.
-- **Nuestros dispositivos no cuentan**: `localStorage` `fiddle:yo` (lo pone entrar en /admin, o
-  `?yo=1`; `?yo=0` lo quita) y el servidor ignora lo que llega con sesión de admin.
-- **`?ref=` (o `utm_source`)** se queda en la pestaña (sessionStorage) y, `DIAS_REF` (30) días, en
-  el dispositivo (localStorage `fiddle:ref-recordado`, solo el ref y su plazo; gana el último
-  enlace; 10-12-2026, lo dice /privacidad). Se quita de la barra; va en cada evento, en
-  `negocio.alta.ref` y en `interesados.ref`. `/` pasa la query a /home. **Lo que `normalizarAlta`
-  deja fuera se pierde al primer guardado de la tienda**: un campo nuevo de `alta` va ahí.
-  Un enlace por canal y por reel (`ig-bio`, `ig-reel-<tema>`…): un `ref` para todo no dice qué funciona.
-  Los enlaces se arman en Web → «Enlace para saber de dónde llegan».
-- **Correos con píxel** (`/admin` → Correos, tabla `correos`, `/api/abierto/<id>`): para los que
-  mandamos a mano desde Gmail. Una apertura es una pista: el Mail del iPhone baja las imágenes
-  solo y abrirlo desde «Enviados» también cuenta. Los correos de la lista de espera (a clientes
-  de una tienda) van SIN píxel a propósito.
-- **SEO y asistentes**: `app/robots.js` (fuera de producción, `Disallow: /`), `app/sitemap.js`,
-  `/llms.txt` y el JSON-LD de /home salen de `app/home/seo.js`, con los precios de `datos.js`.
-  Lo que diga ahí tiene que ser lo que la app hace hoy, y sin clientes con nombre. Las
-  **Preguntas** de /home (`PREGUNTAS`) van también en la FAQPage y en llms.txt; la **guía**
-  (`/home/guia`) es la página para «tarjeta de fidelización para cafeterías».
-- **La web pública vive en www.fiddle.es** (`urlWeb()`, `esRutaWeb` en `lib/url.js`): en producción,
-  el middleware manda ahí /home, /alta, /privacidad, llms.txt, robots y sitemap desde cualquier otra
-  dirección. NO es `appUrl()`, que va dentro de los pases: la caja, /p, /w y las tiendas no se mueven.
-  **El QR y el NFC del mostrador sí van a www.fiddle.es** (10-12-2026, lo pidió Víctor; `urlTap` en
-  `lib/url.js`), salvo las tiendas que ya lo tienen impreso o grabado con la de antes (`TAP_EN_APP`:
-  La Delicantería). Las dos direcciones sirven la misma app; un enlace del mostrador nuevo pasa por `urlTap`.
-- **La demo, paso a paso** (tipo `paso`, `Experiencia.js`) y los botones con `data-clic` («Portada:
-  demo»): cambiar el texto de un botón no parte sus cuentas. Un botón nuevo importante lleva el suyo.
-- **El enlace de un correo** (`/api/ir/<id>`) cuenta clics y lleva SIEMPRE a /home?ref=correo: el
-  destino no sale de la URL (nada de redirigir a donde diga el enlace).
+Ver [.claude/rules/web.md](.claude/rules/web.md) (se carga sola al tocar sus ficheros).
 
 ## El uso del panel (/admin/<slug> → Uso, 10-12-2026)
 
-Lo pidió Víctor con Forn Almenar recién dada de alta sola: ver si una tienda nueva entra, qué
-mira y dónde se atasca. Ver [`src/lib/uso.js`](src/lib/uso.js).
-
-- **`UsoPanel` (en el layout de `[negocio]`) solo con la sesión de dueño o caja de ESA tienda**:
-  manda cada pantalla, cada toque en algo con `data-uso` y cuándo se esconde la pestaña a
-  `/api/uso`, que saca la tienda y el rol de la SESIÓN (nunca del cuerpo) y contesta 204 a todo.
-  La sesión del admin y los dispositivos `fiddle:yo` no cuentan. Tabla `uso`, se borra a los
-  `MESES_USO` (pasada diaria); lo dice /privacidad. Antes de llevarlo a `main`, crear la tabla.
-- **Nunca el texto de la pantalla**: en el panel hay nombres y notas de clientes. Solo la ruta
-  (sin slug ni seriales, `rutaDeUso`) y etiquetas escritas en el código: `data-uso="…"` o
-  `apuntarUso("…")`. `Bloque` (su botón y su interruptor, con el título) y `Solapas` ya lo llevan.
-  Un botón importante nuevo lleva su `data-uso`; nunca con un nombre o un texto del cliente dentro.
+Ver [.claude/rules/uso.md](.claude/rules/uso.md) (se carga sola al tocar sus ficheros).
 
 ## El tablero de tareas (/admin → Tareas)
 
-Un Trello de Víctor y Diego (16-11-2026, `lib/tareas.js`, `admin/Tareas.js`). Es de la
-plataforma: no llega a ninguna tienda.
-
-- **Una fila por tarea en la tabla `tareas`**, no un JSON en `plataforma`: si los dos mueven a
-  la vez, cada uno toca SU fila. Las etiquetas (nombre y color, `#rrggbb`) sí van en
-  `plataforma` (`etiquetas_tareas`; las de partida hasta que se toquen). Antes de llevarlo a
-  `main`, crear la tabla (`schema.sql`).
-- **Va a la par con `Tareas/` del vault** (`lib/sincronia.js`, `scripts/sincronizar-tareas.mjs`,
-  `npm run tareas`). Columnas y responsables son los mismos (`estado` pendiente / en curso /
-  esperando / hecha; `responsable` Víctor, Diego o Ambos) y la etiqueta va en la nota como
-  `etiqueta:` con su nombre. La pareja se reconoce por `tablero: <id>` en la nota y la columna
-  `vault = { archivo, base }` en la fila: `base` es cómo quedó cada campo en la última vuelta,
-  y con eso gana el lado que cambió (los dos: el último, y lo dice). **Borrar en el tablero
-  borra la nota** (01-12-2026, lo pidió Víctor: el vault se llenaba de tareas viejas): la fila
-  queda de lápida (`borrada`, fuera de la pantalla) y la siguiente `npm run tareas` borra la
-  nota y luego la fila; queda en el historial de git del vault. Una fila que falta SIN lápida
-  solo deja la nota `descartada` (borrar pide lápida: así una base equivocada no vacía el
-  vault). `descartada` en el vault la saca del tablero; una tarea nueva en cualquiera de los
-  dos entra en el otro. Fecha límite, prioridad, tienda y
-  «Por decidir» son solo del vault. El script lee la base de `.env.local` y, sin `--aplicar`,
-  no toca nada.
-- El orden es `orden`: la hora al crearla y la mitad entre las vecinas al soltarla
-  (`ordenEntre`). «Hecho» va por `terminada`, la última arriba.
-- Se arrastra con el ratón; en el móvil la columna se cambia desde la propia tarea (arrastrar
-  al tacto no es fiable). **Lo que mueve el otro aparece solo** (16-11-2026, lo pidió Víctor):
-  con el tablero a la vista, `useEnVivo` pregunta cada 5 s por `GET /api/admin/tareas?huella=1`
-  (`huellaDeTareas`: tres consultas de una fila) y solo si cambió pide el tablero entero.
-- Quitar una etiqueta no toca las tareas: salen sin etiqueta.
-- **Es una pantalla APARTE: `/admin/tareas`** (16-11-2026, lo pidió Víctor), a pantalla completa y sin la cabecera del admin, con un «‹ fiddle» para volver. Sus piezas y estilos (`tk-…`) los comparte con el CRM en `app/admin/tablero.js`, y **desde el 13-12-2026 llevan el vidrio de la app** (lo pidió Víctor): la página pone `<EstiloModerno />` y los paneles beben de sus variables (`--c-panel`, `--vidrio-filo`…). Iconos propios (`TRAZOS`), no `app/Icono.js`. En `/admin`, «Tareas» es un enlace.
-- **La tarjeta es su color**: la etiqueta la rellena entera (`tintaSobre` elige letra blanca u oscura); lo terminado va en blanco con su punto. Listas que se desplazan por dentro, tarea nueva escrita en su lista, y al arrastrar queda el hueco donde caería. Terminar, archivar y borrar salen al pasar el ratón; con el dedo, dentro de la tarea.
-- **Lo que mete Claude va abajo, en montones** (`esDeClaude`, `repartir`): las que entran del vault llegan sin `autor` y se apilan por etiqueta en «De Claude». Un montón se abre y cada tarea tiene ahí «Al tablero» (`adoptar` en el PATCH: el autor lo pone la sesión), archivar y borrar. Lo creado en el tablero lleva siempre autor.
-- **Nada pregunta «¿seguro?»** (01-12-2026, lo pidió Víctor): borrar, archivar, terminar y subir
-  se hacen al momento y el aviso de abajo lleva «Deshacer» (o la tecla Z; `borrada: false` en el
-  PATCH). El aviso se pinta dentro de la ventana abierta: fuera, `showModal` lo deja inerte.
-  Editar una tarea guarda al cerrar.
-- **Repasar, como fichas** (`Repaso` en `admin/Tareas.js`): las de Claude (botón del muelle, del
-  montón o la R) y las del tablero sin tocar en `DIAS_PARA_REPASAR` (`paraRepasar`, botón de la
-  barra), de una en una: izquierda borrar, arriba se queda / sigue, derecha al tablero / hecha.
-  Se arrastra, o tres botones, o las flechas; «Atrás» deshace (`adoptar: false` devuelve una a
-  Claude). Teclas del tablero: N, /, R, Z.
-- **Archivar no borra** (`archivada`, una fecha): la quita de la vista sin tocar el vault; se devuelve o se borra desde el archivo. Archivar y borrar salen al pasar el ratón; con el dedo, dentro de la tarea. Antes de llevarlo a `main`, añadir las columnas `archivada` y `borrada` (`schema.sql`).
+Ver [.claude/rules/tareas.md](.claude/rules/tareas.md) (se carga sola al tocar sus ficheros).
 
 ## El CRM (/admin/crm, 13-12-2026)
 
-Las cafeterías con las que hablamos y en qué punto está cada una. Ver [`src/lib/cartera.js`](src/lib/cartera.js)
-y [`src/lib/sincroniaCartera.js`](src/lib/sincroniaCartera.js). Sustituye a la pantalla que comparaba las
-tiendas de fiddle, que sigue dentro como la vista «En fiddle» (`admin/crm/EnLaApp.js`, `/api/admin/crm`).
-
-- **Es para MIRAR; lo apunta sobre todo Claude** (lo pidió Víctor): junta el vault, nuestras
-  conversaciones y el grupo de WhatsApp, lo escribe en el vault y sincroniza. A mano solo se crea una
-  cafetería, se mueve de etapa, se pone el próximo paso y se apunta algo que pasó. No añadir más a mano.
-- **Una cuenta = una cafetería**, sea tienda en fiddle (`negocio`, su slug) o no. Tablas `cartera` y
-  `cartera_actividad` (lo que pasó: visitas, llamadas, WhatsApp, notas y cada cambio de etapa, que
-  apunta el servidor). Las cuentas no se borran: «No sigue» o «No volvemos».
-- **No todas importan**: `prioridad` alta (estrella), media o baja («No volvemos»: visitamos muchas a
-  las que no vamos a volver). Las de baja y las cerradas no salen salvo con «Todas», ni se enfrían.
-- **Las etapas son los `estado` del vault con el mismo nombre** (`ETAPAS`). «Quiere pagar» es de ahora
-  y puede quitarse pronto: se borra su entrada y las que estén en ella pasan a «Probando» (`RETIRADAS`).
-- **Hoy**: se pasó la fecha, hoy, esta semana, se enfrían (días sin nada según la etapa, `dias`), sin
-  próximo paso, y las tiendas dadas de alta solas que aún no están (un botón las mete en «Probando»).
-- **A la par con `Tiendas/`** (`npm run cartera`), como las tareas: `crm: <id>` en la nota y
-  `vault = { archivo, base }` en la fila. Van y vienen los `CAMPOS` (etapa ↔ `estado`, quién ↔
-  `responsable`, próximo paso ↔ `proxima_accion`, tienda ↔ `slug`…). Solo del vault (aquí se leen): el
-  `## Resumen`, las personas de `Personas/` y las citas de `Citas/`. El historial de aquí va a la nota
-  en `## Historial` (`- AAAA-MM-DD · Tipo · Quién: texto ^crm-<id>`); una línea sin `^crm-` que
-  escribe Claude entra aquí y se marca. `personas` va cifrado (lleva teléfonos).
-- Mismas piezas y mismo vidrio que el tablero de tareas (`app/admin/tablero.js`). En dev, cafeterías
-  inventadas (`carteraDePrueba` en `datosDePrueba.js`), nunca las del vault.
+Ver [.claude/rules/crm-ventas.md](.claude/rules/crm-ventas.md) (se carga sola al tocar sus ficheros).
 
 ## Pantallas en el móvil
 

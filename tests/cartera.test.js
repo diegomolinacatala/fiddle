@@ -126,6 +126,13 @@ describe("cartera: a la par con el vault", () => {
     actividades: [],
   });
 
+  it("sin personas en el vault no borra las que trae el CRM (el contacto de un alta)", () => {
+    const { estado } = vuelta(inicio());
+    const conAlta = estado.cuentas.map((c) => ({ ...c, personas: [{ nombre: "Del alta", rol: "dueño", telefono: "611111111", email: null }] }));
+    const otra = vuelta({ ...estado, personas: [], cuentas: conAlta });
+    expect(otra.plan.cambiarFila.filter((c) => "personas" in c.cambios)).toHaveLength(0);
+  });
+
   it("importa la tienda con sus personas, su resumen y sus citas, y la segunda vuelta no hace nada", () => {
     const { plan, estado } = vuelta(inicio());
     expect(plan.importar).toHaveLength(1);
