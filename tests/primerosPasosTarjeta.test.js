@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { PALETAS } from "@/app/home/tarjeta/opciones";
+import { regaloVigente, regaloDeAlta, regaloVisible } from "@/lib/regalo";
+import { clienteDeEjemplo } from "@/app/[negocio]/primeros-pasos/tienda";
 import {
   paletaDe, iconoDe, fondoDe, negocioConCambios, cuerpoDeGuardar, conCambio,
-  metasPosibles, estadoParaEscena, sugerenciasDePremio,
+  metasPosibles, estadoParaEscena, sugerenciasDePremio, regaloElegido,
 } from "@/app/[negocio]/primeros-pasos/tarjeta";
 
 const tienda = (extra = {}) => ({
@@ -107,6 +109,48 @@ describe("cuerpoDeGuardar", () => {
     const antes = JSON.stringify([n, c]);
     cuerpoDeGuardar(n, c);
     expect(JSON.stringify([n, c])).toBe(antes);
+  });
+});
+
+describe("el regalo de puntos", () => {
+  const regala = (n) => tienda({ regalos: [{ n, desde: "2026-03-01T00:00:00.000Z" }] });
+
+  it("parte de lo que la tienda ya regala y se limita a la meta elegida", () => {
+    expect(regaloElegido(tienda(), {})).toBe(0);
+    expect(regaloElegido(regala(2), {})).toBe(2);
+    expect(regaloElegido(tienda(), { regalo: 3 })).toBe(3);
+    expect(regaloElegido(tienda(), { regalo: 9 })).toBe(5);
+    expect(regaloElegido(tienda(), { regalo: 3, meta: 3 })).toBe(2);
+  });
+
+  it("la escena enseña el regalo elegido, y sin tocarlo el que la tienda ya regala", () => {
+    const n = tienda();
+    expect(negocioConCambios(n, {}).regalos).toBeUndefined();
+    const previo = negocioConCambios(n, { regalo: 2 });
+    expect(regaloVigente(previo)).toBe(2);
+    const cliente = clienteDeEjemplo(previo, { puntos: 2 });
+    expect(cliente.sellos).toBe(2);
+    expect(cliente.premios).toBe(0);
+    expect(regaloVisible(previo, cliente)).toBe(2);
+    expect(regaloDeAlta(previo, cliente.creado)).toBe(2);
+    // Sin tocarlo, lo que la tienda ya regala, y el cliente de ejemplo lo enseña.
+    const yaRegala = negocioConCambios(regala(2), {});
+    expect(regaloVigente(yaRegala)).toBe(2);
+    expect(regaloVisible(yaRegala, clienteDeEjemplo(yaRegala, { puntos: 2 }))).toBe(2);
+  });
+
+  it("solo se guarda si cambia respecto a lo que regala hoy", () => {
+    expect(cuerpoDeGuardar(tienda(), { regalo: 0 })).toBeNull();
+    expect(cuerpoDeGuardar(regala(2), { regalo: 2 })).toBeNull();
+    expect(cuerpoDeGuardar(tienda(), { regalo: 2 })).toEqual({ regalo: 2 });
+    expect(cuerpoDeGuardar(regala(2), { regalo: 0 })).toEqual({ regalo: 0 });
+    expect(cuerpoDeGuardar(tienda(), { regalo: 4, meta: 3 })).toEqual({ meta: 3, regalo: 2 });
+  });
+
+  it("con dos cartillas no se toca", () => {
+    const dos = tienda({ cartillas: [{}, {}] });
+    expect(cuerpoDeGuardar(dos, { regalo: 2 })).toBeNull();
+    expect(negocioConCambios(dos, { regalo: 2 }).regalos).toBeUndefined();
   });
 });
 

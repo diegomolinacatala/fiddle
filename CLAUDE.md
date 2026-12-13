@@ -427,6 +427,26 @@ galletas o tazas llenas, solo las que tiene (nada de huecos claros), pegadas a l
 cuenta; los demás los dice su campo. Por eso la clave de la banda en caché
 (`lib/apple/imagenes.js`) lleva `guardados` y `guardados2`.
 
+## Puntos de regalo al empezar
+
+Ver [`src/lib/regalo.js`](src/lib/regalo.js). La tarjeta nueva no empieza en 0/6 sino en
+2/8: las mismas visitas, pero con camino hecho el cliente vuelve más (13-12-2026). Se elige
+en la demo de la web, en los primeros pasos y en el editor (Tienda → Editar tarjeta → la
+primera cartilla). Nunca llena la cartilla (`regaloValido`) y solo vale en la primera.
+
+- **Sin columna en `clientes`**: la tienda guarda cuántos regala y desde cuándo
+  (`config.regalos`, `[{n, desde}]`; del manager llega `regalo` y `saveNegocio` lo apunta).
+  Cuántos de los puntos de un cliente fueron regalo sale de su `creado`: encenderlo hoy no
+  marca a los de antes y cambiar de 2 a 3 no cambia a los de ayer.
+- **La tarjeta nace con ellos** (`emitirPase` → `crearCliente({ sellos })`). Al fusionar dos
+  tarjetas del mismo iPhone, el regalo cuenta una vez (`regaloRepetido`).
+- **Se ve como regalo hasta el primer premio** (`regaloVisible`): lacito en cada casilla
+  regalada y «2 de regalo» bajo la cuenta en los demás modos (`dibujo.js`); recién sacada,
+  la fila del pase dice «2 PUNTOS DE REGALO» en vez de «PREMIO», y el reverso lo cuenta.
+  Por eso la tarjeta web recibe `creado` y `regalos`.
+- Subir la meta para «que sigan siendo las mismas visitas» lo decide el dueño (el editor
+  lo ofrece de un toque): la meta también cuenta para quien ya tiene tarjeta.
+
 ## Android
 
 Ver [docs/ANDROID.md](docs/ANDROID.md) y [docs/GOOGLE-WALLET.md](docs/GOOGLE-WALLET.md).

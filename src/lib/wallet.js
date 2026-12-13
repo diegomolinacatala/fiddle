@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from "crypto";
+import { sellosDeAlta, textoRegalo } from "./regalo";
 import {
   getNegocio, crearCliente, listClientes, tocarClientesDeNegocio,
   pushTokens, destinosDeAviso, borrarDispositivosPorToken, borrarDispositivos, addEvento, contarTarjetas,
@@ -65,9 +66,12 @@ export async function emitirPase(slug, { origen = null, nombre = null } = {}) {
   const authToken = randomBytes(24).toString("hex"); // autentica al iPhone ante el web service
 
   // `avisoVersion`: qué aviso de privacidad había al darse de alta (docs/RGPD.md, 2.6).
-  const cliente = await crearCliente({ serial, negocio: slug, authToken, origen, nombre, avisoVersion: VERSION_AVISO });
+  // Nace con los puntos de regalo de la tienda (lib/regalo.js): 2/8 en vez de 0/6.
+  const regalo = sellosDeAlta(negocio);
+  const cliente = await crearCliente({ serial, negocio: slug, authToken, origen, nombre, avisoVersion: VERSION_AVISO, sellos: regalo });
   // El alta abre el historial del cliente: sin ella, su ficha empieza en el aire.
-  await addEvento(serial, "alta", origen === "manager" ? "Pase emitido en el mostrador" : "Pase emitido", {
+  const emitido = origen === "manager" ? "Pase emitido en el mostrador" : "Pase emitido";
+  await addEvento(serial, "alta", regalo ? `${emitido}, con ${textoRegalo(regalo)}` : emitido, {
     negocio: slug,
     actor: origen || "cliente",
   });

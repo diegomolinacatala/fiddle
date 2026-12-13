@@ -39,6 +39,7 @@
 
 import { svgTextoCuadrado, anchoDeTexto, ALTO as ALTO_GLIFO, GROSOR } from "./glifos";
 import { cartillasDe } from "../cartillas";
+import { regaloVisible } from "../regalo";
 import { svgTexto, anchoTexto } from "./texto";
 import { EM, ALTO_MAYUSCULA } from "./letras";
 import { DIBUJOS_PROPIOS, CAJA_PROPIA } from "./marcasPropias";
@@ -416,6 +417,70 @@ function tintaSobre(tema) {
   return !tema.cardBg || esClaro(tema.cardBg) ? "#1b1e23" : tema.cardBg;
 }
 
+// ------------------------------------------------------------ puntos de regalo
+// Los puntos con que la tienda regala la tarjeta (lib/regalo.js) se distinguen de
+// los ganados: en casillas, un lacito colgado de cada uno, como el sello de
+// «regalo» de una cartilla de papel; en los modos con cuenta, «2 de regalo» bajo
+// la cifra. Un paquete con su lazo, dibujado (nada de <text> ni de emojis).
+
+/** Un paquete con lazo, centrado en (cx, cy) y de `lado` de alto, de un color. */
+export function svgRegalo(cx, cy, lado, color) {
+  const k = lado / 100;
+  const x = (v) => n2(cx + (v - 50) * k);
+  const y = (v) => n2(cy + (v - 52) * k);
+  const caja = (x0, y0, ancho, alto, rx) =>
+    `<rect x="${x(x0)}" y="${y(y0)}" width="${n2(ancho * k)}" height="${n2(alto * k)}" rx="${n2(rx * k)}" fill="${color}"/>`;
+  // La cinta es el hueco del medio: sale del color de lo que haya detrás.
+  const lazo = (lado) => {
+    const s = lado;
+    return `<path d="M${x(50)} ${y(31)} C${x(50 - 9 * s)} ${y(30)} ${x(50 - 27 * s)} ${y(27)} ${x(50 - 25 * s)} ${y(15)}`
+      + ` C${x(50 - 23 * s)} ${y(4)} ${x(50 - 6 * s)} ${y(12)} ${x(50)} ${y(31)} Z" fill="none" stroke="${color}"`
+      + ` stroke-width="${n2(8 * k)}" stroke-linejoin="round"/>`;
+  };
+  return caja(8, 33, 38, 19, 4) + caja(54, 33, 38, 19, 4)
+    + caja(14, 56, 32, 38, 4) + caja(54, 56, 32, 38, 4)
+    + lazo(1) + lazo(-1);
+}
+
+/** El lacito que cuelga de una casilla regalada, arriba a la derecha. */
+function lacito(tema, cx, cy, d) {
+  const r = d * 0.25;
+  const bx = cx + d * 0.36, by = cy - d * 0.36;
+  const oscura = esOscura(tema);
+  const fondo = oscura ? tema.accent : tintaSobre(tema);
+  const tinta = oscura ? "#101013" : tema.accent;
+  return `<circle cx="${n2(bx)}" cy="${n2(by)}" r="${n2(r + d * 0.035)}" fill="${tinta}"/>`
+    + `<circle cx="${n2(bx)}" cy="${n2(by)}" r="${n2(r)}" fill="${fondo}"/>`
+    + svgRegalo(bx, by + r * 0.04, r * 1.25, tinta);
+}
+
+/**
+ * «2 de regalo» con su paquete, centrado en `cx` y con la línea base en `base`.
+ * Encoge si no cabe en `ancho`.
+ */
+function etiquetaRegalo(n, cx, base, tamMax, ancho, color) {
+  const texto = `${n} de regalo`;
+  const tamPara = (tam) => tam * 1.25 + anchoTexto(texto, tam);
+  const tam = Math.min(tamMax, tamMax * (ancho / tamPara(tamMax)));
+  const total = tamPara(tam);
+  const x0 = cx - total / 2;
+  const alto = tam * 0.98;
+  return svgRegalo(x0 + alto / 2, base - alto * 0.5, alto, color)
+    + svgTexto(texto, { x: x0 + tam * 1.25, y: base, tam, color, opacidad: 0.9 });
+}
+
+/**
+ * Lo que cambia en un modo con cuenta cuando hay regalo: la cifra sube un poco y
+ * debajo va la etiqueta. Sin regalo, la cifra donde siempre y nada más.
+ */
+function conEtiqueta(regalo, h, cy) {
+  return regalo > 0 ? cy - h * 0.085 : cy;
+}
+function etiquetaBajoCuenta(regalo, cx, cy, h, ancho, color) {
+  if (!(regalo > 0)) return "";
+  return etiquetaRegalo(regalo, cx, cy + h * 0.27, h * 0.105, ancho, color);
+}
+
 const forma = (tema) => piezasDeTema(tema).forma;
 const modo = (tema) => piezasDeTema(tema).modo;
 const banda = (tema) => piezasDeTema(tema).banda;
@@ -604,7 +669,7 @@ function fondoDeBanda(tema, w, h, id) {
 }
 
 /** Una casilla por sello: la cartilla de toda la vida. */
-function bandaCasillas(tema, meta, sellos, w, h, lado = 0) {
+function bandaCasillas(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const oscura = esOscura(tema);
   const casilla = forma(tema);
   // Con una marca de varias letras dentro, los sellos se emborronan: se dejan llenos a secas.
@@ -615,15 +680,16 @@ function bandaCasillas(tema, meta, sellos, w, h, lado = 0) {
   // fila (diez puntos) la primera y la última salían cortadas en el Wallet.
   return rejillaSellos(meta, w, h, 36, Math.max(36, w * lado)).map(({ cx, cy, d }, i) => {
     const lleno = i < sellos;
+    const deRegalo = lleno && i < regalo ? lacito(tema, cx, cy, d) : "";
     if (oscura) {
       return lleno
         ? svgCasilla(casilla, cx, cy, d, `fill="${tema.accent}" fill-opacity="0.18" stroke="${tema.accent}" stroke-width="4"`)
-          + (conMarca ? colocar(tema, tema.accent, cx, cy, d * 0.8) : "")
+          + (conMarca ? colocar(tema, tema.accent, cx, cy, d * 0.8) : "") + deRegalo
         : svgCasilla(casilla, cx, cy, d, `fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="3"`);
     }
     return lleno
       ? svgCasilla(casilla, cx, cy, d, `fill="${tema.accent}"`)
-        + (conMarca ? colocar(tema, tintaSobre(tema), cx, cy, d * 0.78) : "")
+        + (conMarca ? colocar(tema, tintaSobre(tema), cx, cy, d * 0.78) : "") + deRegalo
       : svgCasilla(casilla, cx, cy, d - 6, `fill="none" stroke="${tema.accent}" stroke-opacity="0.45" stroke-width="5" stroke-dasharray="14 10"`);
   }).join("");
 }
@@ -634,7 +700,7 @@ function bandaCasillas(tema, meta, sellos, w, h, lado = 0) {
  * especial — se pinta la misma marca dos veces, en fantasma y recortada por
  * abajo, así que vale para cualquiera de ellas (hasta para las letras).
  */
-function bandaRelleno(tema, meta, sellos, w, h, lado = 0) {
+function bandaRelleno(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const parte = meta > 0 ? Math.min(1, Math.max(0, sellos / meta)) : 0;
   const color = tema.accent;
   const cx = w * 0.32, cy = h / 2;
@@ -643,7 +709,9 @@ function bandaRelleno(tema, meta, sellos, w, h, lado = 0) {
   const dibujo = queSeLlena(tema, cx, cy, h * 0.84, parte, idDe(tema, meta, sellos));
 
   // Cuánto llevas, en cifras: el nivel solo se ve "a ojo".
-  return dibujo + cuenta(tema, sellos, meta, color, w * 0.72, cy, h * 0.34, encajar(w * 0.72, w * 0.5, w, lado));
+  const sitio = encajar(w * 0.72, w * 0.5, w, lado);
+  return dibujo + cuenta(tema, sellos, meta, color, w * 0.72, conEtiqueta(regalo, h, cy), h * 0.34, sitio)
+    + etiquetaBajoCuenta(regalo, w * 0.72, cy, h, sitio, color);
 }
 
 /**
@@ -743,7 +811,7 @@ const encajar = (cx, ancho, w, lado) => (lado ? Math.min(ancho, 2 * (w * (1 - la
  * figura, que es un gancho distinto: no cuentas sellos, completas algo. Vale
  * para pizza, tarta, helado o menús, y funciona con cualquier `meta`.
  */
-function bandaPorciones(tema, meta, sellos, w, h, lado = 0) {
+function bandaPorciones(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const n = Math.max(1, meta);
   const color = tema.accent;
   const cx = w * 0.33, cy = h / 2, r = h * 0.4;
@@ -762,7 +830,8 @@ function bandaPorciones(tema, meta, sellos, w, h, lado = 0) {
   // El aro de fuera cierra la figura: sin él las porciones flotan sueltas.
   const aro = `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r * 1.06)}" fill="none" stroke="${tenue(tema)}" stroke-opacity="0.22" stroke-width="3"/>`;
   return `<defs>${foco(`${id}-tarta`, color, cx, cy, r)}</defs>` + aro + trozos
-    + cuenta(tema, sellos, n, color, w * 0.74, cy, h * 0.32, encajar(w * 0.74, w * 0.46, w, lado));
+    + cuenta(tema, sellos, n, color, w * 0.74, conEtiqueta(regalo, h, cy), h * 0.32, encajar(w * 0.74, w * 0.46, w, lado))
+    + etiquetaBajoCuenta(regalo, w * 0.74, cy, h, encajar(w * 0.74, w * 0.46, w, lado), color);
 }
 
 // Una pizza de verdad no sale del color de la tienda: una pizza verde no es una
@@ -789,7 +858,7 @@ const BURBUJAS = [[0.4, 60, 0.05], [0.72, 112, 0.035], [0.44, 165, 0.045], [0.74
  * pizza muy desvaída. Sin huecos entre trozos (31-10-2026): se lee como UNA pizza
  * a la que le faltan porciones, no como un abanico. Los cortes son rayas finas.
  */
-function bandaPizza(tema, meta, sellos, w, h, lado = 0) {
+function bandaPizza(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const n = Math.max(1, meta);
   const cx = w * 0.33, cy = h / 2, r = h * 0.42;
   const id = idDe(tema, meta, sellos);
@@ -853,7 +922,9 @@ function bandaPizza(tema, meta, sellos, w, h, lado = 0) {
       }).join("")
     : "";
 
-  return defs + falta + hecho + cortes + cuenta(tema, sellos, n, tema.accent, w * 0.74, cy, h * 0.32, encajar(w * 0.74, w * 0.46, w, lado));
+  return defs + falta + hecho + cortes
+    + cuenta(tema, sellos, n, tema.accent, w * 0.74, conEtiqueta(regalo, h, cy), h * 0.32, encajar(w * 0.74, w * 0.46, w, lado))
+    + etiquetaBajoCuenta(regalo, w * 0.74, cy, h, encajar(w * 0.74, w * 0.46, w, lado), tema.accent);
 }
 
 /**
@@ -862,7 +933,7 @@ function bandaPizza(tema, meta, sellos, w, h, lado = 0) {
  * confeti y la barra se sigue leyendo. Lleva la marca de la tienda a la
  * izquierda para que no sea una barra de carga genérica.
  */
-function bandaBarra(tema, meta, sellos, w, h, lado = 0) {
+function bandaBarra(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const n = Math.max(1, meta);
   const color = tema.accent;
   // Con `lado` (la banda sola en el iPhone) todo se mete dentro de lo que no recorta:
@@ -889,7 +960,8 @@ function bandaBarra(tema, meta, sellos, w, h, lado = 0) {
 
   return `<defs>${brillo(`${id}-br`, color)}</defs>` + colocar(tema, color, cxIcono, h / 2, icono)
     + tramos
-    + cuenta(tema, sellos, n, color, cxCuenta, h / 2, h * 0.3, anchoCuenta);
+    + cuenta(tema, sellos, n, color, cxCuenta, conEtiqueta(regalo, h, h / 2), h * 0.3, anchoCuenta)
+    + etiquetaBajoCuenta(regalo, cxCuenta, h / 2, h, anchoCuenta, color);
 }
 
 /**
@@ -898,7 +970,7 @@ function bandaBarra(tema, meta, sellos, w, h, lado = 0) {
  * y no como cuenta. Las muescas de fuera dejan contar los sellos cuando son
  * pocos; dentro va la marca de la tienda.
  */
-function bandaAnillos(tema, meta, sellos, w, h, lado = 0) {
+function bandaAnillos(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const n = Math.max(1, meta);
   const color = tema.accent;
   const cx = w * 0.32, cy = h / 2;
@@ -935,7 +1007,8 @@ function bandaAnillos(tema, meta, sellos, w, h, lado = 0) {
     : "";
   return defs + brilla + pista + avance + muescas
     + colocar(tema, color, cx, cy, r * 1.05)
-    + cuenta(tema, sellos, n, color, w * 0.74, cy, h * 0.32, encajar(w * 0.74, w * 0.46, w, lado));
+    + cuenta(tema, sellos, n, color, w * 0.74, conEtiqueta(regalo, h, cy), h * 0.32, encajar(w * 0.74, w * 0.46, w, lado))
+    + etiquetaBajoCuenta(regalo, w * 0.74, cy, h, encajar(w * 0.74, w * 0.46, w, lado), color);
 }
 
 /**
@@ -943,7 +1016,7 @@ function bandaAnillos(tema, meta, sellos, w, h, lado = 0) {
  * marcas que no quieren monerías y para cartillas largas, donde cualquier
  * figura se convierte en confeti.
  */
-function bandaCifra(tema, meta, sellos, w, h) {
+function bandaCifra(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
   const n = Math.max(1, meta);
   const color = tema.accent;
   const parte = Math.min(1, Math.max(0, sellos / n));
@@ -964,10 +1037,13 @@ function bandaCifra(tema, meta, sellos, w, h) {
         + ` rx="${n2(h * 0.028)}" fill="${color}"/>`
       : "");
 
+  // El regalo, a la izquierda sobre el principio de la raya (el trozo regalado): el
+  // centro es de la cifra.
+  const deRegalo = regalo > 0 ? etiquetaRegalo(regalo, w * 0.21, h * 0.72, h * 0.095, w * 0.17, color) : "";
   const estilo = cifrasDe(tema);
-  if (estilo !== "cuadradas") return raya + cuentaNormal(grande, resto, color, w * 0.5, cy, altoG * 1.3, w * 0.8, estilo === "gruesas");
+  if (estilo !== "cuadradas") return raya + deRegalo + cuentaNormal(grande, resto, color, w * 0.5, cy, altoG * 1.3, w * 0.8, estilo === "gruesas");
 
-  return raya
+  return raya + deRegalo
     + svgTextoCuadrado(grande, { cx: izq + anchoG / 2, cy, alto: altoG, color, max: 3 })
     + svgTextoCuadrado(resto, { cx: izq + anchoG + hueco + anchoR / 2, cy: cy + h * 0.12, alto: altoR, color, max: 4 });
 }
@@ -985,7 +1061,7 @@ const PINTAR_BANDA = {
   cifra: bandaCifra,
 };
 
-export function svgStripSellos(temaGuardado, meta, sellos, estado = null) {
+export function svgStripSellos(temaGuardado, meta, sellos, estado = null, regalo = 0) {
   const tema = temaDelPase(temaGuardado);
   const [w, alto] = TAM.strip.storeCard.map((v) => v * 3);
   const arriba = estado ? ALTO_ESTADO * 3 : 0;
@@ -996,7 +1072,7 @@ export function svgStripSellos(temaGuardado, meta, sellos, estado = null) {
   return svg(w, alto, lineaDeEstado(tema, estado, w)
     // Sola en la banda, con el margen que el iPhone no recorta (LATERAL_SEGURO). Dentro de
     // las de dos cartillas (trozoDeBanda) no: esas ya dejan su margen fuera.
-    + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + pintar(tema, meta, llenos, w, h, LATERAL_SEGURO)}</g>`);
+    + `<g transform="translate(0 ${arriba})">${fondoDeBanda(tema, w, h, id) + pintar(tema, meta, llenos, w, h, LATERAL_SEGURO, Math.min(regalo, llenos))}</g>`);
 }
 
 export function svgStripCupon(temaGuardado, usado) {
@@ -1061,10 +1137,11 @@ function filaCasillas(tema, f, x, y, ancho, alto) {
   return Array.from({ length: f.meta }, (_, i) => {
     const cx = x + paso * (i + 0.5);
     if (i < Math.min(f.sellos, f.meta)) {
-      return oscura
+      const deRegalo = i < (f.regalo || 0) ? lacito(tema, cx, cy, d) : "";
+      return (oscura
         ? svgCasilla(casilla, cx, cy, d, `fill="${tema.accent}" fill-opacity="0.18" stroke="${tema.accent}" stroke-width="4"`)
           + colocar(conMarca, tema.accent, cx, cy, d * 0.8)
-        : svgCasilla(casilla, cx, cy, d, `fill="${tema.accent}"`) + colocar(conMarca, tintaSobre(tema), cx, cy, d * 0.78);
+        : svgCasilla(casilla, cx, cy, d, `fill="${tema.accent}"`) + colocar(conMarca, tintaSobre(tema), cx, cy, d * 0.78)) + deRegalo;
     }
     const trazo = oscura ? "#ffffff" : tema.accent;
     return svgCasilla(casilla, cx, cy, d - 6, `fill="none" stroke="${trazo}" stroke-opacity="${oscura ? 0.2 : 0.45}" stroke-width="4" stroke-dasharray="12 9"`)
@@ -1422,9 +1499,12 @@ export function stripDelPase(negocio, cliente, { estado = null } = {}) {
   let dibujo;
   if (esCupon) dibujo = svgStripCupon(negocio.tema, (cliente.premios || 0) > 0);
   else if (negocio.cartillas) {
-    dibujo = svgStripDoble(negocio.tema, cartillasDe(cliente, negocio), estado);
+    // Los de regalo, en la primera cartilla (lib/regalo.js): solo las casillas los marcan.
+    const regalo = regaloVisible(negocio, cliente);
+    const filas = cartillasDe(cliente, negocio).map((f, i) => (i === 0 && regalo ? { ...f, regalo } : f));
+    dibujo = svgStripDoble(negocio.tema, filas, estado);
   }
-  else dibujo = svgStripSellos(negocio.tema, negocio.meta, Math.min(cliente.sellos ?? 0, negocio.meta), estado);
+  else dibujo = svgStripSellos(negocio.tema, negocio.meta, Math.min(cliente.sellos ?? 0, negocio.meta), estado, regaloVisible(negocio, cliente));
   return { svg: dibujo, ancho, alto };
 }
 

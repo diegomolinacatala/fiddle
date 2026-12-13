@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Escena from "@/app/home/tarjeta/Escena";
 import Colores from "@/app/home/tarjeta/Colores";
 import { Opcion, Segmentos, Grupo } from "@/app/home/tarjeta/controles";
+import OpcionesRegalo from "@/app/home/tarjeta/Regalo";
 import { PALETAS, ICONOS, FONDOS, MODOS } from "@/app/home/tarjeta/opciones";
 import { LogoApple } from "@/app/LogoTienda";
 import { stripDelPase, comoDataUri } from "@/lib/apple/dibujo";
@@ -12,7 +13,7 @@ import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda, clienteDeEjemplo } from "./tienda";
 import {
   MAX_PREMIO, paletaDe, iconoDe, fondoDe, modoDe, tienePremioUnico, metasPosibles, sugerenciasDePremio,
-  conCambio, negocioConCambios, abiertoEncendido, pideNombre, estadoParaEscena, cuerpoDeGuardar,
+  conCambio, negocioConCambios, regaloElegido, abiertoEncendido, pideNombre, estadoParaEscena, cuerpoDeGuardar,
 } from "./tarjeta";
 
 // ============================================================================
@@ -32,6 +33,7 @@ const TEXTOS = {
   color: ["Tu color", "Desliza y mírala cambiar"],
   icono: ["Tu icono", "El dibujo de tus sellos"],
   premio: ["El premio", null],
+  regalo: ["¿Les regalas puntos?", "Empezar con camino hecho hace que vuelvan"],
   puntos: ["Cómo se ven los puntos", null],
   extras: ["Lo que puedes añadir", null],
 };
@@ -39,12 +41,12 @@ const TEXTOS = {
 // Qué encuadra la cámara en cada pantalla.
 // Siempre la tarjeta entera: al acercarse a una parte se salía por los lados (ordenador)
 // o se metía bajo el panel (móvil), y parecía rota. El cambio se ve con el latido.
-const PARTES = { color: "todo", icono: "todo", premio: "todo", puntos: "todo", extras: "todo" };
+const PARTES = { color: "todo", icono: "todo", premio: "todo", regalo: "todo", puntos: "todo", extras: "todo" };
 
 // Tocar una parte de la tarjeta lleva a la pantalla que la cambia.
 const PANTALLA_DE_PARTE = { cabecera: "icono", banda: "puntos", campos: "premio" };
 
-const pantallasDe = (n) => ["color", "icono", ...(tienePremioUnico(n) ? ["premio", "puntos"] : []), "extras"];
+const pantallasDe = (n) => ["color", "icono", ...(tienePremioUnico(n) ? ["premio", "regalo", "puntos"] : []), "extras"];
 
 export default function PasoTarjeta() {
   const { n, qr, quieto, seguir, guardar, setSub, setAtras } = usePasos();
@@ -129,12 +131,13 @@ export default function PasoTarjeta() {
   return (
     <>
       <Escenario etiqueta="Vista previa de tu tarjeta">
-        <Escena ref={escena} eleccion={eleccion} armar={armar} qr={qr.src} parte={PARTES[id]} alTocarParte={alTocarParte} aria-hidden="true" />
+        <Escena ref={escena} eleccion={eleccion} armar={armar} qr={qr.src} puntos={id === "regalo" ? regaloElegido(n, cambios) : undefined} parte={PARTES[id]} alTocarParte={alTocarParte} aria-hidden="true" />
       </Escenario>
       <Panel llave={id} titulo={titulo} pista={pista} principal={principal} error={error}>
         {id === "color" && <PantallaColor n={n} cambios={cambios} cambiar={cambiar} quieto={quieto} />}
         {id === "icono" && <PantallaIcono n={n} previo={previo} cambios={cambios} elegir={elegir} />}
         {id === "premio" && <PantallaPremio n={n} cambios={cambios} cambiar={cambiar} />}
+        {id === "regalo" && <OpcionesRegalo valor={regaloElegido(n, cambios)} meta={cambios.meta ?? n.meta} alElegir={(r) => elegir("regalo", r)} />}
         {id === "puntos" && <PantallaPuntos n={n} previo={previo} cambios={cambios} elegir={elegir} />}
         {id === "extras" && <PantallaExtras n={n} cambios={cambios} cambiar={cambiar} puedeAbierto={puedeAbierto} />}
       </Panel>

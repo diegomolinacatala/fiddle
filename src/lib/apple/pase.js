@@ -17,6 +17,7 @@ import { enlacesDeContacto } from "../contacto";
 import { colorDelPase } from "./dibujo";
 import { promoDe, tiene } from "../planes";
 import { logoAnchoDe } from "../logo";
+import { regaloVisible, recienEmpezada, textoRegalo } from "../regalo";
 
 const MAX_UBICACIONES = 10; // límite de Apple
 
@@ -61,9 +62,13 @@ function camposSellos(cliente, negocio) {
   // la banda (la imagen se actualiza en silencio). Como "PREMIO" cambia con
   // cada sello —"Faltan 3 · café gratis" -> "Faltan 2 · café gratis"— es él
   // quien lleva ahora el changeMessage, y de paso el aviso se lee mejor.
+  // Recién sacada con los puntos de regalo de la tienda (lib/regalo.js): la etiqueta
+  // lo dice («2 PUNTOS DE REGALO · Faltan 6 · café gratis»). Con el primer punto de
+  // verdad vuelve a «PREMIO»; el lacito de la banda sigue hasta el premio.
+  const regalo = !completa && recienEmpezada(negocio, cliente) ? regaloVisible(negocio, cliente) : 0;
   const premio = {
     key: "premio",
-    label: completa ? "PREMIO LISTO" : "PREMIO",
+    label: completa ? "PREMIO LISTO" : regalo ? textoRegalo(regalo).toUpperCase() : "PREMIO",
     value: completa ? `¡${negocio.premio}!` : `Faltan ${faltan} · ${negocio.premio}`,
     changeMessage: "%@",
   };
@@ -232,6 +237,10 @@ export function camposDelPase(cliente, negocio, { soloCuentas = false } = {}) {
           label: "Premios guardados",
           value: `${guardados.map((c) => `${c.guardados} × ${c.premio}`).join("\n")}\nPídelo en caja cuando quieras.`,
         }]
+      : []),
+    // Los puntos con que empezó, mientras sigan en su cartilla (lib/regalo.js).
+    ...(!esCupon && regaloVisible(negocio, cliente)
+      ? [{ key: "regalo", label: "De regalo", value: `Empezaste con ${textoRegalo(regaloVisible(negocio, cliente))}. Ya los tienes en tu cartilla.` }]
       : []),
     { key: "como", label: "Cómo funciona", value: negocio.tema.atras },
     ...premios,

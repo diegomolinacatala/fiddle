@@ -82,7 +82,7 @@ export function ProveedorTarjeta({ qr, children }) {
       eleccion, // tal cual se escribe (el nombre, con sus espacios)
       e, // lo elegido, ya limpio
       tema: temaDe(e),
-      tarjeta: tarjetaDe(e, { puntos, promo }), // { negocio, cliente } para CaraDelPase
+      tarjeta: tarjetaDe(e, { puntos, promo, premios }), // { negocio, cliente } para CaraDelPase
       cambiar,
       escribirNombre,
       puntos,

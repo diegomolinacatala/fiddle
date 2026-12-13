@@ -1,4 +1,5 @@
 import { promises as fs } from "fs";
+import { conRegalo, regaloValido } from "./regalo";
 import path from "path";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -768,6 +769,11 @@ function fusionarConfig(actual, patch) {
     premio: patch.premio ?? actual.premio,
     acciones: patch.acciones ?? actual.acciones,
     promo: patch.promo !== undefined ? patch.promo : actual.promo,
+    // Puntos de regalo al darse de alta (lib/regalo.js). Del manager llega el número
+    // (`regalo`) y se apunta con su fecha; nunca llena la cartilla.
+    regalos: patch.regalo !== undefined
+      ? conRegalo(actual.regalos, regaloValido(patch.regalo, patch.cartillas?.[0]?.meta ?? patch.meta ?? actual.meta))
+      : patch.regalos ?? actual.regalos,
     ubicaciones: patch.ubicaciones ?? actual.ubicaciones,
     tema: patch.tema ? { ...actual.tema, ...patch.tema } : actual.tema,
     brief: patch.brief ?? actual.brief,
@@ -1086,12 +1092,14 @@ export const clientePublico = (c) =>
  *   `origen`: de dónde salió el pase ("tap" en el tag NFC, "manager" desde el
  *   mostrador). Responde a "¿de dónde vienen mis clientes?" sin preguntárselo.
  *   `nombre`: el que escribe el cliente al sacarla. Se guarda cifrado, como siempre.
+ *   `sellos`: con cuántos puntos nace (los de regalo de la tienda, lib/regalo.js).
  */
-export async function crearCliente({ serial, negocio, authToken, origen = null, nombre = null, avisoVersion = null }) {
+export async function crearCliente({ serial, negocio, authToken, origen = null, nombre = null, avisoVersion = null, sellos = 0 }) {
   const ts = ahoraISO();
   const base = {
     serial, negocio, auth_token: authToken,
-    sellos: 0, sellos2: 0, sellos3: 0, premios: 0, guardados: 0, guardados2: 0, guardados3: 0,
+    // Los puntos de regalo con que nace (lib/regalo.js), en la primera cartilla.
+    sellos: Math.max(0, Math.round(Number(sellos) || 0)), sellos2: 0, sellos3: 0, premios: 0, guardados: 0, guardados2: 0, guardados3: 0,
     nombre: cifrarCampo(serial, "nombre", nombre), actualizado: ts, creado: ts,
     visitas: 0, ultima_visita: null, instalado: null, desinstalado: null,
     origen, mensaje: null, nota: null,

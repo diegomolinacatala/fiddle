@@ -131,6 +131,11 @@ export const cssPiezas = `
 .prob-icono{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;box-shadow:inset 0 0 0 1px ${alfa(P.espresso, 0.08)};
   transition:background-color .6s var(--curva)}
 .prob-modo-banda{display:block;width:100%;height:auto;border-radius:10px}
+.prob-regalo{grid-template-columns:repeat(2,1fr)}
+.prob-regalo .prob-opcion{min-width:0;padding:16px 8px 12px;gap:6px}
+.prob-regalo-cifra{font-size:20px;font-weight:650;letter-spacing:-.02em;color:var(--tinta);line-height:1.1}
+.prob-regalo-marca{font-size:11px;font-weight:600;letter-spacing:.01em;color:var(--tinta-2);padding:3px 9px;border-radius:99px;
+  background:${alfa(P.espresso, 0.07)}}
 
 .prob-nombre{position:relative;display:block}
 .prob-nombre input{width:100%;height:60px;padding:0 64px 0 18px;border:0;border-radius:18px;background:#fff;color:var(--tinta);

@@ -1,4 +1,5 @@
 import { componerNegocio } from "@/lib/negocios";
+import { regalosDeEjemplo, CREADO_DE_EJEMPLO } from "@/lib/regalo";
 import { clienteDeTarjeta, negocioDeTarjeta } from "@/lib/tarjeta";
 import { camposDelPase } from "@/lib/apple/pase";
 import { estadoParaPase } from "@/lib/horario";
@@ -29,10 +30,13 @@ const ESTADOS = {
  * Una tienda de ejemplo y su cliente, ya recortados como los ve el navegador.
  * @param {{ slug: string, nombre: string, premio: string, tema: object, cartillas?: object[] }} tienda
  */
-export function ejemplo({ slug, nombre, premio, tema, cartillas, promo }, sellos, { sellos2 = 0, estado = null, meta = 8 } = {}) {
-  const config = { meta, premio, tema, ...(cartillas ? { cartillas } : {}), ...(promo ? { promo } : {}) };
+// Con `regalo`, sus primeros puntos salen marcados como regalo (lib/regalo.js).
+
+export function ejemplo({ slug, nombre, premio, tema, cartillas, promo, regalo = 0 }, sellos, { sellos2 = 0, estado = null, meta = 8, premios = 0 } = {}) {
+  const regalos = regalosDeEjemplo(regalo);
+  const config = { meta, premio, tema, regalos, ...(cartillas ? { cartillas } : {}), ...(promo ? { promo } : {}) };
   const negocio = componerNegocio(slug, { nombre, tipo: "sellos", config });
-  const cliente = { serial: `ejemplo-${slug}`, codigo: "K7P", sellos, sellos2, premios: 0 };
+  const cliente = { serial: `ejemplo-${slug}`, codigo: "K7P", sellos, sellos2, premios, creado: CREADO_DE_EJEMPLO };
   return { negocio: negocioDeTarjeta(negocio), cliente: clienteDeTarjeta(cliente), estado: estado ? ESTADOS[estado] : null };
 }
 

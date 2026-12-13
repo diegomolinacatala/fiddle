@@ -28,7 +28,7 @@ import { useInclinacion, useReducirMovimiento } from "./movimiento";
 //   eleccion      lo elegido, ya pasado por limpiar() (opciones.js)
 //   parte         qué enseña la cámara: "todo" | "banda" | "cabecera" | "cabecera banda"…
 //   qr            data URI del QR de la tarjeta
-//   puntos, promo opcionales, para tarjetaDe(eleccion, { puntos, promo }); si cambian,
+//   puntos, promo, premios opcionales, para tarjetaDe(eleccion, { puntos, promo, premios }); si cambian,
 //                 entran como una capa fundida más (por eso van en la llave)
 //   escala        opcional (1): multiplica la escala de la cámara, para encoger la tarjeta
 //   desplaza      opcional ({ x, y } = 0): la aparta, en fracción del ancho y del alto de la escena
@@ -37,7 +37,7 @@ import { useInclinacion, useReducirMovimiento } from "./movimiento";
 //   className     clases extra de la raíz; el resto de props (aria-label…) pasan tal cual
 //   children      se pintan dentro de la escena, por encima de la tarjeta
 //   ref           { latido() }: un latido de la tarjeta, al elegir
-//   armar         opcional: (eleccion, { puntos, promo }) => { negocio, cliente, estado? }
+//   armar         opcional: (eleccion, { puntos, promo, premios }) => { negocio, cliente, estado? }
 //                 para pintar otra tienda que no sea la de la demo (los primeros pasos
 //                 del dueño pintan la SUYA). Sin él, tarjetaDe() de opciones.js.
 //
@@ -52,19 +52,19 @@ const RESOLUCION = 2; // el `zoom` de .prob-tarjeta en estilo.js
 
 const SIN_DESPLAZO = { x: 0, y: 0 };
 
-const Escena = forwardRef(function Escena({ eleccion, parte = "todo", qr, puntos, promo = null, escala = 1, desplaza = SIN_DESPLAZO, alTocarParte, armar = null, como: Raiz = "div", className = "", children, ...resto }, ref) {
+const Escena = forwardRef(function Escena({ eleccion, parte = "todo", qr, puntos, promo = null, premios = 0, escala = 1, desplaza = SIN_DESPLAZO, alTocarParte, armar = null, como: Raiz = "div", className = "", children, ...resto }, ref) {
   const quieto = useReducirMovimiento();
   const e = eleccion;
 
   // ---- capas: lo de antes se queda debajo mientras lo nuevo entra fundido.
   // El nombre no hace capa (se escribe letra a letra): se cambia en todas.
-  const llave = JSON.stringify({ ...e, nombre: "", puntos, promo });
-  const [capas, setCapas] = useState(() => [{ id: 0, llave, eleccion: e, puntos, promo }]);
+  const llave = JSON.stringify({ ...e, nombre: "", puntos, promo, premios });
+  const [capas, setCapas] = useState(() => [{ id: 0, llave, eleccion: e, puntos, promo, premios }]);
   const siguienteId = useRef(1);
   useEffect(() => {
     setCapas((cs) => {
       if (cs[cs.length - 1].llave === llave) return cs;
-      return [...cs, { id: siguienteId.current++, llave, eleccion: e, puntos, promo }].slice(-CAPAS_MAX);
+      return [...cs, { id: siguienteId.current++, llave, eleccion: e, puntos, promo, premios }].slice(-CAPAS_MAX);
     });
     const t = setTimeout(() => setCapas((cs) => (cs.length > 1 ? cs.slice(-1) : cs)), FUNDIDO + 60);
     return () => clearTimeout(t);
@@ -148,8 +148,8 @@ const Escena = forwardRef(function Escena({ eleccion, parte = "todo", qr, puntos
               {capas.map((c, i) => {
                 const arriba = i === capas.length - 1;
                 const { negocio, cliente, estado = null } = armar
-                  ? armar(c.eleccion, { puntos: c.puntos, promo: c.promo })
-                  : tarjetaDe({ ...c.eleccion, nombre: e.nombre }, { puntos: c.puntos, promo: c.promo });
+                  ? armar(c.eleccion, { puntos: c.puntos, promo: c.promo, premios: c.premios })
+                  : tarjetaDe({ ...c.eleccion, nombre: e.nombre }, { puntos: c.puntos, promo: c.promo, premios: c.premios });
                 return (
                   <div key={c.id} ref={arriba ? capaArriba : undefined} className={`prob-capa${c.id ? " entra" : ""}`} aria-hidden={!arriba}>
                     <CaraDelPase cliente={cliente} negocio={negocio} estado={estado} qr={{ src: qr, codigo: cliente.codigo }} />
