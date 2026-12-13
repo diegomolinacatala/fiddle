@@ -1,6 +1,7 @@
 import { PALETAS, ICONOS, FONDOS } from "@/app/home/tarjeta/opciones";
 import { piezasDeTema, resolverMarca } from "@/lib/apple/dibujo";
 import { estadoDeTienda } from "@/lib/horario";
+import { regaloValido, regaloVigente, regalosDeEjemplo } from "@/lib/regalo";
 
 // ============================================================================
 // EL PASO «TU TARJETA»: LO QUE SE TOCA Y LO QUE SE GUARDA (lógica pura)
@@ -8,7 +9,7 @@ import { estadoDeTienda } from "@/lib/horario";
 // El dueño ya tiene tarjeta (la semilla de su plantilla, a veces con colores o un
 // logo propios). Este paso solo guarda lo que ELLA TOCA: `cambios` lleva una clave
 // por cada cosa tocada (paleta, fondo, icono, meta, premio, modo, abierto,
-// pedirNombre) y nada más. Lo no tocado no se manda NUNCA: así quien tiene un
+// pedirNombre, regalo) y nada más. Lo no tocado no se manda NUNCA: así quien tiene un
 // color de kit o un logo suyo no los pierde por pasar por aquí.
 //
 // Tampoco se manda `estilo` en el tema: el servidor lo entiende como cambio de
@@ -52,6 +53,13 @@ export const modoDe = (tema) => piezasDeTema(tema || {}).modo;
 
 /** Con dos cartillas o de cupón, el premio y los puntos no se tocan aquí. */
 export const tienePremioUnico = (n) => !n?.cartillas && n?.tipo !== "descuento";
+
+/** La meta con lo tocado encima (la que tendrá la tarjeta al guardar). */
+const metaFinal = (n, cambios) => (Number.isFinite(cambios?.meta) ? cambios.meta : n?.meta);
+
+/** Los puntos de regalo que lleva la pantalla: lo tocado, o lo que la tienda ya regala. */
+export const regaloElegido = (n, cambios = {}) =>
+  regaloValido(Number.isFinite(cambios.regalo) ? cambios.regalo : regaloVigente(n), metaFinal(n, cambios));
 
 /** Cuántos puntos se ofrecen: los de siempre y, si la tienda tiene otra meta, esa también. */
 export function metasPosibles(n) {
@@ -104,6 +112,9 @@ export function negocioConCambios(n, cambios = {}) {
     ...(unico && Number.isFinite(cambios.meta) ? { meta: cambios.meta } : {}),
     ...(unico && premio ? { premio } : {}),
     ...(typeof cambios.pedirNombre === "boolean" ? { pedirNombre: cambios.pedirNombre } : {}),
+    // Lo tocado o lo que la tienda ya regala, como regalo «de siempre»: el cliente de
+    // ejemplo es de enero de 2026 y, con las fechas de verdad, no saldría marcado.
+    ...(unico && (Number.isFinite(cambios.regalo) || regaloVigente(n) > 0) ? { regalos: regalosDeEjemplo(regaloElegido(n, cambios)) } : {}),
   };
 }
 
@@ -156,6 +167,7 @@ export function cuerpoDeGuardar(n, cambios = {}) {
     ...(unico && Number.isFinite(cambios.meta) && cambios.meta !== n.meta ? { meta: cambios.meta } : {}),
     ...(unico && premio && premio !== n.premio ? { premio } : {}),
     ...(typeof cambios.pedirNombre === "boolean" && cambios.pedirNombre !== (n.pedirNombre === true) ? { pedirNombre: cambios.pedirNombre } : {}),
+    ...(unico && Number.isFinite(cambios.regalo) && regaloElegido(n, cambios) !== regaloVigente(n) ? { regalo: regaloElegido(n, cambios) } : {}),
   };
   return Object.keys(cuerpo).length ? cuerpo : null;
 }

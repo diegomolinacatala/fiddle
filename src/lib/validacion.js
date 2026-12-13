@@ -1,5 +1,6 @@
 // Validación de entradas del manager (funciones puras, testeadas).
 
+import { MAX_REGALO } from "./regalo";
 import { normalizarLegal } from "./legal";
 import { normalizarTextoMarca } from "./apple/glifos";
 import { FORMAS, BANDAS, MODOS_DOBLES, CIFRAS, BARRAS, resolverMarca, resolverModo } from "./apple/dibujo";
@@ -85,6 +86,13 @@ export function patchNegocio(body, accionesValidas, { cartillasActuales = null, 
     patch.horario = horario;
   }
   if (typeof b.pedirNombre === "boolean") patch.pedirNombre = b.pedirNombre;
+  // Puntos de regalo al darse de alta (lib/regalo.js). Llega el número; la ruta lo
+  // apunta con su fecha en `regalos`. Nunca llena la cartilla.
+  if (b.regalo !== undefined) {
+    const n = Math.round(Number(b.regalo));
+    if (!Number.isFinite(n) || n < 0 || n > MAX_REGALO) return { error: `Los puntos de regalo van de 0 a ${MAX_REGALO}` };
+    patch.regalo = n;
+  }
   if (b.caja && typeof b.caja === "object") patch.caja = normalizarCaja(b.caja);
   if (b.contacto !== undefined) {
     const c = normalizarContacto(b.contacto);

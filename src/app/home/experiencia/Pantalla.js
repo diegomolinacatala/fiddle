@@ -25,7 +25,7 @@ const PASOS_QUIETOS = ["prueba", "guarda"];
 
 // La pantalla fija: la tarjeta en escena y, debajo o al lado, UN paso cada vez.
 export default function Pantalla({ paso, sentido, ir }) {
-  const { qr, e, tema, puntos, promo, aviso } = useTarjeta();
+  const { qr, e, tema, puntos, premios, promo, aviso } = useTarjeta();
   const quieto = useReducirMovimiento();
   const teclado = useTeclado();
   const [enCampo, setEnCampo] = useState(false); // el cursor está en el nombre
@@ -59,6 +59,8 @@ export default function Pantalla({ paso, sentido, ir }) {
   const actual = pasoPorId(paso);
   const parte = paso === "hola" && enCampo ? "cabecera" : actual.parte;
   const enPrueba = paso === "prueba";
+  // Al elegir el regalo, la tarjeta es una recién sacada: solo con sus puntos de regalo.
+  const puntosEnEscena = paso === "regalo" ? e.regalo : puntos;
 
   return (
     <div
@@ -75,7 +77,7 @@ export default function Pantalla({ paso, sentido, ir }) {
       </header>
 
       <div className="prob-halo" aria-hidden="true" />
-      <Escena ref={escena} role="group" aria-label="Vista previa de tu tarjeta" eleccion={e} puntos={puntos} promo={promo} parte={parte} qr={qr} alTocarParte={alTocarParte}
+      <Escena ref={escena} role="group" aria-label="Vista previa de tu tarjeta" eleccion={e} puntos={puntosEnEscena} promo={promo} premios={premios} parte={parte} qr={qr} alTocarParte={alTocarParte}
         escala={enPrueba ? composicion.escala : 1} desplaza={enPrueba ? composicion.desplaza : SIN_DESPLAZO}>
         <Cliente presente={enPrueba} suena={aviso.n} movilRef={movil} />
         <AvisoEnEscena visible={enPrueba} movilRef={movil} />

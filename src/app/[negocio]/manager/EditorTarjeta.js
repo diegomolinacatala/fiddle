@@ -23,6 +23,7 @@ import { confirmarTarjetas } from "./confirmarTarjetas";
 import { confirmar } from "@/app/Dialogo";
 import { FilaInterruptor } from "@/app/Interruptor";
 import { conAbierto } from "@/lib/planes";
+import { MAX_REGALO, regaloValido, regaloVigente, regalosDeEjemplo, CREADO_DE_EJEMPLO } from "@/lib/regalo";
 
 // ============================================================================
 // EDITOR DE LA TARJETA (manager)
@@ -111,7 +112,7 @@ export default function EditorTarjeta(props) {
 
 function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) {
   // El contacto se edita como TEXTO (lo que va escribiendo) y se limpia al pintar y al guardar.
-  const deInicio = useMemo(() => ({ ...inicial, contacto: contactoEditable(inicial.contacto) }), [inicial]);
+  const deInicio = useMemo(() => ({ ...inicial, contacto: contactoEditable(inicial.contacto), regalo: regaloVigente(inicial) }), [inicial]);
   const [d, setD] = useState(deInicio);
   const [activo, setActivo] = useState(null); // { clave, lado: "izq" | "der" }
   const [cual, setCual] = useState(0);        // qué cartilla se edita, con dos
@@ -130,7 +131,12 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
   // Con un teléfono a medias no se guarda: el panel ya dice qué le pasa.
   const listo = cambiado && !contactoLimpio.error;
   // Con los iconos subidos dentro del tema: uno recién subido aún no está guardado en él.
-  const vista = useMemo(() => ({ ...d, tema: conIconos(d.tema, lista), contacto: ultimoBueno.current }), [d, lista, contactoLimpio.error]);
+  // El regalo que de verdad cabe con la meta de ahora, y la tarjeta de ejemplo lo lleva puesto.
+  const regalo = esCupon ? 0 : regaloValido(d.regalo, d.cartillas?.[0]?.meta ?? d.meta);
+  const vista = useMemo(
+    () => ({ ...d, tema: conIconos(d.tema, lista), contacto: ultimoBueno.current, regalos: regalosDeEjemplo(regalo) }),
+    [d, lista, contactoLimpio.error, regalo],
+  );
   // La línea de abierto/cerrado: la del reloj, salvo que se haya apagado aquí.
   const estadoVista = conAbierto(d) ? estado : null; // apagado o fuera de su plan (lib/planes.js)
 
@@ -215,18 +221,23 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     }));
   }
 
+  // Con el panel de sellos o de premio abierto y un regalo puesto, la tarjeta de ejemplo es
+  // una recién sacada (lleva justo el regalo): así se ve «N PUNTOS DE REGALO» en el pase.
+  const verRegalo = regalo > 0 && Boolean(activo) && ["sellos", "premio"].includes(seccionDe(activo.clave));
   const cliente = useMemo(() => {
     const aMedias = (meta) => Math.max(1, Math.round((meta || 1) * 0.6));
     return {
       serial: "ejemplo-0000-0000-0000-000000000000",
       codigo: "ABC",
       nombre: "Cliente",
-      sellos: aMedias(d.cartillas?.[0]?.meta ?? d.meta),
+      sellos: verRegalo ? regalo : aMedias(d.cartillas?.[0]?.meta ?? d.meta),
       sellos2: d.cartillas?.[1] ? aMedias(d.cartillas[1].meta) - 1 : 0,
       sellos3: d.cartillas?.[2] ? Math.max(1, aMedias(d.cartillas[2].meta) - 2) : 0,
-      premios: 1,
+      // El 1 enseña el contador de premios; con regalo, la tarjeta es de alguien sin ninguno.
+      premios: regalo > 0 ? 0 : 1,
+      ...(regalo > 0 ? { creado: CREADO_DE_EJEMPLO } : {}),
     };
-  }, [d.meta, d.cartillas]);
+  }, [d.meta, d.cartillas, regalo, verRegalo]);
 
   function abrir(clave) {
     setActivo({ clave, lado: lado.current });
@@ -274,6 +285,8 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
             : d.cartillas
               ? { cartillas: d.cartillas.map(({ nombre, marca, meta, premio, modo, forma }) => ({ nombre, marca, meta, premio, modo, forma })) }
               : { cartillas: null, cartillasAparcadas: d.cartillasAparcadas, meta: d.meta, premio: d.premio }),
+          // Acotado a la meta que se guarda: si bajó, el regalo ya no cabría.
+          ...(esCupon ? {} : { regalo }),
         }),
       });
       const data = await r.json();
@@ -403,7 +416,7 @@ function Pista({ lado }) {
 }
 
 /** Lo que se guarda: para saber si hay algo que guardar. */
-const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto });
+const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta) });
 
 /** El contacto guardado, como textos de formulario (la web sin "https://"). */
 const contactoEditable = (c) => ({
@@ -972,6 +985,7 @@ function PanelSellos(props) {
                         <Numero valor={c.meta} max={varias ? 20 : 50} onChange={(v) => (varias ? setCartilla(j, "meta", v) : set("meta", v))} />
                       </div>
                     </div>
+                    {j === 0 && <RegaloAlEmpezar d={d} set={set} setCartilla={setCartilla} inicial={inicial} varias={varias} />}
                     <DibujoDeCartilla {...props} tc={tc} j={j} />
                   </div>
                 )}
@@ -1010,6 +1024,44 @@ function PanelSellos(props) {
         )}
       </Apartado>
     </>
+  );
+}
+
+/**
+ * Los puntos que la tienda regala a cada tarjeta nueva (lib/regalo.js). Solo la
+ * primera cartilla. Se acota con la meta: el regalo nunca llena la cartilla.
+ */
+function RegaloAlEmpezar({ d, set, setCartilla, inicial, varias }) {
+  const meta = d.meta;
+  const regalo = regaloValido(d.regalo, meta);
+  const maxMeta = varias ? 20 : 50;
+  // Las visitas que costaba el premio al abrir el editor: lo que «seguir igual» conserva.
+  const metaInicial = inicial.cartillas?.[0]?.meta ?? inicial.meta;
+  const visitasAntes = metaInicial - regaloVigente(inicial);
+  const metaIgual = visitasAntes + regalo;
+  const puedeSubir = regalo > 0 && d.meta - regalo < visitasAntes && metaIgual <= maxMeta;
+  // Con varias, la primera cartilla ES la meta de la tienda (setCartilla las mantiene juntas).
+  const ponMeta = (v) => (varias ? setCartilla(0, "meta", v) : set("meta", v));
+
+  return (
+    <div style={{ marginTop: 4 }}>
+      <label style={etiqueta}>Puntos de regalo al empezar</label>
+      <Numero valor={regalo} min={0} max={regaloValido(MAX_REGALO, meta)} onChange={(v) => set("regalo", regaloValido(v, meta))} />
+      <p style={ayuda}>
+        {regalo > 0
+          ? `Un cliente nuevo empieza en ${regalo}/${meta}: le ${meta - regalo === 1 ? "falta 1 visita" : `faltan ${meta - regalo} visitas`} para el premio, y con camino hecho vuelve más.`
+          : `Empiezan en 0/${meta}. Regalar 1 o 2 puntos hace que vuelvan más (con la misma meta, el premio llega antes; súbela si quieres que cueste lo mismo).`}
+        {" "}Vale para las tarjetas que se saquen a partir de ahora.
+      </p>
+      {puedeSubir && (
+        <>
+          <button type="button" onClick={() => ponMeta(metaIgual)} style={chip}>
+            Que sigan siendo {visitasAntes} visitas: meta a {metaIgual}
+          </button>
+          <p style={{ ...ayuda, fontSize: 11.5 }}>Subir la meta también cuenta para quien ya tiene tarjeta.</p>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -1388,12 +1440,12 @@ function Color({ titulo, valor, onChange, ayuda: texto }) {
   );
 }
 
-function Numero({ valor, max, onChange }) {
-  const cambiar = (v) => onChange(Math.max(1, Math.min(max, Math.round(Number(v) || 1))));
+function Numero({ valor, max, min = 1, onChange }) {
+  const cambiar = (v) => onChange(Math.max(min, Math.min(max, Math.round(Number(v) || min))));
   return (
     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
       <button type="button" onClick={() => cambiar(valor - 1)} style={paso} aria-label="Uno menos">−</button>
-      <input type="number" min={1} max={max} value={valor} onChange={(e) => cambiar(e.target.value)} style={{ ...campo, textAlign: "center", width: 56, padding: "8px 4px" }} />
+      <input type="number" min={min} max={max} value={valor} onChange={(e) => cambiar(e.target.value)} style={{ ...campo, textAlign: "center", width: 56, padding: "8px 4px" }} />
       <button type="button" onClick={() => cambiar(valor + 1)} style={paso} aria-label="Uno más">+</button>
     </div>
   );

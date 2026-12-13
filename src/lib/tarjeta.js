@@ -28,6 +28,8 @@ export const clienteDeTarjeta = (c) =>
     guardados3: c.guardados3 ?? 0,
     mensaje: c.mensaje ?? null,
     promos_no: c.promos_no ? true : null,
+    // Cuándo se sacó: de ahí salen cuántos de sus puntos fueron regalo (lib/regalo.js).
+    creado: c.creado ?? null,
   };
 
 /**
@@ -43,6 +45,8 @@ export const negocioDeTarjeta = (n) =>
     meta: n.meta,
     premio: n.premio,
     cartillas: n.cartillas ?? null,
+    // Para marcar en la banda los puntos que se regalaron al empezar (lib/regalo.js).
+    regalos: n.regalos ?? [],
     promo: n.promo ?? null,
     tema: n.tema,
     horario: n.horario ?? null,
