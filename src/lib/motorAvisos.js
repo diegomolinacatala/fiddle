@@ -1,8 +1,8 @@
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
-  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento,
+  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar,
 } from "./store";
-import { avisarSeriales, refrescarPasesApple } from "./wallet";
+import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
 import { CLAVE_RELOJ } from "./relojAvisos";
 import { enviarPendientes } from "./campanas";
@@ -198,7 +198,20 @@ export async function refrescarEstadoDelPase(negocio, ahora = Date.now()) {
 export async function repasarTodas({ ahora = Date.now() } = {}) {
   await registrarIntento(CLAVE_RELOJ).catch((e) => console.error("[avisos] no se pudo apuntar el latido:", e));
   const resultados = [];
-  for (const negocio of await listNegocios()) {
+  const negocios = await listNegocios();
+  // Lo apuntado en `refrescar_pases` (store.js): poner al día en silencio todas las
+  // tarjetas de esas tiendas, como al guardar su tarjeta. Sin sonido ni texto.
+  const porRefrescar = await tomarPasesPorRefrescar().catch((e) => {
+    console.error("[avisos] no se pudo leer refrescar_pases:", e);
+    return [];
+  });
+  for (const slug of porRefrescar) {
+    const negocio = negocios.find((n) => n.slug === slug);
+    if (!negocio) continue; // archivada o que no existe: nada que poner al día
+    const aviso = await notificarNegocio(negocio, { cartilla: true }).catch((e) => ({ error: String(e?.message || e) }));
+    console.log(`[avisos] ${slug}: tarjetas puestas al día en silencio`, JSON.stringify(aviso));
+  }
+  for (const negocio of negocios) {
     try {
       const r = await repasarNegocio(negocio, { ahora });
       // Lo que «Enviar a las…» dejó para ahora (lib/campanas.js). No depende de
