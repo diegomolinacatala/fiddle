@@ -2,7 +2,7 @@ import sharp from "sharp";
 import forge from "node-forge";
 import { toBuffer } from "do-not-zip";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { svgIconoLacre } from "@/lib/lacre";
 import QRCode from "qrcode";
 import { configApple } from "@/lib/apple/config";
 import { svgMarca } from "@/lib/apple/dibujo";
@@ -43,8 +43,7 @@ function dibujo(f, x) {
     + centrado(f.puntos + "/" + f.meta, x, 202, 36, tinta, true) + pasos;
 }
 
-async function arte() {
-  const lacre = await readFile(process.cwd() + "/public/marcas/fiddle-192.png");
+function arte(lacre) {
   // El QR lo coloca Wallet en el centro. El material del pie tapa el extremo inferior.
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1074" height="1344" viewBox="0 0 358 448">
     <rect width="358" height="448" fill="${fondo}"/>
@@ -114,9 +113,9 @@ function firmar(archivos, config) {
 
 async function generar(config) {
   const archivos = { "pass.json": Buffer.from(JSON.stringify(datos(config))) };
-  const imagen = await arte();
+  const icono = await sharp(Buffer.from(svgIconoLacre({ color: tinta, fondo }))).resize(192).png().toBuffer();
+  const imagen = arte(icono);
   const logo = Buffer.from(svgMarca({ marca: "taza" }, 240, { fondo: null, color: tinta }));
-  const icono = await readFile(process.cwd() + "/public/marcas/fiddle-192.png");
   for (const [nombre, original, ancho] of [["icon", icono, 29], ["logo", logo, 38], ["primaryLogo", logo, 38], ["artwork", imagen, 358]]) {
     for (const n of [1, 2, 3]) {
       archivos[nombre + (n === 1 ? "" : "@" + n + "x") + ".png"] =
@@ -150,4 +149,4 @@ export async function GET(req) {
   pase ??= generar(config).catch(error => { pase = null; throw error; });
   return new Response(await pase, { headers: { ...headers, "Content-Type": "application/vnd.apple.pkpass",
     "Content-Disposition": 'attachment; filename="Fiddle-Demo.pkpass"' } });
-    }
+              }
