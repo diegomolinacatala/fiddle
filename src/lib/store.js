@@ -153,6 +153,35 @@ async function escribirPlataforma(clave, valor) {
   await enFila(async () => escribir("plataforma", { ...(await leer("plataforma", {})), [clave]: fila }));
 }
 
+/** Apunta tiendas para que el reloj ponga al día sus tarjetas (se suman a lo apuntado). */
+export async function pedirRefrescoDePases(slugs) {
+  const antes = await leerPlataforma("refrescar_pases");
+  await escribirPlataforma("refrescar_pases", [...new Set([...(Array.isArray(antes) ? antes : []), ...slugs])]);
+}
+
+/**
+ * Las tiendas cuyas tarjetas hay que poner al día en silencio (fila `refrescar_pases`
+ * de `plataforma`, una lista de slugs). Es la puerta para hacerlo sin entrar en
+ * /admin: se apunta la tienda en la base y el reloj (cada 15 min) lo hace. La fila se
+ * BORRA al leerla (delete … returning): dos pasadas a la vez no la cogen las dos.
+ * @returns {Promise<string[]>}
+ */
+export async function tomarPasesPorRefrescar() {
+  const lista = (valor) => (Array.isArray(valor) ? valor.filter((x) => typeof x === "string" && x) : []);
+  if (hasSupabase()) {
+    const filas = sinError(await supa().from("plataforma").delete().eq("clave", "refrescar_pases").select("valor"), "tomar refrescar_pases");
+    return [...new Set((filas || []).flatMap((f) => lista(f.valor)))];
+  }
+  return enFila(async () => {
+    const todo = await leer("plataforma", {});
+    const valor = todo.refrescar_pases?.valor;
+    if (valor === undefined) return [];
+    delete todo.refrescar_pases;
+    await escribir("plataforma", todo);
+    return [...new Set(lista(valor))];
+  });
+}
+
 // ---------------------------------------------------------- interesados
 // Quien deja su contacto en «Diseña tu tarjeta» (lib/interesados.js): email,
 // teléfono o los dos. Cada uno cifrado, atado a su fila, como el nombre de un

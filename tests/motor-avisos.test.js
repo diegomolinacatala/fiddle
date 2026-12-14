@@ -232,3 +232,19 @@ describe("el estado del pase (abierto / cerrado)", () => {
     expect((await pasada("2026-09-24", "12:00")).find((x) => x.negocio === "delicanteria").estadoPase).toBeNull();
   });
 });
+
+describe("refrescar_pases: las tarjetas al día sin entrar en /admin", () => {
+  it("se toma una vez y se vacía", async () => {
+    await store.pedirRefrescoDePases(["delicanteria", "no-existe"]);
+    await store.pedirRefrescoDePases(["delicanteria"]);
+    expect(await store.tomarPasesPorRefrescar()).toEqual(["delicanteria", "no-existe"]);
+    expect(await store.tomarPasesPorRefrescar()).toEqual([]);
+  });
+
+  it("el reloj la recoge y no se cae por una tienda que no existe", async () => {
+    await store.pedirRefrescoDePases(["delicanteria", "no-existe"]);
+    vi.setSystemTime(valencia("2026-09-15", "10:00"));
+    await motor.repasarTodas();
+    expect(await store.tomarPasesPorRefrescar()).toEqual([]);
+  });
+});
