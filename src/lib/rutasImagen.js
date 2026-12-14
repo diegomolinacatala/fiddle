@@ -15,13 +15,22 @@ import { appUrl } from "./url";
 
 export const TIPOS_IMAGEN = ["icono", "insignia", "logo", "ancho", "banda"];
 
+/**
+ * Cuando cambia CÓMO se dibuja una banda (no el tema), su huella tiene que cambiar
+ * igual o Google sigue con la imagen vieja. Solo las tiendas con esa banda: a las
+ * demás no se les pide todo de nuevo. Subir el número al tocar su dibujo.
+ */
+const REVISION_BANDA = { degradado: 2 }; // 2: el degradado ya no es un velo blanco (14-12-2026)
+
 /** Huella corta del aspecto de la tienda (FNV-1a en base 36). */
 export function versionDe(negocio) {
   // `fotoBanda` es la foto ya leída (data URI), puesta al dibujar: la huella de la
   // foto ya va en `tema.fondoFoto`, y unos cientos de KB no pintan nada aquí.
   const { fotoBanda, ...tema } = negocio?.tema || {};
   void fotoBanda;
-  const s = JSON.stringify([negocio?.nombre, negocio?.tipo, negocio?.meta, negocio?.tema ? tema : undefined, negocio?.cartillas]);
+  const datos = [negocio?.nombre, negocio?.tipo, negocio?.meta, negocio?.tema ? tema : undefined, negocio?.cartillas];
+  const revision = REVISION_BANDA[tema.banda];
+  const s = JSON.stringify(revision ? [...datos, revision] : datos);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
