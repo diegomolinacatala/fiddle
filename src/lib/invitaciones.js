@@ -5,7 +5,7 @@ import { claveValida, correoLibre, usuarioCajaOcupado, normalizarLogin, problema
 import { problemaCodigoCaja, limpiarCodigoCaja } from "./codigoCaja";
 import { nuevoCodigo, mandarCodigo, comprobarCodigo } from "./codigos";
 import { usuarioDe, claveDe } from "./auth";
-import { appUrl } from "./url";
+import { urlWeb } from "./url";
 import { auditar } from "./auditoria";
 import { TOKEN } from "./tokenInvitacion";
 import { leerEmail } from "./interesados";
@@ -78,7 +78,10 @@ export async function nuevaInvitacion(slug, { alcance = "alta", ahora = Date.now
   const caduca = new Date(ahora + DIAS_VALIDA * 24 * 60 * 60 * 1000).toISOString();
   await crearInvitacion({ huella: huellaDe(token), negocio: slug, caduca, alcance });
   // El token suelto también: el correo lo lleva en texto por si el enlace llega cortado.
-  return { url: `${appUrl()}/invitacion#${token}`, token, caduca, alcance };
+  // Con la dirección de la web (www.fiddle.es), no la de los pases: el enlace se pega en
+  // un DM o un correo y es lo primero que ve el dueño de nosotros. /invitacion vale en las
+  // dos direcciones, y no va dentro de ningún pase.
+  return { url: `${urlWeb()}/invitacion#${token}`, token, caduca, alcance };
 }
 
 /**
