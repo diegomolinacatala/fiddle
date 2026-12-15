@@ -180,10 +180,80 @@ function arteClub(n) {
 }
 
 const enlace = n => url + "?club=" + n.id;
-function datosClub(config, n) {
-  const id = "fiddle-club-demo-" + n.id;
+// Variante de laboratorio: el QR se rasteriza con el fondo. No sustituye a la
+// versión con código nativo para Watch ni para versiones antiguas de Wallet.
+function placa(n) {
+  const tono = n.id === "oro" ? "#edd892" : n.linea;
+  const reflejar = g => g + `<g transform="translate(358 0) scale(-1 1)">${g}</g>`;
+  const estrella = '<path d="M0 -11Q1 -1 9 0Q1 1 0 11Q-1 1 -9 0Q-1 -1 0 -11"/>';
+  const hoja = (x, y, finX, finY, ancho, curva) => {
+    const largo = Math.hypot(finX - x, finY - y);
+    const angulo = Math.atan2(finY - y, finX - x) * 180 / Math.PI;
+    return `<g transform="translate(${x} ${y}) rotate(${angulo}) scale(${largo/100} 1)">` +
+      serie(9, i => {
+        const d = (i - 4) * ancho / 4;
+        return `<path d="M0 0 C34 ${curva + d} 62 ${curva + d*.64} 100 0" stroke-width="${i%8 ? .46 : .97}"/>`;
+      }) + "</g>";
+  };
+  let lineas;
+  if (n.id === "oro") {
+    lineas = reflejar(hoja(119,103,30,51,17,-6) + hoja(118,102,91,46,9,-7)
+      + hoja(77,88,10,109,12,10) + hoja(53,105,19,144,10,7)
+      + hoja(119,147,19,191,16,5) + hoja(119,147,94,199,9,6)
+      + hoja(80,153,22,146,9,-10) + hoja(69,182,23,206,8,2));
+  } else if (n.id === "diamante") {
+    const escalon = serie(4, i => {
+      const x = 130 - 15*i;
+      return `<path d="M${x} 187H${x-13}L${x-89} 60H${x-76}Z" stroke-width=".92"/>
+        <path d="M${x-6} 182L${x-77} 63" opacity=".8"/>`;
+    });
+    const abanico = serie(9,i => `<path d="M74 187L${15-i*5} ${96+i*10}"/>`);
+    lineas = reflejar(escalon + abanico + '<path stroke-width="1.25" d="M0 187H130L54 60H41M0 178H57L0 132 M57 61H99L89 78H67M68 81H97L86 99H79"/>');
+  } else {
+    lineas = serie(24, i => `<ellipse cx="179" cy="124" rx="200" ry="53" transform="rotate(${i * 1.57 - 18} 179 124)"/>`);
+  }
+
+  const proximo = siguiente(n);
+  const avance = proximo ? (n.puntos-n.desde)/(proximo.desde-n.desde) : 1;
+  const icono = n.id === "plata" ? '<path d="M0 -23L6 -7L23 -6L10 4L14 21L0 12L-14 21L-10 4L-23 -6L-6 -7Z"/>'
+    : n.id === "oro" ? serie(4,i => `<path transform="rotate(${i*90})" d="M0 -24Q-14 -10 0 -1Q14 -10 0 -24Z"/>`)
+    : '<path d="M-26 -5L-15 -17H-9L-16 -5ZM-12 -5L-5 -17H5L12 -5ZM16 -5L9 -17H15L26 -5ZM-26 -2H-16L-5 20ZM-12 -2H12L0 24ZM16 -2H26L5 20Z"/>';
+  const qr = QRCode.create(serieClub(n, true), { errorCorrectionLevel: "M" }).modules;
+  const lado = qr.size + 8;
+  const pixeles = serie(qr.size, y => serie(qr.size, x =>
+    qr.get(y, x) ? `M${x+4} ${y+4}h1v1h-1Z` : ""));
+  const escala = n.id === "diamante" ? .105 : .13;
+  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1074" height="1344" viewBox="0 0 358 448">
+    <defs>
+      <radialGradient id="luz" cy=".29" r=".55"><stop stop-color="${n.luz}"/><stop offset="1" stop-color="${n.base}"/></radialGradient>
+      <linearGradient id="metal" x2="1" y2=".6"><stop stop-color="${tono}"/><stop offset=".46" stop-color="#fffef7"/><stop offset="1" stop-color="${tono}"/></linearGradient>
+      <clipPath id="parte"><rect x="-28" y="${24-48*n.puntos/25}" width="56" height="52"/></clipPath>
+    </defs>
+    <rect width="358" height="448" fill="url(#luz)"/>
+    <g fill="none" stroke="url(#metal)" opacity=".8" stroke-width=".55">${lineas}</g>
+    <g fill="${n.color}">
+      ${reflejar(`<g transform="translate(93 124)">${estrella}</g>`)}
+      <g transform="translate(179 124)">
+        <circle r="65" fill="${n.base}" stroke="${tono}" stroke-width=".8"/>
+        ${serie(72,i => `<path transform="rotate(${i*5})" d="M0 -61v${i%6 ? 3 : 6}" stroke="${n.color}" stroke-width=".72"/>`)}
+        <circle r="51" fill="none" stroke="${n.color}" opacity=".21" stroke-width="3.1"/>
+        <circle r="51" fill="none" stroke="url(#metal)" stroke-width="3.1" stroke-dasharray="${321*avance} 322" stroke-linecap="round" transform="rotate(-90)"/>
+        <g opacity=".28">${icono}</g><g fill="url(#metal)" clip-path="url(#parte)">${icono}</g>
+      </g>
+      ${centrado("N I V E L   A C T U A L",115,240,8.8,n.color)}
+      <g transform="translate(115 283) scale(${escala})" stroke="${n.color}" stroke-width="8" stroke-linejoin="round"><path d="${titulos[n.id]}"/></g>
+      <g transform="translate(219 211)">
+        <rect width="102" height="102" fill="white" rx="8"/>
+        <path d="${pixeles}" transform="scale(${102/lado})" fill="black" shape-rendering="crispEdges"/>
+      </g>
+    </g></svg>`);
+}
+
+const serieClub = (n, lateral) => (lateral ? "fiddle-placa-" : "fiddle-club-demo-") + n.id;
+function datosClub(config, n, lateral) {
+  const id = serieClub(n, lateral);
   const color = hex => "rgb(" + hex.slice(1).match(/../g).map(c => parseInt(c,16)).join(", ") + ")";
-  const headerFields = [campo("club", "CLUB", "024")];
+  const headerFields = lateral ? [campo("club", "", "CLUB ✦ 024")] : [campo("club", "CLUB", "024")];
   const saldos = [campo("descuento", "DESCUENTO FIJO", n.descuento + " %"), campo("puntos", "PUNTOS", String(n.puntos))];
   const backFields = [campo("demo", "Solo prueba", "Sin valor en caja. Los puntos de esta tarjeta son de ejemplo."),
     campo("nivel", "Nivel actual", n.nombre), campo("ver", "Ventajas", enlace(n) + "&ver=ventajas")];
@@ -191,7 +261,7 @@ function datosClub(config, n) {
     formatVersion: 1, passTypeIdentifier: config.passTypeId, teamIdentifier: config.teamId,
     serialNumber: id, organizationName: "fiddle", description: "fiddle · " + n.nombre + " · Demo",
     backgroundColor: color(n.base), foregroundColor: color(n.color), labelColor: color(n.color),
-    barcodes: [{ format: "PKBarcodeFormatQR", message: id, messageEncoding: "iso-8859-1" }],
+    ...(lateral ? {} : { barcodes: [{ format: "PKBarcodeFormatQR", message: id, messageEncoding: "iso-8859-1" }] }),
     posterGeneric: { headerFields, primaryFields: saldos, footerFields: [campo("progreso", "", progreso(n))], backFields },
     generic: { headerFields, primaryFields: [campo("actual", "NIVEL", n.nombre)], secondaryFields: saldos,
       auxiliaryFields: [campo("progreso", "", progreso(n))], backFields },
@@ -203,24 +273,26 @@ function datosClub(config, n) {
 }
 
 const muestras = new Map();
-async function muestra(config, n) {
-  if (!muestras.has(n)) {
-    muestras.set(n, generar(config, n).catch(error => { muestras.delete(n); throw error; }));
+async function muestra(config, n, lateral) {
+  const clave = serieClub(n, lateral);
+  if (!muestras.has(clave)) {
+    muestras.set(clave, generar(config, n, lateral).catch(error => { muestras.delete(clave); throw error; }));
   }
-  return muestras.get(n);
+  return muestras.get(clave);
 }
 
-async function club(id, ver, headers) {
+async function club(id, ver, headers, lateral) {
+  const parametro = lateral ? "?placa=" : "?club=";
   const n = niveles.find(item => item.id === id);
   if (!n && id !== "todos") return new Response(null, { status: 404 });
   const html = cuerpo => new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>fiddle · Club</title>
     <style>body{background:${n?.base || "#10132e"};color:#fff7e8;max-width:440px;margin:6vh auto;padding:20px;font:17px/1.5 system-ui}a{display:block;color:inherit;text-decoration:none;padding:14px 0;border-top:1px solid #ffffff44}h1{font:42px Georgia}img{max-width:100%;border-radius:16px}</style>
     <b>fiddle · CLUB 024</b>${cuerpo}<p>Solo prueba · Sin valor en caja</p></html>`,
     { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
-  if ("qr" === ver) return new Response(await QRCode.toBuffer(n ? enlace(n) : url + "?club=todos", {width:600,margin:4}),
+  if ("qr" === ver) return new Response(await QRCode.toBuffer(url + parametro + id, {width:600,margin:4}),
     { headers: { ...headers, "Content-Type": "image/png" } });
-  if (!n && !ver) return html(`<h1>Club por niveles</h1><a href="?club=todos&ver=descargar">Añadir las tres a Wallet</a>`
-    + niveles.map(f => `<a href="?club=${f.id}">${f.nombre} · ${f.estilo} · ${f.descuento} %</a>`).join(""));
+  if (!n && !ver) return html(`<h1>Club por niveles</h1>${lateral ? "<p>Prueba de QR lateral · iPhone con iOS 27</p>" : ""}<a href="${parametro}todos&ver=descargar">Añadir las tres a Wallet</a>`
+    + niveles.map(f => `<a href="${parametro}${f.id}">${f.nombre} · ${f.estilo} · ${f.descuento} %</a>`).join(""));
   if (n && (ver === "ventajas" || ver === "premios")) {
     return html(`<h1>${n.nombre} · ${n.descuento} %</h1><p>${n.puntos} puntos · ${progreso(n)}</p>` +
       (ver === "premios" ? "<p>Enseña tu tarjeta antes de pagar. El descuento se aplica en cada compra y conservas tus puntos.</p>" :
@@ -230,16 +302,16 @@ async function club(id, ver, headers) {
   const config = configApple();
   if (!config) return new Response(null, { status:503 });
   const tipo = n ? "pkpass" : "pkpasses";
-  const bytes = n ? await muestra(config, n) : toBuffer(await Promise.all(niveles.map(async f =>
-    ({path: f.id + ".pkpass", data: await muestra(config, f)}))));
+  const bytes = n ? await muestra(config, n, lateral) : toBuffer(await Promise.all(niveles.map(async f =>
+    ({path: f.id + ".pkpass", data: await muestra(config, f, lateral)}))));
   return new Response(bytes, { headers: { ...headers, "Content-Type": "application/vnd.apple." + tipo,
     "Content-Disposition": 'attachment; filename="fiddle-' + id + '.' + tipo + '"' } });
 }
 
-async function generar(config, nivel) {
-  const archivos = { "pass.json": Buffer.from(JSON.stringify(nivel ? datosClub(config, nivel) : datos(config))) };
+async function generar(config, nivel, lateral = false) {
+  const archivos = { "pass.json": Buffer.from(JSON.stringify(nivel ? datosClub(config, nivel, lateral) : datos(config))) };
   const icono = await sharp(Buffer.from(svgIconoLacre({ color: nivel?.color || tinta, fondo: nivel?.base || fondo }))).resize(192).png().toBuffer();
-  const imagen = nivel ? arteClub(nivel) : arte(icono);
+  const imagen = lateral ? placa(nivel) : nivel ? arteClub(nivel) : arte(icono);
   const logo = nivel ? Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="660" height="210" viewBox="0 0 660 210">' + svgLogoLacre({ color: nivel.color }) + "</svg>") : Buffer.from(svgMarca({ marca: "taza" }, 240, { fondo: null, color: tinta }));
   for (const [nombre, original, ancho] of [["icon", icono, 29], ["logo", logo, nivel ? 112 : 38], ["primaryLogo", logo, nivel ? 112 : 38], ["artwork", imagen, 358]]) {
     for (const n of [1, 2, 3]) {
@@ -256,6 +328,8 @@ export async function GET(req) {
     return new Response(null, { status: 404 });
   const ver = new URL(req.url).searchParams.get("ver");
   const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
+  const placaId = new URL(req.url).searchParams.get("placa");
+  if (placaId !== null) return club(placaId, ver, headers, true);
   const id = new URL(req.url).searchParams.get("club");
   if (id !== null) return club(id, ver, headers);
   if (ver === "qr") return new Response(await QRCode.toBuffer(url, { width: 600, margin: 4 }), {
@@ -276,4 +350,4 @@ export async function GET(req) {
   pase ??= generar(config).catch(error => { pase = null; throw error; });
   return new Response(await pase, { headers: { ...headers, "Content-Type": "application/vnd.apple.pkpass",
     "Content-Disposition": 'attachment; filename="Fiddle-Demo.pkpass"' } });
-    }
+      }
