@@ -16,7 +16,7 @@ export const precios = new Map([
 
 export function enPruebas() {
   return !esProduccion() && !process.env.SUPABASE_URL &&
-    !!process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_");
+    /^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() || "");
 }
 
 export const habilitado = () => enPruebas() || listo();
