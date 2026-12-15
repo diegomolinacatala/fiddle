@@ -6,6 +6,10 @@ import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { cambiarPromos, borrarCliente } from "@/lib/derechos";
 import { normalizarCodigo } from "@/lib/codigo";
 import { auditar } from "@/lib/auditoria";
+import { negocioDeTarjeta } from "@/lib/tarjeta";
+import { conAbierto } from "@/lib/planes";
+import { estadoDeTienda } from "@/lib/horario";
+import { relojVivo } from "@/lib/relojAvisos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +21,7 @@ export async function GET(request, { params }) {
   try {
     const { serial } = await params;
     const cliente = await getCliente(serial);
-    if (!cliente || cliente.borrado_en) return jsonError("Cliente no encontrado", 404);
+    if (!cliente || cliente.borrado_en || cliente.fusionado_en) return jsonError("Cliente no encontrado", 404);
     const { respuesta } = await exigirNegocio(request, cliente.negocio, "manager");
     if (respuesta) return respuesta;
 
@@ -37,6 +41,8 @@ export async function GET(request, { params }) {
     const { perfiles } = perfilesDe(todos, negocio);
     return NextResponse.json({
       cliente: clientePublico(todos[0]),
+      tarjeta: negocioDeTarjeta(negocio),
+      estado: negocio?.horario && conAbierto(negocio) && await relojVivo() ? estadoDeTienda(negocio, Date.now()) : null,
       perfil: perfiles[0],
       saldo: negocio ? saldoCorto(cliente, negocio) : String(cliente.sellos),
       eventos,

@@ -10,6 +10,11 @@ import { recorridoVisto } from "@/lib/tutorial";
 import PanelManager from "./PanelManager";
 import { tarjetaParaElPanel } from "@/lib/dueno/tarjeta";
 import { urlTap } from "@/lib/url";
+import { listClientes, listEventosDeNegocio } from "@/lib/store";
+import { resumenHoy } from "@/lib/hoy";
+import { zonaDe } from "@/lib/actividad";
+import { tiene } from "@/lib/planes";
+import { enPruebas } from "@/lib/primerosPasos";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +40,28 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "negocios")} />;
   }
   if (!n) notFound();
+  let hoy = null;
+  if (!enPruebas(n) && tiene(n, "estadisticas")) {
+    try {
+      const limite = 5000;
+      const [clientes, eventos] = await Promise.all([
+        listClientes(slug), listEventosDeNegocio(slug, { dias: 30, limite }),
+      ]);
+      // Si el corte deja fuera parte de hoy, mejor no enseñar una cifra incompleta.
+      const completo = eventos.length < limite;
+      if (completo || Date.parse(eventos.at(-1)?.ts) < Date.now() - 29 * 3600000) {
+        hoy = resumenHoy(clientes, eventos, zonaDe(n));
+        if (!completo) hoy.media = null;
+      }
+    } catch (e) {
+      console.error("[manager] No se pudo calcular Hoy", e);
+    }
+  }
   // `reloj`: si anda, el pase lleva "ABIERTO / CERRADO" y la vista previa también.
   // `tarjetaDueno`: solo si la tienda la tiene, y sin serial ni token (lib/dueno/tarjeta.js).
   return (
     <PanelManager
+      hoy={hoy}
       negocio={slug} inicial={negocioDelPersonal(n)} reloj={reloj} recorridoVisto={visto}
       tarjetaDueno={tarjetaParaElPanel(n)} tapUrl={urlTap(slug)}
     />

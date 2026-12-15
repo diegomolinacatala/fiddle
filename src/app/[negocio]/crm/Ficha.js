@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { haceTexto, cadenciaTexto } from "@/lib/crm";
 import { Chip } from "./piezas";
 import Icono from "@/app/Icono";
 import { FilaInterruptor } from "@/app/Interruptor";
 import { C, campo, etiqueta, botonPequeno, chipCodigo } from "@/app/ui";
+
+const PaseVista = dynamic(() => import("@/app/PaseVista"));
 
 // ============================================================================
 // FICHA DE UN CLIENTE — todo lo que sabemos de él
@@ -39,6 +42,7 @@ const fecha = (iso) =>
 
 export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
   const [datos, setDatos] = useState(null);
+  const [verPase, setVerPase] = useState(false);
   const [nota, setNota] = useState("");
   const [error, setError] = useState(null);
   const [promos, setPromos] = useState(true);
@@ -117,6 +121,18 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
               <Dato label="Cliente desde" valor={haceTexto(datos.perfil.diasDesdeAlta)} />
               <Dato label="Tarjeta" valor={datos.saldo} />
             </div>
+
+            {datos.tarjeta && (
+              <details style={{ marginBottom: 16 }} onToggle={(e) => setVerPase(e.currentTarget.open)}>
+                <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: 14 }}>Ver tarjeta</summary>
+                {verPase && (
+                  <div style={{ marginTop: 12 }}>
+                    <PaseVista negocio={datos.tarjeta} cliente={datos.cliente} estado={datos.estado}
+                      qrTexto={`${window.location.origin}/w/${serial}`} />
+                  </div>
+                )}
+              </details>
+            )}
 
             {/* Por qué un recién llegado puede salir «En riesgo»: se le mide con los demás (perfilesDe en lib/crm.js). */}
             {datos.perfil.conRitmoDeTienda && (

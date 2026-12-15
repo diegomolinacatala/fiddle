@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getNegocio } from "@/lib/store";
+import { enPruebas } from "@/lib/primerosPasos";
+import { objetivoValido } from "@/lib/objetivos";
 import { apuntarPendiente, quitarPendiente, fueraDelPlan } from "@/lib/campanas";
 import { esDestino, horaValida, textoDeEnvio, enviosVisibles, MAX_PENDIENTES } from "@/lib/envios";
 import { relojVivo } from "@/lib/relojAvisos";
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 // ============================================================================
 // ENVIAR A UNA HORA (Avisos → Enviar → «Enviar a las…»). Solo el manager.
-//   POST   { b, destino, texto, cuando }  lo deja esperando; lo manda el reloj
+//   POST   { b, destino, texto, cuando, objetivo }  lo deja esperando; lo manda el reloj
 //   DELETE { b, id }                      lo cancela
 // Las dos devuelven la lista que queda. A quién se calcula AL MANDARLO
 // (lib/campanas.js), no ahora: aquí solo se guarda la clave del destino.
@@ -28,10 +30,11 @@ async function tienda(request, b) {
 
 export async function POST(request) {
   try {
-    const { b, destino, texto, cuando } = await request.json().catch(() => ({}));
+    const { b, destino, texto, cuando, objetivo } = await request.json().catch(() => ({}));
     const { sesion, negocio, respuesta } = await tienda(request, b);
     if (respuesta) return respuesta;
 
+    if (enPruebas(negocio)) return jsonError("Termina los primeros pasos para programar avisos", 409);
     if (!esDestino(destino)) return jsonError(`No existe el grupo "${destino}"`, 400);
     const fuera = fueraDelPlan(negocio, destino);
     if (fuera) return jsonError(fuera.error, fuera.status);
@@ -46,7 +49,7 @@ export async function POST(request) {
       return jsonError(`Como mucho ${MAX_PENDIENTES} envíos esperando. Cancela alguno antes.`, 409);
     }
 
-    await apuntarPendiente(b, { cuando: new Date(ms).toISOString(), destino, texto: limpio });
+    await apuntarPendiente(b, { cuando: new Date(ms).toISOString(), destino, texto: limpio, objetivo: objetivoValido(objetivo) });
     await auditar(sesion, b, "programar", destino);
     return NextResponse.json({ pendientes: enviosVisibles((await getNegocio(b)).enviosProgramados) }, { status: 201 });
   } catch (e) {

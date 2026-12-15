@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Escena from "@/app/home/tarjeta/Escena";
 import Icono from "@/app/Icono";
-import { PASOS } from "@/lib/primerosPasos";
+import { pasosDe, enPruebas } from "@/lib/primerosPasos";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";
 
@@ -16,10 +16,11 @@ import { armarTienda } from "./tienda";
 // cuenta en el progreso y no se apunta.
 // ============================================================================
 
-const ICONOS = { tarjeta: "cartera", qr: "qr", horario: "reloj", clientes: "clientes", promos: "megafono" };
+const ICONOS = { prueba: "cartera", lanzar: "check", tarjeta: "cartera", qr: "qr", horario: "reloj", clientes: "clientes", promos: "megafono" };
 
 export default function PasoHola() {
   const { n, qr, seguir } = usePasos();
+  const PASOS = pasosDe(n);
   const armar = useMemo(() => armarTienda(n), [n]);
   return (
     <>
@@ -28,7 +29,7 @@ export default function PasoHola() {
       </Escenario>
       <Panel
         titulo="Vamos a dejarla lista"
-        pista="Cinco pasos, unos dos minutos. Puedes saltarte cualquiera."
+        pista={enPruebas(n) ? "Estás en modo de prueba. Completa los pasos y confirma la activación cuando quieras abrir al público." : "Cinco pasos, unos dos minutos. Puedes saltarte cualquiera."}
         principal={{ texto: "Empezar", onClick: seguir }}
         ahoraNo={false}
         className="pp-hola"

@@ -753,6 +753,10 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   texto cambia (`refrescarEstadoDelPase`, lo último en `config.estadoPase`). **Solo si
   el reloj anda** (`relojVivo`): sin él diría "Abierto" toda la noche. La tarjeta web
   no la lleva en la banda: tiene su propia línea viva (`AbiertoAhora`).
+- **Poner al día en silencio las tarjetas de una tienda sin entrar en `/admin`** (14-12-2026, para
+  Claude): apuntar sus slugs en `plataforma` (`refrescar_pases`, una lista) por SQL y el reloj, en
+  su siguiente pasada, hace lo mismo que guardar su tarjeta (`notificarNegocio` con `cartilla`) y
+  borra la fila (`tomarPasesPorRefrescar`). Antes de apuntar, decir a cuántas tarjetas llega.
 - **El reloj NO va en `vercel.json`** mientras el plan sea Hobby: un cron de más de
   una vez al día hace fallar el despliegue. Lo llama Supabase (`pg_cron`).
 - **Programados** (Avisos → Programados): reglas con `cada: "vez"` en la misma lista,

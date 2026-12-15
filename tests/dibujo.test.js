@@ -226,3 +226,16 @@ describe("la banda sola no se sale por los lados en el iPhone", () => {
     });
   }
 });
+
+describe("la banda en degradado", () => {
+  const tema = { estilo: "coffee", banda: "degradado", accent: "#612606", cardBg: "#4c4d25" };
+  const fondo = (svg) => svg.match(/-fondo"[^>]*>\s*<stop offset="0" stop-color="([^"]+)"/)[1];
+
+  it("con el detalle claro sobre tarjeta oscura oscurece, no echa un velo blanco", () => {
+    expect(fondo(svgStripSellos({ ...tema, detalle: "#fcf5eb" }, 8, 3))).toBe("#000000");
+  });
+
+  it("con un color de tienda oscuro sigue siendo de ese color", () => {
+    expect(fondo(svgStripSellos(tema, 8, 3))).toBe("#612606");
+  });
+});

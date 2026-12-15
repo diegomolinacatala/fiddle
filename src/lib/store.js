@@ -153,6 +153,35 @@ async function escribirPlataforma(clave, valor) {
   await enFila(async () => escribir("plataforma", { ...(await leer("plataforma", {})), [clave]: fila }));
 }
 
+/** Apunta tiendas para que el reloj ponga al día sus tarjetas (se suman a lo apuntado). */
+export async function pedirRefrescoDePases(slugs) {
+  const antes = await leerPlataforma("refrescar_pases");
+  await escribirPlataforma("refrescar_pases", [...new Set([...(Array.isArray(antes) ? antes : []), ...slugs])]);
+}
+
+/**
+ * Las tiendas cuyas tarjetas hay que poner al día en silencio (fila `refrescar_pases`
+ * de `plataforma`, una lista de slugs). Es la puerta para hacerlo sin entrar en
+ * /admin: se apunta la tienda en la base y el reloj (cada 15 min) lo hace. La fila se
+ * BORRA al leerla (delete … returning): dos pasadas a la vez no la cogen las dos.
+ * @returns {Promise<string[]>}
+ */
+export async function tomarPasesPorRefrescar() {
+  const lista = (valor) => (Array.isArray(valor) ? valor.filter((x) => typeof x === "string" && x) : []);
+  if (hasSupabase()) {
+    const filas = sinError(await supa().from("plataforma").delete().eq("clave", "refrescar_pases").select("valor"), "tomar refrescar_pases");
+    return [...new Set((filas || []).flatMap((f) => lista(f.valor)))];
+  }
+  return enFila(async () => {
+    const todo = await leer("plataforma", {});
+    const valor = todo.refrescar_pases?.valor;
+    if (valor === undefined) return [];
+    delete todo.refrescar_pases;
+    await escribir("plataforma", todo);
+    return [...new Set(lista(valor))];
+  });
+}
+
 // ---------------------------------------------------------- interesados
 // Quien deja su contacto en «Diseña tu tarjeta» (lib/interesados.js): email,
 // teléfono o los dos. Cada uno cifrado, atado a su fila, como el nombre de un
@@ -1621,6 +1650,28 @@ export async function guardarMensajes(seriales, texto) {
   });
 }
 
+// Se reserva ANTES de llamar a Wallet. Un corte de red no prueba que el móvil
+// no lo recibiera, por eso no se libera la reserva al fallar el envío.
+export async function reservarPromociones(tienda, tarjetas, dias, ahora = Date.now()) {
+  if (!tarjetas.length) return [];
+  if (hasSupabase()) {
+    return sinError(await supa().rpc("reservar_promociones", { tienda, tarjetas, dias }), "reservar promociones");
+  }
+  return enFila(async () => {
+    const clientes = await leer("clientes", {});
+    const libres = [];
+    for (const serial of new Set(tarjetas)) {
+      const c = clientes[serial];
+      if (c?.negocio !== tienda || c.promos_no || c.borrado_en || c.fusionado_en) continue;
+      if (c.ultima_reserva_promo && Date.parse(c.ultima_reserva_promo) > ahora - Math.max(7, dias) * 86400000) continue;
+      c.ultima_reserva_promo = new Date(ahora).toISOString();
+      libres.push(serial);
+    }
+    if (libres.length) await escribir("clientes", clientes);
+    return libres;
+  });
+}
+
 /** Nota interna sobre un cliente ("sin lactosa", "el del perro"). NO sale en el pase. */
 export async function guardarNota(serial, nota) {
   const patch = { nota: cifrarCampo(serial, "nota", nota) };
@@ -1915,10 +1966,10 @@ export async function cifrarPendientes() {
 // responder a la única pregunta que importa: ¿volvió alguno?
 
 /** @param {{negocio:string, grupo:string, texto:string, seriales:string[], avisados?:number}} campana */
-export async function crearCampana({ negocio, grupo, texto, seriales, avisados = 0 }) {
+export async function crearCampana({ negocio, grupo, texto, seriales, avisados = 0, objetivo = null, hasta = null }) {
   const fila = {
     negocio, grupo, texto, seriales,
-    destinatarios: seriales.length, avisados, creado: ahoraISO(),
+    objetivo, hasta, destinatarios: seriales.length, avisados, creado: ahoraISO(),
   };
   if (hasSupabase()) {
     const filas = sinError(await supa().from("campanas").insert(fila).select("id, creado"), "crear campaña");
@@ -1938,7 +1989,7 @@ export async function crearCampana({ negocio, grupo, texto, seriales, avisados =
  */
 export async function listCampanas(negocio, { limite = 20, desde = null } = {}) {
   if (hasSupabase()) {
-    let q = supa().from("campanas").select("id, grupo, texto, destinatarios, avisados, seriales, creado")
+    let q = supa().from("campanas").select("id, grupo, texto, destinatarios, avisados, seriales, creado, objetivo, hasta")
       .eq("negocio", negocio);
     if (desde) q = q.gt("creado", desde);
     const data = sinError(await q.order("creado", { ascending: false }).limit(limite), "listar campañas");

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Escena from "@/app/home/tarjeta/Escena";
 import Icono from "@/app/Icono";
-import { PASOS } from "@/lib/primerosPasos";
+import { pasosDe } from "@/lib/primerosPasos";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";
 
@@ -11,6 +11,7 @@ import { armarTienda } from "./tienda";
 // lo que ha hecho. Lo que se saltó sale con «Hacerlo», sin reñir: se puede volver.
 export default function PasoListo() {
   const { n, qr, slug, hechos, ir } = usePasos();
+  const PASOS = pasosDe(n);
   const armar = useMemo(() => armarTienda(n), [n]);
   const faltan = PASOS.filter((p) => !hechos.includes(p.id)).length;
 

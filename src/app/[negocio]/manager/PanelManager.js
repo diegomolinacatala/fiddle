@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { normalizarCodigo } from "@/lib/codigo";
+import { enPruebas } from "@/lib/primerosPasos";
+import { NumeroVisto } from "@/app/useVisto";
 import { estadoDeTienda, resumenHorario } from "@/lib/horario";
 import QrImagen from "@/app/QrImagen";
 import PaseVista from "@/app/PaseVista";
@@ -20,7 +21,7 @@ import Bloque from "../Bloque";
 import { useGestion } from "../MarcoGestion";
 import Icono from "@/app/Icono";
 import { conAbierto, tiene } from "@/lib/planes";
-import { C, panel, campo, h2, botonPrimario, botonSecundario, botonPequeno, chipCodigo, RADIO } from "@/app/ui";
+import { C, panel, h2, botonPrimario, botonSecundario, legible, RADIO } from "@/app/ui";
 
 // La pestaña TIENDA: cómo es la tarjeta (cartillas y premios), qué botones
 // tiene la caja, cuándo abre y dónde está la tienda, y el tag/QR del mostrador.
@@ -32,15 +33,13 @@ import { C, panel, campo, h2, botonPrimario, botonSecundario, botonPequeno, chip
 // la cuenta (la contraseña de la caja) vive en Ajustes; lo que se les DICE a los
 // clientes, en Avisos; la lista de clientes, en Clientes. Cada cosa en un solo
 // sitio. Llega con el negocio ya cargado en el servidor (page.js).
-export default function PanelManager({ negocio, inicial, reloj = false, recorridoVisto, tarjetaDueno = null, tapUrl }) {
+export default function PanelManager({ negocio, inicial, reloj = false, recorridoVisto, tarjetaDueno = null, tapUrl, hoy }) {
   const [n, setN] = useState(inicial);
   // Una sola ubicación (la tienda). Se guarda entera para no perder su `texto`.
   const guardada = n.ubicaciones?.[0] || null;
   const [ubicacion, setUbicacion] = useState(guardada);
   const [msg, setMsg] = useState(null);
   const [origin, setOrigin] = useState("");
-  const [real, setReal] = useState(null); // cliente real en la vista previa (null = ejemplo)
-  const [codigo, setCodigo] = useState("");
   const [abierto, setAbierto] = useState(null); // "horario" | "mapa" | null: lo plegado que está abierto
   const [editando, setEditando] = useState(false);
   const [editandoCaja, setEditandoCaja] = useState(false);
@@ -82,7 +81,6 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   // Cliente de ejemplo a medida de la cartilla que se está editando: con dos
   // cartillas, las dos a medias (antes solo se rellenaba la primera).
   const clienteVista = useMemo(() => {
-    if (real) return real;
     const aMedias = (meta) => Math.max(1, Math.round((meta || 1) * 0.6));
     return {
       serial: "ejemplo-0000-0000-0000-000000000000",
@@ -92,16 +90,26 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
       sellos2: n?.cartillas?.[1] ? aMedias(n.cartillas[1].meta) - 1 : 0,
       premios: 0,
     };
-  }, [real, n?.meta, n?.cartillas]);
+  }, [n?.meta, n?.cartillas]);
 
-  async function verCliente(e) {
-    e.preventDefault();
-    const cod = normalizarCodigo(codigo);
-    if (!cod) return flash("Escribe el código de 3 caracteres del cliente");
-    const r = await fetch(`/api/clientes?b=${negocio}&codigo=${cod}`);
-    const data = await r.json();
-    if (!r.ok) return flash(data.error || "No encontrado");
-    setReal(data);
+  async function confirmarDiseno(data = n) {
+    setEditando(false);
+    setN(data);
+    if (enPruebas(data)) {
+      try {
+        const res = await fetch(`/api/primeros-pasos?b=${negocio}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hecho: "tarjeta" }),
+        });
+        if (!res.ok) throw new Error();
+        const { primerosPasos } = await res.json();
+        setN((anterior) => ({ ...anterior, primerosPasos }));
+      } catch {
+        flash("No se pudo marcar el diseño como confirmado. Vuelve a intentarlo.");
+        return;
+      }
+    }
+    flash(data === n ? "Diseño confirmado" : `Tarjeta guardada${resumenAviso(data.aviso)}`);
   }
 
   /** Guarda una pieza suelta de la tienda (PUT /api/negocio). Devuelve lo guardado o null. */
@@ -153,6 +161,28 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
         {/* Solo las tiendas nuevas (lib/primerosPasos.js): lo que les falta y el botón para seguir. */}
         {n.primerosPasos && (
           <AvisoPrimerosPasos slug={negocio} negocio={n} accent={accent} onCambio={(pp) => setN((a) => ({ ...a, primerosPasos: pp }))} />
+        )}
+
+        {hoy && !enPruebas(n) && (
+          <section style={{ ...panel, marginTop: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 style={{ ...h2, margin: 0 }}>Hoy</h2>
+              <Link href={`/${negocio}/crm#actividad`} style={{ color: legible(accent), fontSize: 14 }}>Ver actividad →</Link>
+            </div>
+            <dl style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, margin: "14px 0 0", alignItems: "end" }}>
+              {[["visitas", "Visitas"], ["altas", "Altas"], ["premios", "Premios entregados"]].map(([clave, titulo]) => (
+                <div key={clave}>
+                  <dt style={{ fontSize: 13, color: C.suave }}>{titulo}</dt>
+                  <dd style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 650 }}>
+                    <NumeroVisto id={`${negocio}:hoy:${clave}`} valor={hoy[clave]} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {hoy.media != null && <p style={{ ...texto, margin: "12px 0 0" }}>
+              Este mismo día de la semana, a esta hora, la media de las últimas cuatro semanas es de {hoy.media} {hoy.media === 1 ? "visita" : "visitas"}.
+            </p>}
+          </section>
         )}
 
         <div style={grid}>
@@ -211,27 +241,6 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
           {/* ------------------------------------------------ vista previa */}
           <section style={panel} data-recorrido="vista-previa">
             <h2 style={h2}>Vista previa del pase</h2>
-            <form onSubmit={verCliente} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-              <input
-                value={codigo}
-                onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-                placeholder="Código de un cliente"
-                maxLength={3}
-                autoCapitalize="characters"
-                style={codigo ? { ...campo, fontFamily: "ui-monospace, Menlo, monospace", letterSpacing: 2 } : campo}
-              />
-              <button type="submit" style={{ ...botonSecundario, flexShrink: 0 }}>Ver</button>
-            </form>
-            {real && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "-4px 0 12px", fontSize: 13, color: C.suave }}>
-                <span style={chipCodigo(accent)}>{real.codigo}</span>
-                {real.nombre || "Sin nombre"}
-                <button type="button" onClick={() => { setReal(null); setCodigo(""); }} style={{ ...botonPequeno, marginLeft: "auto" }}>
-                  Ver ejemplo
-                </button>
-              </div>
-            )}
-
             <PaseVista negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />
             {n.horario && !reloj && conAbierto(n) && (
               <p style={{ ...texto, margin: "10px 0 0" }}>
@@ -280,7 +289,8 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             origin={origin}
             estado={estadoReloj}
             onCerrar={() => setEditando(false)}
-            onGuardado={(data) => { setN(data); setEditando(false); setReal(null); flash(`Tarjeta guardada${resumenAviso(data.aviso)}`); }}
+            onGuardado={confirmarDiseno}
+            onConfirmarDiseno={enPruebas(n) ? () => confirmarDiseno() : undefined}
           />
         )}
         {editandoCaja && (

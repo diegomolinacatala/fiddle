@@ -1,3 +1,5 @@
+import { enPruebas } from "@/lib/primerosPasos";
+import ProbarTarjeta from "./ProbarTarjeta";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getCliente, contarTarjetas } from "@/lib/store";
@@ -58,6 +60,16 @@ export default async function Page({ params, searchParams }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "negocios")} />;
   }
   if (!n) notFound();
+  if (enPruebas(n)) {
+    return (
+      <main className={`claro tienda ${tintaClara(n.tema.pageInk) ? "oscura" : "clara"}`} style={coloresDeTienda(n.tema, colorDelPase(n.tema))}>
+        <style>{css}</style>
+        <div className="centro">
+          <ProbarTarjeta negocio={negocioDeTarjeta(await conFotoBanda(n))} creado={new Date().toISOString()} />
+        </div>
+      </main>
+    );
+  }
 
   // ?nuevo=1: otra tarjeta aunque este teléfono ya tenga una (pruebas en el mostrador).
   const nuevo = (await searchParams).nuevo === "1";

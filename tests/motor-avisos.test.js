@@ -7,6 +7,7 @@ import path from "node:path";
 // visitas en días concretos, un pase instalado y el tiempo avanzando.
 const store = await import("@/lib/store");
 const motor = await import("@/lib/motorAvisos");
+const { mandarAhora, enviarPendientes } = await import("@/lib/campanas");
 const { SEMILLAS } = await import("@/lib/negocios");
 
 // Valencia en septiembre = UTC+2.
@@ -59,6 +60,36 @@ async function pasada(fecha, hora) {
 }
 
 const envioDe = (r, regla) => r.find((x) => x.negocio === "delicanteria").envios.find((e) => e.regla === regla);
+
+describe("reserva de promociones", () => {
+  it("una sola campaña gana aunque coincidan dos reglas, el manager y el reloj", async () => {
+    const serial = await cliente(["2026-08-28", "2026-09-01"]);
+    vi.setSystemTime(valencia("2026-09-24", "12:10"));
+    const n = await store.getNegocio("delicanteria");
+    const regla = () => motor.repasarNegocio(n, { soloRegla: "te-echamos-de-menos" });
+    const pendiente = { id: "cita", accion: "enviar", destino: "momento", texto: "Hoy", cuando: new Date().toISOString() };
+    const [a, b, manual, reloj] = await Promise.all([
+      regla(), regla(), mandarAhora(n, "todos", "Esta tarde"),
+      enviarPendientes({ ...n, enviosProgramados: [pendiente] }),
+    ]);
+    expect(reloj).toHaveLength(1);
+    expect([a.envios[0], b.envios[0], manual, reloj[0]].filter(r => r.destinatarios === 1)).toHaveLength(1);
+    expect(await store.listCampanas(n.slug)).toMatchObject([{ seriales: [serial] }]);
+  });
+
+  it("conserva los destinatarios no compartidos, respeta la tienda y no libera tras un fallo", async () => {
+    const [a, b, c] = [await cliente(), await cliente(), await cliente()];
+    const reservar = (lista, dias = 7) => store.reservarPromociones("delicanteria", lista, dias);
+    expect(await store.reservarPromociones("nube", [a], 7)).toEqual([]);
+    const grupos = await Promise.all([reservar([a, b, a]), reservar([c, b])]);
+    expect(grupos.flat().sort()).toEqual([a, b, c].sort());
+    // Sin campaña registrada, como al caer la función tras avisar a Wallet.
+    expect(await reservar([a, b, c])).toEqual([]);
+    vi.setSystemTime(Date.now() + 7 * 86400000);
+    expect(await reservar([a], 10)).toEqual([]);
+    expect(await reservar([b])).toEqual([b]);
+  });
+});
 
 describe("encendidos o no", () => {
   it("con automáticos y programados apagados por el admin no sale nada, ni a mano", async () => {
@@ -230,5 +261,21 @@ describe("el estado del pase (abierto / cerrado)", () => {
   it("sin horario no hay estado que poner", async () => {
     await store.saveNegocio("delicanteria", { horario: null });
     expect((await pasada("2026-09-24", "12:00")).find((x) => x.negocio === "delicanteria").estadoPase).toBeNull();
+  });
+});
+
+describe("refrescar_pases: las tarjetas al día sin entrar en /admin", () => {
+  it("se toma una vez y se vacía", async () => {
+    await store.pedirRefrescoDePases(["delicanteria", "no-existe"]);
+    await store.pedirRefrescoDePases(["delicanteria"]);
+    expect(await store.tomarPasesPorRefrescar()).toEqual(["delicanteria", "no-existe"]);
+    expect(await store.tomarPasesPorRefrescar()).toEqual([]);
+  });
+
+  it("el reloj la recoge y no se cae por una tienda que no existe", async () => {
+    await store.pedirRefrescoDePases(["delicanteria", "no-existe"]);
+    vi.setSystemTime(valencia("2026-09-15", "10:00"));
+    await motor.repasarTodas();
+    expect(await store.tomarPasesPorRefrescar()).toEqual([]);
   });
 });

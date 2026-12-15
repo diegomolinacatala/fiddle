@@ -119,6 +119,29 @@ create table if not exists campanas (
   creado        timestamptz not null default now()
 );
 create index if not exists campanas_negocio_creado on campanas (negocio, creado desc);
+alter table campanas add column if not exists objetivo text;
+
+-- Una tarjeta solo puede ganarla un envío, aunque compitan dos funciones de
+-- Vercel. El orden evita interbloqueos entre grupos que se solapan.
+alter table public.clientes add column if not exists ultima_reserva_promo timestamptz;
+create or replace function public.reservar_promociones(tienda text, tarjetas text[], dias integer)
+returns text[] language sql volatile security invoker set search_path = '' as $$
+  with libres as (
+    select c.serial from public.clientes c
+    where c.negocio = tienda and c.serial = any(tarjetas)
+      and c.promos_no is null and c.borrado_en is null and c.fusionado_en is null
+      and (c.ultima_reserva_promo is null or
+           c.ultima_reserva_promo <= statement_timestamp() - greatest(7, dias) * interval '24 hours')
+    order by c.serial for update
+  ), reservadas as (
+    update public.clientes c set ultima_reserva_promo = statement_timestamp()
+    from libres where c.serial = libres.serial returning c.serial
+  )
+  select coalesce(array_agg(serial), '{}'::text[]) from reservadas;
+$$;
+revoke all on function public.reservar_promociones(text, text[], integer) from public, anon, authenticated;
+grant execute on function public.reservar_promociones(text, text[], integer) to service_role;
+alter table campanas add column if not exists hasta timestamptz;
 
 -- ===================== APPLE WALLET: actualizaciones =====================
 -- Cada iPhone que añade un pase se registra con su push token.

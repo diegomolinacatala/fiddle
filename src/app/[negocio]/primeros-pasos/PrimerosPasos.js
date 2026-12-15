@@ -5,7 +5,7 @@ import LogoFiddle from "@/app/LogoFiddle";
 import { PALETA } from "@/app/home/paleta";
 import { useAltoVisible, useReducirMovimiento } from "@/app/home/tarjeta/movimiento";
 import useTeclado from "@/app/home/experiencia/useTeclado";
-import { avanceDe, marcarHecho, pasoDeHash, siguienteDe, anteriorDe, FINAL, INICIO } from "@/lib/primerosPasos";
+import { enPruebas, avanceDe, marcarHecho, pasoDeHash, siguienteDe, anteriorDe, FINAL, INICIO } from "@/lib/primerosPasos";
 import { Contexto } from "./Marco";
 import PasoTarjeta from "./PasoTarjeta";
 import PasoQr from "./PasoQr";
@@ -13,6 +13,7 @@ import PasoHorario from "./PasoHorario";
 import PasoClientes from "./PasoClientes";
 import PasoPromos from "./PasoPromos";
 import PasoListo from "./PasoListo";
+import { PasoPrueba, PasoActivar } from "./PasoActivar";
 import PasoHola from "./PasoHola";
 
 // ============================================================================
@@ -21,16 +22,17 @@ import PasoHola from "./PasoHola";
 // Lo primero que ve una tienda nueva al elegir sus accesos. Cinco pasos con la
 // misma pinta que la demo de la web, una pregunta cada vez:
 //
-//   tarjeta → QR del mostrador → horario → clientes → promociones → listo
+//   tarjeta → prueba → QR del mostrador → horario → activación
 //
-// Nada es obligatorio: «Ahora no» salta un paso y «Terminar luego» vuelve al
+// El tutorial anterior sigue disponible para tiendas que ya están abiertas.
+// «Ahora no» aplaza un paso y «Terminar luego» vuelve al
 // panel, donde una barra en Tienda dice lo que falta (lib/primerosPasos.js).
 // El paso vive en la URL (#qr): atrás del navegador vuelve un paso y el aviso
 // de Tienda entra directo en el que toca. Cada paso que cambia algo de la tienda
 // lo guarda por /api/negocio, como desde Tienda; aquí solo se apunta qué se hizo.
 // ============================================================================
 
-const PANTALLAS = { [INICIO]: PasoHola, tarjeta: PasoTarjeta, qr: PasoQr, horario: PasoHorario, clientes: PasoClientes, promos: PasoPromos, [FINAL]: PasoListo };
+const PANTALLAS = { prueba: PasoPrueba, lanzar: PasoActivar, [INICIO]: PasoHola, tarjeta: PasoTarjeta, qr: PasoQr, horario: PasoHorario, clientes: PasoClientes, promos: PasoPromos, [FINAL]: PasoListo };
 const SUB_DE_PARTIDA = { i: 0, total: 1 };
 
 export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
@@ -59,10 +61,10 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
   // del navegador (popstate) y un hash escrito a mano (hashchange) vuelven a leerla.
   useEffect(() => {
     const leer = () => {
-      const desdeUrl = pasoDeHash(window.location.hash);
+      const desdeUrl = pasoDeHash(window.location.hash, inicial.primerosPasos);
       // Sin paso en la URL: la bienvenida si aún no ha hecho nada; si no, el que toca.
       const avance = avanceDe(inicial);
-      const id = desdeUrl ?? (avance && avance.hechos.length === 0 ? INICIO : avance?.siguiente ?? "tarjeta");
+      const id = enPruebas(inicial) && desdeUrl === FINAL ? "lanzar" : desdeUrl ?? (avance && avance.hechos.length === 0 ? INICIO : avance?.siguiente ?? "tarjeta");
       if (!desdeUrl) window.history.replaceState(null, "", `#${id}`);
       aplicar(id);
     };
@@ -92,8 +94,7 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
   // Apuntar un paso hecho no para nada: se ve hecho al momento y la petición va
   // detrás. EN FILA: el servidor reescribe los primeros pasos enteros, y dos a la vez
   // (un doble toque, dos pasos seguidos) se pisarían. Si falla, se reintenta una vez;
-  // si vuelve a fallar, la barra de Tienda lo seguirá pidiendo (es un recordatorio,
-  // no un dato del negocio).
+  // si vuelve a fallar, el servidor impedirá activar hasta completar el paso.
   const fila = useRef(Promise.resolve());
   const marcar = useCallback((id) => {
     setN((a) => ({ ...a, primerosPasos: marcarHecho(a.primerosPasos, id) }));
@@ -105,14 +106,14 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
 
   const seguir = useCallback(() => {
     if (paso && paso !== FINAL && paso !== INICIO) marcar(paso);
-    ir(siguienteDe(paso));
-  }, [paso, marcar, ir]);
-  const saltar = useCallback(() => ir(siguienteDe(paso)), [paso, ir]);
+    ir(siguienteDe(paso, n.primerosPasos));
+  }, [paso, marcar, ir, n.primerosPasos]);
+  const saltar = useCallback(() => ir(siguienteDe(paso, n.primerosPasos)), [paso, ir, n.primerosPasos]);
   const atras = useCallback(() => {
     if (atrasDelPaso.current?.()) return;
-    const antes = anteriorDe(paso);
+    const antes = anteriorDe(paso, n.primerosPasos);
     if (antes) ir(antes);
-  }, [paso, ir]);
+  }, [paso, ir, n.primerosPasos]);
 
   const guardar = useCallback(async (body) => {
     let r;
@@ -133,7 +134,7 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
 
   const hechos = avanceDe(n)?.hechos ?? [];
   const valor = useMemo(() => ({
-    n, setN, slug, accent: n.tema.accent, tapUrl, qr, quieto, paso, hechos, sub,
+    n, setN, slug, fila, accent: n.tema.accent, tapUrl, qr, quieto, paso, hechos, sub,
     seguir, saltar, atras, guardar, setSub, setAtras, ir,
   }), [n, slug, tapUrl, qr, quieto, paso, hechos, sub, seguir, saltar, atras, guardar, setSub, setAtras, ir]);
 

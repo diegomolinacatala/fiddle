@@ -1,4 +1,5 @@
 "use client";
+import { OBJETIVOS } from "@/lib/objetivos";
 
 import { C, panel } from "@/app/ui";
 
@@ -27,6 +28,7 @@ export default function Enviados({ datos }) {
                 </td>
                 <td style={td}>
                   {c.etiqueta}
+                  <div style={{ fontSize: 12 }}>{OBJETIVOS[c.objetivo] ?? "Seguimiento · 14 días"}</div>
                   <div style={{ fontSize: 11.5, color: C.tenue }}>{c.automatico ? "automático" : "a mano"}</div>
                 </td>
                 <td style={{ ...td, maxWidth: 320 }}>{c.texto}</td>
@@ -34,6 +36,9 @@ export default function Enviados({ datos }) {
                 <td style={td}>
                   <strong style={{ color: c.volvieron ? C.ok : C.suave }}>{c.volvieron}</strong>
                   <span style={{ color: C.tenue, fontSize: 12 }}> · {c.tasa}%</span>
+                  {c.anteriores != null && <div style={{ fontSize: 12, color: C.suave }}>
+                    {c.anteriores} en el periodo comparable anterior, entre esas mismas tarjetas
+                  </div>}
                 </td>
               </tr>
             ))}
@@ -41,7 +46,7 @@ export default function Enviados({ datos }) {
         </table>
       </div>
       <p style={{ fontSize: 12, color: C.tenue, marginTop: 10, marginBottom: 0 }}>
-        «Volvieron»: avisados que pasaron por la tienda después del envío. La promo para todos no sale aquí: se ve en «Enviar ahora».
+        Cada tarjeta cuenta una vez si vuelve dentro del plazo, hasta que reciba otro aviso. Una visita posterior no demuestra que la haya provocado el mensaje.
       </p>
     </section>
   );

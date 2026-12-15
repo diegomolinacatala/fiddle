@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import SelectorColor from "@/app/SelectorColor";
+import { aplicarDiseno } from "@/lib/disenoGuiado";
 import PaseVista from "@/app/PaseVista";
 import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/LogoTienda";
 import Encuadre, { abrirImagen } from "./Encuadre";
@@ -110,7 +111,10 @@ export default function EditorTarjeta(props) {
   );
 }
 
-function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) {
+function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, onConfirmarDiseno }) {
+  const [paso, setPaso] = useState(0);
+  const [guiado, setGuiado] = useState(true);
+  const [subiendoLogo, setSubiendoLogo] = useState(false);
   // El contacto se edita como TEXTO (lo que va escribiendo) y se limpia al pintar y al guardar.
   const deInicio = useMemo(() => ({ ...inicial, contacto: contactoEditable(inicial.contacto), regalo: regaloVigente(inicial) }), [inicial]);
   const [d, setD] = useState(deInicio);
@@ -240,6 +244,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
   }, [d.meta, d.cartillas, regalo, verRegalo]);
 
   function abrir(clave) {
+    setGuiado(false);
     setActivo({ clave, lado: lado.current });
     apuntarUso(`Editor: ${clave}`);
     // Tocar el campo de una cartilla ("CAFÉS · Faltan 4") la deja elegida en el panel.
@@ -328,20 +333,65 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     <div style={capa} role="dialog" aria-modal="true" aria-label="Editar tarjeta">
       <style>{CSS}</style>
       <header style={barra}>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="ed-titulo" style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ fontSize: 16 }}>Editar tarjeta</strong>
-          <div style={{ fontSize: 12, color: C.suave }}>Toca cualquier parte de la tarjeta para cambiarla.</div>
+          <div style={{ fontSize: 12, color: C.suave }}>{guiado ? "Toca la tarjeta para editar un detalle." : "Toca cualquier parte de la tarjeta para cambiarla."}</div>
         </div>
+        <button type="button" disabled={subiendoLogo} onClick={() => { setActivo(null); setGuiado(!guiado); }} style={chip}>
+          {guiado ? "Personalización avanzada" : "Paso a paso"}
+        </button>
         {cambiado && <button type="button" onClick={() => { setD(deInicio); setActivo(null); }} style={chip}>Deshacer todo</button>}
         <button type="button" onClick={salir} style={botonSecundario}>Cancelar</button>
-        <button type="button" onClick={guardar} disabled={!listo || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
+        {!guiado && <button type="button" onClick={guardar} disabled={!listo || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
           style={{ ...botonPrimario(d.tema.accent), opacity: listo ? 1 : 0.5, cursor: listo ? "pointer" : "default" }}>
           {guardando ? "Guardando…" : "Guardar"}
-        </button>
+        </button>}
       </header>
       {error && <div style={{ background: C.malFondo, color: C.mal, padding: "8px 16px", fontSize: 14 }}>{error}</div>}
 
-      {disposicion === "doble" ? (
+      {guiado ? (
+        <div style={{ overflowY: "auto", padding: 16 }}>
+          <div style={{ display: "grid", gap: 20, alignItems: "start", maxWidth: 1260, margin: "auto", gridTemplateColumns: disposicion === "movil" ? "minmax(0,1fr)" : disposicion === "doble" ? "1fr 1fr 1fr" : "1fr 1fr" }}>
+            <section style={{ minWidth: 0, background: C.panel, padding: 18, borderRadius: 20 }}>
+              <div aria-live="polite">
+                <small style={{ color: C.suave }}>Paso {paso + 1} de 5</small>
+                <h2 style={{ margin: "6px 0 16px", fontSize: 21 }}>{["¿Qué estilo te gusta?", "¿Cómo se llama tu tienda?", "¿Qué colores te representan?", esCupon ? "¿Qué descuento ofreces?" : "¿Qué premio se llevan?", "Revisa tu tarjeta"][paso]}</h2>
+              </div>
+              {paso === 0 && <>
+                <p style={ayuda}>Conserva tu diseño o prueba una plantilla. Tu logo, los puntos y los premios se mantienen.</p>
+                <Opciones opciones={["coffee", "moderno", "belleza", "panaderia", "estudio", "club"]} valor={d.tema.estilo} rotulos={ROTULO_PLANTILLA}
+                  vista={vistaPlantilla} ancho={106} onChange={(estilo) => setD(p => ({ ...p, tema: aplicarDiseno(p.tema, estilo) }))} />
+              </>}
+              {paso === 1 && <>
+                <Nombre d={d} set={set} />
+                <PanelLogo {...ctx} guiado onSubiendo={setSubiendoLogo} />
+              </>}
+              {paso === 2 && <>
+                <Color titulo="Color principal" valor={d.tema.accent} onChange={v => setTema("accent", v)} />
+                <Color titulo="Fondo de Apple Wallet" valor={d.tema.cardBg} onChange={v => { setTema("cardBg", v); setTema("ink", contraste(v, "#ffffff") >= 4.5 ? "#ffffff" : "#000000"); }} ayuda="El texto se adapta para que se lea bien." />
+                <p style={ayuda}>Puedes ajustar el fondo de Google Wallet en Personalización avanzada.</p>
+              </>}
+              {paso === 3 && <Seccion {...ctx} cual="premio" />}
+              {paso === 4 && <>
+                <strong>{d.nombre}</strong>
+                {(d.cartillas || [d]).map((c, i) => <p key={i}>{d.cartillas && <b>{c.nombre} · </b>}{!esCupon && (c.meta === 1 ? "1 punto · " : c.meta + " puntos · ")}{c.premio}</p>)}
+                <p style={ayuda}>{contactoLimpio.error || (cambiado ? "Al guardar, se actualizarán todas las tarjetas." : "Conservas el diseño actual.")}</p>
+              </>}
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
+                {paso > 0 && <button type="button" style={botonSecundario} disabled={guardando || subiendoLogo} onClick={() => setPaso(paso - 1)}>Atrás</button>}
+                {paso < 4
+                  ? <button type="button" style={botonPrimario(d.tema.accent)} disabled={subiendoLogo} onClick={() => setPaso(paso + 1)}>Continuar</button>
+                  : <button type="button" style={botonPrimario(d.tema.accent)} disabled={guardando || !!contactoLimpio.error} onClick={cambiado ? guardar : onConfirmarDiseno || onCerrar}>
+                    {guardando ? "Guardando…" : cambiado ? "Guardar tarjeta" : onConfirmarDiseno ? "Confirmar diseño" : "Terminar"}
+                  </button>}
+              </div>
+            </section>
+            {disposicion === "doble" ? ["apple", "google"].map(p => (
+              <div key={p} style={{ minWidth: 0 }}><div style={rotuloTel}>{p === "apple" ? "Apple Wallet" : "Google Wallet"}</div>{tarjetaDe(p)}</div>
+            )) : <div style={{ minWidth: 0 }}>{tarjetaDe(null)}</div>}
+          </div>
+        </div>
+      ) : disposicion === "doble" ? (
         <div className={`ed-cuerpo ed-doble${activo ? ` ed-doble-${activo.lado}` : ""}`}>
           {/* Con un panel abierto, la pista del otro lado se va: el sitio es para el panel. */}
           {(!activo || activo.lado === "izq") && (
@@ -615,7 +665,7 @@ function PanelColores({ d, setTema, plantilla, kit, slug, cliente }) {
 }
 
 // ---------------------------------------------------------------- logo
-function PanelLogo({ clave, d, set, setTema, kit }) {
+function PanelLogo({ clave, d, set, setTema, kit, guiado, onSubiendo }) {
   const t = d.tema;
   const { lista, setLista, slug } = useContext(Propios);
   const imagen = logoImagenDe(t);
@@ -671,6 +721,22 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
   const elegirMarca = (m) => { setTema("marca", m); if (imagen) setTema("logoImagen", null); };
   const tuyas = marcasTuyas(kit, lista);
   const enTuyos = Boolean(imagen) || Boolean(ancho) || tuyas.includes(t.marca);
+  useEffect(() => {
+    onSubiendo?.(Boolean(subiendo));
+    return () => onSubiendo?.(false);
+  }, [subiendo, onSubiendo]);
+
+  if (guiado) return (
+    <div style={{ marginTop: 16 }}>
+      <button type="button" style={botonSecundario} disabled={!!subiendo} onClick={() => entradaLogo.current?.click()}>
+        {subiendo ? "Subiendo…" : imagen || ancho ? "Cambiar logo" : "Subir logo"}
+      </button>
+      <p style={ayuda}>Opcional. Puedes dejar el dibujo de la tarjeta.</p>
+      <input ref={entradaLogo} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={e => subirLogo(e.target.files?.[0])} />
+      {ventana}
+      {error && <p role="alert" style={{ color: C.mal }}>{error}</p>}
+    </div>
+  );
 
   return (
     <>
@@ -1514,6 +1580,7 @@ const CSS = `
 .ed-pista { color: ${C.suave}; font-size: 13px; line-height: 1.5; padding: 14px; border: 1px dashed ${C.bordeFuerte}; border-radius: 12px; }
 .ed-una .ed-abajo { margin-top: 14px; }
 @media (max-width: 859px) {
+  .ed-titulo { flex-basis: 100% !important; }
   .ed-una { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 55vh; gap: 12px; }
   .ed-lado { position: static; }
   .ed-una .ed-lado:first-child { display: none; }

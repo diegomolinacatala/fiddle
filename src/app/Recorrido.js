@@ -25,7 +25,7 @@ export const RECORRIDOS = {
     { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar tarjeta» tocas cualquier parte de ella (logo, colores, puntos, premio) y la cambias. Al guardar, cambia en todos los teléfonos." },
     { ancla: "botones-caja", titulo: "Lo que puede hacer la caja", texto: "Lo que ve quien atiende al escanear una tarjeta. En «Editar vista de caja» eliges sus botones y lo pruebas antes de guardar." },
     { ancla: "ubicacion", titulo: "Dónde está la tienda", texto: "«Elegir en el mapa» y pon el punto en tu puerta. Cuando un cliente pase cerca, el iPhone le saca la tarjeta en la pantalla de bloqueo." },
-    { ancla: "vista-previa", titulo: "Así la ve el cliente", texto: "La tarjeta tal cual sale en el móvil, en Apple y en Google. Escribe el código de un cliente para ver la suya." },
+    { ancla: "vista-previa", titulo: "Así la ve el cliente", texto: "Así queda la tarjeta en Apple y Google. Para ver una tarjeta concreta, busca su código en Clientes y abre «Ver tarjeta» en su ficha." },
     { ancla: "horario", titulo: "Cuándo abres", texto: "Tu horario y los festivos. Los avisos a una hora se eligen dentro de él, y la tarjeta web dice si estás abierto." },
     { ancla: "tag", titulo: "El tag y el QR del mostrador", texto: "Quien lo toque o lo escanee se lleva su tarjeta. Graba el tag desde aquí o imprime el QR." },
     { ancla: "pedir-nombre", titulo: "¿Pedir el nombre?", texto: "Apagado, el cliente va directo a la Wallet. Encendido, escribe su nombre antes: un paso más, pero la caja sabe quién es." },

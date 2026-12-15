@@ -189,3 +189,11 @@ confirmarlo con ellos** (horario y festivos se cambian en **Tienda → Horario**
 
 **La racha promete una cookie gratis.** Es la única que da algo que no está ya en su
 tarjeta: confirmad con la tienda el regalo (o cambiad el texto) antes de encenderla.
+
+## Objetivos y seguimiento
+
+Antes de desplegar, aplicar en Supabase el bloque de `schema.sql` que añade `campanas.objetivo`, `campanas.hasta`, `clientes.ultima_reserva_promo` y la función `reservar_promociones` con sus permisos. Las filas antiguas y los automáticos sin objetivo usan 14 días. Los envíos programados calculan el final al salir. El plazo no cambia la caducidad del mensaje.
+
+El envío manual, el programado y las reglas reservan las tarjetas antes de avisar. Solo se envía a las que devuelve la base. Si la reserva falla se detiene el envío. Si falla después, se respeta la pausa porque el aviso pudo llegar. La promoción general puede seguir viéndose al actualizar la tarjeta. En la demo con ficheros, la cola solo coordina peticiones del mismo proceso.
+
+Cada visita se asocia al último envío anterior a esa tarjeta, dentro de plazo. La cifra cuenta tarjetas únicas del grupo destinatario, sin confirmar lecturas ni demostrar causalidad.

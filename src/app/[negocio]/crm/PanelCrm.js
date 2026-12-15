@@ -70,6 +70,9 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
   // Las que deja su plan (lib/planes.js); se abre en la primera.
   const pestanas = pestanasDe(inicial.negocio.funciones);
   const [pestana, setPestana] = useState(() => (pestanas.some(([k]) => k === recuerdo?.pestana) ? recuerdo.pestana : pestanas[0][0]));
+  useEffect(() => {
+    if (window.location.hash === "#actividad") setPestana("actividad");
+  }, []);
   const conGrupos = tiene(inicial.negocio, "grupos");
   const [grupo, setGrupo] = useState(recuerdo?.grupo ?? "");
   const [verFicha, setVerFicha] = useState(null);

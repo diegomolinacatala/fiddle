@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Icono from "@/app/Icono";
 import { C, botonSecundario } from "@/app/ui";
 import { serialDeQr } from "@/lib/url";
+import { crearCamaraCaja } from "@/lib/camaraCaja";
 
 // ============================================================================
 // ESCÁNER DE LA CAJA
@@ -40,15 +41,25 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   const bucleRef = useRef(null);
   const detectorRef = useRef(null);
   const jsQRRef = useRef(null);
+  const aperturaManual = useRef(false);
   const [activo, setActivo] = useState(false);
   const [linterna, setLinterna] = useState(null); // null = la cámara no tiene
   const [error, setError] = useState(null);
   const [ajeno, setAjeno] = useState(false);
 
-  function parar() {
+  const [camara] = useState(() => crearCamaraCaja({
+    pedir: () => navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    }),
+    preparar, limpiar, fallo,
+  }));
+  const { abrir: empezar, parar } = camara;
+
+  function limpiar() {
     cancelAnimationFrame(bucleRef.current);
     bucleRef.current = null;
-    streamRef.current?.getTracks().forEach((t) => t.stop());
+    if (videoRef.current) videoRef.current.srcObject = null;
     streamRef.current = null;
     setActivo(false);
     setLinterna(null);
@@ -86,43 +97,41 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
     return jsQRRef.current(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" })?.data || null;
   }
 
-  function bucle() {
+  function bucle(vigente) {
     bucleRef.current = requestAnimationFrame(async () => {
-      if (!streamRef.current) return;
+      if (!vigente()) return;
       try {
         const texto = await leerFotograma();
-        if (texto && leido(texto)) return;
+        if (vigente() && texto && leido(texto)) return;
       } catch {
         // Un fotograma que no se pudo leer no es un error: se prueba con el siguiente.
       }
-      if (streamRef.current) bucle();
+      if (vigente()) bucle(vigente);
     });
   }
 
-  async function empezar() {
+  async function preparar(stream, vigente) {
     setError(null);
     setAjeno(false);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      detectorRef.current = await crearDetector();
-      const v = videoRef.current;
-      v.srcObject = stream;
-      v.setAttribute("playsinline", "true");
-      await v.play();
-      setActivo(true);
-      const pista = stream.getVideoTracks()[0];
-      if (pista?.getCapabilities?.().torch) setLinterna(false);
-      bucle();
-    } catch (e) {
-      parar();
-      setError(e?.name === "NotAllowedError"
+    const detector = await crearDetector();
+    if (!vigente()) return;
+    streamRef.current = stream;
+    detectorRef.current = detector;
+    const v = videoRef.current;
+    v.srcObject = stream;
+    v.setAttribute("playsinline", "true");
+    await v.play();
+    if (!vigente()) return;
+    setActivo(true);
+    const pista = stream.getVideoTracks()[0];
+    if (pista?.getCapabilities?.().torch) setLinterna(false);
+    bucle(vigente);
+  }
+
+  function fallo(e) {
+    setError(e?.name === "NotAllowedError"
         ? "Sin permiso para la cámara. Dáselo en los ajustes del navegador para esta web."
         : "No se pudo abrir la cámara. Comprueba que ninguna otra app la está usando.");
-    }
   }
 
   async function alternarLinterna() {
@@ -139,16 +148,33 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   // Volviendo de atender a un cliente (?escanear=1): si ya hay permiso, la
   // cámara se abre sola y el siguiente de la cola no espera.
   useEffect(() => {
-    let vivo = true;
+    let autoPendiente = true;
+    function ocultar() {
+      camara.suspender();
+    }
+    function mostrar() {
+      if (document.hidden) return ocultar();
+      camara.volver();
+    }
+    document.addEventListener("visibilitychange", mostrar);
+    window.addEventListener("pagehide", ocultar);
+    window.addEventListener("pageshow", mostrar);
     const auto = autoabrir || new URLSearchParams(window.location.search).get("escanear") === "1";
     if (auto && navigator.permissions?.query) {
       navigator.permissions.query({ name: "camera" })
-        .then((p) => { if (vivo && p.state === "granted") empezar(); })
+        .then((p) => {
+          if (autoPendiente && !aperturaManual.current && !document.hidden && p.state === "granted") empezar();
+        })
         .catch(() => {});
     }
-    return () => { vivo = false; parar(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => {
+      autoPendiente = false;
+      document.removeEventListener("visibilitychange", mostrar);
+      window.removeEventListener("pagehide", ocultar);
+      window.removeEventListener("pageshow", mostrar);
+      parar();
+    };
+  }, [camara, empezar, parar]);
 
   useEffect(() => {
     if (!ajeno) return;
@@ -159,7 +185,7 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   return (
     <div>
       {!activo && (
-        <button onClick={empezar} style={{ ...botonEscanear, background: accent }}>
+        <button onClick={() => { aperturaManual.current = true; empezar(); }} style={{ ...botonEscanear, background: accent }}>
           <Icono nombre="camara" tam={22} />
           Escanear tarjeta
         </button>

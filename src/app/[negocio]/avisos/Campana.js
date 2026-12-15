@@ -1,4 +1,5 @@
 "use client";
+import { OBJETIVOS } from "@/lib/objetivos";
 
 import Icono from "@/app/Icono";
 import { useEffect, useMemo, useState } from "react";
@@ -32,6 +33,7 @@ import { C, campo, etiqueta, h2, botonPrimario, botonSecundario, botonPequeno, R
 // ============================================================================
 
 export default function Campana({ negocio, destino, onEnviada, onDatos, flash, pendientes, reloj, grupos, semilla = null }) {
+  const [objetivo, setObjetivo] = useState("cierre");
   const esTodos = esPromo(destino.key);
   const [texto, setTexto] = useState("");
   // Qué botón espera al servidor: "ahora", "quitar" o "hora" (null: ninguno).
@@ -79,7 +81,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
       const r = await fetch(esTodos ? "/api/promo" : "/api/crm/campana", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(esTodos ? { b: negocio.slug, texto: cuerpo } : { b: negocio.slug, grupo: destino.key, texto: cuerpo }),
+        body: JSON.stringify({ objetivo, ...(esTodos ? { b: negocio.slug, texto: cuerpo } : { b: negocio.slug, grupo: destino.key, texto: cuerpo }) }),
       });
       const d = await r.json();
       if (!r.ok) return flash(d.error || "No se pudo enviar");
@@ -99,7 +101,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
       const r = await fetch("/api/envios", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ b: negocio.slug, destino: destino.key, texto: texto.trim(), cuando: hora }),
+        body: JSON.stringify({ b: negocio.slug, destino: destino.key, texto: texto.trim(), cuando: hora, objetivo }),
       });
       const d = await r.json();
       if (!r.ok) return flash(d.error || "No se pudo programar");
@@ -130,7 +132,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
   }
 
   const sinNadie = destino.contactables === 0;
-  const bloqueado = Boolean(enviando) || sinNadie || !texto.trim();
+  const bloqueado = negocio.enPruebas || Boolean(enviando) || sinNadie || !texto.trim();
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 20, alignItems: "start" }}>
@@ -145,6 +147,14 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
           )}
         </p>
 
+        <label style={etiqueta} htmlFor="objetivo">¿Qué quieres conseguir?</label>
+        <select id="objetivo" style={campo} value={objetivo} onChange={(e) => setObjetivo(e.target.value)}>
+          {Object.entries(OBJETIVOS).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+        </select>
+        <p style={{ fontSize: 13, color: C.suave }}>
+          {negocio.enPruebas ? "En pruebas. Termina los primeros pasos y confirma el lanzamiento para enviar avisos." :
+            `El plazo mide las visitas desde el envío. No cambia la duración del mensaje. Se excluye a quienes ya recibieron una promoción en los últimos ${negocio.pausaAvisos || 7} días.`}
+        </p>
         <label style={{ ...etiqueta, marginTop: 0 }} htmlFor="texto-campana">Lo que leerán en el pase</label>
         <textarea
           id="texto-campana" value={texto} rows={3} placeholder={esTodos ? "Hoy 2x1 en cafés…" : ""}

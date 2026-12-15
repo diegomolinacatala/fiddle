@@ -1,3 +1,4 @@
+import { enPruebas } from "@/lib/primerosPasos";
 import { NextResponse } from "next/server";
 import { getNegocio, saveNegocio } from "@/lib/store";
 import { datosAvisos, repasarNegocio } from "@/lib/motorAvisos";
@@ -77,6 +78,7 @@ export async function POST(request) {
     if (!negocio) return jsonError("Ese negocio no existe", 404);
     if (!conAvisosAvanzados(negocio)) return jsonError(APAGADOS, 403);
     if (!negocio.automatizaciones.some((r) => r.id === regla)) return jsonError("Ese aviso no existe. Guárdalo antes de enviarlo.", 404);
+    if (enPruebas(negocio)) return jsonError("Activa la tienda para enviar avisos.", 403);
     const resultado = await repasarNegocio(negocio, { soloRegla: regla });
     return NextResponse.json({ envio: resultado.envios[0] ?? null, datos: await datosAvisos(slug) });
   } catch (e) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Icono from "@/app/Icono";
-import { PASOS, avanceDe, mostrarAviso, conOculto } from "@/lib/primerosPasos";
+import { pasosDe, enPruebas, avanceDe, mostrarAviso, conOculto } from "@/lib/primerosPasos";
 import { C, panel, botonPrimario, RADIO, legible, tinte } from "@/app/ui";
 
 // ============================================================================
@@ -23,6 +23,7 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
   const temporizador = useRef(null);
   useEffect(() => () => clearTimeout(temporizador.current), []);
 
+  const PASOS = pasosDe(negocio);
   const avance = avanceDe(negocio);
 
   async function ocultar(oculto) {
@@ -62,7 +63,7 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
           <Icono nombre="brote" tam={20} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <h2 id="pp-aviso-titulo" style={{ fontSize: 15.5, fontWeight: 650, margin: 0 }}>Pon en marcha tu tarjeta</h2>
+          <h2 id="pp-aviso-titulo" style={{ fontSize: 15.5, fontWeight: 650, margin: 0 }}>{enPruebas(negocio) ? "Modo de prueba · Tarjeta sin activar" : "Pon en marcha tu tarjeta"}</h2>
           <p style={{ fontSize: 13.5, color: C.suave, margin: "2px 0 0", lineHeight: 1.35 }}>
             {quedan === 1 ? "Te queda uno" : `Te quedan ${quedan}`}: {siguiente.nombre.charAt(0).toLowerCase() + siguiente.nombre.slice(1)}
           </p>
@@ -89,9 +90,9 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
         Seguir <Icono nombre="adelante" tam={16} />
       </a>
 
-      <button type="button" onClick={() => ocultar(true)} aria-label="Ocultar los primeros pasos" title="Ocultar" style={cerrar}>
+      {!enPruebas(negocio) && <button type="button" onClick={() => ocultar(true)} aria-label="Ocultar los primeros pasos" title="Ocultar" style={cerrar}>
         <Icono nombre="cerrar" tam={18} />
-      </button>
+      </button>}
     </section>
   );
 }

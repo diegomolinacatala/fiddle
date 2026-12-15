@@ -645,10 +645,15 @@ function fondoDeBanda(tema, w, h, id) {
         <rect width="${w}" height="${h}" fill="#101013"/><rect width="18" height="${h}" fill="url(#${id}-poste)"/>`;
     case "blanca":
       return `<rect width="${w}" height="${h}" fill="#ffffff"/>`;
-    case "degradado":
+    case "degradado": {
+      // Con el detalle claro (crema, blanco) sobre una tarjeta oscura, el degradado de
+      // ese color era un velo blanco que apagaba la tarjeta (Efecto, 14-12-2026). Ahí
+      // se oscurece: la banda sale como la tarjeta, más honda arriba a la izquierda.
+      const [c, o0, o1] = esClaro(a) ? ["#000000", 0.32, 0.06] : [a, 0.28, 0.06];
       return `<defs><linearGradient id="${id}-fondo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="${a}" stop-opacity="0.28"/><stop offset="1" stop-color="${a}" stop-opacity="0.06"/>
+          <stop offset="0" stop-color="${c}" stop-opacity="${o0}"/><stop offset="1" stop-color="${c}" stop-opacity="${o1}"/>
         </linearGradient></defs><rect width="${w}" height="${h}" fill="url(#${id}-fondo)"/>`;
+    }
     case "foto": {
       // Una foto de la tienda (lib/propios.js), a sangre, con un velo del color de
       // la tarjeta para que los sellos se lean encima. `fotoBanda` (el data URI) no
@@ -722,7 +727,7 @@ function bandaRelleno(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
  * mismo de alto (`altoTinta`), tengan más o menos aire alrededor. Y el corte va
  * también sobre la tinta: media taza es media taza.
  */
-function queSeLlena(tema, cx, cy, altoTinta, parte, id) {
+export function queSeLlena(tema, cx, cy, altoTinta, parte, id) {
   const oscura = esOscura(tema);
   const color = tema.accent;
   const { nombre } = marcaDe(tema);

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>fiddle · Club por niveles</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#232326;font:16px Arial,sans-serif}
+main{max-width:920px;margin:auto;padding:36px 24px}header,.fila,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{border-bottom:1px solid #d6d4ce;padding-bottom:18px;margin-bottom:38px}
+strong{font:bold italic 34px Georgia;letter-spacing:-2px}small,label{font:bold 11px Arial;letter-spacing:1.6px;text-transform:uppercase}
+section{display:grid;grid-template-columns: minmax(310px,390px) 1fr;gap:8%;align-items:center}
+article{border-radius:26px;background:radial-gradient(ellipse at 50% 34%,var(--l),var(--f) 62%);color:var(--t);box-shadow:0 20px 34px -15px #16132866;text-align:center;padding:24px 0}
+article .fila{padding:0 24px}article svg{width:100%;height:auto;display:block;margin:6px auto}
+b{font: bold 23px Georgia}h1,h2,p{margin:0}h1{font:50px Georgia;letter-spacing:-2px}h2{font:40px Georgia;letter-spacing:-1.6px}
+p{line-height:1.45;color:#62615d;margin:9px 0 20px}article p{color:white;margin:6px 0 18px}
+footer{margin:0 24px;padding-top:18px;border-top:1px solid #ffffff44;text-align:left;color:white}
+footer span{font-size:23px}footer label{display:block;color:var(--t);margin-bottom:5px}img{width:90px;border-radius:9px}
+button{color:inherit;background:transparent;border:1px solid #ccc9c2;border-radius:12px;cursor:pointer;font:600 14px Arial;padding:12px 4px;flex:1}
+button:hover{border-color:#333}button[aria-pressed=true]{background:#252528;color:white}
+nav{margin:10px 0 22px}#pasos button{border:0;border-bottom:1px solid #ddd9d2;border-radius:0;width:100%;padding:12px 8px;font-size:16px}
+#pasos span{font:14px Arial;color:#686761}#pasos button[aria-pressed=true]{background:#e5e2ff;color:#413391;border-radius:9px}
+#pasos button:hover{background:#ebe9e3}#sumar{background:#493bd4;color:white;flex:2;border:none;padding:16px}
+output{display:block;font-size:14px;min-height:36px;line-height:1.35;color:#483ab0}
+@media(max-width:740px){main{max-width:430px;padding:14px}section{display:flex;flex-direction:column;gap:30px}article,aside{width:100%}header{margin-bottom:18px}h2{font-size:34px}}
+</style>
+<main><header><strong>fiddle</strong><small>Laboratorio &nbsp; / &nbsp; Solo pruebas</small></header>
+<section><article id="tarjeta"></article><aside>
+<h2>Club por niveles</h2><p>Cada compra suma un punto. Al subir de nivel, el descuento se queda contigo.</p>
+<label>Diseño</label><nav id="estilos"></nav>
+<label>Probar un nivel</label><div id="pasos"></div>
+<nav><button id="restar">− 1 punto</button><button id="sumar">+ Añadir punto</button></nav>
+<output id="estado" aria-live="polite"></output>
+</aside></section></main><script>/* demo */</script></html>

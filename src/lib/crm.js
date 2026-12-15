@@ -904,16 +904,42 @@ export function horarioDeRejilla(horario) {
  * @param {{seriales:string[], creado:string}} campana
  * @param {object[]} eventos  historial del negocio
  */
-export function efectoCampana(campana, eventos) {
+export function efectoCampana(campana, eventos, campanas = [], ahora = Date.now()) {
   const enviada = ms(campana.creado);
   const destino = new Set(campana.seriales || []);
   if (!enviada || !destino.size) return { volvieron: 0, tasa: 0 };
+  // El siguiente aviso a esa tarjeta cierra la ventana del anterior.
+  const fin = ms(campana.hasta) || enviada + 14 * 86400000;
+  const limites = new Map();
+  for (const otra of campanas) {
+    const inicio = ms(otra.creado);
+    if (inicio <= enviada || inicio >= fin) continue;
+    for (const serial of otra.seriales || []) {
+      if (destino.has(serial)) limites.set(serial, Math.min(inicio, limites.get(serial) ?? fin));
+    }
+  }
   const volvieron = new Set(
     eventos
-      .filter((e) => TIPOS_VISITA.includes(e.tipo) && destino.has(e.serial) && ms(e.ts) > enviada)
+      .filter((e) => TIPOS_VISITA.includes(e.tipo) && destino.has(e.serial) && ms(e.ts) > enviada && ms(e.ts) < (limites.get(e.serial) ?? fin))
       .map((e) => e.serial),
   );
-  return { volvieron: volvieron.size, tasa: pct(volvieron.size, destino.size) };
+  const resultado = { volvieron: volvieron.size, tasa: pct(volvieron.size, destino.size) };
+  // La comparación necesita el plazo entero y una cohorte que ya existía.
+  // Desplazar semanas completas conserva el día de la semana.
+  if (destino.size < 20 || fin > ahora || limites.size || !campana.hasta) return resultado;
+  const semana = 7 * 86400000;
+  const salto = Math.ceil((fin - enviada) / semana) * semana;
+  const inicio = enviada - salto;
+  const previos = new Set();
+  const conocidos = new Set();
+  for (const e of eventos) {
+    if (!destino.has(e.serial) || !TIPOS_VISITA.includes(e.tipo)) continue;
+    const ts = ms(e.ts);
+    if (ts && ts < inicio) conocidos.add(e.serial);
+    if (ts > inicio && ts < fin - salto) previos.add(e.serial);
+  }
+  if (conocidos.size === destino.size) resultado.anteriores = previos.size;
+  return resultado;
 }
 
 /** "hace 3 días", "hace 2 meses". Null-safe: sin fecha, "nunca". */

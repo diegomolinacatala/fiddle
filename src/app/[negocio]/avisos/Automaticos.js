@@ -7,7 +7,7 @@ import Regla from "./Regla";
 import { FilaInterruptor } from "@/app/Interruptor";
 import { LISTA_DISPAROS, MAX_REGLAS, RELOJ_VIVO_MIN, reglaNueva, esProgramado } from "@/lib/automatizaciones";
 import Limites from "./Limites";
-import { resumenHorario } from "@/lib/horario";
+import { DIAS, resumenHorario } from "@/lib/horario";
 import { C, panel, campo, h2, botonSecundario, botonPequeno, aviso, RADIO, legible } from "@/app/ui";
 import { confirmar } from "@/app/Dialogo";
 
@@ -37,7 +37,18 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
   const envios = useMemo(() => ({ porRegla: new Map(datos.envios.porRegla), ultimo: new Map(datos.envios.ultimo), veces: new Map(datos.envios.veces || []) }), [datos.envios]);
   // Los programados viven en la misma lista, pero tienen su pestaña.
   const automaticas = reglas.filter((r) => !esProgramado(r));
-  const topes = { pausaDias: n.pausaAvisos, inicioHoy: datos.inicioHoy, limiteDia: n.limiteAvisosDia };
+  const [dia, setDia] = useState("");
+  const objetivos = [
+    ["sin_venir", "Recuperar clientes"],
+    ["premio_listo", "Recordar premios pendientes"],
+    ["segunda_visita", "Conseguir una segunda visita"],
+    ["dia_flojo", "Animar días flojos"],
+  ];
+  const principales = objetivos.map(([disparo, nombre]) => ({
+    disparo, nombre, regla: automaticas.find(r => r.disparo === disparo),
+  }));
+  const otras = automaticas.filter(r => !principales.some(p => p.regla === r));
+  const topes = { compartida: true, pausaDias: n.pausaAvisos, inicioHoy: datos.inicioHoy, limiteDia: n.limiteAvisosDia };
 
   const guardarLista = (lista, que) => guardarCambios({ automatizaciones: lista, pausaAvisos: n.pausaAvisos }, que);
 
@@ -147,7 +158,35 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
         </Link>
       </p>
 
-      {automaticas.map((r) => (
+      <h2 style={{ ...h2, margin: 0 }}>Modo automático</h2>
+      <p style={{ margin: 0, color: C.suave, fontSize: 14 }}>
+        {n.enPruebas ? "En pruebas puedes prepararlos. Solo saldrán cuando actives la tienda. " : ""}
+        Cada cliente recibe como máximo una promoción cada {n.pausaAvisos} días, contando también las manuales y programadas.
+      </p>
+      {principales.map(({ disparo, nombre, regla }) => {
+        if (regla) return (
+          <Regla key={regla.id} regla={regla} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
+            topes={topes} abierta={abierta === regla.id} nueva={false} ocupado={ocupado} acciones={acciones} />
+        );
+        const elegirDia = disparo === "dia_flojo";
+        const base = { ...reglaNueva(disparo, reglas), nombre, ...(elegirDia ? { dias: [Number(dia)] } : {}) };
+        return (
+          <section key={disparo} style={panel}>
+            <FilaInterruptor titulo={nombre} texto={base.texto} on={false} accent={n.tema.accent}
+              disabled={ocupado || reglas.length >= MAX_REGLAS || (elegirDia && !dia)}
+              onClick={() => acciones.guardar(base)} />
+            {elegirDia && (
+              <select aria-label="Día de poca actividad" style={{ ...campo, marginTop: 10 }} value={dia} onChange={e => setDia(e.target.value)}>
+                <option value="">Elige tu día más tranquilo</option>
+                {DIAS.map((d, i) => (!n.horario || n.horario.semana[i]) && <option key={d} value={i}>{d}</option>)}
+              </select>
+            )}
+            <p style={{ color: C.suave, margin: "8px 0 0", fontSize: 13 }}>{reglas.length >= MAX_REGLAS ? "Ya tienes el máximo de avisos." : "A las 12:00 o al abrir. Puedes editarlo al encenderlo."}</p>
+          </section>
+        );
+      })}
+      {!!otras.length && <h2 style={{ ...h2, margin: 0 }}>Otros avisos</h2>}
+      {otras.map((r) => (
         <Regla
           key={r.id} regla={r} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
           topes={topes} abierta={abierta === r.id} nueva={false} ocupado={ocupado} acciones={acciones}
@@ -159,9 +198,7 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
           topes={topes} abierta nueva ocupado={ocupado} acciones={acciones}
         />
       )}
-      {!automaticas.length && !nueva && (
-        <p style={{ ...panel, color: C.suave, fontSize: 14, margin: 0 }}>No hay ningún aviso automático. Añade uno: el primero ya trae un texto de partida.</p>
-      )}
+
 
       {!nueva && reglas.length < MAX_REGLAS && (
         eligiendo ? (

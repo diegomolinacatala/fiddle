@@ -1,8 +1,10 @@
+import { enPruebas } from "./primerosPasos";
+import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
-  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento,
+  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar, reservarPromociones,
 } from "./store";
-import { avisarSeriales, refrescarPasesApple } from "./wallet";
+import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
 import { CLAVE_RELOJ } from "./relojAvisos";
 import { enviarPendientes } from "./campanas";
@@ -88,11 +90,13 @@ async function mandar(negocio, regla, texto, seriales) {
 /** Lo que las reglas necesitan saber de "hoy" y del tope diario, con el reloj de la tienda. */
 export function topesDe(negocio, ahora) {
   const zona = negocio.horario?.zona;
-  return { ahora, pausaDias: negocio.pausaAvisos, inicioHoy: inicioDelDia(relojLocal(ahora, zona).fecha, zona), limiteDia: negocio.limiteAvisosDia };
+  return { ahora, compartida: true, pausaDias: pausaCompartida(negocio), inicioHoy: inicioDelDia(relojLocal(ahora, zona).fecha, zona), limiteDia: negocio.limiteAvisosDia };
 }
 
 async function mandarRegla(negocio, regla, contextos, envios, ahora) {
-  const lista = elegibles(regla, contextos, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
+  const candidatos = elegibles(regla, contextos, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
+  const libres = new Set(await reservarPromociones(negocio.slug, candidatos.map(x => x.serial), pausaCompartida(negocio), ahora));
+  const lista = candidatos.filter(x => libres.has(x.serial));
   const porTexto = new Map();
   for (const x of lista) {
     const texto = renderTexto(regla.texto, x.vars);
@@ -138,7 +142,7 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
   // automáticos ni programados salen, tampoco a mano. No basta con esconder las
   // pestañas: una regla encendida antes de apagarlos seguiría sonando.
   // Y que su plan los deje (lib/planes.js): encendidos en una tienda que bajó de plan, tampoco.
-  const avanzados = conAvisosAvanzados(negocio);
+  const avanzados = !enPruebas(negocio) && conAvisosAvanzados(negocio);
   const solos = avanzados && negocio.avisosActivos && negocio.horario;
   const tocan = !avanzados ? []
     : soloRegla ? reglas.filter((r) => r.id === soloRegla)
@@ -152,6 +156,8 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
   const { clientes, contextos } = await cargarClientes(negocio, ahora);
   if (hayQueRetirar) resultado.retirados = await retirarCaducados(negocio, campanas, clientes, ahora);
 
+  // Si faltan envíos dentro de la pausa no podemos asegurar que nadie repita.
+  if (campanas.length >= LIMITE_CAMPANAS && Date.parse(campanas.at(-1).creado) >= ahora - pausaCompartida(negocio) * DIA) return resultado;
   let envios = enviosDe(campanas);
   // En el pase cabe UN mensaje: en la misma pasada, a quien ya le llegó una
   // regla no le llega otra (taparía la primera), aunque la pausa sea 0.
@@ -198,7 +204,20 @@ export async function refrescarEstadoDelPase(negocio, ahora = Date.now()) {
 export async function repasarTodas({ ahora = Date.now() } = {}) {
   await registrarIntento(CLAVE_RELOJ).catch((e) => console.error("[avisos] no se pudo apuntar el latido:", e));
   const resultados = [];
-  for (const negocio of await listNegocios()) {
+  const negocios = await listNegocios();
+  // Lo apuntado en `refrescar_pases` (store.js): poner al día en silencio todas las
+  // tarjetas de esas tiendas, como al guardar su tarjeta. Sin sonido ni texto.
+  const porRefrescar = await tomarPasesPorRefrescar().catch((e) => {
+    console.error("[avisos] no se pudo leer refrescar_pases:", e);
+    return [];
+  });
+  for (const slug of porRefrescar) {
+    const negocio = negocios.find((n) => n.slug === slug);
+    if (!negocio) continue; // archivada o que no existe: nada que poner al día
+    const aviso = await notificarNegocio(negocio, { cartilla: true }).catch((e) => ({ error: String(e?.message || e) }));
+    console.log(`[avisos] ${slug}: tarjetas puestas al día en silencio`, JSON.stringify(aviso));
+  }
+  for (const negocio of negocios) {
     try {
       const r = await repasarNegocio(negocio, { ahora });
       // Lo que «Enviar a las…» dejó para ahora (lib/campanas.js). No depende de
@@ -248,7 +267,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     negocio: {
       slug: negocio.slug, nombre: negocio.nombre, tipo: negocio.tipo, meta: negocio.meta, premio: negocio.premio,
       cartillas: negocio.cartillas ?? null, tema: negocio.tema, promo: negocio.promo,
-      horario: negocio.horario, automatizaciones: reglas, pausaAvisos: negocio.pausaAvisos,
+      horario: negocio.horario, automatizaciones: reglas, enPruebas: enPruebas(negocio), pausaAvisos: pausaCompartida(negocio),
       avisosActivos: negocio.avisosActivos, limiteAvisosDia: negocio.limiteAvisosDia,
       avisosAvanzados: conAvisosAvanzados(negocio),
       // Qué deja su plan (lib/planes.js): Enviar solo ofrece lo que se puede mandar.
@@ -271,7 +290,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     historial: campanas.slice(0, 40).map((c) => ({
       id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, reglas), automatico: c.grupo.startsWith("auto:"),
       texto: c.texto, creado: c.creado, destinatarios: c.destinatarios, avisados: c.avisados,
-      ...efectoCampana(c, eventos),
+      objetivo: c.objetivo, hasta: c.hasta, ...efectoCampana(c, eventos, campanas, ahora),
     })),
     reloj: { ultimo },
   };

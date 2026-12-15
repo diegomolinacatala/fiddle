@@ -111,6 +111,15 @@ export const DISPAROS = {
     incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos.",
   },
+  dia_flojo: {
+    label: "Animar días flojos",
+    icon: "megafono",
+    descripcion: "Elige un día de poca actividad para invitar a quienes llevan una semana sin venir.",
+    valor: { tipo: "numero", min: 7, max: 60, def: 7, unidad: "días sin venir" },
+    frase: (v) => `lleva al menos ${v} días sin venir`,
+    incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
+    sugerencia: "¿Te pasas hoy? Te esperamos para seguir sumando puntos.",
+  },
   segunda_visita: {
     label: "Vino una vez y no ha vuelto",
     icon: "clientes",
@@ -379,7 +388,16 @@ export function candidatos(regla, contextos) {
  * teléfono, no se le ha dicho ya desde su última visita (o desde que empezó la
  * racha) y no ha recibido otro aviso hace menos de `pausaDias`.
  */
-export function elegibles(regla, contextos, envios = SIN_ENVIOS, { ahora = Date.now(), pausaDias = PAUSA_POR_DEFECTO, inicioHoy = null, limiteDia = null } = {}) {
+export function pausaCompartida(negocio) {
+  return Math.max(PAUSA_POR_DEFECTO, normalizarPausa(negocio.pausaAvisos));
+}
+
+export function sinAvisoReciente(seriales, campanas, negocio, ahora = Date.now()) {
+  const { ultimo } = enviosDe(campanas);
+  return seriales.filter((s) => !ultimo.has(s) || ahora - ultimo.get(s) >= pausaCompartida(negocio) * DIA);
+}
+
+export function elegibles(regla, contextos, envios = SIN_ENVIOS, { ahora = Date.now(), pausaDias = PAUSA_POR_DEFECTO, compartida = false, inicioHoy = null, limiteDia = null } = {}) {
   const d = DISPAROS[regla.disparo];
   if (!d) return [];
   const pausaMs = pausaDias * DIA;
@@ -392,7 +410,7 @@ export function elegibles(regla, contextos, envios = SIN_ENVIOS, { ahora = Date.
     // Un programado sale cada vez que le toca: lo que cuenta es si ya salió HOY.
     if (ya && ya >= (esProgramado(regla) ? hoy : d.desde ? d.desde(x) : x.desde)) return false;
     if (limiteDia && (envios.veces?.get(x.serial) || []).filter((t) => t >= hoy).length >= limiteDia) return false;
-    if (regla.ignorarPausa) return true;
+    if (!compartida && regla.ignorarPausa) return true;
     const ultimo = envios.ultimo.get(x.serial);
     return !(pausaMs > 0 && ultimo && ahora - ultimo < pausaMs);
   });

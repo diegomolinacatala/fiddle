@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  IDS, FINAL, INICIO, normalizarPrimerosPasos, primerosPasosNuevos, avanceDe, mostrarAviso,
+  activarTienda, altaEnPruebas, enPruebas, IDS, FINAL, INICIO, normalizarPrimerosPasos, primerosPasosNuevos, avanceDe, mostrarAviso,
   marcarHecho, conOculto, pasoDeHash, siguienteDe, anteriorDe, leerCambio,
 } from "@/lib/primerosPasos";
 
@@ -76,5 +76,32 @@ describe("primeros pasos", () => {
     expect(leerCambio({ oculto: true })).toEqual({ oculto: true });
     expect(leerCambio({ oculto: "si" })).toHaveProperty("error");
     expect(leerCambio(null)).toHaveProperty("error");
+  });
+});
+
+describe("activación del programa", () => {
+  it("una tienda antigua sigue abierta aunque no haya acabado el tutorial", () => {
+    expect(enPruebas(tienda())).toBe(false);
+    expect(activarTienda(tienda())).toBeNull();
+  });
+
+  it("ni ocultar, ni saltar ni marcar pasos sustituye la confirmación", () => {
+    const n = tienda({ primerosPasos: altaEnPruebas() });
+    expect(enPruebas(n)).toBe(true);
+    expect(activarTienda(n)).toBeNull();
+    expect(leerCambio({ hecho: "lanzar" }, n.primerosPasos)).toHaveProperty("error");
+    expect(leerCambio({ lanzar: "true" })).toHaveProperty("error");
+    expect(leerCambio({ lanzar: true })).toEqual({ lanzar: true });
+    n.primerosPasos = ["tarjeta", "prueba", "qr", "horario", "lanzar"].reduce(marcarHecho, n.primerosPasos);
+    expect(activarTienda(n)).toBeNull();
+    n.horario = { zona: "Europe/Madrid" };
+    n.primerosPasos = conOculto(n.primerosPasos, true);
+    expect(mostrarAviso(n)).toBe(true);
+    expect(avanceDe(n).siguiente).toBe("lanzar");
+    n.primerosPasos = activarTienda(n);
+    expect(n.primerosPasos.lanzadoEn).toBeTruthy();
+    expect(enPruebas(n)).toBe(false);
+    expect(activarTienda(n)).toBeNull();
+    expect(mostrarAviso(n)).toBe(false);
   });
 });

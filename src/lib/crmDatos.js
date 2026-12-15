@@ -87,7 +87,7 @@ export async function datosCrm(slug) {
     campanas: campanas.map((c) => ({
       id: c.id, grupo: c.grupo, texto: c.texto, creado: c.creado,
       destinatarios: c.destinatarios, avisados: c.avisados,
-      ...efectoCampana(c, eventos),
+      objetivo: c.objetivo, hasta: c.hasta, ...efectoCampana(c, eventos, campanas),
     })),
     eventos,
     historialCompletoDesde,

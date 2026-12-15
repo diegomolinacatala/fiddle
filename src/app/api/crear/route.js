@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enPruebas } from "@/lib/primerosPasos";
 import { emitirPase, TiendaLlena } from "@/lib/wallet";
 import { esSlug } from "@/lib/negocios";
 import { getNegocio } from "@/lib/store";
@@ -14,7 +15,9 @@ export async function POST(request) {
   if (!esSlug(slug)) return jsonError("Falta o no existe ?b=<negocio>", 400);
   const { respuesta } = await exigirNegocio(request, slug, "manager");
   if (respuesta) return respuesta;
-  if (!(await getNegocio(slug))) return jsonError("Ese negocio no existe", 404);
+  const negocio = await getNegocio(slug);
+  if (!negocio) return jsonError("Ese negocio no existe", 404);
+  if (enPruebas(negocio)) return jsonError("Activa la tienda para emitir tarjetas reales.", 409);
 
   try {
     const r = await emitirPase(slug, { origen: "manager" });
