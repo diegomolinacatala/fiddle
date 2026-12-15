@@ -70,6 +70,13 @@ export function fechaHoraTexto(iso, zona) {
   });
 }
 
+/** «15 dic, 09:42»: la actividad de la ficha de la caja, en una columna estrecha. */
+export function fechaHoraCorta(iso, zona) {
+  const t = Date.parse(iso || "");
+  if (!t) return "";
+  return new Date(t).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: zona });
+}
+
 // Qué es cada evento para las cuentas. Lo que no está aquí (avisos, instalar el
 // pase, campañas) no es actividad de la caja y no sale.
 const CLASES = {

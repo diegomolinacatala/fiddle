@@ -186,7 +186,7 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
     <div>
       {!activo && (
         <button onClick={() => { aperturaManual.current = true; empezar(); }} style={{ ...botonEscanear, background: accent }}>
-          <Icono nombre="camara" tam={22} />
+          <span style={circulo}><Icono nombre="camara" tam={44} grosor={1.8} /></span>
           Escanear tarjeta
         </button>
       )}
@@ -218,10 +218,16 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   );
 }
 
+// Lo único que se hace en esta pantalla casi siempre: que se acierte sin mirar.
 const botonEscanear = {
-  width: "100%", minHeight: 58, padding: "0 1rem", borderRadius: 14, border: 0, color: "#fff",
-  fontWeight: 650, fontSize: "1.08rem", cursor: "pointer",
-  display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
+  width: "100%", minHeight: "min(46vh, 300px)", padding: "1.5rem 1rem", borderRadius: 28, border: 0, color: "#fff",
+  fontWeight: 700, fontSize: "1.35rem", letterSpacing: "-0.01em", cursor: "pointer",
+  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16,
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px rgba(0,0,0,.18)",
+};
+const circulo = {
+  width: 92, height: 92, borderRadius: "50%", background: "rgba(255,255,255,.18)",
+  display: "flex", alignItems: "center", justifyContent: "center",
 };
 const fila = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8 };
 const video = { width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 16, background: "#000", display: "block" };
@@ -230,7 +236,9 @@ const esquina = (donde) => ({
   position: "absolute", width: 34, height: 34, borderColor: "#fff", borderStyle: "solid", borderWidth: 0,
   ...(donde[0] === "t" ? { top: 0, borderTopWidth: 4 } : { bottom: 0, borderBottomWidth: 4 }),
   ...(donde[1] === "l" ? { left: 0, borderLeftWidth: 4 } : { right: 0, borderRightWidth: 4 }),
-  borderRadius: { tl: "14px 0 0 0", tr: "0 14px 0 0", bl: "0 0 0 14px", br: "0 0 14px 0" }[donde],
+  // 16 y no 14: el vidrio (EstiloModerno) vuelve panel todo lo que lleve «border-radius: 14px»,
+  // y la esquina de arriba a la izquierda (la única que EMPIEZA por 14px) salía distinta.
+  borderRadius: { tl: "16px 0 0 0", tr: "0 16px 0 0", bl: "0 0 0 16px", br: "0 0 16px 0" }[donde],
 });
 const pista = {
   position: "absolute", left: 12, right: 12, bottom: 14, textAlign: "center", color: "#fff", fontSize: 14,

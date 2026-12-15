@@ -21,7 +21,7 @@ import { svgMarca, comoDataUri } from "@/lib/apple/dibujo";
 // «Escanear al siguiente» y en La Delicantería se tocaba sin querer.
 // ============================================================================
 
-export default function WorkerActions({ filas, premios = [], tema = null, accent = C.texto, ejecutar, toast, grande = false, onCancelarVuelta, onDeshacer, deshacerCambios = null }) {
+export default function WorkerActions({ filas, premios = [], tema = null, accent = C.texto, ejecutar, toast, grande = false, onDeshacer, deshacerCambios = null }) {
   if (!filas.length && !premios.length) {
     return <p style={{ color: C.suave, fontSize: 14, marginTop: 18 }}>El manager no ha activado ninguna acción.</p>;
   }
@@ -47,14 +47,6 @@ export default function WorkerActions({ filas, premios = [], tema = null, accent
           {toast.msg}
           {toast.detalle && <div style={{ fontSize: 13, opacity: 0.8, marginTop: 2 }}>{toast.detalle}</div>}
           {toast.deshacer && <Deshacer key={toast.id} segundos={toast.deshacer} onDeshacer={onDeshacer} />}
-          {toast.vuelta && (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, fontSize: 13 }}>
-              <span style={{ flex: 1 }}>Volviendo al escáner en {toast.vuelta} s…</span>
-              <button type="button" onClick={onCancelarVuelta} style={{ border: 0, background: "transparent", color: "inherit", textDecoration: "underline", cursor: "pointer", font: "inherit" }}>
-                Quedarme aquí
-              </button>
-            </div>
-          )}
         </div>
       )}
       {deshacerCambios && (
@@ -120,12 +112,6 @@ function FilaCartilla({ f, accent, ejecutar, alto, grande }) {
         <span style={{ flex: 1, textAlign: "left" }}>{f.label}</span>
         <Icono nombre="mas" tam={grande ? 28 : 24} grosor={2.4} />
       </button>
-      {f.dos && (
-        <button type="button" onClick={() => ejecutar(f.key, 2)} aria-label={`Sumar dos (${f.label.replace(/^Añadir /, "")})`}
-          style={{ ...menos(accent), minHeight: alto, width: grande ? 64 : 56, fontWeight: 750, fontSize: grande ? 18 : 16 }}>
-          +2
-        </button>
-      )}
     </div>
   );
 }

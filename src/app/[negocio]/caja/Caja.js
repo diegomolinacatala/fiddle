@@ -5,19 +5,22 @@ import { useParams, useRouter } from "next/navigation";
 import QrScanner from "./QrScanner";
 import QuienAtiende from "./QuienAtiende";
 import LogoutButton from "@/app/LogoutButton";
-import BotonTema from "@/app/BotonTema";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
-import Recorrido, { BotonAyuda } from "@/app/Recorrido";
+import Recorrido from "@/app/Recorrido";
+import AjustesRapidos from "./AjustesRapidos";
 import { useInstalar } from "@/app/instalable";
-import { useEnVivo } from "@/app/useEnVivo";
 import { normalizarCodigo } from "@/lib/codigo";
-import { horaDeHoyTexto, zonaDe } from "@/lib/actividad";
-import { C, pagina, panel, campo, titulo, subtitulo, botonPrimario, botonSecundario, chipCodigo, aviso, legible } from "@/app/ui";
+import { C, pagina, panel, titulo, subtitulo, botonSecundario, aviso, legible } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
 
 // App de CAJA de un negocio (móvil, instalable). Escanea el pase; si el QR no se
 // deja leer, se teclea el código de 3 caracteres que el cliente ve en su pase.
+//
+// Desde el 15-12-2026 la pantalla es solo eso (lo pidió Diego): el botón de escanear
+// enorme, el código en una fila corta y los ajustes rápidos de este móvil. Se fueron
+// «Hoy en la caja» (nadie volvía a una ficha desde ahí), la ayuda y el tema de la
+// cabecera (el tema está en los ajustes rápidos).
 //
 // Si la tienda tiene plantilla (lib/plantilla.js), antes de nada se elige quién
 // atiende desde este móvil: una vez al día, y «Cambiar» arriba para el relevo.
@@ -30,11 +33,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
   const { negocio } = useParams();
   const router = useRouter();
   const n = inicial;
-  const [hoyEnCaja, setHoyEnCaja] = useState(null); // { total, lista }: quién ha pasado hoy (atendidosHoy)
-  const [recargaHoy, setRecargaHoy] = useState(0); // sube cuando la huella dice que hay algo nuevo
-  const [, setReloj] = useState(0); // para que «hace 3 min» no se quede quieto
   const [valor, setValor] = useState("");
-  const [manual, setManual] = useState(false);
   const [error, setError] = useState(null);
   const [quien, setQuien] = useState(null); // lo que dice /api/plantilla/quien
   // Ya se sabe si hay que elegir: hasta entonces, sin cámara. Sin nadie en la
@@ -55,39 +54,6 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
     setPerdido(q.get("perdido") === "1");
     if (conPlantilla) cargarQuien(q.get("quien") === "1");
   }, [negocio, conPlantilla]);
-
-  // «Hoy en la caja»: al abrir, al volver a la pantalla y al cambiar el día (el móvil
-  // fijo del mostrador pasa la noche aquí: la de ayer no puede seguir diciendo «hoy»).
-  useEffect(() => {
-    if (!negocio) return;
-    let dia = null;
-    const cargar = () => {
-      dia = new Date().toDateString();
-      fetch(`/api/clientes?b=${negocio}&hoy=1`).then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && Array.isArray(d.lista) && setHoyEnCaja(d)).catch(() => {});
-    };
-    const alVolver = () => document.visibilityState === "visible" && cargar();
-    cargar();
-    const t = setInterval(() => {
-      setReloj((x) => x + 1);
-      if (new Date().toDateString() !== dia) cargar();
-    }, 30_000);
-    document.addEventListener("visibilitychange", alVolver);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", alVolver);
-    };
-  }, [negocio, recargaHoy]);
-
-  // Y cuando la tienda cambia (otro móvil sella, alguien saca la tarjeta): la huella
-  // (app/useEnVivo.js) lo dice sin leer a nadie. La primera solo se apunta: la lista
-  // acaba de cargarse.
-  const [huella, setHuella] = useState(null);
-  useEnVivo({
-    url: negocio ? `/api/crm/huella?b=${negocio}` : null,
-    huella,
-    alCambiar: (nueva) => { setHuella(nueva); if (huella) setRecargaHoy((x) => x + 1); },
-  });
 
   function cargarQuien(forzar = false) {
     fetch(`/api/plantilla/quien?b=${negocio}`).then((r) => (r.ok ? r.json() : null))
@@ -126,47 +92,27 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
     }
   }
 
-  // Acepta las tres formas de referirse a un pase: código corto ("K7M"), serial
-  // o la URL entera. El código solo se busca entre los clientes de ESTE negocio,
-  // así que el mismo "K7M" de otra tienda nunca se cuela aquí.
+  // El código de 3 caracteres que sale bajo el QR. Solo se busca entre los clientes
+  // de ESTE negocio (lo hace el servidor), así que el mismo "K7M" de otra tienda
+  // nunca se cuela aquí.
   async function abrir(e) {
     e?.preventDefault();
     setError(null);
-    const texto = valor.trim();
-    if (!texto) return;
-
-    const codigo = normalizarCodigo(texto);
-    if (codigo) {
-      // Si ha pasado hoy, ya está en la lista; si no, lo resuelve el servidor,
-      // que también busca solo dentro de este negocio.
-      const local = hoyEnCaja?.lista.find((c) => c.codigo === codigo);
-      if (local) return router.push(`/w/${local.serial}`);
+    const codigo = normalizarCodigo(valor);
+    if (!codigo) return setError("El código son 3 letras o números, los de debajo del QR.");
+    try {
       const res = await fetch(`/api/clientes?b=${negocio}&codigo=${codigo}`);
       if (!res.ok) return setError(`Ningún pase de ${n?.nombre || "esta tienda"} con el código ${codigo}.`);
       const cliente = await res.json();
-      return router.push(`/w/${cliente.serial}`);
+      router.push(`/w/${cliente.serial}`);
+    } catch {
+      setError("Sin conexión. Vuelve a intentarlo.");
     }
-
-    const m = texto.match(/[0-9a-f]{8}-[0-9a-f-]{27}/i);
-    router.push(`/w/${m ? m[0] : texto}`);
   }
 
   const accent = n?.tema?.accent || C.texto;
   const atiende = quien?.empleado || null;
   const hoy = quien?.hoy || null;
-  const zona = zonaDe(n);
-  const lista = hoyEnCaja?.lista || [];
-  const filaCliente = (c) => (
-    <a key={c.serial} href={`/w/${c.serial}`} style={fila}>
-      <span style={chipCodigo(accent)}>{c.codigo}</span>
-      <span style={{ minWidth: 0 }}>
-        <span style={{ ...unaLinea, display: "block", fontSize: 14, color: c.nombre ? C.texto : C.suave }}>{c.nombre || "sin nombre"}</span>
-        {/* Lo último que se le hizo, con el texto de la caja ("Punto Cafés 3/8"). */}
-        <span style={{ ...unaLinea, display: "block", fontSize: 12, color: C.suave, marginTop: 2 }}>{c.mensaje}</span>
-      </span>
-      <span style={{ fontSize: 13, color: C.suave, whiteSpace: "nowrap" }}>{horaDeHoyTexto(c.ts, zona)}</span>
-    </a>
-  );
 
   return (
     <main style={pagina}>
@@ -174,22 +120,20 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
       <div style={{ width: "min(430px, 100%)" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-            {n?.tema && <MarcaTienda tema={n.tema} tam={40} icono />}
+            {n?.tema && <MarcaTienda tema={n.tema} tam={32} icono />}
             <div style={{ minWidth: 0 }}>
-              <h1 style={titulo}>{n?.nombre || "Caja"}</h1>
-              {atiende && !eligiendo ? (
+              <h1 style={{ ...titulo, fontSize: 18 }}>{n?.nombre || "Caja"}</h1>
+              {/* Solo con plantilla: quién atiende y el relevo. Sin ella, nada que decir. */}
+              {atiende && !eligiendo && (
                 <p style={{ ...subtitulo, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                   <span>Atiende <strong style={{ color: C.texto, fontWeight: 600 }}>{atiende.nombre}</strong></span>
                   <button type="button" onClick={() => setEligiendo(true)} data-recorrido="cambiar-quien" style={cambiar}>Cambiar</button>
                 </p>
-              ) : (
-                <p style={subtitulo}>{eligiendo ? "Antes de escanear, di quién eres." : "Escanea la tarjeta del cliente."}</p>
               )}
+              {eligiendo && <p style={subtitulo}>Antes de escanear, di quién eres.</p>}
             </div>
           </div>
           <div style={{ position: "relative", display: "flex", gap: 8, alignItems: "center" }}>
-            <BotonAyuda />
-            <BotonTema />
             <LogoutButton negocio={negocio} rol="caja" />
             {/* Tarjetas en uso del plan Gratis, solo cerca del límite: discreto, en la
                 esquina bajo los botones (sin quitarle sitio al nombre), que es el móvil
@@ -222,32 +166,32 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
           </div>
         ) : (
           <>
-            <div style={{ ...panel, marginTop: 16, padding: 16 }}>
-              <div data-recorrido="escanear"><QrScanner accent={accent} /></div>
+            <div data-recorrido="escanear" style={{ marginTop: 16 }}><QrScanner accent={accent} /></div>
 
-              <button data-recorrido="codigo" onClick={() => { setManual((v) => !v); setError(null); }} style={{ ...botonSecundario, width: "100%", marginTop: 10 }}>
-                {manual ? "Ocultar entrada manual" : "Escribir el código a mano"}
-              </button>
-              {manual && (
-                <form onSubmit={abrir} style={{ marginTop: 10 }}>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <input
-                      value={valor}
-                      onChange={(e) => { setValor(e.target.value); setError(null); }}
-                      placeholder="K7M, o el serial"
-                      autoCapitalize="characters"
-                      autoCorrect="off"
-                      style={{ ...campo, textTransform: "uppercase", letterSpacing: 1 }}
-                    />
-                    <button type="submit" style={botonPrimario(accent)}>Abrir</button>
-                  </div>
-                  <p style={{ fontSize: 12, color: C.tenue, margin: "8px 0 0" }}>
-                    El código de 3 caracteres sale debajo del QR del pase.
-                  </p>
-                  {error && <div role="alert" style={{ ...aviso(false), marginTop: 10 }}>{error}</div>}
-                </form>
-              )}
-            </div>
+            {/* Si el QR no se lee: el código de debajo, en una fila corta. */}
+            <form onSubmit={abrir} data-recorrido="codigo" style={{ ...panel, ...filaCodigo }}>
+              <label htmlFor="codigo-caja" style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, color: C.suave }}>
+                ¿No lee el QR?<br /><span style={{ color: C.texto, fontWeight: 600 }}>Código de la tarjeta</span>
+              </label>
+              <input
+                id="codigo-caja"
+                value={valor}
+                onChange={(e) => { setValor(e.target.value.toUpperCase()); setError(null); }}
+                placeholder="K7M"
+                maxLength={3}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="go"
+                aria-label="Código de 3 caracteres"
+                style={campoCodigo}
+              />
+              <button type="submit" disabled={!valor.trim()} style={{ ...abrirCodigo, background: accent, opacity: valor.trim() ? 1 : 0.45 }}>Abrir</button>
+            </form>
+            {error && <div role="alert" style={{ ...aviso(false), marginTop: 8 }}>{error}</div>}
+
+            <div style={{ marginTop: 12 }}><AjustesRapidos accent={accent} /></div>
 
             {/* Lo suyo de hoy: lo ve solo quien atiende, en su móvil. Los números del equipo son del manager. */}
             {atiende && hoy && (
@@ -258,21 +202,6 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
                 <Cuenta n={hoy.premios} uno="premio" varios="premios" />
                 {hoy.quitados > 0 && <Cuenta n={hoy.quitados} uno="quitado" varios="quitados" color={C.mal} />}
               </div>
-            )}
-
-            {/* Lo que señala el recorrido: la etiqueta y las primeras filas, no toda la lista. */}
-            <div data-recorrido="clientes">
-            <div style={{ fontSize: 12, color: C.tenue, textTransform: "uppercase", letterSpacing: 1, margin: "22px 0 8px" }}>
-              Hoy en la caja{hoyEnCaja?.total ? ` (${hoyEnCaja.total})` : ""}
-            </div>
-            {lista.slice(0, 3).map(filaCliente)}
-            {hoyEnCaja && lista.length === 0 && <p style={{ color: C.suave, fontSize: 14, margin: 0 }}>Aún no ha pasado nadie por la caja hoy.</p>}
-            </div>
-            {lista.slice(3).map(filaCliente)}
-            {hoyEnCaja?.total > lista.length && (
-              <p style={{ color: C.tenue, fontSize: 13, margin: "10px 0 0" }}>
-                Y {hoyEnCaja.total - lista.length} más antes. Para los demás, escanea o escribe su código.
-              </p>
             )}
 
             {instalar.puede && !instalar.instalada && (
@@ -297,20 +226,16 @@ function Cuenta({ n, uno, varios, accent, color }) {
   );
 }
 
-const unaLinea = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-
 const cambiar = { border: 0, background: "transparent", color: C.suave, textDecoration: "underline", cursor: "pointer", font: "inherit", fontSize: 13, padding: 0 };
 
-const fila = {
-  display: "grid",
-  gridTemplateColumns: "auto 1fr auto",
-  gap: 10,
-  alignItems: "center",
-  padding: "12px 14px",
-  marginTop: 8,
-  borderRadius: 12,
-  background: C.panel,
-  border: `1px solid ${C.borde}`,
-  color: C.texto,
-  textDecoration: "none",
+const filaCodigo = { marginTop: 12, padding: "10px 10px 10px 16px", display: "flex", alignItems: "center", gap: 8 };
+// Lo justo para tres caracteres grandes: el código se lee de un vistazo al teclearlo.
+const campoCodigo = {
+  width: "4.6em", flexShrink: 0, padding: "8px 6px", borderRadius: 12, border: `1.5px solid ${C.bordeFuerte}`,
+  background: C.panelSuave, color: C.texto, fontSize: 22, fontWeight: 700, letterSpacing: "0.18em", textAlign: "center",
+  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", textTransform: "uppercase", outline: "none",
+};
+const abrirCodigo = {
+  flexShrink: 0, minHeight: 44, padding: "0 16px", borderRadius: 12, border: 0, color: "#fff",
+  fontWeight: 650, fontSize: 15, cursor: "pointer",
 };

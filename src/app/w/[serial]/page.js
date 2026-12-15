@@ -6,7 +6,7 @@ import { puedeAcceder, COOKIE } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { sesionDeCookie } from "@/lib/sesionVigente";
 import { estadoDe } from "@/lib/resumen";
-import { ultimoSelloTexto, fechaHoraTexto, zonaDe, TIPOS_SELLO } from "@/lib/actividad";
+import { ultimoSelloTexto, fechaHoraTexto, fechaHoraCorta, zonaDe, TIPOS_SELLO } from "@/lib/actividad";
 import { hayQueElegir, plantillaDeCaja, COOKIE_QUIEN } from "@/lib/plantilla";
 import { leerQuien } from "@/lib/quien";
 import { firmarInstantanea } from "@/lib/deshacer";
@@ -140,13 +140,24 @@ export default async function Page({ params }) {
 
         {n.caja.nombre && <SetNombre serial={serial} nombre={cliente.nombre} />}
 
+        {/* Plegada: en el mostrador casi nunca hace falta, y cuando sí («no me sellaste
+            el martes») se abre y cada línea lleva su fecha y hora. */}
         {n.caja.historial && eventos.length > 0 && (
-          <div style={{ marginTop: 22 }}>
-            <div style={{ ...cap, marginBottom: 8 }}>Actividad reciente</div>
-            {eventos.map((ev, i) => (
-              <div key={i} style={{ fontSize: 14, color: C.suave, padding: "7px 0", borderBottom: `1px solid ${C.borde}` }}>{ev.mensaje}</div>
-            ))}
-          </div>
+          <details className="ficha-actividad" style={{ marginTop: 22 }}>
+            <summary style={plegable}>
+              <span style={{ flex: 1 }}>Actividad</span>
+              <span className="ficha-flecha" aria-hidden><Icono nombre="adelante" tam={16} /></span>
+            </summary>
+            <style>{`.ficha-actividad summary::-webkit-details-marker{display:none}.ficha-flecha{display:inline-flex;transform:rotate(90deg);transition:transform .2s}.ficha-actividad[open] .ficha-flecha{transform:rotate(-90deg)}`}</style>
+            <div style={{ marginTop: 4 }}>
+              {eventos.map((ev, i) => (
+                <div key={i} style={{ display: "flex", gap: 12, justifyContent: "space-between", alignItems: "baseline", fontSize: 14, color: C.suave, padding: "8px 2px", borderBottom: `1px solid ${C.borde}` }}>
+                  <span style={{ minWidth: 0 }}>{ev.mensaje}</span>
+                  <time dateTime={ev.ts} style={{ fontSize: 12.5, color: C.tenue, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fechaHoraCorta(ev.ts, zonaDe(n))}</time>
+                </div>
+              ))}
+            </div>
+          </details>
         )}
       </div>
     </main>
@@ -170,7 +181,10 @@ function Aviso({ titulo, texto, children }) {
 const volver = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, color: C.suave, textDecoration: "none", fontWeight: 500, minHeight: 36 };
 // Quién atiende, arriba a la derecha: se toca para cambiar de persona (el relevo).
 const atiende = { ...volver, gap: 5, fontSize: 13, padding: "0 10px", borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, color: C.texto, whiteSpace: "nowrap" };
-const cap = { fontSize: 11, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8 };
+const plegable = {
+  display: "flex", alignItems: "center", gap: 8, cursor: "pointer", listStyle: "none", padding: "10px 2px",
+  fontSize: 12, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8, borderBottom: `1px solid ${C.borde}`,
+};
 const siguiente = {
   ...botonSecundario,
   display: "flex", alignItems: "center", justifyContent: "center", gap: 8,

@@ -279,19 +279,24 @@ si la tienda lo quiere. Un botón nuevo de la caja = una fila en `filasDeCaja`, 
   la caja ni una visita. El teléfono del cliente se pone al día sin `antes` (no suena).
 - **Un premio guardado se enseña con SU dibujo** (la cookie, la taza: `premiosDe` lleva la
   `marca` de su cartilla) y su nombre en grande, no con un icono genérico.
-- **Sin tocarla, la ficha vuelve al escáner** (`volverSinTocar`, Editar vista de caja,
-  encendido de partida desde el 11-12-2026; lo pidió La Delicantería, con un móvil fijo en el
-  mostrador): a los `SEGUNDOS_SIN_TOCAR` (30, fijos) sin toques, scroll ni teclado va a
+- **Sin tocarla, la ficha vuelve al escáner** (lo pidió La Delicantería, con un móvil fijo en el
+  mostrador). Desde el 15-12-2026 es de cada MÓVIL, no de la tienda: «Volver solo» en los ajustes
+  rápidos de la caja (`caja/AjustesRapidos.js`, `lib/volverSolo.js`, encendido de partida): a los `SEGUNDOS_SIN_TOCAR` (30, fijos) sin toques, scroll ni teclado va a
   `/<slug>/caja`, con una pastilla arriba los últimos 10 s y los segundos en un círculo que se
   vacía (`lib/sinTocar.js`, `VueltaSinTocar`). Antes de irse,
   lo pendiente sale por la fila con `vaciar` y se espera la respuesta, nunca con
   `sendBeacon` (desde el panel del ordenador no llega). Si alguien toca mientras, o algo
   no se guardó, se queda.
-- **Debajo del escáner, «Hoy en la caja»** (`atendidosHoy` en `lib/actividad.js`,
-  `/api/clientes?hoy=1`): los que ha atendido el personal hoy (hora de la tienda), el
-  último arriba, con lo último que se les hizo. Para volver a abrir al que se acaba de ir.
-  Antes eran las últimas tarjetas CREADAS y no se entendía. Con el móvil fijo, esa lista
-  la ve cualquiera: solo código, nombre y lo de hoy, nada más de la ficha.
+- **La pantalla de la caja es corta** (15-12-2026, lo pidió Diego): el botón de escanear
+  enorme, el código de 3 caracteres en una fila con «Abrir» y los ajustes rápidos de ese
+  móvil (como el centro de control del iPhone: «Volver solo» y el modo oscuro). Nada más
+  arriba que la marca, quién atiende (con plantilla) y «Salir». Se quitó «Hoy en la caja»
+  (`atendidosHoy` sigue en `lib/actividad.js`, sin pantalla). Algo que sea de UN móvil va
+  a esos ajustes; lo de todos, a Editar vista de caja.
+- **Editar vista de caja no lleva «+2», «Confirmar visita» ni «Volver al escáner al
+  sumar»** (15-12-2026): `normalizarCaja` tira las claves viejas y `filasDeCaja` no pinta
+  `confirmar` aunque esté en `acciones`. La actividad de la ficha (`historial`) va apagada
+  de partida y, encendida, sale plegada con fecha y hora en cada línea.
 - **La ficha dice cuándo fue el último sello** («Último punto hace 12 min»,
   `ultimoSelloTexto`), discreto, bajo las visitas: zanja el «no me has sellado» sin
   depender del historial (que la tienda puede apagar). Solo el cuándo (la cuenta la enseña

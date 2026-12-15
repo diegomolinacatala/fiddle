@@ -23,7 +23,6 @@ const QUE_HACE = {
   sellar: { label: "Sumar puntos", descripcion: "La fila de cada cartilla: tocarla suma uno." },
   restar: { label: "Quitar uno", descripcion: "El «−» pequeño a la izquierda de la fila, para corregir." },
   canjear: { label: "Dar premios", descripcion: "Con la cartilla llena sale el recuadro del premio. En un cupón, aplicar el descuento." },
-  confirmar: { label: "Confirmar visita", descripcion: "Apunta que vino sin tocar la cartilla (cuenta para los avisos)." },
 };
 
 const EJEMPLOS = [["medias", "A medias"], ["listo", "Con el premio listo"], ["guardado", "Con un premio guardado"]];
@@ -90,8 +89,7 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
 
   const accent = negocio.tema.accent;
   // Las opciones que no tienen sentido en esta tienda no se enseñan.
-  const opcionesVisibles = Object.entries(OPCIONES_CAJA).filter(([k]) =>
-    !(esCupon && ["sumarDos", "guardarPremios"].includes(k)) && !(k === "sumarDos" && !acciones.includes("sellar")));
+  const opcionesVisibles = Object.entries(OPCIONES_CAJA).filter(([k]) => !(esCupon && k === "guardarPremios"));
 
   return (
     <div style={capa} role="dialog" aria-modal="true" aria-label="Editar vista de caja">
@@ -149,7 +147,7 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
               <Icono nombre="camara" tam={18} /> Escanear al siguiente
             </div>
             {caja.nombre && <div style={fantasma}>Nombre del cliente · Guardar</div>}
-            {caja.historial && <div style={fantasma}>Actividad reciente: Punto 5/8 · Punto 4/8 · …</div>}
+            {caja.historial && <div style={fantasma}>Actividad (plegada): al abrirla, cada punto con su fecha y hora</div>}
           </div>
         </section>
       </div>

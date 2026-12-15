@@ -24,7 +24,7 @@ export default async function Page({ params }) {
   // (cambiaron la contraseña de la caja) vuelve a entrar, como hacía el 401 de antes.
   const sesion = await sesionDePeticion();
   if (!puedeAcceder(sesion, slug, "caja")) redirect(`/login?b=${slug}&next=/${slug}/caja`);
-  // «Hoy en la caja» lleva nombres de clientes: el admin queda apuntado (docs/RGPD.md, 6.9).
+  // La caja abre fichas de clientes: el admin queda apuntado (docs/RGPD.md, 6.9).
   await apuntarEntradaAdmin(sesion, slug, "Caja");
 
   let n;

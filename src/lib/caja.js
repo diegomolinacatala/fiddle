@@ -16,36 +16,23 @@
 import { ACCIONES } from "./acciones";
 import { cartillasDe } from "./cartillas";
 import { singular } from "./acciones";
-import { SEGUNDOS_SIN_TOCAR } from "./sinTocar";
 
+// Desde el 15-12-2026 aquí solo queda lo que cambia la ficha de verdad. Se fueron el
+// «+2», «Volver al escáner al sumar» (lo cubre la vuelta a los 30 s) y «Confirmar
+// visita» (ver `filasDeCaja`). «Volver al escáner si nadie la toca» ya no es de la
+// tienda: es de cada móvil y se enciende en los ajustes rápidos de la caja
+// (app/[negocio]/caja/AjustesRapidos.js), que es donde está el móvil fijo.
+// `normalizarCaja` tira lo que no está aquí: lo guardado de antes deja de contar.
 export const OPCIONES_CAJA = {
-  sumarDos: {
-    label: "Botón «+2»",
-    descripcion: "Para quien se lleva dos de golpe: suma dos puntos con un toque.",
-    def: false,
-  },
   guardarPremios: {
     label: "Preguntar si guarda el premio",
     descripcion: "Con la cartilla llena: «¿lo quiere ahora o se lo guardas?». Apagado, solo se da.",
     def: true,
   },
-  volverAlEscaner: {
-    label: "Volver al escáner al sumar",
-    descripcion: "Tras sumar, a los 3 segundos vuelve a la cámara para el siguiente (se puede cancelar).",
-    def: false,
-  },
-  // Para el móvil fijo del mostrador (lib/sinTocar.js).
-  volverSinTocar: {
-    label: "Volver al escáner si nadie la toca",
-    descripcion: `A los ${SEGUNDOS_SIN_TOCAR} segundos sin tocar la ficha, vuelve sola a la cámara. Para un móvil fijo en el mostrador: así nadie suma al cliente anterior.`,
-    // Encendido de partida desde el 11-12-2026 (lo pidió Víctor): los últimos 10 s se
-    // ven contando, y un toque lo para.
-    def: true,
-  },
   historial: {
-    label: "Ver su actividad reciente",
-    descripcion: "Los últimos puntos y canjes de ese cliente, debajo de los botones.",
-    def: true,
+    label: "Ver su actividad",
+    descripcion: "Plegada al final de la ficha: al abrirla, los últimos puntos y canjes con su fecha y hora.",
+    def: false,
   },
   nombre: {
     label: "Apuntar el nombre del cliente",
@@ -70,10 +57,9 @@ const puede = (negocio, base) => negocio.acciones?.includes(base);
 
 /**
  * Las filas de la caja para esta tienda, en orden.
- * @returns {{tipo:"cartilla"|"accion", key:string, label:string, icon:string, restar?:string|null, dos?:boolean, cartilla?:number, correccion?:boolean}[]}
+ * @returns {{tipo:"cartilla"|"accion", key:string, label:string, icon:string, restar?:string|null, cartilla?:number}[]}
  */
 export function filasDeCaja(negocio) {
-  const caja = normalizarCaja(negocio.caja);
   const filas = [];
   if (negocio.tipo !== "descuento" && puede(negocio, "sellar")) {
     for (const c of cartillasDe({}, negocio)) {
@@ -82,19 +68,17 @@ export function filasDeCaja(negocio) {
         tipo: "cartilla",
         key: claveDe("sellar", c.indice),
         restar: puede(negocio, "restar") ? claveDe("restar", c.indice) : null,
-        dos: caja.sumarDos,
         label: `Añadir ${palabra}`,
         icon: ACCIONES.sellar.icon,
         cartilla: c.indice,
       });
     }
   }
-  // Una tienda de cupones no suma: canjea. Y "Confirmar visita", si está, va aparte.
+  // Una tienda de cupones no suma: canjea. «Confirmar visita» ya no sale aunque la
+  // tienda la tenga en `acciones`: sumar un punto ya cuenta la visita, y un botón que
+  // no cambia la tarjeta solo hacía dudar en el mostrador.
   if (negocio.tipo === "descuento" && puede(negocio, "canjear")) {
     filas.push({ tipo: "accion", key: "canjear", label: "Aplicar el descuento", icon: ACCIONES.canjear.icon });
-  }
-  if (puede(negocio, "confirmar")) {
-    filas.push({ tipo: "accion", key: "confirmar", label: ACCIONES.confirmar.label, icon: ACCIONES.confirmar.icon, correccion: true });
   }
   return filas;
 }

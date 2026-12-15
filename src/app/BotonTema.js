@@ -10,12 +10,13 @@ import { botonPequeno } from "@/app/ui";
 // ----------------------------------------------------------------------------
 // Es de cada DISPOSITIVO, no de la cuenta ni de la tienda: el móvil de la caja,
 // que nunca abre Ajustes, también tiene que poder cambiarlo. Por eso vive junto
-// a «Salir», el único sitio que está en todas (manager, caja, admin).
+// a «Salir» (manager, admin) y, en la caja, en sus ajustes rápidos.
 // Un toque cambia (11-12-2026, lo pidió Víctor: el menú de cuatro sobraba). El
 // aspecto es el vidrio; el de antes sigue escondido tras VIDRIO (temprano.js).
 // ============================================================================
 
-export default function BotonTema() {
+/** El modo de este dispositivo y cómo cambiarlo. Lo usan este botón y los ajustes rápidos de la caja. */
+export function useModoOscuro() {
   const [oscuro, setOscuro] = useState(false);
 
   useEffect(() => {
@@ -28,6 +29,12 @@ export default function BotonTema() {
     aplicarModo(modo, VIDRIO);
     try { localStorage.setItem(CLAVE_TEMA, modo); } catch { /* sin almacén: dura hasta recargar */ }
   }
+
+  return { oscuro, cambiar };
+}
+
+export default function BotonTema() {
+  const { oscuro, cambiar } = useModoOscuro();
 
   return (
     <button type="button" onClick={cambiar} aria-pressed={oscuro} data-uso="Modo oscuro"
