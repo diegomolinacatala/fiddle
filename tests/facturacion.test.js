@@ -1,0 +1,75 @@
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
+import Stripe from "stripe";
+import { sincronizar, contratar, enPruebas, precios } from "@/lib/facturacion";
+import { POST } from "@/app/api/stripe/webhook/route";
+import { getNegocio, saveNegocio, leerCobro, guardarCobro } from "@/lib/store";
+
+vi.mock("@/lib/store", () => ({
+  getNegocio: vi.fn(async () => ({ planId: "gratis" })),
+  leerCobro: vi.fn(), guardarCobro: vi.fn(), saveNegocio: vi.fn(),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv("SUPABASE_URL", "");
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_simulada");
+  vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_prueba");
+  leerCobro.mockResolvedValue({ cliente: "cus_1" });
+});
+afterEach(() => vi.unstubAllEnvs());
+
+function doble(extra = {}) {
+  const sub = {
+    metadata: { tienda: "nube" }, id: "sub_1", customer: "cus_1", status: "active",
+    items: { data: [{ price: { id: precios.get("pro-mes") } }] },
+    latest_invoice: { status: "paid" }, ...extra,
+  };
+  return { subscriptions: { list: async () => ({ data: [sub] }) } };
+}
+
+it("solo activa el plan confirmado por Stripe", async () => {
+  await sincronizar(doble(), "nube", "cus_1");
+  expect(saveNegocio).toHaveBeenCalledWith("nube", { plan: "pro" });
+  expect(guardarCobro).toHaveBeenCalledWith("nube", { cliente: "cus_1", suscripcion: "sub_1" });
+});
+
+it.each([{ status: "past_due" }, { latest_invoice: { status: "open" } },
+  { metadata: { tienda: "otra" } }, { items: { data: [] } }, { livemode: true }])("ignora %o", async extra => {
+  await sincronizar(doble(extra), "nube", "cus_1");
+  expect(saveNegocio).not.toHaveBeenCalled();
+});
+it("no acepta un cliente ajeno", async () => {
+  expect(await sincronizar(doble(), "nube", "cus_2")).toBeNull();
+});
+it("una baja solo revierte su propia suscripción", async () => {
+  getNegocio.mockResolvedValueOnce({ planId: "pro" });
+  leerCobro.mockResolvedValue({ cliente: "cus_1", suscripcion: "sub_1" });
+  await sincronizar(doble({ status: "canceled" }), "nube", "cus_1");
+  expect(saveNegocio).toHaveBeenCalledWith("nube", { plan: "gratis" });
+});
+it("verifica la firma sobre el cuerpo original", async () => {
+  const payload = JSON.stringify({ type: "ping", livemode: false });
+  const firma = Stripe.webhooks.generateTestHeaderString({ payload, secret: "whsec_prueba" });
+  const enviar = body => POST(new Request("https://example.org", { method: "POST", body, headers: { "stripe-signature": firma } }));
+  expect((await enviar(payload)).status).toBe(200);
+  expect((await enviar(payload + " ")).status).toBe(400);
+});
+it("bloquea producción y claves reales", () => {
+  expect(enPruebas()).toBe(true);
+  vi.stubEnv("VERCEL_ENV", "production");
+  expect(enPruebas()).toBe(false);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_simulada");
+  expect(enPruebas()).toBe(false);
+});
+it("Checkout usa el catálogo cerrado e IVA automático", async () => {
+  const create = vi.fn(async () => ({ url: "prueba" }));
+  const stripe = { checkout: { sessions: { list: async () => ({ data: [] }), create } } };
+  await expect(contratar(stripe, "nube", "cus_1", "precio_ajeno")).rejects.toThrow();
+  await contratar(stripe, "nube", "cus_1", "basico-anual");
+  expect(create.mock.calls[0][0]).toMatchObject({
+    customer: "cus_1", automatic_tax: { enabled: true }, mode: "subscription",
+    line_items: [{ price: precios.get("basico-anual"), quantity: 1 }],
+  });
+});
