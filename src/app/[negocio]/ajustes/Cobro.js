@@ -32,8 +32,8 @@ export default function Cobro({ slug, plan }) {
 
   const estilo = { padding: "10px 14px", borderRadius: 12, border: "1px solid currentColor", background: "transparent", color: "inherit", cursor: "pointer", fontWeight: 600 };
   return <div style={{ display: "grid", gap: 12 }}>
-    <small>Modo de prueba · No se realizan cargos reales.</small>
-    {plan.id === "gratis" && <>
+    {plan.prueba && <small>Modo de prueba · No se realizan cargos reales.</small>}
+    {plan.altas && plan.id === "gratis" && <>
       <label>Facturación{" "}
         <select style={estilo} value={anual ? "anual" : "mes"} onChange={e => periodo(e.target.value === "anual")}>
           <option value="mes">Mensual</option><option value="anual">Anual · 2 meses gratis</option>
@@ -43,7 +43,9 @@ export default function Cobro({ slug, plan }) {
         <button key={p.id} style={estilo} disabled={ocupado} onClick={() => abrir(p.id + (anual ? "-anual" : "-mes"))}>
           {p.nombre} · {anual ? p.anual + " €/año" : p.precio + " €/mes"} + IVA
         </button>)}
-      <small>Stripe mostrará el total antes de confirmar. La suscripción se renueva hasta que la canceles.</small>
+      <small>Stripe mostrará el total antes de confirmar. La suscripción se renueva hasta que la canceles.
+        {" "}<a href="https://stripe.com/es/privacy" target="_blank" rel="noopener noreferrer">Privacidad de Stripe</a>
+      </small>
     </>}
     {plan.cliente && <>
       <button style={estilo} disabled={ocupado} onClick={() => abrir("portal")}>Gestionar suscripción y facturas</button>

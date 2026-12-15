@@ -876,7 +876,13 @@ export async function saveNegocio(slug, patch) {
   const fila = { slug, nombre, tipo, config };
 
   if (hasSupabase()) {
-    sinError(await supa().from("negocios").upsert(fila), "guardar negocio");
+    // Un guardado de Ajustes iniciado antes del pago no debe restaurar el plan anterior.
+    if (process.env.STRIPE_CUENTA && actual.plan) {
+      sinError(await supa().from("negocios").update({ nombre, tipo, config })
+        .eq("slug", slug).eq("config->>plan", actual.plan).select("slug").single(), "guardar negocio");
+    } else {
+      sinError(await supa().from("negocios").upsert(fila), "guardar negocio");
+    }
     return conSuPlan(componer(slug, fila));
   }
   return conSuPlan(await enFila(async () => {

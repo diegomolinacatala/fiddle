@@ -1,3 +1,5 @@
+import { catalogoReal, listo } from "./catalogoStripe";
+import { leerVinculo } from "./vinculoStripe";
 import { clienteDePrueba } from "./cobroDePrueba";
 import Stripe from "stripe";
 import { createHash } from "node:crypto";
@@ -17,8 +19,13 @@ export function enPruebas() {
     !!process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_");
 }
 
+export const habilitado = () => enPruebas() || listo();
+export const admiteAltas = () => enPruebas() || (listo() && process.env.STRIPE_COBROS === "1");
+export const catalogo = () => esProduccion() ? catalogoReal() : precios;
+export const fichaDe = slug => esProduccion() ? leerVinculo("tienda", slug) : leerCobro(slug);
+
 export function conectar() {
-  if (!enPruebas()) throw new Error("Facturación desactivada");
+  if (!habilitado()) throw new Error("Facturación desactivada");
   return new Stripe(process.env.STRIPE_SECRET_KEY.trim(), { maxNetworkRetries: 2 });
 }
 
@@ -27,25 +34,27 @@ export function origen() {
   return new URL(process.env.STRIPE_RETURN_ORIGIN || process.env.APP_URL?.trim() || (dominio ? "https://" + dominio : appUrl())).origin;
 }
 
-export async function clienteDe(stripe, n) {
-  const anterior = await leerCobro(n.slug);
+export async function clienteDe(stripe, n, turno) {
+  const anterior = await fichaDe(n.slug);
   if (anterior) return anterior;
   const cliente = await stripe.customers.create({ metadata: { tienda: n.slug } }, {
     idempotencyKey: ["fiddle", origen(), n.slug, n.creado].join(":"),
   });
   const ficha = { cliente: cliente.id };
-  await guardarCobro(n.slug, ficha);
+  if (turno) await turno.vincular(cliente.id);
+  else await guardarCobro(n.slug, ficha);
   return ficha;
 }
 
-export async function contratar(stripe, slug, cliente, opcion) {
-  const precio = precios.get(opcion);
+export async function contratar(stripe, slug, cliente, opcion, retorno = origen()) {
+  const precio = catalogo().get(opcion);
   if (!precio) throw new Error("Precio desconocido");
-  const volver = origen() + "/" + slug + "/ajustes";
+  const volver = retorno + "/" + slug + "/ajustes";
   const abiertas = await stripe.checkout.sessions.list({ customer: cliente, status: "open" });
   for (const sesion of abiertas.data) {
     if (sesion.metadata?.tienda !== slug) continue;
-    if (sesion.metadata.opcion === opcion) return sesion.url;
+    if (sesion.metadata.opcion === opcion && sesion.metadata.precio === precio &&
+        sesion.cancel_url === volver + "#plan") return sesion.url;
     await stripe.checkout.sessions.expire(sesion.id);
   }
   // Dos pulsaciones simultáneas deben abrir la misma sesión, incluso en instancias distintas.
@@ -57,35 +66,44 @@ export async function contratar(stripe, slug, cliente, opcion) {
     line_items: [{ price: precio, quantity: 1 }],
     automatic_tax: { enabled: true }, billing_address_collection: "required",
     customer_update: { address: "auto", name: "auto" }, tax_id_collection: { enabled: true },
-    metadata: { tienda: slug, opcion }, subscription_data: { metadata: { tienda: slug } },
+    metadata: { tienda: slug, opcion, precio }, subscription_data: { metadata: { tienda: slug } },
     success_url: volver + "?cobro=volver#plan", cancel_url: volver + "#plan",
   }, { idempotencyKey: clave });
   return sesion.url;
 }
 
 // Releer Stripe evita aplicar una instantánea antigua ante reintentos o eventos desordenados.
-export async function sincronizar(stripe, slug, cliente) {
-  const ficha = await leerCobro(slug);
+export async function sincronizar(stripe, slug, cliente, turno) {
+  const ficha = await fichaDe(slug);
   if (!ficha || ficha.cliente !== cliente) return null;
   const prueba = clienteDePrueba(slug);
-  const n = prueba ? { planId: ficha.plan } : await getNegocio(slug);
+  const n = prueba ? { planId: ficha.plan } : await getNegocio(slug, { incluirArchivados: true });
   if (!n) return null;
-  const { data } = await stripe.subscriptions.list({
+  const { data, has_more } = await stripe.subscriptions.list({
     customer: cliente, status: "all", limit: 100, expand: ["data.latest_invoice"],
   });
-  const propias = data.filter(s => s.metadata?.tienda === slug && s.customer === cliente && !s.livemode);
-  const vigente = propias.find(s => !["canceled", "incomplete_expired"].includes(s.status));
+  const propias = data.filter(s => s.metadata?.tienda === slug && s.customer === cliente && s.livemode === esProduccion());
+  const abiertas = propias.filter(s => !["canceled", "incomplete_expired"].includes(s.status));
+  if (esProduccion() && (has_more || abiertas.length > 1 || propias.length !== data.length)) {
+    throw new Error("Revisar suscripciones de la tienda");
+  }
+  const vigente = abiertas[0];
   let plan = null;
   if (vigente) {
     const items = vigente.items.data;
-    const opcion = [...precios].find(([, id]) => id === items[0]?.price.id)?.[0];
-    if (opcion && items.length === 1 && vigente.status === "active" && vigente.latest_invoice?.status === "paid") {
+    const opcion = [...catalogo()].find(([, id]) => id === items[0]?.price.id)?.[0];
+    if (opcion && items.length === 1 && (!esProduccion() || items[0].quantity === 1) && vigente.status === "active" && vigente.latest_invoice?.status === "paid") {
       plan = opcion.split("-")[0];
-      if (!prueba && ficha.suscripcion !== vigente.id) await guardarCobro(slug, { cliente, suscripcion: vigente.id });
+      if (!turno && !prueba && ficha.suscripcion !== vigente.id) await guardarCobro(slug, { cliente, suscripcion: vigente.id });
     }
   }
   const previa = propias.find(s => s.id === ficha.suscripcion);
   if (!plan && previa && ["canceled", "unpaid"].includes(previa.status)) plan = "gratis";
+  if (esProduccion()) {
+    if (!turno) throw new Error("Falta el turno de facturación");
+    if (plan) await turno.aplicar(cliente, plan === "gratis" ? null : vigente.id, plan);
+    return { ocupada: !!vigente, plan: plan || n.planId };
+  }
   if (prueba) {
     const suscripcion = plan === "gratis" ? "" : vigente?.id;
     if (plan && (plan !== ficha.plan || suscripcion !== ficha.suscripcion)) {
