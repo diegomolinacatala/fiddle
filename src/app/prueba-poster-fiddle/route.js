@@ -29,29 +29,31 @@ const centrado = (texto, centro, y, tam, color = tinta, grueso = false) =>
 function dibujo(f, x) {
   // El recorte sigue los límites de la tinta de cada dibujo de Fiddle.
   const [a, b] = f.caja;
-  const lado = 86 * 512 / (b - a);
-  const y = 69 - a * lado / 512;
-  const corte = 155 - 86 * f.puntos / f.meta;
+  const alto = 68;
+  const inicio = 56;
+  const lado = alto * 512 / (b - a);
+  const y = inicio - a * lado / 512;
+  const corte = inicio + alto - alto * f.puntos / f.meta;
   const marca = svgMarca(f, 512, { fondo: null, color: f.color, escala: 1 })
     .replace("<svg ", '<svg x="' + (x - lado/2) + '" y="' + y + '" ')
     .replace('width="512" height="512"', 'width="' + lado + '" height="' + lado + '"');
   const pasos = Array.from({ length: f.meta }, (_, i) =>
-    `<rect x="${x - 62 + i * 16}" y="218" width="12" height="5" rx="2.5" fill="${f.color}" opacity="${i < f.puntos ? 1 : .19}"/>`
+    `<rect x="${x - 54 + i * 14}" y="173" width="10" height="5" rx="2.5" fill="${f.color}" opacity="${i < f.puntos ? 1 : .19}"/>`
   ).join("");
   return `<clipPath id="${f.marca}"><rect x="${x-80}" y="${corte}" width="160" height="90"/></clipPath>
     <g opacity=".19">${marca}</g><g clip-path="url(#${f.marca})">${marca}</g>`
-    + centrado(f.puntos + "/" + f.meta, x, 202, 36, tinta, true) + pasos;
+    + centrado(f.puntos + "/" + f.meta, x, 161, 32, tinta, true) + pasos;
 }
 
 function arte(lacre) {
-  // El QR lo coloca Wallet en el centro. El material del pie tapa el extremo inferior.
+  // En el iPhone el QR empieza en y=197 y el pie tapa la banda desde y=341. Dejamos margen.
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1074" height="1344" viewBox="0 0 358 448">
     <rect width="358" height="448" fill="${fondo}"/>
-    <path d="M179 74V222M20 241H338" stroke="${tinta}" opacity=".21"/>
+    <path d="M179 60V177" stroke="${tinta}" opacity=".21"/>
     ${dibujo(fichas[0], 91)}${dibujo(fichas[1], 267)}
-    ${centrado("CÓDIGO", 57, 300, 10)}${centrado("D27", 57, 326, 21)}
-    <image x="284" y="284" width="36" height="36" xlink:href="data:image/png;base64,${lacre.toString("base64")}"/>
-    ${centrado("fiddle", 302, 336, 14)}
+    ${centrado("CÓDIGO", 57, 286, 10)}${centrado("D27", 57, 312, 21)}
+    <image x="284" y="269" width="36" height="36" xlink:href="data:image/png;base64,${lacre.toString("base64")}"/>
+    ${centrado("fiddle", 302, 321, 14)}
   </svg>`);
 }
 
@@ -65,8 +67,8 @@ function datos(config) {
     formatVersion: 1, passTypeIdentifier: config.passTypeId, teamIdentifier: config.teamId,
     serialNumber: serial, organizationName: "fiddle", description: "Café · Prueba de puntos",
     backgroundColor: "rgb(32, 73, 57)", foregroundColor: "rgb(255, 246, 221)",
-    labelColor: "rgb(199, 224, 204)", logoText: "Café · Demo",
-    barcodes: [{ format: "PKBarcodeFormatQR", message: serial, messageEncoding: "iso-8859-1", altText: "D27" }],
+    labelColor: "rgb(199, 224, 204)", logoText: "Café",
+    barcodes: [{ format: "PKBarcodeFormatQR", message: serial, messageEncoding: "iso-8859-1" }],
     posterGeneric: {
       headerFields: [campo("guardados", "GUARDADO", "1 café")],
       primaryFields: fichas.map(f => campo(f.marca, f.nombre.toUpperCase(), falta(f))),
@@ -149,4 +151,4 @@ export async function GET(req) {
   pase ??= generar(config).catch(error => { pase = null; throw error; });
   return new Response(await pase, { headers: { ...headers, "Content-Type": "application/vnd.apple.pkpass",
     "Content-Disposition": 'attachment; filename="Fiddle-Demo.pkpass"' } });
-              }
+                                                                                     }
