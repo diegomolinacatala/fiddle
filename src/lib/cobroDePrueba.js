@@ -5,7 +5,7 @@ import Stripe from "stripe";
 export function clienteDePrueba(slug) {
   if (slug !== "pruebas-cobro" || process.env.VERCEL_ENV !== "preview" ||
       process.env.DATOS_DE_PRUEBA !== "1" || !process.env.CLAVE_PRUEBAS_COBRO_MANAGER ||
-      process.env.SUPABASE_URL || !process.env.STRIPE_SECRET_KEY?.trim().startsWith("sk_test_")) return null;
+      process.env.SUPABASE_URL || !/^(sk|rk)_test_/.test(process.env.STRIPE_SECRET_KEY?.trim() || "")) return null;
   return process.env.STRIPE_CLIENTE_PRUEBAS?.trim() || null;
 }
 

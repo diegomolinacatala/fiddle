@@ -89,3 +89,10 @@ it("en Preview, el cobro de la tienda ficticia sobrevive a otra instancia", asyn
   await sincronizar(stripe, "pruebas-cobro", "cus_1");
   expect(stripe.customers.update).toHaveBeenLastCalledWith("cus_1", { metadata: { plan: "gratis", suscripcion: "" } });
 });
+
+it("admite una clave limitada de prueba solo fuera de producción", () => {
+  vi.stubEnv("STRIPE_SECRET_KEY", "rk_test_simulada");
+  expect(enPruebas()).toBe(true);
+  vi.stubEnv("VERCEL_ENV", "production");
+  expect(enPruebas()).toBe(false);
+});
