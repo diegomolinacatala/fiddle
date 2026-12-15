@@ -1,3 +1,4 @@
+import { clienteDePrueba, leerPrueba } from "./cobroDePrueba";
 import { promises as fs } from "fs";
 import { conRegalo, regaloValido } from "./regalo";
 import path from "path";
@@ -137,7 +138,7 @@ const SEGUNDOS_PLANES = 60;
 let planesEnMemoria = null; // { valor, hasta }
 
 // La relación con Stripe nunca sale en la configuración pública de la tarjeta.
-export const leerCobro = slug => leerPlataforma("stripe_" + slug);
+export const leerCobro = slug => clienteDePrueba(slug) ? leerPrueba(slug) : leerPlataforma("stripe_" + slug);
 export const guardarCobro = (slug, ficha) => escribirPlataforma("stripe_" + slug, ficha);
 
 async function leerPlataforma(clave) {
@@ -728,7 +729,11 @@ export async function guardarPlanes(planes) {
 export const olvidarPlanes = () => { planesEnMemoria = null; };
 
 // La tienda con lo que le deja su plan (`funciones`, `cupo`: lib/planes.js).
-const conSuPlan = async (n) => (n ? conPlan(n, await planesGlobales()) : n);
+async function conSuPlan(n) {
+  if (!n) return n;
+  if (clienteDePrueba(n.slug)) n = { ...n, plan: (await leerPrueba(n.slug)).plan };
+  return conPlan(n, await planesGlobales());
+}
 
 const visible = (n, incluirArchivados) => (n && (incluirArchivados || !n.archivado) ? n : null);
 

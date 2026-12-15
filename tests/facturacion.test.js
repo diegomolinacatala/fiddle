@@ -73,3 +73,19 @@ it("Checkout usa el catálogo cerrado e IVA automático", async () => {
     line_items: [{ price: precios.get("basico-anual"), quantity: 1 }],
   });
 });
+
+it("en Preview, el cobro de la tienda ficticia sobrevive a otra instancia", async () => {
+  vi.stubEnv("DATOS_DE_PRUEBA", "1");
+  vi.stubEnv("STRIPE_CLIENTE_PRUEBAS", "cus_1");
+  vi.stubEnv("CLAVE_PRUEBAS_COBRO_MANAGER", "prueba");
+  leerCobro.mockResolvedValue({ cliente: "cus_1", plan: "gratis" });
+  const stripe = doble({ metadata: { tienda: "pruebas-cobro" } });
+  stripe.customers = { update: vi.fn() };
+  await sincronizar(stripe, "pruebas-cobro", "cus_1");
+  expect(stripe.customers.update).toHaveBeenCalledWith("cus_1", { metadata: { plan: "pro", suscripcion: "sub_1" } });
+  expect(saveNegocio).not.toHaveBeenCalled();
+  leerCobro.mockResolvedValue({ cliente: "cus_1", plan: "pro", suscripcion: "sub_1" });
+  stripe.subscriptions = doble({ status: "canceled", metadata: { tienda: "pruebas-cobro" } }).subscriptions;
+  await sincronizar(stripe, "pruebas-cobro", "cus_1");
+  expect(stripe.customers.update).toHaveBeenLastCalledWith("cus_1", { metadata: { plan: "gratis", suscripcion: "" } });
+});

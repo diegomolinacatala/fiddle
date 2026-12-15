@@ -8,3 +8,7 @@ Solo para tiendas de prueba sin Supabase. Con una clave real o en producción se
 4. En Ajustes → Tu plan, entra como dueño de una tienda Gratis. Comprueba precios, IVA, cancelación de Checkout, pago de prueba, factura y portal. Reenvía un evento en Stripe y comprueba que el plan se mantiene. Una baja programada mantiene el acceso hasta que termina la suscripción.
 
 El retorno consulta Stripe desde el servidor. El parámetro de la URL nunca acredita el pago. Si se pierde la ficha temporal de la tienda, el evento no puede vincularse. Antes de habilitar cobros reales hacen falta almacenamiento persistente, operaciones transaccionales y un catálogo de producción.
+
+## Tienda de prueba de Preview
+
+En dev, pruebas-cobro usa CLAVE_PRUEBAS_COBRO_MANAGER y STRIPE_CLIENTE_PRUEBAS, ambas exclusivas de la rama. El cliente del sandbox debe tener tienda=pruebas-cobro en sus metadatos. Solo en esa tienda el plan confirmado y la suscripción se conservan en Stripe para compartirlos entre instancias. El resto de las tiendas de prueba siguen usando ficheros temporales. La URL del webhook de Preview lleva un secreto de automatización revocable de Vercel. No copiarla en incidencias ni en el repositorio.
