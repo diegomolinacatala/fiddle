@@ -14,6 +14,8 @@ import { prepararPropios } from "@/lib/propiosServidor";
 import { jsonError, errorInterno, exigirAdmin } from "@/lib/http";
 import { IDS_PLAN } from "@/lib/planes";
 import { atenderEspera } from "@/lib/listaDeEspera";
+import { listo } from "@/lib/catalogoStripe";
+import { leerVinculo } from "@/lib/vinculoStripe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,6 +126,9 @@ export async function PUT(request) {
     // silencio, como al guardar algo de la tarjeta.
     if ("plan" in body && Object.keys(body).every((k) => k === "slug" || k === "plan")) {
       if (!IDS_PLAN.includes(body.plan)) return jsonError("Ese plan no existe", 400);
+      if (listo() && (await leerVinculo("tienda", slug))?.suscripcion) {
+        return jsonError("Esta suscripción se gestiona desde Stripe.", 409);
+      }
       const guardado = await saveNegocio(slug, { plan: body.plan });
       await auditar(sesion, slug, "config", `plan=${body.plan}`);
       const aviso = await notificarNegocio(guardado, { cartilla: true });

@@ -24,7 +24,7 @@ export default function Planes() {
             </p>
             {plan.anual && (
               <p className="plan-anual">
-                o <b>{plan.anual} € al año</b> · 2 meses gratis
+                o <b>{plan.anual} € al año</b> · 2 meses gratis<br />Precios sin IVA
               </p>
             )}
             {plan.nota && <p className="plan-nota">{plan.nota}</p>}

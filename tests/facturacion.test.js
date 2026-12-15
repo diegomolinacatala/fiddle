@@ -21,7 +21,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 function doble(extra = {}) {
   const sub = {
-    metadata: { tienda: "nube" }, id: "sub_1", customer: "cus_1", status: "active",
+    metadata: { tienda: "nube" }, id: "sub_1", customer: "cus_1", status: "active", livemode: false,
     items: { data: [{ price: { id: precios.get("pro-mes") } }] },
     latest_invoice: { status: "paid" }, ...extra,
   };
