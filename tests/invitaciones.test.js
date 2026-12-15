@@ -60,6 +60,14 @@ describe("invitación a una tienda", () => {
     expect(await leerInvitacion(tokenDe(url))).toMatchObject({ ok: true, usuarios: { manager: "nube", caja: "nube-caja" } });
   });
 
+  it("en producción el enlace va con www.fiddle.es, no con la dirección de los pases", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("WEB_URL", "");
+    vi.stubEnv("APP_URL", "https://fiddle-zeta.vercel.app");
+    const { url, token } = await nuevaInvitacion("nube");
+    expect(url).toBe(`https://www.fiddle.es/invitacion#${token}`);
+  });
+
   it("cada rechazo lleva un código, para que la página sepa qué aconsejar", async () => {
     expect(await leerInvitacion("")).toMatchObject({ ok: false, codigo: "incompleto" });
     expect(await leerInvitacion("x".repeat(43))).toMatchObject({ ok: false, codigo: "desconocido" });

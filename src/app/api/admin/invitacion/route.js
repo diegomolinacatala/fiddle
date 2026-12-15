@@ -3,7 +3,7 @@ import { getNegocio } from "@/lib/store";
 import { nuevaInvitacion, estadoInvitacion, enlacesFiables, DIAS_VALIDA, ALCANCES } from "@/lib/invitaciones";
 import { usuarioDe } from "@/lib/auth";
 import { esSlug } from "@/lib/negocios";
-import { appUrl } from "@/lib/url";
+import { urlWeb } from "@/lib/url";
 import { auditar } from "@/lib/auditoria";
 import { jsonError, errorInterno, exigirAdmin } from "@/lib/http";
 
@@ -22,7 +22,7 @@ export async function GET(request) {
     const slug = new URL(request.url).searchParams.get("slug");
     if (!esSlug(slug)) return jsonError("Falta slug", 400);
     if (!(await getNegocio(slug))) return jsonError("Esa tienda no existe (o está archivada)", 404);
-    return NextResponse.json({ ...(await estadoInvitacion(slug)), fiable: enlacesFiables(), base: appUrl() });
+    return NextResponse.json({ ...(await estadoInvitacion(slug)), fiable: enlacesFiables(), base: urlWeb() });
   } catch (e) {
     return errorInterno("admin invitación", e);
   }
