@@ -300,6 +300,13 @@ export function generar(ahora = Date.now()) {
       },
     },
   };
+  // La misma identidad en todas las instancias de Preview, aunque tengan /tmp distintos.
+  if (process.env.VERCEL_ENV === "preview" && process.env.CLAVE_PRUEBAS_COBRO_MANAGER) {
+    negocios["pruebas-cobro"] = {
+      slug: "pruebas-cobro", nombre: "Café de prueba", tipo: "sellos",
+      creado: "2026-12-15T00:00:00Z", config: { plan: "gratis", meta: 8, premio: "Un café" },
+    };
+  }
   // La tienda para probar la fila de debajo de la banda en un iPhone de verdad.
   Object.assign(negocios, { [PRUEBA]: tiendaDePrueba(alta(1)) });
   for (const c of clientesDePrueba(ahora)) clientes[c.serial] = c;
