@@ -349,8 +349,8 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
 - **Tres planes desde el 24-11-2026: Gratis, Básico y Pro** (antes Esencial, Plus y Pro; y antes
   Tarjetas y Completo). **Gratis es para siempre**: hasta 50 tarjetas EN USO y con todo, sin margen; es el
   de la tienda que se da de alta sola (`PLAN_DEL_ALTA`, ver «El alta sola desde la web»). Los de
-  pago, sin límite: **Básico** (`basico`, 29 €/mes o 276 € al año) con promociones y estadísticas,
-  y **Pro** (49 €/mes o 468 € al año) con todo. Gratis lleva todo a propósito: quien se queda
+  pago, sin límite: **Básico** (`basico`, 29 €/mes o 290 € al año) con promociones y estadísticas,
+  y **Pro** (49 €/mes o 490 € al año) con todo. Gratis lleva todo a propósito: quien se queda
   corto elige si paga por el límite (Básico) o por todo (Pro). Lo que lleva cada uno NO
   está en el código: lo cambia el admin en `/admin` → Planes (tabla `plataforma`, clave
   `planes`) y el código solo tiene lo de partida.
@@ -885,8 +885,8 @@ contacto (`app/home/`). Estática: no lee la base ni la sesión.
 
 - **Precios, teléfono y correo viven en `app/home/datos.js`** y en ningún otro sitio
   (13-10-2026). Desde el 24-11-2026, tres planes: **Gratis** (0 €, para siempre, hasta 50
-  tarjetas en uso y con todo; su botón lleva a `/alta`), **Básico** (29 €/mes o 276 € al año:
-  23 €/mes; sin límite, promociones y estadísticas) y **Pro** (49 €/mes o 468 € al año: 39 €/mes;
+  tarjetas en uso y con todo; su botón lleva a `/alta`), **Básico** (29 €/mes o 290 € al año:
+  2 meses gratis; sin límite, promociones y estadísticas) y **Pro** (49 €/mes o 490 € al año: 2 meses gratis;
   sin límite y con todo). Los de pago se los dejamos montados y se piden por WhatsApp; Ajustes →
   Tu plan saca sus precios de aquí.
   Lo que dice cada plan es lo que la app hace hoy. Lo que la app DEJA a cada plan está en

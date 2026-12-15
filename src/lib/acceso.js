@@ -55,6 +55,7 @@ import { RESERVADOS } from "./negocios";
 //                                          hay sesión, lo protege CRON_SECRET en
 //                                          su handler (sin él, no hace nada)
 const PUBLICAS = [
+  /^\/api\/stripe\/webhook$/,
   /^\/$/,
   /^\/home$/,
   /^\/home\/tarjeta$/, // «Diseña tu tarjeta», el probador de la web
@@ -137,7 +138,7 @@ export function reglaDeRuta(pathname, params, method = "GET") {
   if (["/api/dueno/pase", "/api/dueno/vista", "/api/dueno/prueba", "/api/dueno/recibir", "/api/dueno/enlace"].includes(pathname)) {
     return { tipo: "negocio", slug: b, rol: "manager" };
   }
-  if (pathname === "/api/propios") return { tipo: "negocio", slug: b, rol: "manager" };
+  if (pathname === "/api/facturacion" || pathname === "/api/propios") return { tipo: "negocio", slug: b, rol: "manager" };
   // Los imprimibles del mostrador: con la sesión del dueño O con la llave de la API
   // (`Authorization: Bearer`, sin cookie). La ruta mira las dos (api/imprimir/route.js).
   if (pathname === "/api/imprimir") return { tipo: "publica" };

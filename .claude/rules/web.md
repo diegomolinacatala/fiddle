@@ -20,8 +20,8 @@ contacto (`app/home/`). Estática: no lee la base ni la sesión.
 
 - **Precios, teléfono y correo viven en `app/home/datos.js`** y en ningún otro sitio
   (13-10-2026). Desde el 24-11-2026, tres planes: **Gratis** (0 €, para siempre, hasta 50
-  tarjetas en uso y con todo; su botón lleva a `/alta`), **Básico** (29 €/mes o 276 € al año:
-  23 €/mes; sin límite, promociones y estadísticas) y **Pro** (49 €/mes o 468 € al año: 39 €/mes;
+  tarjetas en uso y con todo; su botón lleva a `/alta`), **Básico** (29 €/mes o 290 € al año:
+  2 meses gratis; sin límite, promociones y estadísticas) y **Pro** (49 €/mes o 490 € al año: 2 meses gratis;
   sin límite y con todo). Los de pago se los dejamos montados y se piden por WhatsApp; Ajustes →
   Tu plan saca sus precios de aquí.
   Lo que dice cada plan es lo que la app hace hoy. Lo que la app DEJA a cada plan está en

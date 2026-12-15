@@ -136,6 +136,10 @@ function componer(slug, fila) {
 const SEGUNDOS_PLANES = 60;
 let planesEnMemoria = null; // { valor, hasta }
 
+// La relación con Stripe nunca sale en la configuración pública de la tarjeta.
+export const leerCobro = slug => leerPlataforma("stripe_" + slug);
+export const guardarCobro = (slug, ficha) => escribirPlataforma("stripe_" + slug, ficha);
+
 async function leerPlataforma(clave) {
   if (hasSupabase()) {
     const fila = sinError(await supa().from("plataforma").select("valor").eq("clave", clave).maybeSingle(), `leer ${clave}`);

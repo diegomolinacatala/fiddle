@@ -8,7 +8,8 @@ import ErrorDatos from "@/app/ErrorDatos";
 import { negocioDelPersonal } from "@/lib/tarjeta";
 import PanelAjustes from "./PanelAjustes";
 import { relojVivo } from "@/lib/relojAvisos";
-import { planesGlobales, contarTarjetas } from "@/lib/store";
+import { enPruebas } from "@/lib/facturacion";
+import { leerCobro, planesGlobales, contarTarjetas } from "@/lib/store";
 import { cupoDe, FUNCIONES } from "@/lib/planes";
 import { estadoEspera } from "@/lib/listaDeEspera";
 
@@ -37,7 +38,10 @@ export default async function Page({ params }) {
   const [emitidas, espera] = n.cupo
     ? await Promise.all([contarTarjetas(slug).catch(() => 0), estadoEspera(slug)])
     : [0, null];
+  const cliente = sesion.rol === "manager" && enPruebas() && !!(await leerCobro(slug));
   const plan = {
+    cliente,
+    cobro: sesion.rol === "manager" && enPruebas() && (cliente || n.planId === "gratis"),
     id: n.planId,
     nombre: planes[n.planId].nombre,
     cupo: n.cupo ? cupoDe(n, emitidas) : null,

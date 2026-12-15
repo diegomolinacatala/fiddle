@@ -36,8 +36,8 @@ export const enlaceGmail = (asunto = ASUNTO, cuerpo = CUERPO) =>
 // cuentan. Al llegar al tope, los clientes nuevos se apuntan a una lista de espera y
 // reciben su tarjeta cuando la tienda pasa a un plan de pago. Se da de alta sola, en /alta.
 // Los de pago, sin límite, se piden por WhatsApp (aún no se pagan solos):
-// - Básico: 29 € al mes o 276 € al año (23 €/mes). Promociones y estadísticas.
-// - Pro: 49 € al mes o 468 € al año (39 €/mes). Todo.
+// - Básico: 29 € al mes o 290 € al año (2 meses gratis). Promociones y estadísticas.
+// - Pro: 49 € al mes o 490 € al año (2 meses gratis). Todo.
 export const TARJETAS_GRATIS = 50;
 export const RUTA_ALTA = "/alta";
 
@@ -67,7 +67,7 @@ export const PLANES = [
     id: "basico",
     nombre: "Básico",
     precio: 29,
-    anual: 276,
+    anual: 290,
     periodo: "al mes",
     lema: "Sin límite, con promociones.",
     incluye: [
@@ -84,7 +84,7 @@ export const PLANES = [
     id: "pro",
     nombre: "Pro",
     precio: 49,
-    anual: 468,
+    anual: 490,
     periodo: "al mes",
     lema: "Sin límite y con todo.",
     destacado: true,
@@ -99,8 +99,8 @@ export const PLANES = [
   },
 ];
 
-/** Un plan de pago, pagado por adelantado: lo que sale al mes (468 / 12 = 39). */
-export const mensualDelAnual = (plan) => (plan.anual ? Math.round(plan.anual / 12) : null);
+/** Un plan de pago, pagado por adelantado: lo que sale al mes. */
+export const mensualDelAnual = (plan) => (plan.anual ? (plan.anual / 12).toFixed(2).replace(".", ",") : null);
 
 /** El mensaje de WhatsApp con el plan elegido, para que la conversación empiece por ahí. */
 export const mensajeDePlan = (plan) =>

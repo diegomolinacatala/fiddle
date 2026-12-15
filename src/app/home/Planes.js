@@ -1,7 +1,7 @@
 import Icono from "@/app/Icono";
 import Aparece from "./Aparece";
 import Indicador from "./Indicador";
-import { PLANES, enlaceWhatsApp, mensajeDePlan, mensualDelAnual } from "./datos";
+import { PLANES, enlaceWhatsApp, mensajeDePlan } from "./datos";
 
 // Las tarjetas de los planes, una sola vez para la web y para el final del recorrido:
 // si se separan, un precio se cambia en un sitio y se queda viejo en el otro.
@@ -24,7 +24,7 @@ export default function Planes() {
             </p>
             {plan.anual && (
               <p className="plan-anual">
-                o <b>{plan.anual} € al año</b>, {mensualDelAnual(plan)} €/mes
+                o <b>{plan.anual} € al año</b> · 2 meses gratis
               </p>
             )}
             {plan.nota && <p className="plan-nota">{plan.nota}</p>}

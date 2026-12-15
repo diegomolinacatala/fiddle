@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { NumeroVisto } from "@/app/useVisto";
 import ClaveNueva from "@/app/ClaveNueva";
 import CambiarClave from "./CambiarClave";
+import Cobro from "./Cobro";
 import Bloque from "../Bloque";
 import { avanceDe } from "@/lib/primerosPasos";
 import { C, panel } from "@/app/ui";
@@ -144,7 +145,9 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             <Bloque
               id="plan" accent={accent} icono="estrella" titulo={`Tu plan: ${plan.nombre}`}
               resumen={textoDelPlan(plan, slug)}
-              accion={mejoraDe(plan, n.nombre)}
+              accion={plan.cobro ? null : mejoraDe(plan, n.nombre)}
+              abierto={plan.cobro}
+              children={plan.cobro && <Cobro slug={slug} plan={plan} />}
             />
           )}
           <Bloque
