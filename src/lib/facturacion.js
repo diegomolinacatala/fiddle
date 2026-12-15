@@ -1,3 +1,4 @@
+import { clienteDePrueba } from "./cobroDePrueba";
 import Stripe from "stripe";
 import { createHash } from "node:crypto";
 import { appUrl, esProduccion } from "./url";
@@ -66,7 +67,8 @@ export async function contratar(stripe, slug, cliente, opcion) {
 export async function sincronizar(stripe, slug, cliente) {
   const ficha = await leerCobro(slug);
   if (!ficha || ficha.cliente !== cliente) return null;
-  const n = await getNegocio(slug);
+  const prueba = clienteDePrueba(slug);
+  const n = prueba ? { planId: ficha.plan } : await getNegocio(slug);
   if (!n) return null;
   const { data } = await stripe.subscriptions.list({
     customer: cliente, status: "all", limit: 100, expand: ["data.latest_invoice"],
@@ -79,11 +81,18 @@ export async function sincronizar(stripe, slug, cliente) {
     const opcion = [...precios].find(([, id]) => id === items[0]?.price.id)?.[0];
     if (opcion && items.length === 1 && vigente.status === "active" && vigente.latest_invoice?.status === "paid") {
       plan = opcion.split("-")[0];
-      if (ficha.suscripcion !== vigente.id) await guardarCobro(slug, { cliente, suscripcion: vigente.id });
+      if (!prueba && ficha.suscripcion !== vigente.id) await guardarCobro(slug, { cliente, suscripcion: vigente.id });
     }
   }
   const previa = propias.find(s => s.id === ficha.suscripcion);
   if (!plan && previa && ["canceled", "unpaid"].includes(previa.status)) plan = "gratis";
+  if (prueba) {
+    const suscripcion = plan === "gratis" ? "" : vigente?.id;
+    if (plan && (plan !== ficha.plan || suscripcion !== ficha.suscripcion)) {
+      await stripe.customers.update(cliente, { metadata: { plan, suscripcion } });
+    }
+    return { ocupada: !!vigente, plan: plan || ficha.plan };
+  }
   if (plan && plan !== n.planId) await saveNegocio(slug, { plan });
   if (plan === "gratis") await guardarCobro(slug, { cliente });
   return { ocupada: !!vigente, plan: plan || n.planId };
