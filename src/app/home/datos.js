@@ -5,8 +5,8 @@
 // teléfono, se cambia una vez y sale igual en la cabecera, en cada plan y al pie.
 // ============================================================================
 
-export const WHATSAPP = "34652284200"; // sin «+» ni espacios: es lo que pide wa.me
-export const TELEFONO_VISIBLE = "652 28 42 00";
+export const WHATSAPP = "34607025018"; // sin «+» ni espacios: es lo que pide wa.me
+export const TELEFONO_VISIBLE = "607 02 50 18";
 export const CORREO = "esfiddle@gmail.com"; // el de la empresa (13-10-2026)
 
 const ASUNTO = "fiddle para mi cafetería";
