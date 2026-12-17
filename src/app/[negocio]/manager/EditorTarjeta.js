@@ -7,7 +7,7 @@ import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/Logo
 import Encuadre, { abrirImagen } from "./Encuadre";
 import DisenosDeMarca from "./DisenosDeMarca";
 import { apuntarUso } from "../UsoPanel";
-import { comoDataUri, colorDelPase, cifrasDe, barrasDe, piezasDeTema, modoDeCartilla, resolverModo } from "@/lib/apple/dibujo";
+import { comoDataUri, colorDelPase, cifrasDe, BARRAS, barrasDe, piezasDeTema, modoDeCartilla, resolverModo } from "@/lib/apple/dibujo";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
 import { normalizarContacto } from "@/lib/contacto";
@@ -15,8 +15,8 @@ import { fondoGoogle } from "@/lib/google/pase";
 import { logoImagenDe, logoAnchoDe, LOGO_MIN } from "@/lib/logo";
 import { fotoDe, rutaFoto, marcaDeIcono, esMarcaPropia, idDeMarca, MAX_PROPIOS } from "@/lib/propios";
 import {
-  vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla,
-  ROTULO, ROTULO_MODO, ROTULO_FAMILIA, ROTULO_PLANTILLA,
+  vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla, vistaDoble,
+  ROTULO, ROTULO_MODO, ROTULO_FAMILIA, ROTULO_PLANTILLA, ROTULO_BARRAS,
 } from "@/app/admin/vistas";
 import { C, campo, etiqueta, botonPrimario, botonSecundario } from "@/app/ui";
 import { confirmarTarjetas } from "./confirmarTarjetas";
@@ -1094,11 +1094,14 @@ function Cuenta({ d, ponCuenta, setTema, tc }) {
   const meta = varias ? c.meta : d.meta;
   const familia = familiaDeModo(modo);
   const variantes = modosDeFamilia(familia);
+  // Con varias cartillas, las barras tienen su propio dibujo (svgStripBarras): se
+  // enseña ese, no el de una barra suelta, o nadie sabe que esos estilos existen.
+  const vistaBarras = (barras) => vistaDoble({ ...tc, barras }, "filas", d.cartillas.map((x) => ({ ...x, modo: "barra" })));
   return (
     <>
       <label style={{ ...etiqueta, marginTop: 4 }}>Cómo se llenan</label>
       <Opciones opciones={NOMBRES_FAMILIA} valor={familia} rotulos={ROTULO_FAMILIA}
-        vista={(f) => vistaFamilia(temaDe, f, meta)} onChange={(f) => ponCuenta("modo", modosDeFamilia(f)[0])} ancho={120} />
+        vista={(f) => (varias && f === "fila" ? vistaBarras(barrasDe(t)) : vistaFamilia(temaDe, f, meta))} onChange={(f) => ponCuenta("modo", modosDeFamilia(f)[0])} ancho={120} />
       {variantes.length > 1 && (
         <>
           <label style={etiqueta}>Variante</label>
@@ -1109,8 +1112,8 @@ function Cuenta({ d, ponCuenta, setTema, tc }) {
       {varias && modo === "barra" && (
         <>
           <label style={etiqueta}>Estilo de las barras</label>
-          <Segmentos valor={barrasDe(t)} opciones={[["tramos", "Tramos"], ["continua", "Barra"], ["fichas", "Fichas"]]}
-            onChange={(v) => setTema("barras", v)} />
+          <Opciones opciones={BARRAS} valor={barrasDe(t)} rotulos={ROTULO_BARRAS}
+            vista={vistaBarras} onChange={(v) => setTema("barras", v)} ancho={120} />
         </>
       )}
       {modo === "casillas" && (
