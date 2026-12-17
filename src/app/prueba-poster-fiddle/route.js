@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { configApple } from "@/lib/apple/config";
 import { svgMarca } from "@/lib/apple/dibujo";
 import { svgTexto, anchoTexto } from "@/lib/apple/texto";
+import { pedidoDelLab, arteDelLab, pkpassDelLab, indiceDelLab } from "./lab";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -322,12 +323,28 @@ async function generar(config, nivel, lateral = false) {
   return firmar(archivos, config);
 }
 
+// El laboratorio (lab.js): ?lab sin más es la página con todos; ?ver=arte enseña el
+// póster como PNG y ?ver=descargar baja el pase.
+async function laboratorio(pedido, ver, headers) {
+  if (pedido.lab === "indice") return new Response(indiceDelLab(url),
+    { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
+  if (ver === "arte") return new Response(await arteDelLab(pedido, titulos),
+    { headers: { ...headers, "Content-Type": "image/png" } });
+  if (ver !== "descargar") return new Response(null, { status: 404 });
+  const config = configApple();
+  if (!config) return new Response("Falta configurar Apple en dev.", { status: 503, headers });
+  return new Response(await pkpassDelLab(pedido, config, firmar, titulos), { headers: { ...headers,
+    "Content-Type": "application/vnd.apple.pkpass", "Content-Disposition": 'attachment; filename="fiddle-lab.pkpass"' } });
+}
+
 let pase;
 export async function GET(req) {
   if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== "dev")
     return new Response(null, { status: 404 });
   const ver = new URL(req.url).searchParams.get("ver");
   const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
+  const pedido = pedidoDelLab(new URL(req.url).searchParams);
+  if (pedido) return laboratorio(pedido, ver, headers);
   const placaId = new URL(req.url).searchParams.get("placa");
   if (placaId !== null) return club(placaId, ver, headers, true);
   const id = new URL(req.url).searchParams.get("club");
