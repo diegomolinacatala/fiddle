@@ -5,6 +5,7 @@ import {
 } from "./store";
 import { borrarCliente, borrarClientesDeTienda } from "./derechos";
 import { auditar } from "./auditoria";
+import { cortarSuscripcion } from "./facturacion";
 import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb, limiteUso } from "./legal";
 
 // ============================================================================
@@ -91,6 +92,9 @@ async function darDeBaja(ahora, resultado) {
       }
       // Hasta que sus tarjetas no hayan cumplido su día, no se toca la tienda.
       if (pendientes.some((p) => p.negocio === negocio.slug)) continue;
+      // Al archivarla ya se cortó; esto es por si se archivó por otro camino. Si Stripe
+      // falla, lanza y la tienda espera a la siguiente pasada: nunca borrada y cobrando.
+      await cortarSuscripcion(negocio.slug);
       const { borrados } = await borrarNegocio(negocio.slug);
       await registrarBorrado({ negocio: negocio.slug, tipo: "tienda", motivo: "baja", rol: "reloj", cuantos: borrados });
       await auditar(null, negocio.slug, "borrar_tienda", `baja tras ${Math.round((ahora - Date.parse(negocio.archivadoEn)) / 86400000)} días archivada`);

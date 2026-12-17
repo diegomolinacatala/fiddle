@@ -16,6 +16,7 @@ import { IDS_PLAN } from "@/lib/planes";
 import { atenderEspera } from "@/lib/listaDeEspera";
 import { listo } from "@/lib/catalogoStripe";
 import { leerVinculo } from "@/lib/vinculoStripe";
+import { cortarSuscripcion } from "@/lib/facturacion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -175,6 +176,16 @@ export async function DELETE(request) {
     const negocio = await getNegocio(slug, { incluirArchivados: true });
     if (!negocio) return jsonError("Ese negocio no existe", 404);
 
+    // Antes de archivar o borrar, que Stripe deje de cobrarle. Si no se puede, no se toca.
+    if (modo === "archivar" || modo === "borrar") {
+      try {
+        const cortadas = await cortarSuscripcion(slug);
+        if (cortadas.length) await auditar(sesion, slug, "config", `Stripe: ${cortadas.length} suscripción cancelada`);
+      } catch (e) {
+        console.error("[admin negocios] no se pudo cortar la suscripción", e.type, e.code);
+        return jsonError("No se pudo cancelar su suscripción en Stripe. No se ha archivado ni borrado nada.", 502);
+      }
+    }
     if (modo === "archivar" || modo === "desarchivar") {
       const guardado = await archivarNegocio(slug, modo === "archivar");
       await auditar(sesion, slug, modo);

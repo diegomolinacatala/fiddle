@@ -981,6 +981,11 @@ export async function borrarNegocio(slug) {
     sinError(await db.from("tutoriales").delete().eq("negocio", slug), "borrar tutoriales");
     sinError(await db.from("espera").delete().eq("negocio", slug), "borrar la lista de espera");
     sinError(await db.from("clientes").delete().eq("negocio", slug), "borrar clientes");
+    // Su vínculo con Stripe (ya cancelado quien llama): con la fila, la FK no deja borrar
+    // la tienda. Antes de crear la tabla en la base, no hay nada que quitar.
+    const vinculo = await db.from("cobros_stripe").delete().eq("tienda", slug);
+    if (vinculo.error && !["42P01", "PGRST205"].includes(vinculo.error.code)) sinError(vinculo, "borrar el vínculo con Stripe");
+    sinError(await db.from("plataforma").delete().eq("clave", "stripe_" + slug), "borrar la ficha de Stripe");
     sinError(await db.from("negocios").delete().eq("slug", slug), "borrar negocio");
     await borrarDispositivosSinRegistros(dispositivos);
     return { borrados: seriales.length };
@@ -989,6 +994,9 @@ export async function borrarNegocio(slug) {
     const negocios = await leer("negocios", {});
     delete negocios[slug];
     await escribir("negocios", negocios);
+    const plataforma = await leer("plataforma", {});
+    delete plataforma["stripe_" + slug];
+    await escribir("plataforma", plataforma);
 
     const todos = await leer("clientes", {});
     await escribir("clientes", Object.fromEntries(Object.entries(todos).filter(([, c]) => c.negocio !== slug)));
