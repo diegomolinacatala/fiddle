@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import Stripe from "stripe";
-import { sincronizar, contratar, enPruebas, precios } from "@/lib/facturacion";
+import { sincronizar, contratar, enPruebas, precios, cortarSuscripcion } from "@/lib/facturacion";
 import { POST } from "@/app/api/stripe/webhook/route";
 import { getNegocio, saveNegocio, leerCobro, guardarCobro } from "@/lib/store";
 
@@ -95,4 +95,34 @@ it("admite una clave limitada de prueba solo fuera de producción", () => {
   expect(enPruebas()).toBe(true);
   vi.stubEnv("VERCEL_ENV", "production");
   expect(enPruebas()).toBe(false);
+});
+
+it("archivar o borrar corta lo que Stripe le cobra a esa tienda, y nada más", async () => {
+  const canceladas = [], caducadas = [];
+  const stripe = {
+    checkout: { sessions: {
+      list: async () => ({ data: [{ id: "cs_1", metadata: { tienda: "nube" } }, { id: "cs_2", metadata: { tienda: "otra" } }] }),
+      expire: async id => caducadas.push(id),
+    } },
+    subscriptions: {
+      list: async () => ({ data: [
+        { id: "sub_1", status: "active", metadata: { tienda: "nube" } },
+        { id: "sub_2", status: "past_due", metadata: { tienda: "nube" } },
+        { id: "sub_3", status: "canceled", metadata: { tienda: "nube" } },
+        { id: "sub_4", status: "active", metadata: { tienda: "otra" } },
+      ] }),
+      cancel: async id => canceladas.push(id),
+    },
+  };
+  expect(await cortarSuscripcion("nube", stripe)).toEqual(["sub_1", "sub_2"]);
+  expect(canceladas).toEqual(["sub_1", "sub_2"]);
+  expect(caducadas).toEqual(["cs_1"]);
+});
+it("sin ficha de Stripe no hay nada que cortar", async () => {
+  leerCobro.mockResolvedValue(null);
+  expect(await cortarSuscripcion("nube", {})).toEqual([]);
+});
+it("si Stripe falla, lanza: quien llama no archiva", async () => {
+  const stripe = { checkout: { sessions: { list: async () => { throw new Error("caído"); } } } };
+  await expect(cortarSuscripcion("nube", stripe)).rejects.toThrow("caído");
 });

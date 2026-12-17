@@ -115,3 +115,26 @@ export async function sincronizar(stripe, slug, cliente, turno) {
   if (plan === "gratis") await guardarCobro(slug, { cliente });
   return { ocupada: !!vigente, plan: plan || n.planId };
 }
+
+/**
+ * Corta lo que Stripe le cobra a una tienda que se archiva o se borra: si no, seguiría
+ * pagando un servicio que ya no le damos. Se corta al momento y sin prorratear (devolver
+ * lo pagado lo decide una persona), y se cierran los pagos a medias para que no entre una
+ * suscripción nueva después. Si Stripe falla, lanza: quien llama NO archiva ni borra.
+ * Sin Stripe configurado no hay nada que cortar.
+ * @returns {Promise<string[]>} las suscripciones canceladas
+ */
+export async function cortarSuscripcion(slug, stripe = null) {
+  if (!habilitado()) return [];
+  const ficha = await fichaDe(slug);
+  if (!ficha?.cliente) return [];
+  stripe ||= conectar();
+  const abiertas = await stripe.checkout.sessions.list({ customer: ficha.cliente, status: "open", limit: 100 });
+  for (const sesion of abiertas.data) {
+    if (sesion.metadata?.tienda === slug) await stripe.checkout.sessions.expire(sesion.id);
+  }
+  const { data } = await stripe.subscriptions.list({ customer: ficha.cliente, status: "all", limit: 100 });
+  const vivas = data.filter(s => s.metadata?.tienda === slug && !["canceled", "incomplete_expired"].includes(s.status));
+  for (const s of vivas) await stripe.subscriptions.cancel(s.id);
+  return vivas.map(s => s.id);
+}

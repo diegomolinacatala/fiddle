@@ -1,6 +1,6 @@
 -- Ejecutar antes de habilitar los cobros. Solo el servidor accede con service_role.
 create table if not exists public.cobros_stripe (
-  tienda text primary key references public.negocios(slug),
+  tienda text primary key references public.negocios(slug) on delete cascade,
   cliente text unique,
   suscripcion text unique,
   turno uuid,
@@ -9,7 +9,7 @@ create table if not exists public.cobros_stripe (
 );
 alter table public.cobros_stripe enable row level security;
 revoke all on public.cobros_stripe from public, anon, authenticated;
-grant select, insert, update on public.cobros_stripe to service_role;
+grant select, insert, update, delete on public.cobros_stripe to service_role;
 
 -- Checkout, portal y eventos de una misma tienda no deciden en paralelo.
 -- Si muere la función de Vercel, el turno caduca. Un proceso viejo no puede escribir.
