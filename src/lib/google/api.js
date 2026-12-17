@@ -1,7 +1,7 @@
 import { createSign } from "node:crypto";
 import { construirClase, construirObjeto, idClase, idObjeto, mensajeConAviso } from "./pase";
 import { enlaceGestion } from "../gestion";
-import { appUrl as urlDeLaApp } from "../url";
+import { appUrl as urlDeLaApp, urlWeb } from "../url";
 
 // ============================================================================
 // GOOGLE WALLET — API REST (walletobjects/v1)
@@ -85,7 +85,8 @@ function exigirOk(r, contexto) {
 
 const base = (config, opciones, cliente = null) => {
   const appUrl = opciones.appUrl || urlDeLaApp();
-  return { issuerId: config.issuerId, appUrl, enlaceDatos: cliente ? enlaceGestion(appUrl, cliente) : null };
+  const web = opciones.appUrl || urlWeb();
+  return { issuerId: config.issuerId, appUrl, web, enlaceDatos: cliente ? enlaceGestion(web, cliente) : null };
 };
 const ruta = (tipo, id) => `${tipo}/${encodeURIComponent(id)}`;
 

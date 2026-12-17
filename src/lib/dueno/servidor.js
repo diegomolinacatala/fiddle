@@ -11,7 +11,7 @@ import { rejillaHoraria } from "../crm";
 import { observaciones, suficiencia } from "../observaciones";
 import { relojLocal } from "../horario";
 import { zonaDe } from "../actividad";
-import { appUrl } from "../url";
+import { urlWeb } from "../url";
 import { configApple } from "../apple/config";
 import { enviarAvisos } from "../apple/apns";
 import { estadoDeHoy, claveDeEstado, avisoVisible, horaDeRepaso } from "./estado";
@@ -30,7 +30,7 @@ export async function cargarEstado(negocio, ahora = Date.now()) {
   const ideas = observaciones({ rejilla, horario, metricas, grupos, suficiencia: hay });
   // `datosCrm` devuelve la tienda recortada: el plan y el slug salen de la entera.
   return estadoDeHoy({
-    negocio, eventos, observaciones: ideas, ahora, base: appUrl(),
+    negocio, eventos, observaciones: ideas, ahora, base: urlWeb(),
     avisados: tarjeta?.avisados ?? {},
     recibir: tarjeta?.recibir ?? null,
     historialDesde: Date.parse(historialCompletoDesde) || null,

@@ -262,12 +262,14 @@ const codigoDe = (cliente) => cliente.codigo || String(cliente.serial || "").sli
 /**
  * @param {{serial:string, codigo?:string, sellos:number, premios:number, nombre:string|null, auth_token:string}} cliente
  * @param {{slug:string, nombre:string, tipo:string, tema:object, meta:number, premio:string, promo:string|null, ubicaciones?:object[]}} negocio
- * @param {{passTypeId:string, teamId:string, appUrl:string, enlaceDatos?:string|null}} opciones
+ * @param {{passTypeId:string, teamId:string, appUrl:string, web?:string, enlaceDatos?:string|null}} opciones
+ *   `appUrl`: la del QR y el webServiceURL, que no cambia. `web`: la de los enlaces
+ *   que toca el cliente en el reverso (urlWeb, www.fiddle.es en producción).
  *   `enlaceDatos`: su página "Tu tarjeta y tus datos" con la llave (lib/gestion.js,
  *   solo servidor: aquí no se puede, este módulo también corre en el navegador)
  * @returns {object} pass.json
  */
-export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl, enlaceDatos = null }) {
+export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl, web = appUrl, enlaceDatos = null }) {
   if (!cliente?.auth_token || cliente.auth_token.length < 16) {
     throw new Error("El cliente no tiene authenticationToken válido (mín. 16 caracteres)");
   }
@@ -312,9 +314,9 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
           key: "datos",
           label: "Tu tarjeta y tus datos",
           value: "Promos, descargar o borrar",
-          attributedValue: `<a href="${enlaceDatos || `${appUrl}/p/${cliente.serial}/datos`}">Promos, descargar o borrar</a>`,
+          attributedValue: `<a href="${enlaceDatos || `${web}/p/${cliente.serial}/datos`}">Promos, descargar o borrar</a>`,
         }]),
-        { key: "privacidad", label: "Privacidad", value: `${appUrl}/privacidad?b=${negocio.slug}` },
+        { key: "privacidad", label: "Privacidad", value: `${web}/privacidad?b=${negocio.slug}` },
       ],
     },
   };

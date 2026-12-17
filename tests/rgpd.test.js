@@ -416,3 +416,27 @@ describe("alertas", () => {
     expect(cuerpoDeAlerta("https://ntfy.sh/x", "hola")).toEqual({ tipo: "text/plain; charset=utf-8", cuerpo: "hola" });
   });
 });
+
+describe("los enlaces del reverso, en la web pública", () => {
+  const c = { serial: "s1", auth_token: "x".repeat(32), sellos: 1, premios: 0 };
+  const APP = "https://app.test";
+  const WEB = "https://www.web.test";
+
+  it("Apple: lo que se toca va a la web; el QR y las actualizaciones, donde siempre", async () => {
+    const nube = await store.getNegocio("nube");
+    const pase = construirPassJson(c, nube, { passTypeId: "pass.x", teamId: "T", appUrl: APP, web: WEB, enlaceDatos: enlaceGestion(WEB, c) });
+    const reverso = JSON.stringify(pase.storeCard.backFields);
+    expect(reverso).toContain(`${WEB}/p/s1/datos#`);
+    expect(reverso).toContain(`${WEB}/privacidad`);
+    expect(reverso).not.toContain(APP);
+    expect(pase.webServiceURL).toBe(`${APP}/api/wallet`);
+    expect(pase.barcodes[0].message).toBe(`${APP}/w/s1`);
+  });
+
+  it("Google: los enlaces a la web; el QR, donde siempre", async () => {
+    const nube = await store.getNegocio("nube");
+    const o = construirObjeto(c, nube, { issuerId: "1", appUrl: APP, web: WEB });
+    expect(o.linksModuleData.uris.every((u) => u.uri.startsWith(WEB))).toBe(true);
+    expect(o.barcode.value).toBe(`${APP}/w/s1`);
+  });
+});
