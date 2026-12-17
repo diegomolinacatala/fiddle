@@ -34,7 +34,8 @@ export const esRutaWeb = (ruta) => RUTAS_WEB.test(ruta);
 // el suyo impreso o grabado con la de antes siguen con ella (`TAP_EN_APP`): un
 // QR pegado en el mostrador no se cambia. Las dos direcciones sirven la misma
 // app, así que los dos enlaces funcionan; esto solo decide cuál se ENSEÑA.
-// Los pases no se tocan: su QR y su webServiceURL siguen con appUrl().
+// Los pases: su QR y su webServiceURL siguen con appUrl() (un pase instalado no cambia
+// de dirección). Los enlaces que TOCA el cliente en el reverso, con urlWeb() (17-12-2026).
 // ============================================================================
 export const TAP_EN_APP = new Set(["delicanteria"]);
 

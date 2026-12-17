@@ -95,9 +95,12 @@ export const ROTULO_FAMILIA = {
   casillas: "Casillas",
   llenar: "Se llena",
   cerrar: "Se cierra",
-  fila: "En fila",
+  fila: "Barras",
   marcador: "Marcador",
 };
+
+/** Los estilos de varias cartillas en barra (BARRAS en dibujo.js). */
+export const ROTULO_BARRAS = { tramos: "Tramos", continua: "Barra continua", fichas: "Fichas" };
 
 export const ROTULO_DOBLE = {
   filas: "En filas",

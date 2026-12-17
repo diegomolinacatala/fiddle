@@ -111,7 +111,7 @@ export function camposDelDueno({ informe, aviso }, negocio, { base = "", recibir
 }
 
 /** El pass.json. Exige serial y un token de 16 o más caracteres en `negocio.tarjetaDueno`. */
-export function construirPassJsonDueno({ informe, aviso }, negocio, { passTypeId, teamId, appUrl }) {
+export function construirPassJsonDueno({ informe, aviso }, negocio, { passTypeId, teamId, appUrl, web = appUrl }) {
   const t = negocio.tarjetaDueno;
   if (!t?.serial) throw new Error("La tarjeta del dueño no tiene número de serie");
   if (!t.token || t.token.length < 16) {
@@ -131,7 +131,7 @@ export function construirPassJsonDueno({ informe, aviso }, negocio, { passTypeId
     backgroundColor: rgb(PALETA.verde),
     foregroundColor: rgb(PALETA.papel),
     labelColor: rgb(PALETA.avena),
-    storeCard: camposDelDueno({ informe, aviso }, negocio, { base: appUrl, recibir: t.recibir }),
-    featuredActions: accionesDelDueno(aviso, negocio, { base: appUrl }),
+    storeCard: camposDelDueno({ informe, aviso }, negocio, { base: web, recibir: t.recibir }),
+    featuredActions: accionesDelDueno(aviso, negocio, { base: web }),
   };
 }

@@ -98,11 +98,12 @@ export function construirClase(negocio, { issuerId, appUrl }) {
 /**
  * @param {object} cliente  getCliente()
  * @param {object} negocio  getNegocio()
- * @param {{issuerId:string, appUrl:string, enlaceDatos?:string|null}} opciones
+ * @param {{issuerId:string, appUrl:string, web?:string, enlaceDatos?:string|null}} opciones
+ *   `web`: la de los enlaces que toca el cliente (urlWeb); el QR y las imágenes, con `appUrl`.
  *   `enlaceDatos`: "Tu tarjeta y tus datos" con su llave (lib/gestion.js, servidor)
  * @param {{conMensajes?: boolean, sin?: string|null}} [modo]
  */
-export function construirObjeto(cliente, negocio, { issuerId, appUrl, enlaceDatos = null }, { conMensajes = true, sin = null } = {}) {
+export function construirObjeto(cliente, negocio, { issuerId, appUrl, web = appUrl, enlaceDatos = null }, { conMensajes = true, sin = null } = {}) {
   const e = estadoDe(cliente, negocio);
   const puntos = puntosDe(cliente, negocio);
   const codigo = cliente.codigo || String(cliente.serial).slice(0, 3).toUpperCase();
@@ -151,11 +152,11 @@ export function construirObjeto(cliente, negocio, { issuerId, appUrl, enlaceDato
     textModulesData: [...principales, ...delReverso].map((f) => ({ id: f.key, header: capitalizar(f.label), body: String(f.value) })),
     linksModuleData: {
       uris: [
-        { id: "tarjeta", uri: `${appUrl}/p/${cliente.serial}`, description: "Ver la tarjeta en el navegador" },
+        { id: "tarjeta", uri: `${web}/p/${cliente.serial}`, description: "Ver la tarjeta en el navegador" },
         // Dejar las promos, descargar sus datos o borrar la tarjeta (docs/RGPD.md, 3.5).
-        { id: "datos", uri: enlaceDatos || `${appUrl}/p/${cliente.serial}/datos`, description: "Tu tarjeta y tus datos" },
+        { id: "datos", uri: enlaceDatos || `${web}/p/${cliente.serial}/datos`, description: "Tu tarjeta y tus datos" },
         // El aviso de privacidad, como al final del reverso de Apple.
-        { id: "privacidad", uri: `${appUrl}/privacidad?b=${negocio.slug}`, description: "Privacidad" },
+        { id: "privacidad", uri: `${web}/privacidad?b=${negocio.slug}`, description: "Privacidad" },
       ],
     },
   };

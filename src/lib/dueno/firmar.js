@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { PKPass } from "passkit-generator";
 import { configApple } from "../apple/config";
 import "../apple/firmar";
-import { appUrl } from "../url";
+import { appUrl, urlWeb } from "../url";
 import { construirPassJsonDueno } from "./pase";
 import { svgStripDueno, svgIconoDueno, svgLogoDueno } from "./dibujo";
 
@@ -40,6 +40,7 @@ export async function generarPkpassDueno({ informe, aviso }, negocio, config = c
     passTypeId: config.passTypeId,
     teamId: config.teamId,
     appUrl: appUrl(),
+    web: urlWeb(),
   });
   const imagenes = await imagenesDelDueno(informe);
   const pase = new PKPass(
