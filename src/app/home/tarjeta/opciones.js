@@ -4,8 +4,10 @@ import { regaloValido } from "@/lib/regalo";
 // ============================================================================
 // LO QUE SE PUEDE ELEGIR EN «DISEÑA TU TARJETA» (/home/tarjeta)
 // ----------------------------------------------------------------------------
-// Un probador para quien aún no es cliente: pocas opciones y todas buenas, y cada
-// paso se contesta de un toque. No es el editor del manager (ahí está todo).
+// Un probador para quien aún no es cliente: se empieza por una PLANTILLA (cuántos
+// premios y cómo se cuentan los puntos, de un toque) con el color al lado, y luego se
+// le cambia el icono y lo demás.
+// El nombre de la cafetería va al final: primero se juega. No es el editor del manager.
 //
 // La tarjeta se arma con `ejemplo()` de demo.js, que compone una tienda como una
 // de verdad y la pinta con las funciones del pase: lo que se ve aquí es lo que
@@ -15,7 +17,9 @@ import { regaloValido } from "@/lib/regalo";
 
 /**
  * Las paletas, en el orden en que se deslizan: por tono, para que el rectángulo
- * se lea seguido. Colores con fuerza. Las reglas de demo.js valen aquí: `accent`
+ * se lea seguido. Primero las de color entero (fondo con fuerza y todo en blanco),
+ * luego las oscuras con el dibujo en dorado y al final las claras, donde el color
+ * lo pone el dibujo (`accent`). Las reglas de demo.js valen aquí: `accent`
  * nunca es claro (pinta botones con texto blanco) y lo que destaca sobre la tarjeta
  * va en `detalle`. El nombre no sale en pantalla: es para el lector de pantalla.
  */
@@ -35,25 +39,44 @@ export const PALETAS = [
   { id: "mostaza", nombre: "Mostaza", cardBg: "#f4bb19", ink: "#2e2200", accent: "#94690a", detalle: "#2e2200" },
   { id: "oliva", nombre: "Oliva", cardBg: "#68761d", ink: "#ffffff", accent: "#4d5814", detalle: "#ffffff" },
   { id: "cacao", nombre: "Cacao", cardBg: "#4f2e1c", ink: "#ffffff", accent: "#7a4a2d", detalle: "#ffffff" },
+  { id: "tostado", nombre: "Tostado", cardBg: "#3b2314", ink: "#fbf1e3", accent: "#7a3f1d", detalle: "#f1c48d" },
+  { id: "noche", nombre: "Noche", cardBg: "#1f1b1a", ink: "#f2ede3", accent: "#8a5a2b", detalle: "#e3b860" },
   { id: "carbon", nombre: "Carbón", cardBg: "#1d1c21", ink: "#ffffff", accent: "#55525e", detalle: "#ffffff" },
   { id: "crema", nombre: "Crema", cardBg: "#f6ece0", ink: "#3a2318", accent: "#b04a26" },
+  { id: "vainilla", nombre: "Vainilla", cardBg: "#fff6d6", ink: "#3d3200", accent: "#a86400" },
+  { id: "melocoton", nombre: "Melocotón", cardBg: "#ffe9e0", ink: "#5c1f12", accent: "#d04a2a" },
+  { id: "rosa", nombre: "Rosa", cardBg: "#fde7ec", ink: "#4b1626", accent: "#b8325a" },
+  { id: "lavanda", nombre: "Lavanda", cardBg: "#f0eafb", ink: "#2c2150", accent: "#6a4fc0" },
+  { id: "cielo", nombre: "Cielo", cardBg: "#e6eef5", ink: "#1f3346", accent: "#2f5f8a" },
+  { id: "menta", nombre: "Menta", cardBg: "#e8f0e3", ink: "#1c3a28", accent: "#357049" },
+  { id: "matcha", nombre: "Matcha", cardBg: "#eef2df", ink: "#22361b", accent: "#4f7f27" },
 ];
 
 /**
- * Las marcas que salen: las de una cafetería. El premio va con el icono: quien
- * elige una cookie regala una cookie. `cartilla` es el nombre con dos cartillas.
- * El croissant no: en pequeño parece un arco.
+ * Las marcas que salen: lo que se sirve en una cafetería y alrededores (16, cuatro
+ * filas de cuatro). El premio va con el icono: quien elige una cookie regala una
+ * cookie. `cartilla` es el nombre con dos cartillas. El croissant no: en pequeño
+ * parece un arco. Todas están en CAJA de dibujo.js (se llenan y van lado a lado).
  */
 export const ICONOS = [
   { id: "taza", nombre: "Taza", premio: "café gratis", cartilla: "Cafés" },
   { id: "grano", nombre: "Grano", premio: "café gratis", cartilla: "Cafés" },
   { id: "vaso", nombre: "Vaso", premio: "bebida gratis", cartilla: "Bebidas" },
-  { id: "jarra", nombre: "Jarra", premio: "caña gratis", cartilla: "Cañas" },
+  { id: "boba", nombre: "Bubble tea", premio: "bubble tea gratis", cartilla: "Bubble teas" },
+  { id: "zumo", nombre: "Zumo", premio: "zumo gratis", cartilla: "Zumos" },
   { id: "galleta", nombre: "Cookie", premio: "cookie gratis", cartilla: "Cookies" },
+  { id: "donut", nombre: "Donut", premio: "donut gratis", cartilla: "Donuts" },
+  { id: "cupcake", nombre: "Cupcake", premio: "cupcake gratis", cartilla: "Cupcakes" },
+  { id: "trozo", nombre: "Tarta", premio: "tarta gratis", cartilla: "Tartas" },
+  { id: "pan", nombre: "Pan", premio: "barra de pan gratis", cartilla: "Pan" },
   { id: "helado", nombre: "Helado", premio: "helado gratis", cartilla: "Helados" },
+  { id: "burger", nombre: "Burger", premio: "burger gratis", cartilla: "Burgers" },
+  { id: "jarra", nombre: "Jarra", premio: "caña gratis", cartilla: "Cañas" },
+  { id: "copa", nombre: "Copa", premio: "copa gratis", cartilla: "Copas" },
   { id: "corazon", nombre: "Corazón", premio: "regalo gratis", cartilla: "Regalos" },
   { id: "estrella", nombre: "Estrella", premio: "regalo gratis", cartilla: "Regalos" },
 ];
+
 
 /** Cómo se cuentan los puntos con un premio (MODOS de dibujo.js, sin la pizza: es de pizzería). */
 export const MODOS = [
@@ -101,21 +124,48 @@ export const MAX_NOMBRE = 24;
  * dos que no se contestan de un toque (deslizar colores, escribir el nombre).
  */
 export const SECCIONES = [
-  { id: "cuantas", nombre: "Premios", titulo: "¿Uno o dos premios?", parte: "todo", pista: "Toca el que quieras" },
-  { id: "puntos", nombre: "Puntos", titulo: "Los puntos", parte: "banda", pista: "Cómo ve el cliente lo que lleva" },
-  { id: "regalo", nombre: "Regalo", titulo: "¿Les regalas puntos?", parte: "banda", pista: "Empezar con camino hecho hace que vuelvan" },
-  { id: "color", nombre: "Color", titulo: "El color", parte: "todo", pista: "Desliza para probar", boton: true },
+  { id: "plantilla", nombre: "Plantilla", titulo: "Elige color y plantilla", parte: "todo", pista: "Luego le cambias el icono y lo demás." },
   { id: "icono", nombre: "Icono", titulo: "El icono", parte: "cabecera banda", pista: "Y con él, el premio que das" },
-  { id: "nombre", nombre: "Nombre", titulo: "Tu cafetería", parte: "cabecera", pista: "Así sale arriba, junto al icono", boton: true },
+  { id: "detalles", nombre: "Detalles", titulo: "Los detalles", parte: "banda", pista: "El fondo y los números", boton: true },
+  { id: "regalo", nombre: "Regalo", titulo: "¿Les regalas puntos?", parte: "banda", pista: "Empezar con camino hecho hace que vuelvan" },
+  { id: "nombre", nombre: "Nombre", titulo: "¿Cómo se llama?", parte: "cabecera", pista: "Así sale arriba, junto al icono. Si quieres, lo pones luego.", boton: true },
   { id: "guardar", nombre: "Guardar", titulo: "Guárdala", parte: "todo", pista: "Empieza gratis con ella, o déjanos un email o un teléfono y te llamamos." },
 ];
 
 /** Los pasos que solo diseñan (todos menos el de guardar): lo que pinta PasoDiseno. */
 export const PASOS_DISENO = SECCIONES.filter((s) => s.id !== "guardar");
 
+/**
+ * Las plantillas: de un toque, cuántos premios y cómo se cuentan los puntos (lo que
+ * antes eran dos pasos). NO llevan color ni icono (18-12-2026, lo pidió Víctor: nadie
+ * debe saltarse «cookies y café» porque salga en blanco): se pintan con el color que
+ * esté puesto, que se elige en esa misma pantalla, y con los iconos que se lleven.
+ * Nueve: tres filas de tres. Cada modo con dos premios tiene que estar en MODOS_DOS.
+ */
+export const PLANTILLAS = [
+  { id: "llena", nombre: "Se llena", eleccion: { cartillas: 1, modo: "relleno" } },
+  { id: "llenan", nombre: "Dos premios", eleccion: { cartillas: 2, modo: "relleno" } },
+  { id: "casillas", nombre: "Casillas", eleccion: { cartillas: 1, modo: "casillas" } },
+  { id: "casillas-2", nombre: "Dos casillas", eleccion: { cartillas: 2, modo: "casillas" } },
+  { id: "aro", nombre: "Un aro", eleccion: { cartillas: 1, modo: "anillos" } },
+  { id: "aros", nombre: "Dos aros", eleccion: { cartillas: 2, modo: "anillos" } },
+  { id: "barra", nombre: "Una barra", eleccion: { cartillas: 1, modo: "barra" } },
+  { id: "barras", nombre: "Dos barras", eleccion: { cartillas: 2, modo: "barra" } },
+  { id: "porciones", nombre: "Porciones", eleccion: { cartillas: 1, modo: "porciones" } },
+];
+
+/** La elección con una plantilla puesta: cambia premios y puntos; color, iconos, nombre y regalo se quedan. */
+export const conPlantilla = (eleccion, id) => ({ ...eleccion, ...(PLANTILLAS.find((p) => p.id === id) || PLANTILLAS[0]).eleccion });
+
+/** El id de la plantilla que lleva la elección, o null si cuenta de una forma que no es plantilla. */
+export function plantillaDe(eleccion) {
+  const e = limpiar(eleccion);
+  return PLANTILLAS.find((p) => p.eleccion.cartillas === e.cartillas && p.eleccion.modo === e.modo)?.id ?? null;
+}
+
 export const INICIAL = {
   cartillas: 1,
-  paleta: "verde",
+  paleta: "crema",
   nombre: "",
   icono: "taza",
   icono2: "galleta",

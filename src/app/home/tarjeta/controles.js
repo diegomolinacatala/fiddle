@@ -1,35 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
-import { stripDelPase, comoDataUri } from "@/lib/apple/dibujo";
-import { PALETAS, MODOS, MODOS_DOS, tarjetaDe } from "./opciones";
 
-// Cada forma de contar, con su banda de verdad en pequeño.
-export function Modos({ eleccion, alElegir }) {
-  const { cartillas, paleta, icono, icono2, fondo, cifras } = eleccion;
-  const modos = cartillas === 2 ? MODOS_DOS : MODOS;
-  const bandas = useMemo(
-    () => Object.fromEntries(modos.map((m) => {
-      const { negocio, cliente } = tarjetaDe({ cartillas, paleta, icono, icono2, fondo, cifras, modo: m.id });
-      return [m.id, comoDataUri(stripDelPase(negocio, cliente).svg)];
-    })),
-    [modos, cartillas, paleta, icono, icono2, fondo, cifras],
-  );
-  const { cardBg } = PALETAS.find((p) => p.id === paleta);
+// `clic`: cómo se apunta el toque en la cuenta de la web (app/Analitica.js) si la etiqueta sola no lo dice.
+export function Opcion({ activa, alElegir, etiqueta, clic, children }) {
   return (
-    <div className="prob-rejilla prob-modos" role="radiogroup" aria-label="Cómo se cuentan los puntos">
-      {modos.map((m) => (
-        <Opcion key={m.id} activa={eleccion.modo === m.id} alElegir={() => alElegir(m.id)} etiqueta={m.nombre}>
-          <img src={bandas[m.id]} alt="" className="prob-modo-banda" style={{ background: cardBg }} />
-        </Opcion>
-      ))}
-    </div>
-  );
-}
-
-export function Opcion({ activa, alElegir, etiqueta, children }) {
-  return (
-    <button type="button" role="radio" aria-checked={activa} className="prob-opcion" onClick={alElegir}>
+    <button type="button" role="radio" aria-checked={activa} className="prob-opcion" onClick={alElegir} data-clic={clic}>
       {children}
       <span className="prob-opcion-texto">{etiqueta}</span>
     </button>

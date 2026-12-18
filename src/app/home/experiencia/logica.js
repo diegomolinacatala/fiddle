@@ -10,23 +10,27 @@ import { META_WEB, PUNTOS_WEB } from "../tarjeta/opciones";
 // ============================================================================
 
 /**
- * Los pasos, en el orden en que se recorren. `id` es también el hash de la URL
- * (`#premios`; `hola` va sin hash). `parte` es lo que encuadra la cámara de la
- * tarjeta; `seccion` es el paso de diseño de tarjeta/opciones.js que lo pinta.
- * `precios` no es un paso del panel: es otra pantalla, con scroll.
+ * Los pasos, en el orden en que se recorren: se parte de un color y una plantilla
+ * (cuántos premios y cómo se cuentan), se le cambia el icono, los detalles y el regalo,
+ * y el nombre va al final, justo antes de
+ * probarla. `id` es también el hash de la URL (`#icono`; el primero va sin hash).
+ * `parte` es lo que encuadra la cámara de la tarjeta; `seccion` es el paso de diseño
+ * de tarjeta/opciones.js que lo pinta. `precios` no es un paso del panel: es otra
+ * pantalla, con scroll.
  */
 export const PASOS = [
-  { id: "hola", nombre: "Tu cafetería", parte: "todo" },
-  { id: "premios", nombre: "Premios", parte: "todo", seccion: "cuantas" },
-  { id: "puntos", nombre: "Puntos", parte: "banda", seccion: "puntos" },
-  { id: "regalo", nombre: "Regalo", parte: "banda", seccion: "regalo" },
-  { id: "color", nombre: "Color", parte: "todo", seccion: "color" },
+  { id: "plantilla", nombre: "Plantilla", parte: "todo", seccion: "plantilla" },
   { id: "icono", nombre: "Icono", parte: "cabecera banda", seccion: "icono" },
+  { id: "detalles", nombre: "Detalles", parte: "banda", seccion: "detalles" },
+  { id: "regalo", nombre: "Regalo", parte: "banda", seccion: "regalo" },
+  { id: "nombre", nombre: "Nombre", parte: "cabecera", seccion: "nombre" },
   { id: "prueba", nombre: "Pruébala", parte: "todo" },
   { id: "guarda", nombre: "Guárdala", parte: "todo" },
   { id: "precios", nombre: "Precios", parte: "todo" },
 ];
 
+/** Por donde se empieza: la portada de la demo, sin hash. */
+export const PRIMERO = PASOS[0].id;
 const PASO_FINAL = "precios";
 /** Los que se ven en el panel (y se cuentan en «3 de 7»): todos menos los precios. */
 export const PASOS_DEL_PANEL = PASOS.filter((p) => p.id !== PASO_FINAL);
@@ -35,17 +39,17 @@ const indice = (id) => PASOS.findIndex((p) => p.id === id);
 export const indiceDe = indice;
 export const pasoPorId = (id) => PASOS[indice(id)] ?? PASOS[0];
 
-/** El hash de un paso: `hola` es la portada y va sin hash. */
-export const hashDe = (id) => (id === "hola" ? "" : `#${id}`);
+/** El hash de un paso: el primero es la portada y va sin hash. */
+export const hashDe = (id) => (id === PRIMERO ? "" : `#${id}`);
 
 /**
- * El paso que dice un hash. Uno desconocido es `hola`. A los precios solo se llega
+ * El paso que dice un hash. Uno desconocido (o uno de antes, como `#premios`) es el primero. A los precios solo se llega
  * habiendo pasado por `guarda` en esta visita (`puedePrecios`): por URL directa,
  * se cae en `guarda`.
  */
 export function pasoDeHash(hash, { puedePrecios = false } = {}) {
   const id = String(hash || "").replace(/^#/, "");
-  if (indice(id) < 0) return "hola";
+  if (indice(id) < 0) return PRIMERO;
   if (id === PASO_FINAL && !puedePrecios) return "guarda";
   return id;
 }

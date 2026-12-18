@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { pasoDeHash, indiceDe, hashDe, anteriorDe } from "./logica";
+import { pasoDeHash, indiceDe, hashDe, anteriorDe, PRIMERO } from "./logica";
 
 // ============================================================================
 // EL PASO VIVE EN LA URL
@@ -9,15 +9,15 @@ import { pasoDeHash, indiceDe, hashDe, anteriorDe } from "./logica";
 // Avanzar hace pushState: el botón atrás del navegador (o del móvil) vuelve un
 // paso, y recargar deja en el mismo. A los precios no se entra por URL sin haber
 // pasado por `guarda` en esta visita: `vistoGuarda` lo recuerda.
-// El servidor pinta `hola` y el hash se lee antes de pintar en el navegador.
+// El servidor pinta el primer paso y el hash se lee antes de pintar en el navegador.
 // ============================================================================
 
 const urlDe = (id) => `${window.location.pathname}${window.location.search}${hashDe(id)}`;
 const sentidoEntre = (de, a) => (indiceDe(a) >= indiceDe(de) ? 1 : -1);
 
 export default function useRuta({ guardada }) {
-  const [ruta, setRuta] = useState({ paso: "hola", sentido: 1 });
-  const actual = useRef("hola");
+  const [ruta, setRuta] = useState({ paso: PRIMERO, sentido: 1 });
+  const actual = useRef(PRIMERO);
   const vistoGuarda = useRef(false);
   const puedePrecios = () => vistoGuarda.current || Boolean(guardada);
 
