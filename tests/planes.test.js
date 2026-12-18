@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  normalizarPlanes, validarPlanes, conPlan, tiene, conAvisosAvanzados, conAbierto, promoDe, cupoDe, quedaCupo, cupoALaVista,
+  normalizarPlanes, validarPlanes, conPlan, tiene, conAvisosAutomaticos, conAbierto, promoDe, cupoDe, quedaCupo, cupoALaVista,
   IDS_PLAN, FUNCIONES, PLAN_POR_DEFECTO, PLAN_DEL_ALTA, planQueLoLleva,
 } from "@/lib/planes";
 import { componerNegocio } from "@/lib/negocios";
@@ -151,7 +151,7 @@ describe("lo que esconde un plan sin funciones (si el admin se las quita)", () =
     expect(ubicacionesApple(n)).toEqual([]);
     expect(conAbierto(n)).toBe(false);
     expect(estadoDeTienda(n, Date.now())).toBeNull();
-    expect(conAvisosAvanzados(n)).toBe(false);
+    expect(conAvisosAutomaticos(n)).toBe(false);
     expect(conPlantilla(n)).toBe(false);
     // Lo guardado sigue ahí: no se borra nada.
     expect(n.promo).toBe("2x1 hoy");
@@ -165,7 +165,7 @@ describe("lo que esconde un plan sin funciones (si el admin se las quita)", () =
     expect(promoDe(n)).toBe("2x1 hoy");
     expect(ubicacionesApple(n)).toHaveLength(0);
     expect(conAbierto(n)).toBe(false);
-    expect(conAvisosAvanzados(n)).toBe(false);
+    expect(conAvisosAutomaticos(n)).toBe(false);
     expect(conPlantilla(n)).toBe(false);
     expect(fueraDelPlan(n, "todos")).toBeNull();
     expect(fueraDelPlan(n, "en_riesgo")?.status).toBe(403);
@@ -176,7 +176,7 @@ describe("lo que esconde un plan sin funciones (si el admin se las quita)", () =
     const n = enPlan("pro", conTodo);
     expect(camposDelPase(cliente, n).secondaryFields[0]).toMatchObject({ label: "PROMO", value: "2x1 hoy" });
     expect(ubicacionesApple(n)).toHaveLength(1);
-    expect(conAvisosAvanzados(n)).toBe(true);
+    expect(conAvisosAutomaticos(n)).toBe(true);
     expect(conPlantilla(n)).toBe(true);
   });
 

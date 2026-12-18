@@ -111,14 +111,31 @@ export const DISPAROS = {
     incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos.",
   },
-  dia_flojo: {
-    label: "Animar días flojos",
-    icon: "megafono",
-    descripcion: "Elige un día de poca actividad para invitar a quienes llevan una semana sin venir.",
-    valor: { tipo: "numero", min: 7, max: 60, def: 7, unidad: "días sin venir" },
-    frase: (v) => `lleva al menos ${v} días sin venir`,
-    incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
-    sugerencia: "¿Te pasas hoy? Te esperamos para seguir sumando puntos.",
+  // Lo que el CRM llama «En riesgo» o «Inactivo»: tarda en volver más de lo normal
+  // EN ÉL (su cadencia; sin costumbre propia, la de la tienda), no unos días fijos.
+  // Una vez por ausencia, como todos: no se le repite al pasar de riesgo a inactivo.
+  recuperar: {
+    label: "Deja de venir a su ritmo",
+    icon: "reloj",
+    descripcion: "Tarda en volver más de lo normal en él (sin costumbre propia, más de lo normal en la tienda). Como «En riesgo» e «Inactivos» de Clientes.",
+    valor: { tipo: "ninguno", def: null },
+    frase: () => "tarda en volver más de lo normal en él",
+    incluye: (x) => x.perfil.visitas > 0 && ["riesgo", "dormido"].includes(x.perfil.estado),
+    sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
+  },
+  // Solo para la meta «Que completen la cartilla» (lib/metasAvisos.js): a un punto
+  // y ya tardando lo que suele (y al menos 2 días). A quien viene mañana como
+  // siempre no hace falta recordárselo.
+  a_punto_tarda: {
+    label: "A un punto del premio y tardando en volver",
+    icon: "diana",
+    descripcion: "Le falta un punto y ya lleva sin venir lo que suele tardar (al menos 2 días).",
+    valor: { tipo: "ninguno", def: null },
+    frase: () => "está a 1 punto del premio y tarda en volver",
+    incluye: (x) => x.perfil.visitas > 0 && !x.pendiente && Boolean(x.cercana) && x.cercana.faltan <= 1
+      && (x.perfil.diasSinVenir ?? 0) >= Math.max(2, x.perfil.ritmo ?? 3),
+    sugerencia: "Te falta {faltan} para tu {premio}. ¿Te pasas hoy?",
+    soloMeta: true,
   },
   segunda_visita: {
     label: "Vino una vez y no ha vuelto",
@@ -162,7 +179,7 @@ export const DISPAROS = {
 
 export const LISTA_DISPAROS = Object.entries(DISPAROS).map(([key, d]) => ({
   key, label: d.label, icon: d.icon, descripcion: d.descripcion, valor: d.valor, sugerencia: d.sugerencia, caduca: Boolean(d.caduca),
-  soloProgramado: Boolean(d.soloProgramado),
+  soloProgramado: Boolean(d.soloProgramado), soloMeta: Boolean(d.soloMeta),
 }));
 
 /**
@@ -440,6 +457,12 @@ export function tocaAhora(regla, horario, reloj) {
 }
 
 /**
+ * Las metas no tienen hora: cada cliente la suya (lib/horaDeAviso.js). ¿Le toca a
+ * ESTE cliente en este repaso? Lo mismo que tocaAhora, con su hora.
+ */
+export const tocaAhoraA = (minutos, horario, reloj) => tocaAhora({ hora: aHora(Math.max(0, Math.min(minutos, 24 * 60 - 1))), dias: [] }, horario, reloj);
+
+/**
  * La próxima vez que saldrá, para la pantalla: {fecha, hora, texto} o null si
  * en las dos próximas semanas no sale nunca (días marcados que la tienda cierra).
  */
@@ -578,7 +601,9 @@ export function validarReglas(lista) {
   const reglas = [];
   for (const r of lista) {
     const nombre = textoCorto(r?.nombre, 40) || "sin nombre";
-    if (!esDisparo(r?.disparo)) return { error: `El aviso «${nombre}» no dice a quién va` };
+    if (!esDisparo(r?.disparo) || DISPAROS[r.disparo].soloMeta) return { error: `El aviso «${nombre}» no dice a quién va` };
+    // Las metas no son reglas guardadas: su id es suyo (lib/metasAvisos.js).
+    if (String(r?.id || "").startsWith("meta-")) return { error: `«${nombre}»: ese identificador está reservado` };
     if (DISPAROS[r.disparo].soloProgramado && r.cada !== "vez") return { error: `«${nombre}»: «a todos» solo vale para un aviso programado` };
     if (!textoCorto(r?.texto, 10_000)) return { error: `El aviso «${nombre}» no tiene texto` };
     if (String(r.texto).trim().length > MAX_TEXTO) return { error: `El texto de «${nombre}» pasa de ${MAX_TEXTO} letras` };

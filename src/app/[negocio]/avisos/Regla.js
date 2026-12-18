@@ -130,7 +130,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
 
           <label style={etiqueta} htmlFor={`quien-${r.id}`}>A quién</label>
           <select id={`quien-${r.id}`} value={r.disparo} onChange={(e) => cambiarDisparo(e.target.value)} style={campo}>
-            {LISTA_DISPAROS.filter((x) => !x.soloProgramado).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            {LISTA_DISPAROS.filter((x) => !x.soloProgramado && !x.soloMeta).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
           </select>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             {d.valor.tipo === "grupo" ? (

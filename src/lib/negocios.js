@@ -34,7 +34,8 @@ import { normalizarAlta } from "./alta";
 import { normalizarHorario } from "./horario";
 import { normalizarPendientes } from "./envios";
 import { normalizarPropios } from "./propios";
-import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PLANTILLAS, PAUSA_POR_DEFECTO } from "./automatizaciones";
+import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PAUSA_POR_DEFECTO } from "./automatizaciones";
+import { normalizarMetas } from "./metasAvisos";
 
 // Cada estilo trae un tema completo y coherente. Al crear un negocio se parte
 // de uno de estos y se le cambia el emoji y el color de acento.
@@ -438,7 +439,11 @@ export function componerNegocio(slug, guardado) {
     // Cuándo abre (lib/horario.js) y qué se avisa solo (lib/automatizaciones.js).
     // Una tienda que nunca los tocó arranca con los de su semilla o los de partida.
     horario: normalizarHorario(guardada(c, "horario", semilla)),
-    automatizaciones: normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? normalizarReglas(PLANTILLAS),
+    // Las reglas A MEDIDA (lo escondido de Avisos). Sin guardar, ninguna: lo de
+    // partida ya son las metas (lib/metasAvisos.js), no seis ideas apagadas.
+    automatizaciones: normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? [],
+    // Las metas: {clave: {activa, texto}}, todas apagadas salvo que la tienda las encienda.
+    metasAvisos: normalizarMetas(c.metasAvisos),
     pausaAvisos: normalizarPausa(guardada(c, "pausaAvisos", semilla) ?? PAUSA_POR_DEFECTO),
     // Como mucho N avisos al día a la misma persona (Google corta en 3).
     limiteAvisosDia: normalizarLimiteDia(c.limiteAvisosDia),

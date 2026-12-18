@@ -7,17 +7,19 @@ import Regla from "./Regla";
 import { FilaInterruptor } from "@/app/Interruptor";
 import { LISTA_DISPAROS, MAX_REGLAS, RELOJ_VIVO_MIN, reglaNueva, esProgramado } from "@/lib/automatizaciones";
 import Limites from "./Limites";
-import { DIAS, resumenHorario } from "@/lib/horario";
-import { C, panel, campo, h2, botonSecundario, botonPequeno, aviso, RADIO, legible } from "@/app/ui";
+import { resumenHorario } from "@/lib/horario";
+import { C, panel, h2, botonSecundario, botonPequeno, aviso, RADIO, legible } from "@/app/ui";
 import { confirmar } from "@/app/Dialogo";
 
 // ============================================================================
-// LOS AVISOS AUTOMÁTICOS DE LA TIENDA
+// LAS REGLAS A MEDIDA (Avisos → Automáticos → «Reglas a medida»)
 // ----------------------------------------------------------------------------
-// Arriba, el interruptor de la tienda (apagado hasta que el manager lo
-// enciende), si el reloj anda y cuándo abre la tienda: las tres cosas de las
-// que depende que salgan. Luego la lista de reglas: encender, apagar y editar sin
-// salir de la tarjeta. Abajo, añadir una y la pausa entre avisos.
+// Lo de antes de las metas (Metas.js), escondido para quien lo busca: a quién,
+// cuántos días, a qué hora, qué días y qué dice. Arriba, el interruptor de las
+// reglas (`avisosActivos`, apagado hasta que el dueño lo enciende), si el reloj
+// anda y cuándo abre la tienda. Luego la lista: encender, apagar y editar sin
+// salir de la tarjeta. Abajo, añadir una y la pausa entre avisos. Salen después
+// de las metas y con los mismos topes.
 //
 // Cada cambio guarda la lista entera (PUT /api/automatizaciones) y la pantalla
 // se queda con lo que devuelve el servidor: lo que se ve es lo guardado.
@@ -37,17 +39,6 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
   const envios = useMemo(() => ({ porRegla: new Map(datos.envios.porRegla), ultimo: new Map(datos.envios.ultimo), veces: new Map(datos.envios.veces || []) }), [datos.envios]);
   // Los programados viven en la misma lista, pero tienen su pestaña.
   const automaticas = reglas.filter((r) => !esProgramado(r));
-  const [dia, setDia] = useState("");
-  const objetivos = [
-    ["sin_venir", "Recuperar clientes"],
-    ["premio_listo", "Recordar premios pendientes"],
-    ["segunda_visita", "Conseguir una segunda visita"],
-    ["dia_flojo", "Animar días flojos"],
-  ];
-  const principales = objetivos.map(([disparo, nombre]) => ({
-    disparo, nombre, regla: automaticas.find(r => r.disparo === disparo),
-  }));
-  const otras = automaticas.filter(r => !principales.some(p => p.regla === r));
   const topes = { compartida: true, pausaDias: n.pausaAvisos, inicioHoy: datos.inicioHoy, limiteDia: n.limiteAvisosDia };
 
   const guardarLista = (lista, que) => guardarCambios({ automatizaciones: lista, pausaAvisos: n.pausaAvisos }, que);
@@ -121,9 +112,9 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
     const detalle = activas
       ? `Empiezan a salir ${activas === 1 ? "el aviso encendido" : `los ${activas} avisos encendidos`} a su hora, a los clientes que encajen.`
       : "Aún no hay ninguno encendido: enciende los que quieras en la lista.";
-    if (encender && !(await confirmar({ titulo: "¿Encender los avisos automáticos?", texto: detalle, si: "Encenderlos", accent: n.tema.accent }))) return;
+    if (encender && !(await confirmar({ titulo: "¿Encender las reglas a medida?", texto: detalle, si: "Encenderlas", accent: n.tema.accent }))) return;
     if (await guardarCambios({ avisosActivos: encender }, "todos")) {
-      flash(encender ? "Avisos automáticos encendidos" : "Avisos automáticos apagados: no sale ninguno solo");
+      flash(encender ? "Reglas a medida encendidas" : "Reglas a medida apagadas: no sale ninguna sola");
     }
   }
 
@@ -136,12 +127,12 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <FilaInterruptor
-        on={n.avisosActivos} onClick={alternarTodos} disabled={ocupado} accent={n.tema.accent} data-recorrido="avisos-automaticos"
+        on={n.avisosActivos} onClick={alternarTodos} disabled={ocupado} accent={n.tema.accent}
         style={{ padding: "14px 16px" }}
-        titulo={n.avisosActivos ? "Avisos automáticos encendidos" : "Avisos automáticos apagados"}
+        titulo={n.avisosActivos ? "Reglas a medida encendidas" : "Reglas a medida apagadas"}
         texto={n.avisosActivos
-          ? "Los que estén encendidos abajo salen solos, a su hora."
-          : "No sale ninguno solo. Prepáralos abajo, enciende los que quieras y luego este interruptor."}
+          ? "Las que estén encendidas abajo salen solas, a su hora, después de las metas."
+          : "No sale ninguna sola. Prepáralas abajo, enciende las que quieras y luego este interruptor."}
       />
 
       {n.avisosActivos && <EstadoReloj ultimo={datos.reloj.ultimo} />}
@@ -158,35 +149,7 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
         </Link>
       </p>
 
-      <h2 style={{ ...h2, margin: 0 }}>Modo automático</h2>
-      <p style={{ margin: 0, color: C.suave, fontSize: 14 }}>
-        {n.enPruebas ? "En pruebas puedes prepararlos. Solo saldrán cuando actives la tienda. " : ""}
-        Cada cliente recibe como máximo una promoción cada {n.pausaAvisos} días, contando también las manuales y programadas.
-      </p>
-      {principales.map(({ disparo, nombre, regla }) => {
-        if (regla) return (
-          <Regla key={regla.id} regla={regla} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
-            topes={topes} abierta={abierta === regla.id} nueva={false} ocupado={ocupado} acciones={acciones} />
-        );
-        const elegirDia = disparo === "dia_flojo";
-        const base = { ...reglaNueva(disparo, reglas), nombre, ...(elegirDia ? { dias: [Number(dia)] } : {}) };
-        return (
-          <section key={disparo} style={panel}>
-            <FilaInterruptor titulo={nombre} texto={base.texto} on={false} accent={n.tema.accent}
-              disabled={ocupado || reglas.length >= MAX_REGLAS || (elegirDia && !dia)}
-              onClick={() => acciones.guardar(base)} />
-            {elegirDia && (
-              <select aria-label="Día de poca actividad" style={{ ...campo, marginTop: 10 }} value={dia} onChange={e => setDia(e.target.value)}>
-                <option value="">Elige tu día más tranquilo</option>
-                {DIAS.map((d, i) => (!n.horario || n.horario.semana[i]) && <option key={d} value={i}>{d}</option>)}
-              </select>
-            )}
-            <p style={{ color: C.suave, margin: "8px 0 0", fontSize: 13 }}>{reglas.length >= MAX_REGLAS ? "Ya tienes el máximo de avisos." : "A las 12:00 o al abrir. Puedes editarlo al encenderlo."}</p>
-          </section>
-        );
-      })}
-      {!!otras.length && <h2 style={{ ...h2, margin: 0 }}>Otros avisos</h2>}
-      {otras.map((r) => (
+      {automaticas.map((r) => (
         <Regla
           key={r.id} regla={r} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
           topes={topes} abierta={abierta === r.id} nueva={false} ocupado={ocupado} acciones={acciones}
@@ -208,7 +171,7 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
               <button type="button" onClick={() => setEligiendo(false)} style={{ ...botonPequeno, marginLeft: "auto" }}>Cancelar</button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(230px, 100%), 1fr))", gap: 10 }}>
-              {LISTA_DISPAROS.filter((d) => !d.soloProgramado).map((d) => (
+              {LISTA_DISPAROS.filter((d) => !d.soloProgramado && !d.soloMeta).map((d) => (
                 <button key={d.key} type="button" onClick={() => empezar(d.key)} style={opcionDisparo}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 650, fontSize: 14 }}>
                     <span style={{ color: legible(n.tema.accent), display: "inline-flex" }}><Icono nombre={d.icon} tam={18} /></span>
@@ -234,7 +197,8 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
   );
 }
 
-function EstadoReloj({ ultimo }) {
+/** `aMano`: si en esa pantalla hay «Enviar ahora» (las reglas a medida sí; las metas no). */
+export function EstadoReloj({ ultimo, aMano = true }) {
   const minutos = ultimo ? Math.round((Date.now() - Date.parse(ultimo)) / 60000) : null;
   if (minutos !== null && minutos <= RELOJ_VIVO_MIN) {
     return (
@@ -249,7 +213,7 @@ function EstadoReloj({ ultimo }) {
       <Icono nombre="alerta" tam={18} style={{ marginTop: 1 }} />
       <span>
         {minutos === null
-          ? "Todavía no están saliendo: falta conectar el reloj que los revisa cada 15 minutos. Es un paso de una sola vez que hace fiddle. Mientras, puedes prepararlos y mandar cualquiera con «Enviar ahora»."
+          ? `Todavía no están saliendo: falta conectar el reloj que los revisa cada 15 minutos. Es un paso de una sola vez que hace fiddle.${aMano ? " Mientras, puedes prepararlos y mandar cualquiera con «Enviar ahora»." : ""}`
           : `El reloj no pasa desde hace ${minutos < 120 ? `${minutos} minutos` : `${Math.round(minutos / 60)} horas`}: los avisos automáticos están parados. Avisa a fiddle.`}
       </span>
     </div>

@@ -824,6 +824,8 @@ function fusionarConfig(actual, patch) {
     // Avisos automáticos (lib/automatizaciones.js) y el horario del que dependen.
     horario: patch.horario !== undefined ? patch.horario : actual.horario,
     automatizaciones: patch.automatizaciones ?? actual.automatizaciones,
+    // Las metas de Avisos (lib/metasAvisos.js): el objeto entero cada vez.
+    metasAvisos: patch.metasAvisos ?? actual.metasAvisos,
     pausaAvisos: patch.pausaAvisos ?? actual.pausaAvisos,
     limiteAvisosDia: patch.limiteAvisosDia ?? actual.limiteAvisosDia,
     avisosActivos: patch.avisosActivos ?? actual.avisosActivos,

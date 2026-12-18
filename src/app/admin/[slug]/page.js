@@ -9,7 +9,6 @@ import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
 import Accesos from "@/app/admin/Accesos";
 import DatosLegales from "@/app/admin/DatosLegales";
-import AvisosAvanzados from "@/app/admin/AvisosAvanzados";
 import PlantillaTienda from "@/app/admin/PlantillaTienda";
 import TarjetaDuenoAdmin from "@/app/admin/TarjetaDuenoAdmin";
 import PlanTienda from "@/app/admin/PlanTienda";
@@ -160,7 +159,6 @@ export default function AdminNegocio() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20, marginTop: 18, alignItems: "start" }}>
           {/* Su plan primero: dice qué se puede encender en los dos de al lado (lib/planes.js). */}
           <PlanTienda n={n} accent={AZUL} flash={flash} onCambio={(d) => setN((x) => ({ ...x, plan: d.plan, planId: d.planId, funciones: d.funciones, cupo: d.cupo }))} />
-          <AvisosAvanzados slug={n.slug} on={n.avisosAvanzados === true} fueraDelPlan={n.funciones?.avisosAvanzados === false} accent={AZUL} flash={flash} onCambio={(v) => set("avisosAvanzados", v)} />
           <PlantillaTienda slug={n.slug} on={n.plantillaActiva === true} fueraDelPlan={n.funciones?.plantilla === false} accent={AZUL} flash={flash} onCambio={(v) => set("plantillaActiva", v)} />
           <TarjetaDuenoAdmin slug={n.slug} accent={AZUL} flash={flash} />
           <DatosLegales slug={n.slug} legal={n.legal} accent={AZUL} flash={flash} onGuardado={(legal) => set("legal", legal)} />

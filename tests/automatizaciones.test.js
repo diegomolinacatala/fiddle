@@ -39,10 +39,10 @@ describe("los avisos de partida de La Delicantería", () => {
   it("vienen apagados: avisar solo es algo que la tienda enciende, no que llega con un despliegue", () => {
     expect(deli.avisosActivos).toBe(false);
     expect(deli.automatizaciones.some((r) => r.activa)).toBe(false);
-    // Una tienda cualquiera arranca con los de partida, todos apagados.
+    // Una tienda cualquiera arranca sin reglas a medida y con las metas apagadas.
     expect(nube.avisosActivos).toBe(false);
-    expect(nube.automatizaciones.length).toBeGreaterThan(0);
-    expect(nube.automatizaciones.some((r) => r.activa)).toBe(false);
+    expect(nube.automatizaciones).toEqual([]);
+    expect(Object.values(nube.metasAvisos).some((m) => m.activa)).toBe(false);
   });
 
   it("una regla guardada sin `activa` cuenta como apagada", () => {

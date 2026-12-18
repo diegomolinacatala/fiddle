@@ -92,8 +92,8 @@ describe("reserva de promociones", () => {
 });
 
 describe("encendidos o no", () => {
-  it("con automáticos y programados apagados por el admin no sale nada, ni a mano", async () => {
-    await store.saveNegocio("delicanteria", { avisosAvanzados: false });
+  it("si su plan no lleva los avisos automáticos no sale nada, ni a mano", async () => {
+    await store.saveNegocio("delicanteria", { plan: "basico" });
     await cliente(["2026-08-28", "2026-09-01"]);
     const r = await pasada("2026-09-24", "12:10");
     expect(r.find((x) => x.negocio === "delicanteria").envios).toEqual([]);
@@ -229,9 +229,9 @@ describe("enviar ahora y la pantalla", () => {
 
 describe("una tienda sin horario", () => {
   it("no manda nada sola, aunque tenga avisos encendidos; a mano, sí", async () => {
-    // Nube (tienda de prueba) no tiene horario y lleva los avisos de partida encendidos.
+    // Nube (tienda de prueba) no tiene horario; le encendemos una regla a medida.
     vi.setSystemTime(valencia("2026-09-18", "09:00"));
-    await store.saveNegocio("nube", { avisosAvanzados: true });
+    await store.saveNegocio("nube", { avisosActivos: true, automatizaciones: [{ id: "sin-estrenar", nombre: "Sin estrenar", activa: true, disparo: "sin_estrenar", valor: 3, hora: "11:00", dias: [], texto: "Estrénala" }] });
     await store.crearCliente({ serial: "nube-1", negocio: "nube", authToken: "t".repeat(24) });
     await store.registrarPase({ dispositivo: "web-nube", pushToken: "{}", passType: "web", serial: "nube-1", negocio: "nube" });
 
@@ -277,5 +277,39 @@ describe("refrescar_pases: las tarjetas al día sin entrar en /admin", () => {
     vi.setSystemTime(valencia("2026-09-15", "10:00"));
     await motor.repasarTodas();
     expect(await store.tomarPasesPorRefrescar()).toEqual([]);
+  });
+});
+
+describe("las metas", () => {
+  /** Solo metas: las reglas a medida apagadas. */
+  const soloMetas = (metasAvisos) => store.saveNegocio("delicanteria", { avisosActivos: false, metasAvisos });
+
+  it("«Recuperar» sale a cada uno una hora antes de su hora de siempre, una sola vez", async () => {
+    await soloMetas({ recuperar: { activa: true } });
+    // Viene a las 9:00 cada pocos días y deja de venir.
+    const serial = await cliente(["2026-08-24", "2026-08-27", "2026-08-31", "2026-09-03"]);
+    // Jueves 24: a las 7:45 aún no le toca (su aviso es a las 8:00).
+    expect(envioDe(await pasada("2026-09-24", "07:45"), "meta-recuperar")?.destinatarios ?? 0).toBe(0);
+    expect(envioDe(await pasada("2026-09-24", "08:05"), "meta-recuperar")).toMatchObject({ destinatarios: 1 });
+    expect((await store.getCliente(serial)).mensaje).toMatch(/Hace tiempo que no te vemos/);
+    const [c] = await store.listCampanas("delicanteria");
+    expect(c.grupo).toBe("auto:meta-recuperar");
+    // Al día siguiente no se le repite.
+    expect(envioDe(await pasada("2026-09-25", "08:05"), "meta-recuperar")?.destinatarios ?? 0).toBe(0);
+  });
+
+  it("apagada no sale; y sin horario tampoco", async () => {
+    await soloMetas({ recuperar: { activa: false } });
+    await cliente(["2026-08-24", "2026-08-27", "2026-08-31", "2026-09-03"]);
+    expect(envioDe(await pasada("2026-09-24", "08:05"), "meta-recuperar")).toBeUndefined();
+    await store.saveNegocio("delicanteria", { metasAvisos: { recuperar: { activa: true } }, horario: null });
+    expect(envioDe(await pasada("2026-09-24", "08:05"), "meta-recuperar")).toBeUndefined();
+  });
+
+  it("con un texto propio, sale el suyo", async () => {
+    await soloMetas({ recuperar: { activa: true, texto: "Te echamos de menos en {tienda}" } });
+    const serial = await cliente(["2026-08-24", "2026-08-27", "2026-08-31", "2026-09-03"]);
+    await pasada("2026-09-24", "08:05");
+    expect((await store.getCliente(serial)).mensaje).toBe("Te echamos de menos en La Delicantería");
   });
 });
