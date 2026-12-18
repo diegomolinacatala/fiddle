@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { METAS, normalizarMetas, validarCambioDeMetas, reglasDeMetas, idDeMeta } from "@/lib/metasAvisos";
-import { horaHabitual, horaTranquila, horasDeAviso, minutosDeEnvio, minutosDeVisita, ANTES, HORA_DE_PARTIDA } from "@/lib/horaDeAviso";
+import { horaHabitual, horaTranquila, horasDeAviso, minutosDeEnvio, minutosDeVisita, diasHabituales, diasQueAbre, colaBinomial, AZAR_MAX, ANTES, HORA_DE_PARTIDA } from "@/lib/horaDeAviso";
 import { DISPAROS, LISTA_DISPAROS, validarReglas, tocaAhoraA } from "@/lib/automatizaciones";
 
 describe("las metas", () => {
@@ -118,5 +118,30 @@ describe("a qué hora le llega a cada uno", () => {
     const e = (serial, iso) => ({ serial, tipo: "sellar", ts: iso });
     const m = minutosDeVisita([e("a", "2026-09-24T07:00:00Z"), e("a", "2026-09-24T07:01:00Z"), e("a", "2026-09-25T07:30:00Z")], "Europe/Madrid");
     expect(m.get("a")).toEqual([9 * 60, 9 * 60 + 30]);
+  });
+});
+
+describe("qué días, solo si no es casualidad", () => {
+  const LJ = [0, 1, 2, 3, 4, 5]; // abre de lunes a sábado
+  it("martes y jueves de siempre: esos días", () => {
+    expect(diasHabituales([1, 3, 1, 3, 1, 3, 1, 3], LJ)).toEqual([1, 3]);
+  });
+  it("con pocas visitas, nada: con 5 todo parece costumbre", () => {
+    expect(diasHabituales([1, 1, 1, 3, 3], LJ)).toBeNull();
+  });
+  it("repartido por la semana, nada", () => {
+    expect(diasHabituales([0, 1, 2, 3, 4, 5, 0, 2], LJ)).toBeNull();
+  });
+  it("casi siempre esos días, pero no tanto como para descartar el azar, nada", () => {
+    // 5 de 6 en dos días de seis: por azar pasa un 2 % de las veces.
+    expect(diasHabituales([1, 1, 3, 3, 3, 5], LJ)).toBeNull();
+    expect(colaBinomial(6, 5, 1 / 3)).toBeGreaterThan(AZAR_MAX);
+  });
+  it("si sus días son casi todos los que abre, no dicen nada", () => {
+    expect(diasHabituales([0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3], [0, 1, 2, 3, 4])).toBeNull();
+  });
+  it("los días que abre salen del horario", () => {
+    expect(diasQueAbre({ semana: [[{ abre: "08:00", cierra: "14:00" }], null, null, null, null, null, null] })).toEqual([0]);
+    expect(diasQueAbre(null)).toHaveLength(7);
   });
 });

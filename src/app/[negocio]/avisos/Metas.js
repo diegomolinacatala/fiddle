@@ -87,7 +87,7 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
       <div>
         <h2 style={{ ...h2, margin: "0 0 4px", fontSize: "1.05rem" }}>¿Qué quieres conseguir?</h2>
         <p style={{ margin: 0, color: C.suave, fontSize: 14, lineHeight: 1.45 }}>
-          Enciende lo que quieras y fiddle se encarga del resto: a cada cliente le llega justo antes de la hora a la que suele venir, siempre con la tienda abierta y como mucho un aviso por semana.
+          Enciende lo que quieras y fiddle se encarga del resto: a cada cliente le llega justo antes de la hora a la que suele venir (y, si siempre viene los mismos días, uno de esos días), con la tienda abierta y como mucho un aviso por semana.
         </p>
       </div>
 

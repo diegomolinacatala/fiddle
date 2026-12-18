@@ -19,6 +19,11 @@ Lo demás lo pone fiddle y no se ofrece en la pantalla:
   menos gente de entre las que tienen movimiento: a quien aún no tiene costumbre se le
   invita cuando hay sitio, no a la hora punta). Sin historial, a las 11. Siempre con la
   tienda abierta: antes de abrir, al abrir; después del cierre, ese día no.
+- **Qué día**: si alguien viene siempre los mismos días de la semana, uno de esos días
+  (`diasHabituales`). Solo si los números lo sostienen: 6 visitas o más, sus días (los que
+  repite) se llevan al menos el 80 % de las visitas, dejan fuera al menos dos días que la
+  tienda abre, y que cayeran ahí por azar (binomial) es menos de un 1 %. Si no, cualquier
+  día que abra.
 - **Cuánto**: una vez por ausencia (hasta que vuelve a pasar por caja), la pausa de una
   semana entre avisos (compartida con lo de a mano) y como mucho uno al día.
 - **Orden**: si alguien encaja en dos, le llega la de arriba de la tabla.

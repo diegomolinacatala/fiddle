@@ -719,7 +719,9 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   veces lo que suele tardar Y nunca antes de 3 semanas, y no pasados 4 meses. Quien viene
   a diario y falta una semana no se ha ido. Lo demás lo pone fiddle y no se ofrece: a quién (su disparo),
   cuándo (a cada cliente una hora antes de cuando suele venir, `lib/horaDeAviso.js`: su
-  hora, la de los de su estado del CRM, un rato tranquilo de la tienda o las 11), cuánto
+  hora, la de los de su estado del CRM, un rato tranquilo de la tienda o las 11; y uno de
+  sus días si siempre viene los mismos, solo si no puede ser casualidad: `diasHabituales`,
+  binomial por debajo del 1 %), cuánto
   (una vez por ausencia, la pausa compartida) y el orden (el de `METAS`). Solo se cambia el
   texto (el lápiz) y se vuelve al nuestro con un toque. Una meta nueva = una entrada en
   `METAS`, con un disparo de `DISPAROS` (`soloMeta` si no vale para las reglas a medida).

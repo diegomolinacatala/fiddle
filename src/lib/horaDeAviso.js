@@ -16,13 +16,19 @@
 //                 la hora punta.
 //   4. DE PARTIDA sin historial, `HORA_DE_PARTIDA`.
 //
+// Y EL DÍA: si alguien viene siempre los mismos días de la semana (el martes y
+// el jueves del mercado), el aviso sale uno de esos días. Solo si los números lo
+// sostienen (`diasHabituales`): bastantes visitas, casi todas esos días y una
+// probabilidad de que fuera casualidad por debajo de `AZAR_MAX`. Si no, cualquier
+// día que abra la tienda.
+//
 // Siempre con la tienda abierta: eso lo pone el motor (tocaAhora con la hora de
 // cada uno, lib/automatizaciones.js). Funciones PURAS, con la hora de la TIENDA
 // (horario.zona): el servidor vive en UTC.
 // ============================================================================
 
 import { soloVisitas, mediana } from "./crm";
-import { relojLocal } from "./horario";
+import { relojLocal, normalizarDia } from "./horario";
 
 export const ANTES = 60;            // minutos antes de su hora
 export const MIN_VISITAS = 3;       // con menos, una hora suelta no es una costumbre
@@ -35,13 +41,61 @@ const MOVIMIENTO = 0.25;
 /** serial -> minutos del día (hora de la tienda) de cada visita. */
 export function minutosDeVisita(eventos, zona) {
   const out = new Map();
+  for (const [serial, lista] of visitasDe(eventos, zona)) out.set(serial, lista.map((v) => v.minutos));
+  return out;
+}
+
+/** serial -> [{minutos, dia}] de cada visita (hora y día de la semana de la tienda, 0 = lunes). */
+export function visitasDe(eventos, zona) {
+  const out = new Map();
   for (const e of soloVisitas(eventos)) {
-    const { minutos } = relojLocal(Date.parse(e.ts), zona);
+    const { minutos, dia } = relojLocal(Date.parse(e.ts), zona);
     if (!out.has(e.serial)) out.set(e.serial, []);
-    out.get(e.serial).push(minutos);
+    out.get(e.serial).push({ minutos, dia });
   }
   return out;
 }
+
+// ------------------------------------------------------------------- el día
+export const DIAS_MIN_VISITAS = 6;  // con menos, cualquier reparto es casualidad
+export const DIAS_CUBREN = 0.8;     // sus días tienen que llevarse al menos esta parte de sus visitas
+export const AZAR_MAX = 0.01;       // y que por azar saliera así, menos de un 1 %
+
+/** P(X ≥ k) con X ~ Binomial(n, p): cuántas veces saldría esto por pura suerte. */
+export function colaBinomial(n, k, p) {
+  let total = 0;
+  let comb = 1; // C(n, i), se va calculando
+  for (let i = 0; i <= n; i += 1) {
+    if (i > 0) comb = (comb * (n - i + 1)) / i;
+    if (i >= k) total += comb * p ** i * (1 - p) ** (n - i);
+  }
+  return Math.min(1, total);
+}
+
+/**
+ * Los días de la semana en los que viene, si de verdad tiene costumbre; null si no.
+ * Sus días = los que repite (2 visitas o más). Valen solo si dejan fuera al menos
+ * dos días que la tienda abre (si no, no dicen nada), se llevan `DIAS_CUBREN` de sus
+ * visitas y, con la tienda abriendo `abiertos` días, que cayeran ahí por azar tiene
+ * una probabilidad menor que `AZAR_MAX`.
+ * @param {number[]} dias     día de la semana (0 = lunes) de cada visita
+ * @param {number[]} abiertos los días de la semana que abre la tienda
+ * @returns {number[]|null}
+ */
+export function diasHabituales(dias, abiertos) {
+  if (!dias || dias.length < DIAS_MIN_VISITAS || !abiertos?.length) return null;
+  const veces = new Map();
+  for (const d of dias) veces.set(d, (veces.get(d) || 0) + 1);
+  const suyos = [...veces].filter(([d, n]) => n >= 2 && abiertos.includes(d)).map(([d]) => d).sort((a, b) => a - b);
+  if (!suyos.length || suyos.length > abiertos.length - 2) return null;
+  const dentro = suyos.reduce((s, d) => s + veces.get(d), 0);
+  if (dentro / dias.length < DIAS_CUBREN) return null;
+  return colaBinomial(dias.length, dentro, suyos.length / abiertos.length) < AZAR_MAX ? suyos : null;
+}
+
+/** Los días que abre la tienda (0 = lunes); sin horario, todos. */
+export const diasQueAbre = (horario) =>
+  [0, 1, 2, 3, 4, 5, 6].filter((d) => !horario || (normalizarDia(horario.semana?.[d]) || []).length > 0);
 
 /** La hora (minutos) a la que suele venir, o null sin costumbre. */
 export function horaHabitual(minutos) {

@@ -302,6 +302,19 @@ describe("las metas", () => {
     expect(envioDe(await pasada("2026-09-26", "08:35"), "meta-recuperar")?.destinatarios ?? 0).toBe(0);
   });
 
+  it("quien viene siempre martes y jueves lo recibe uno de esos días, no un miércoles", async () => {
+    await soloMetas({ recuperar: { activa: true } });
+    const serial = await cliente(
+      ["2026-07-07", "2026-07-09", "2026-07-14", "2026-07-16", "2026-07-21", "2026-07-23", "2026-07-28", "2026-07-30"],
+      { alta: "2026-07-07" },
+    );
+    // Miércoles 26 de agosto: ya toca por días, pero no es su día.
+    expect(envioDe(await pasada("2026-08-26", "08:05"), "meta-recuperar")?.destinatarios ?? 0).toBe(0);
+    expect((await store.getCliente(serial)).mensaje).toBeNull();
+    // Jueves 27, a su hora.
+    expect(envioDe(await pasada("2026-08-27", "08:05"), "meta-recuperar")).toMatchObject({ destinatarios: 1 });
+  });
+
   it("apagada no sale; y sin horario tampoco", async () => {
     await soloMetas({ recuperar: { activa: false } });
     await cliente(["2026-08-24", "2026-08-27", "2026-08-31", "2026-09-03"], { alta: "2026-08-24" });

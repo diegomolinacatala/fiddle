@@ -14,7 +14,7 @@ import { perfilesDe, conteoGrupos, efectoCampana, TIPOS_VISITA, LISTA_GRUPOS } f
 import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn } from "./horario";
 import { conAvisosAutomaticos } from "./planes";
 import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
-import { minutosDeVisita, horasDeAviso, minutosDeEnvio } from "./horaDeAviso";
+import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
 import {
   contextoDe, fechasDeVisita, enviosDe, conEnvio, elegibles, candidatos, tocaAhora, tocaAhoraA, porRetirar,
   renderTexto, grupoDeRegla, etiquetaEnvio, MAX_POR_REGLA,
@@ -78,8 +78,15 @@ async function cargarClientes(negocio, ahora) {
     return contextoDe(c, perfil, negocio, { fechas: fechas.get(c.serial), hoy });
   });
   // A qué hora le llega a cada uno lo de las metas: antes de cuando suele venir.
-  const horas = horasDeAviso(contextos, minutosDeVisita(eventos, zona));
-  for (const x of contextos) x.hora = horas.get(x.serial);
+  // Y qué días, si viene siempre los mismos (y no por casualidad).
+  const visitas = visitasDe(eventos, zona);
+  const minutos = new Map([...visitas].map(([s, l]) => [s, l.map((v) => v.minutos)]));
+  const horas = horasDeAviso(contextos, minutos);
+  const abiertos = diasQueAbre(negocio.horario);
+  for (const x of contextos) {
+    x.hora = horas.get(x.serial);
+    x.dias = diasHabituales(visitas.get(x.serial)?.map((v) => v.dia), abiertos);
+  }
   return { clientes, contextos, eventos };
 }
 
@@ -104,7 +111,9 @@ export function topesDe(negocio, ahora) {
 async function mandarRegla(negocio, regla, contextos, envios, ahora) {
   // Una meta no tiene hora: sale a quien le toca AHORA según la suya.
   const reloj = relojLocal(ahora, negocio.horario?.zona);
-  const aSuHora = regla.horaPropia ? contextos.filter((x) => tocaAhoraA(minutosDeEnvio(x.hora), negocio.horario, reloj)) : contextos;
+  const aSuHora = regla.horaPropia
+    ? contextos.filter((x) => (!x.dias || x.dias.includes(reloj.dia)) && tocaAhoraA(minutosDeEnvio(x.hora), negocio.horario, reloj))
+    : contextos;
   const candidatos = elegibles(regla, aSuHora, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
   const libres = new Set(await reservarPromociones(negocio.slug, candidatos.map(x => x.serial), pausaCompartida(negocio), ahora));
   const lista = candidatos.filter(x => libres.has(x.serial));
