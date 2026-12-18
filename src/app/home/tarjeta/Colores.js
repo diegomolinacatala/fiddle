@@ -200,7 +200,7 @@ function Colores({ valor, alCambiar, quieto }) {
               tabIndex={deVerdad && p.id === valor ? 0 : -1}
               className="prob-muestra"
               onClick={() => alCambiar(p.id)}
-              style={{ "--fondo": p.cardBg, "--punto": p.detalle || p.accent }}
+              style={{ "--fondo": p.cardBg }}
             />
           );
         })}

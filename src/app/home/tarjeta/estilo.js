@@ -95,16 +95,13 @@ export const cssPiezas = `
 .prob-colores-fila::-webkit-scrollbar{display:none}
 .prob-colores-fila.arrastrando{scroll-snap-type:none;cursor:grabbing}
 .prob-colores-fila.sin-iman{scroll-snap-type:none}
-.prob-muestra{flex:none;display:grid;place-items:center;width:72px;padding:0;border:0;border-radius:0;cursor:inherit;scroll-snap-align:center;background:var(--fondo)}
-/* El punto es el color del dibujo: en las claras, es lo que las distingue (el fondo solo se ve lavado). */
-.prob-muestra::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--punto)}
+.prob-muestra{flex:none;width:72px;padding:0;border:0;border-radius:0;cursor:inherit;scroll-snap-align:center;background:var(--fondo)}
 .prob .prob-muestra:focus-visible{outline:2px solid #fff;outline-offset:-8px}
 .prob-colores-marco{position:absolute;top:-5px;bottom:-5px;left:calc(50% - 39px);width:78px;border-radius:16px;border:3px solid #fff;pointer-events:none;
   box-shadow:0 0 0 1px ${alfa(P.espresso, 0.3)},0 10px 22px -10px ${alfa(P.espresso, 0.6)}}
 
 /* con las plantillas debajo, la fila de colores va más baja: mandan las nueve */
 .prob-colores-bajo .prob-colores-fila{height:60px}
-.prob-colores-bajo .prob-muestra::after{width:14px;height:14px}
 /* las plantillas: la tarjeta de verdad, en pequeño (sin el QR) */
 .prob-plantillas{grid-template-columns:repeat(3,1fr)}
 .prob-plantillas .prob-opcion{min-width:0;padding:6px 6px 8px;gap:6px}

@@ -88,9 +88,8 @@ contacto (`app/home/`). Estática: no lee la base ni la sesión.
   dos pasos de un toque). **No lleva color ni icono**: nadie debe saltarse «dos premios» porque
   salga en blanco. El color se desliza en esa misma pantalla y las nueve se pintan con él y con
   los iconos puestos (`conPlantilla`). Después: icono (16; con dos premios, dos veces), detalles
-  (fondo y números), regalo y el nombre, que se puede saltar. Las `PALETAS` llevan también claras
-  y oscuras con dorado (las de `DISENOS`); su muestra enseña un punto con el color del dibujo,
-  que es lo que distingue a las claras. `PALETAS` e `ICONOS` los usan también
+  (fondo y números), regalo y el nombre, que se puede saltar. Las `PALETAS` son colores con fuerza (19-12-2026, lo pidió Víctor:
+  nada de pasteles ni de un punto dentro de la muestra) y se parte del verde. `PALETAS` e `ICONOS` los usan también
   los primeros pasos, el alta y el editor del dueño: lo que se añada sale en los tres.
 - **La tarjeta del probador se pinta al doble y la cámara la encoge** (`RESOLUCION`, el `zoom` de
   `.prob-tarjeta`): un `transform` agranda lo ya pintado y se veía borroso. Y la sombra es UNA,

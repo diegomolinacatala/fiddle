@@ -43,13 +43,6 @@ export const PALETAS = [
   { id: "noche", nombre: "Noche", cardBg: "#1f1b1a", ink: "#f2ede3", accent: "#8a5a2b", detalle: "#e3b860" },
   { id: "carbon", nombre: "Carbón", cardBg: "#1d1c21", ink: "#ffffff", accent: "#55525e", detalle: "#ffffff" },
   { id: "crema", nombre: "Crema", cardBg: "#f6ece0", ink: "#3a2318", accent: "#b04a26" },
-  { id: "vainilla", nombre: "Vainilla", cardBg: "#fff6d6", ink: "#3d3200", accent: "#a86400" },
-  { id: "melocoton", nombre: "Melocotón", cardBg: "#ffe9e0", ink: "#5c1f12", accent: "#d04a2a" },
-  { id: "rosa", nombre: "Rosa", cardBg: "#fde7ec", ink: "#4b1626", accent: "#b8325a" },
-  { id: "lavanda", nombre: "Lavanda", cardBg: "#f0eafb", ink: "#2c2150", accent: "#6a4fc0" },
-  { id: "cielo", nombre: "Cielo", cardBg: "#e6eef5", ink: "#1f3346", accent: "#2f5f8a" },
-  { id: "menta", nombre: "Menta", cardBg: "#e8f0e3", ink: "#1c3a28", accent: "#357049" },
-  { id: "matcha", nombre: "Matcha", cardBg: "#eef2df", ink: "#22361b", accent: "#4f7f27" },
 ];
 
 /**
@@ -165,7 +158,7 @@ export function plantillaDe(eleccion) {
 
 export const INICIAL = {
   cartillas: 1,
-  paleta: "crema",
+  paleta: "verde",
   nombre: "",
   icono: "taza",
   icono2: "galleta",
