@@ -143,7 +143,9 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
           />
           {plan && (
             <Bloque
-              id="plan" accent={accent} icono="estrella" titulo={`Tu plan: ${plan.nombre}`}
+              id="plan" accent={accent} icono="estrella" titulo={plan.regaloHasta
+                ? `Tu plan: ${plan.nombre}, de regalo hasta el ${new Date(plan.regaloHasta).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`
+                : `Tu plan: ${plan.nombre}`}
               resumen={textoDelPlan(plan, slug)}
               accion={plan.cobro ? null : mejoraDe(plan, n.nombre)}
               abierto={plan.cobro}

@@ -18,8 +18,8 @@ export default function Cobro({ slug, plan }) {
       const datos = await r.json();
       if (!r.ok) return avisar(datos.error);
       if (datos?.url) return window.location.assign(datos.url);
-      if (datos?.plan && datos.plan !== plan.id) return window.location.reload();
-      avisar(datos?.ocupada && plan.id === "gratis" ? "Pago pendiente de confirmación." : "Plan comprobado con Stripe.");
+      if (datos?.plan && datos.plan !== plan.base) return window.location.reload();
+      avisar(datos?.ocupada && plan.base === "gratis" ? "Pago pendiente de confirmación." : "Plan comprobado con Stripe.");
     } catch {
       avisar("No hemos podido comprobar tu suscripción. Inténtalo otra vez.");
     } finally {
@@ -33,7 +33,7 @@ export default function Cobro({ slug, plan }) {
   const estilo = { padding: "10px 14px", borderRadius: 12, border: "1px solid currentColor", background: "transparent", color: "inherit", cursor: "pointer", fontWeight: 600 };
   return <div style={{ display: "grid", gap: 12 }}>
     {plan.prueba && <small>Modo de prueba · No se realizan cargos reales.</small>}
-    {plan.altas && plan.id === "gratis" && <>
+    {plan.altas && plan.base === "gratis" && <>
       <label>Facturación{" "}
         <select style={estilo} value={anual ? "anual" : "mes"} onChange={e => periodo(e.target.value === "anual")}>
           <option value="mes">Mensual</option><option value="anual">Anual · 2 meses gratis</option>

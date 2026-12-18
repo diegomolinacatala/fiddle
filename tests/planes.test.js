@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   normalizarPlanes, validarPlanes, conPlan, tiene, conAvisosAvanzados, conAbierto, promoDe, cupoDe, quedaCupo, cupoALaVista,
-  IDS_PLAN, FUNCIONES, PLAN_POR_DEFECTO, PLAN_DEL_ALTA, planQueLoLleva,
+  IDS_PLAN, FUNCIONES, PLAN_POR_DEFECTO, PLAN_DEL_ALTA, planQueLoLleva, cortesiaVigente,
 } from "@/lib/planes";
 import { componerNegocio } from "@/lib/negocios";
 import { camposDelPase, ubicacionesApple } from "@/lib/apple/pase";
@@ -269,5 +269,24 @@ describe("el cupo a la vista (cabecera del dueño y caja)", () => {
   });
   it("sin límite, nada", () => {
     expect(cupoALaVista(cupoDe({ cupo: null }, 999))).toBeNull();
+  });
+});
+
+describe("el regalo de semanas o meses (cortesía)", () => {
+  const ahora = Date.parse("2026-12-18T12:00:00Z");
+  const gratis = { slug: "x", plan: "gratis" };
+  it("manda sobre el plan mientras dura, y el que se paga sigue siendo el suyo", () => {
+    const n = conPlan({ ...gratis, cortesia: { plan: "pro", hasta: "2027-01-18T12:00:00Z" } }, null, ahora);
+    expect(n.planId).toBe("pro");
+    expect(n.planBase).toBe("gratis");
+    expect(n.cupo).toBeNull();
+  });
+  it("al acabar vuelve solo a su plan", () => {
+    const n = conPlan({ ...gratis, cortesia: { plan: "pro", hasta: "2026-12-18T11:59:59Z" } }, null, ahora);
+    expect(n.planId).toBe("gratis");
+    expect(cortesiaVigente(n, ahora)).toBeNull();
+  });
+  it("un regalo raro no cuenta", () => {
+    expect(conPlan({ ...gratis, cortesia: { plan: "oro", hasta: "2030-01-01" } }, null, ahora).planId).toBe("gratis");
   });
 });

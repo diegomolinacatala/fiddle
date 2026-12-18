@@ -847,6 +847,7 @@ function fusionarConfig(actual, patch) {
     avisosAvanzados: patch.avisosAvanzados ?? actual.avisosAvanzados,
     // Su plan (lib/planes.js): solo lo cambia el admin. null = el de por defecto.
     plan: patch.plan !== undefined ? patch.plan : actual.plan,
+    cortesia: patch.cortesia !== undefined ? patch.cortesia : actual.cortesia,
     // «Enviar a las…» (lib/envios.js) y lo que la tienda ha subido (lib/propios.js).
     enviosProgramados: patch.enviosProgramados ?? actual.enviosProgramados,
     propios: patch.propios ?? actual.propios,

@@ -139,6 +139,24 @@ export async function PUT(request) {
       return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso, espera });
     }
 
+    // Semanas o meses de regalo (lib/planes.js, cortesiaVigente): mandan sobre su plan
+    // hasta la fecha, pague o no en Stripe. Por eso no mira la suscripción, a propósito.
+    if ("cortesia" in body && Object.keys(body).every((k) => k === "slug" || k === "cortesia")) {
+      const c = body.cortesia;
+      let cortesia = null;
+      if (c !== null) {
+        const hasta = Date.parse(c?.hasta);
+        if (!["basico", "pro"].includes(c?.plan)) return jsonError("El regalo es de Básico o de Pro", 400);
+        if (!(hasta > Date.now()) || hasta > Date.now() + 2 * 365 * 86400000) return jsonError("La fecha del regalo no vale", 400);
+        cortesia = { plan: c.plan, hasta: new Date(hasta).toISOString() };
+      }
+      const guardado = await saveNegocio(slug, { cortesia });
+      await auditar(sesion, slug, "config", cortesia ? `regalo=${cortesia.plan} hasta ${cortesia.hasta.slice(0, 10)}` : "regalo quitado");
+      const aviso = await notificarNegocio(guardado, { cartilla: true });
+      const espera = await atenderEspera(guardado, { max: 10 });
+      return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso, espera });
+    }
+
     // Un interruptor del admin, solo: tampoco sale en el pase.
     const interruptor = INTERRUPTORES.find((k) => typeof body[k] === "boolean");
     if (interruptor && Object.keys(body).every((k) => k === "slug" || k === interruptor)) {

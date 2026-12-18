@@ -51,6 +51,28 @@ export default function PlanTienda({ n, accent, flash, onCambio }) {
     }
   }
 
+  // El regalo: semanas o meses de Básico o Pro que damos nosotros, por encima de Stripe.
+  const regalo = n.cortesia && Date.parse(n.cortesia.hasta) > Date.now() ? n.cortesia : null;
+  const [planRegalo, setPlanRegalo] = useState("pro");
+  async function regalar(dias) {
+    setGuardando(true);
+    try {
+      const desde = Math.max(Date.now(), regalo ? Date.parse(regalo.hasta) : 0);
+      const cortesia = dias === null ? null : { plan: planRegalo, hasta: new Date(desde + dias * 86400000).toISOString() };
+      const r = await fetch("/api/admin/negocios", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: n.slug, cortesia }),
+      });
+      const d = await r.json();
+      if (!r.ok) return flash(d.error || "No se pudo guardar");
+      onCambio(d);
+      flash(cortesia ? `${PLANES_DE_PARTIDA[cortesia.plan].nombre} de regalo hasta el ${fecha(cortesia.hasta)}` : "Regalo quitado: vuelve a su plan");
+    } catch {
+      flash("Sin conexión: no se ha guardado");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   const cupo = n.cupo;
   const lleva = FUNCIONES.filter((f) => funciones[f.id] !== false).map((f) => f.nombre);
   return (
@@ -76,6 +98,23 @@ export default function PlanTienda({ n, accent, flash, onCambio }) {
             : <span style={{ color: C.mal }}> No hay proveedor de correo (RESEND_API_KEY y CORREO_DESDE): no se les puede escribir.</span>}
         </p>
       )}
+      <label style={etiqueta} htmlFor="plan-regalo">Regalo</label>
+      <p style={{ ...texto, marginTop: 0 }}>
+        {regalo
+          ? <><strong style={{ color: C.texto }}>{PLANES_DE_PARTIDA[regalo.plan].nombre} de regalo hasta el {fecha(regalo.hasta)}</strong>. Luego vuelve solo a su plan.</>
+          : "Semanas o meses de Básico o Pro gratis, por encima de su plan y de Stripe."}
+        {" "}Si ya paga en Stripe, Stripe le sigue cobrando: para no cobrarle esas semanas, hazlo también allí.
+      </p>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+        <select id="plan-regalo" value={planRegalo} onChange={(e) => setPlanRegalo(e.target.value)} disabled={guardando} style={{ ...campo, width: "auto" }}>
+          <option value="pro">Pro</option>
+          <option value="basico">Básico</option>
+        </select>
+        {[["+1 semana", 7], ["+2 semanas", 14], ["+1 mes", 30], ["+3 meses", 91]].map(([t, dias]) => (
+          <button key={dias} type="button" onClick={() => regalar(dias)} disabled={guardando} style={botonRegalo}>{t}</button>
+        ))}
+        {regalo && <button type="button" onClick={() => regalar(null)} disabled={guardando} style={{ ...botonRegalo, color: C.mal }}>Quitar</button>}
+      </div>
       <p style={{ ...texto, color: C.tenue }}>
         Lo que lleva cada plan se cambia en <a href="/admin#planes" style={{ color: accent }}>Plataforma → Planes</a>, para todas las tiendas.
       </p>
@@ -84,3 +123,6 @@ export default function PlanTienda({ n, accent, flash, onCambio }) {
 }
 
 const texto = { fontSize: 13, color: C.suave, margin: "10px 0 0", lineHeight: 1.45 };
+
+const fecha = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+const botonRegalo = { padding: "6px 10px", borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, color: C.texto, fontSize: 13, cursor: "pointer" };

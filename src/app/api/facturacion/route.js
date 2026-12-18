@@ -22,7 +22,7 @@ export async function POST(request) {
         const portal = await stripe.billingPortal.sessions.create({ customer: ficha.cliente, return_url: volver, locale: "es" });
         return Response.json({ url: portal.url });
       }
-      if (!admiteAltas() || !catalogo().has(accion) || negocio.planId !== "gratis") return jsonError("Plan no disponible", 400);
+      if (!admiteAltas() || !catalogo().has(accion) || negocio.planBase !== "gratis") return jsonError("Plan no disponible", 400);
       if (listo()) await verificarVenta(stripe, accion);
       const { cliente } = await clienteDe(stripe, negocio, turno);
       const estado = await sincronizar(stripe, slug, cliente, turno);

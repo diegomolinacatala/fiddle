@@ -10,7 +10,7 @@ import PanelAjustes from "./PanelAjustes";
 import { relojVivo } from "@/lib/relojAvisos";
 import { enPruebas, habilitado, admiteAltas, fichaDe } from "@/lib/facturacion";
 import { planesGlobales, contarTarjetas } from "@/lib/store";
-import { cupoDe, FUNCIONES } from "@/lib/planes";
+import { cupoDe, FUNCIONES, cortesiaVigente } from "@/lib/planes";
 import { estadoEspera } from "@/lib/listaDeEspera";
 
 export const dynamic = "force-dynamic";
@@ -43,9 +43,12 @@ export default async function Page({ params }) {
     cliente,
     prueba: enPruebas(),
     altas: admiteAltas(),
-    cobro: sesion.rol === "manager" && (cliente || (admiteAltas() && n.planId === "gratis")),
+    cobro: sesion.rol === "manager" && (cliente || (admiteAltas() && n.planBase === "gratis")),
     id: n.planId,
+    // El que se paga; con un regalo vigente, `id` es el del regalo.
+    base: n.planBase,
     nombre: planes[n.planId].nombre,
+    regaloHasta: cortesiaVigente(n)?.hasta ?? null,
     cupo: n.cupo ? cupoDe(n, emitidas) : null,
     esperan: espera?.esperan ?? 0,
     // Lo que su plan no lleva (Básico), para decir qué ganaría pasando a Pro.
