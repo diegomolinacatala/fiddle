@@ -220,7 +220,7 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
 
 // Lo único que se hace en esta pantalla casi siempre: que se acierte sin mirar.
 const botonEscanear = {
-  width: "100%", minHeight: "min(46vh, 300px)", padding: "1.5rem 1rem", borderRadius: 28, border: 0, color: "#fff",
+  width: "100%", minHeight: "clamp(240px, calc(100dvh - 380px), 520px)", padding: "1.5rem 1rem", borderRadius: 28, border: 0, color: "#fff",
   fontWeight: 700, fontSize: "1.35rem", letterSpacing: "-0.01em", cursor: "pointer",
   display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16,
   boxShadow: "inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px rgba(0,0,0,.18)",

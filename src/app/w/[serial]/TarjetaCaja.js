@@ -13,7 +13,7 @@ import WorkerActions from "./WorkerActions";
 import VueltaSinTocar from "./VueltaSinTocar";
 import { leerVolverSolo } from "@/lib/volverSolo";
 import Icono from "@/app/Icono";
-import { C, panel, RADIO } from "@/app/ui";
+import { C, panel, RADIO, legible } from "@/app/ui";
 
 // ============================================================================
 // LA TARJETA EN LA CAJA, AL INSTANTE
@@ -271,11 +271,8 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
         <div role="note" style={{ ...avisoTarjeta, borderColor: `${accent}66`, background: `${accent}0d` }}>
           <span style={{ color: accent, display: "inline-flex", marginTop: 2 }}><Icono nombre="megafono" tam={18} /></span>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: 0.6, textTransform: "uppercase", color: accent }}>En su tarjeta pone</div>
+            <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: 0.6, textTransform: "uppercase", color: legible(accent) }}>En su tarjeta pone</div>
             <div style={{ fontSize: 15, fontWeight: 500, marginTop: 2 }}>{alLlegar}</div>
-            {cliente.mensaje !== alLlegar && (
-              <div style={{ fontSize: 12, color: C.tenue, marginTop: 4 }}>Ya se ha quitado de su tarjeta al sumar la visita.</div>
-            )}
           </div>
         </div>
       )}
@@ -285,35 +282,20 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
           alt={e.esCupon ? (e.usado ? "Cupón usado" : "Cupón válido") : describirBanda(cliente, negocio)}
           style={{ display: "block", width: "100%", height: "auto", aspectRatio: `${banda.ancho} / ${banda.alto}` }}
         />
-        {!e.esCupon && negocio.cartillas ? cartillasDe(cliente, negocio).map((c) => (
-          <div key={c.clave} style={{ ...cuentaFila, borderTop: c.indice ? `1px solid ${C.borde}` : 0 }}>
-            <span style={{ fontSize: 15, color: c.completa ? accent : C.suave, fontWeight: c.completa ? 650 : 400 }}>
-              <strong style={{ color: C.texto, fontWeight: 600 }}>{c.nombre}</strong>
-              {" · "}{c.completa ? `premio listo: ${c.premio}` : `faltan ${c.faltan} para ${c.premio}`}
-            </span>
-            <span style={{ fontSize: 20, fontWeight: 650 }}>{c.sellos}/{c.meta}</span>
-          </div>
-        )) : (
+        {/* La cuenta de cada cartilla va en su fila de abajo (WorkerActions): aquí, solo el cupón. */}
+        {e.esCupon && (
           <div style={cuentaFila}>
-            {e.esCupon ? (
-              <>
-                <span style={{ fontSize: 16, fontWeight: 600, color: e.usado ? C.tenue : accent }}>{e.usado ? "Ya usado" : "Válido, un solo uso"}</span>
-                <span style={{ fontSize: 14, color: C.suave, textAlign: "right" }}>{negocio.premio}</span>
-              </>
-            ) : (
-              <>
-                <span style={{ fontSize: 15, color: e.completa ? accent : C.suave, fontWeight: e.completa ? 650 : 400 }}>
-                  {e.completa ? `Premio listo: ${negocio.premio}` : `Faltan ${e.faltan} para ${negocio.premio}`}
-                </span>
-                <span style={{ fontSize: 22, fontWeight: 650 }}>{e.sellos}/{e.meta}</span>
-              </>
-            )}
+            <span style={{ fontSize: 16, fontWeight: 600, color: e.usado ? C.tenue : legible(accent) }}>{e.usado ? "Ya usado" : "Válido, un solo uso"}</span>
+            <span style={{ fontSize: 14, color: C.suave, textAlign: "right" }}>{negocio.premio}</span>
           </div>
         )}
       </div>
 
       <WorkerActions
         filas={filasDeCaja(negocio)}
+        cartillas={e.esCupon ? [] : cartillasDe(cliente, negocio)}
+        demo={demo}
+        siguiente={volver}
         premios={premiosDe(cliente, negocio)}
         tema={negocio.tema}
         accent={accent}

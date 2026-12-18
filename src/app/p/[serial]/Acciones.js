@@ -60,11 +60,9 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
 }
 
 function textoAvisos(estado, esCupon) {
-  if (estado === "encendido") return `Activados en este móvil. Te llegará ${esCupon ? "cada promo" : "cada punto y cada promo"}.`;
-  if (estado === "bloqueado") return "Están bloqueados. Actívalos en los ajustes del navegador, en Notificaciones.";
-  return esCupon
-    ? "Te avisamos cuando la tienda tenga una promo."
-    : "Te avisamos al sumar un punto y cuando la tienda tenga una promo.";
+  if (estado === "encendido") return "Activados en este móvil.";
+  if (estado === "bloqueado") return "Bloqueados: se activan en los ajustes del navegador.";
+  return esCupon ? "Cuando haya una promo." : "Al sumar un punto y con cada promo.";
 }
 
 function Fila({ icono, accent, titulo, texto, error, children }) {

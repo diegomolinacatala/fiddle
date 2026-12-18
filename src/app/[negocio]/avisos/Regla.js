@@ -170,9 +170,6 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
               );
             })}
           </div>
-          <p style={ayuda}>
-            Solo con la tienda abierta: si a esa hora aún no ha abierto, sale al abrir; si ya ha cerrado, ese día no sale.
-          </p>
           <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, marginTop: 10, cursor: "pointer" }}>
             <input type="checkbox" checked={r.caduca} onChange={(e) => set("caduca", e.target.checked)} style={{ marginTop: 3 }} />
             <span>Quitarlo de la tarjeta al cerrar ese día <span style={{ color: C.tenue }}>(para promos de un día)</span></span>

@@ -54,7 +54,6 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
   }
 
   const siguiente = PASOS.find((p) => p.id === avance.siguiente);
-  const quedan = avance.total - avance.hechos.length;
   return (
     <section aria-labelledby="pp-aviso-titulo" className="ppa" style={{ ...panel, marginTop: 20 }}>
       <style>{CSS}</style>
@@ -63,9 +62,10 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
           <Icono nombre="brote" tam={20} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <h2 id="pp-aviso-titulo" style={{ fontSize: 15.5, fontWeight: 650, margin: 0 }}>{avance.qr ? "Pon en marcha tu tarjeta" : "Te falta el QR del mostrador"}</h2>
+          <h2 id="pp-aviso-titulo" style={{ fontSize: 15.5, fontWeight: 650, margin: 0 }}>{/* UN paso, el que toca: antes el título hablaba del QR y la línea de debajo, de otro. */}
+            Ahora: {siguiente.nombre.charAt(0).toLowerCase() + siguiente.nombre.slice(1)}</h2>
           <p style={{ fontSize: 13.5, color: C.suave, margin: "2px 0 0", lineHeight: 1.35 }}>
-            {quedan === 1 ? "Te queda uno" : `Te quedan ${quedan}`}: {siguiente.nombre.charAt(0).toLowerCase() + siguiente.nombre.slice(1)}
+            {avance.hechos.length} de {avance.total} hechos
           </p>
         </div>
       </div>

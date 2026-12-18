@@ -97,7 +97,6 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
       <header style={barra}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ fontSize: 16 }}>Vista de la caja</strong>
-          <div style={{ fontSize: 12, color: C.suave }}>Lo que ve quien atiende al escanear una tarjeta. Pruébala a la derecha.</div>
         </div>
         <button type="button" onClick={salir} style={botonSecundario}>Cancelar</button>
         <button type="button" onClick={guardar} disabled={!cambiado || guardando} aria-busy={guardando || undefined}
@@ -112,13 +111,12 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
           <h2 style={h2}>Qué puede hacer</h2>
           {LISTA_ACCIONES.filter((a) => QUE_HACE[a.key]).filter((a) => !(esCupon && ["sellar", "restar"].includes(a.key))).map((a) => (
             <FilaInterruptor key={a.key} style={{ marginTop: 8 }} on={acciones.includes(a.key)} onClick={() => toggleAccion(a.key)} accent={accent}
-              titulo={esCupon && a.key === "canjear" ? "Aplicar el descuento" : QUE_HACE[a.key].label}
-              texto={QUE_HACE[a.key].descripcion} icono={a.icon} />
+              titulo={esCupon && a.key === "canjear" ? "Aplicar el descuento" : QUE_HACE[a.key].label} icono={a.icon} />
           ))}
 
           <h2 style={{ ...h2, marginTop: 22 }}>Cómo se ve</h2>
           {opcionesVisibles.map(([k, o]) => (
-            <FilaInterruptor key={k} style={{ marginTop: 8 }} on={caja[k]} onClick={() => toggleOpcion(k)} accent={accent} titulo={o.label} texto={o.descripcion} />
+            <FilaInterruptor key={k} style={{ marginTop: 8 }} on={caja[k]} onClick={() => toggleOpcion(k)} accent={accent} titulo={o.label} />
           ))}
         </section>
 
@@ -143,9 +141,6 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
             </div>
             {/* La caja de verdad, sin guardar: lo que se pulse aquí no le pasa a nadie. */}
             <TarjetaCaja key={`${vuelta}-${ejemplo}`} serial="ejemplo" inicial={cliente} negocio={borrador} demo />
-            <div style={{ ...botonSecundario, marginTop: 10, display: "flex", justifyContent: "center", gap: 8, alignItems: "center", opacity: 0.7 }}>
-              <Icono nombre="camara" tam={18} /> Escanear al siguiente
-            </div>
             {caja.nombre && <div style={fantasma}>Nombre del cliente · Guardar</div>}
             {caja.historial && <div style={fantasma}>Actividad (plegada): al abrirla, cada punto con su fecha y hora</div>}
           </div>

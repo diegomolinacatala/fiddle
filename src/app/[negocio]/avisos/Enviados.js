@@ -9,7 +9,7 @@ export default function Enviados({ datos }) {
   if (!lista.length) {
     return (
       <p style={{ ...panel, margin: 0, color: C.suave, fontSize: 14 }}>
-        Todavía no se ha enviado nada. Aquí saldrá cada envío, automático o a mano, y cuántos volvieron después.
+        Todavía no se ha enviado nada.
       </p>
     );
   }
@@ -46,7 +46,7 @@ export default function Enviados({ datos }) {
         </table>
       </div>
       <p style={{ fontSize: 12, color: C.tenue, marginTop: 10, marginBottom: 0 }}>
-        Cada tarjeta cuenta una vez si vuelve dentro del plazo, hasta que reciba otro aviso. Una visita posterior no demuestra que la haya provocado el mensaje.
+        Que volvieran después no demuestra que fuera por el mensaje.
       </p>
     </section>
   );

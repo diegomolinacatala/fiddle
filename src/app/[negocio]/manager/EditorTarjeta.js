@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import SelectorColor from "@/app/SelectorColor";
+import Info from "@/app/Info";
 import { aplicarDiseno } from "@/lib/disenoGuiado";
 import PaseVista from "@/app/PaseVista";
 import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/LogoTienda";
@@ -113,7 +114,10 @@ export default function EditorTarjeta(props) {
 
 function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, onConfirmarDiseno }) {
   const [paso, setPaso] = useState(0);
-  const [guiado, setGuiado] = useState(true);
+  // El paso a paso solo sale de entrada a quien aún no ha confirmado su diseño (los primeros
+  // pasos). Quien ya tiene tarjeta viene a cambiar UNA cosa: abre con la tarjeta para tocarla
+  // (18-12-2026; antes le salía «¿Qué estilo te gusta?» con plantillas que no había pedido).
+  const [guiado, setGuiado] = useState(Boolean(onConfirmarDiseno));
   const [subiendoLogo, setSubiendoLogo] = useState(false);
   // El contacto se edita como TEXTO (lo que va escribiendo) y se limpia al pintar y al guardar.
   const deInicio = useMemo(() => ({ ...inicial, contacto: contactoEditable(inicial.contacto), regalo: regaloVigente(inicial) }), [inicial]);
@@ -335,17 +339,16 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
       <header style={barra}>
         <div className="ed-titulo" style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ fontSize: 16 }}>Editar tarjeta</strong>
-          <div style={{ fontSize: 12, color: C.suave }}>{guiado ? "Toca la tarjeta para editar un detalle." : "Toca cualquier parte de la tarjeta para cambiarla."}</div>
         </div>
         <button type="button" disabled={subiendoLogo} onClick={() => { setActivo(null); setGuiado(!guiado); }} style={chip}>
           {guiado ? "Personalización avanzada" : "Paso a paso"}
         </button>
         {cambiado && <button type="button" onClick={() => { setD(deInicio); setActivo(null); }} style={chip}>Deshacer todo</button>}
         <button type="button" onClick={salir} style={botonSecundario}>Cancelar</button>
-        {!guiado && <button type="button" onClick={guardar} disabled={!listo || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
+        <button type="button" onClick={guardar} disabled={!listo || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
           style={{ ...botonPrimario(d.tema.accent), opacity: listo ? 1 : 0.5, cursor: listo ? "pointer" : "default" }}>
           {guardando ? "Guardando…" : "Guardar"}
-        </button>}
+        </button>
       </header>
       {error && <div style={{ background: C.malFondo, color: C.mal, padding: "8px 16px", fontSize: 14 }}>{error}</div>}
 
@@ -358,7 +361,6 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
                 <h2 style={{ margin: "6px 0 16px", fontSize: 21 }}>{["¿Qué estilo te gusta?", "¿Cómo se llama tu tienda?", "¿Qué colores te representan?", esCupon ? "¿Qué descuento ofreces?" : "¿Qué premio se llevan?", "Revisa tu tarjeta"][paso]}</h2>
               </div>
               {paso === 0 && <>
-                <p style={ayuda}>Conserva tu diseño o prueba una plantilla. Tu logo, los puntos y los premios se mantienen.</p>
                 <Opciones opciones={["coffee", "moderno", "belleza", "panaderia", "estudio", "club"]} valor={d.tema.estilo} rotulos={ROTULO_PLANTILLA}
                   vista={vistaPlantilla} ancho={106} onChange={(estilo) => setD(p => ({ ...p, tema: aplicarDiseno(p.tema, estilo) }))} />
               </>}
@@ -368,14 +370,13 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
               </>}
               {paso === 2 && <>
                 <Color titulo="Color principal" valor={d.tema.accent} onChange={v => setTema("accent", v)} />
-                <Color titulo="Fondo de Apple Wallet" valor={d.tema.cardBg} onChange={v => { setTema("cardBg", v); setTema("ink", contraste(v, "#ffffff") >= 4.5 ? "#ffffff" : "#000000"); }} ayuda="El texto se adapta para que se lea bien." />
-                <p style={ayuda}>Puedes ajustar el fondo de Google Wallet en Personalización avanzada.</p>
+                <Color titulo="Fondo de Apple Wallet" valor={d.tema.cardBg} onChange={v => { setTema("cardBg", v); setTema("ink", contraste(v, "#ffffff") >= 4.5 ? "#ffffff" : "#000000"); }} />
               </>}
               {paso === 3 && <Seccion {...ctx} cual="premio" />}
               {paso === 4 && <>
                 <strong>{d.nombre}</strong>
                 {(d.cartillas || [d]).map((c, i) => <p key={i}>{d.cartillas && <b>{c.nombre} · </b>}{!esCupon && (c.meta === 1 ? "1 punto · " : c.meta + " puntos · ")}{c.premio}</p>)}
-                <p style={ayuda}>{contactoLimpio.error || (cambiado ? "Al guardar, se actualizarán todas las tarjetas." : "Conservas el diseño actual.")}</p>
+                {contactoLimpio.error && <p style={{ ...ayuda, color: C.mal }}>{contactoLimpio.error}</p>}
               </>}
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 18 }}>
                 {paso > 0 && <button type="button" style={botonSecundario} disabled={guardando || subiendoLogo} onClick={() => setPaso(paso - 1)}>Atrás</button>}
@@ -507,10 +508,6 @@ function Seccion(props) {
               <Numero valor={c.meta} max={20} onChange={(v) => props.setCartilla(i, "meta", v)} />
             </div>
           ))}
-          <p style={ayuda}>
-            Debajo de la banda, cada cartilla dice cuánto le falta. Si el cliente se ha guardado premios de una, dice
-            cuántos tiene gratis («2 gratis»).
-          </p>
         </>
       );
     }
@@ -519,7 +516,6 @@ function Seccion(props) {
         <label style={{ ...etiqueta, marginTop: 4 }}>{esCupon ? "Descuento" : "Qué se lleva el cliente"}</label>
         <input value={d.premio} maxLength={128} onChange={(e) => set("premio", e.target.value)}
           placeholder={esCupon ? "20% en la tarta" : "café gratis"} style={campo} />
-        <p style={ayuda}>En el iPhone va en la fila de debajo de la banda: si es largo, encoge y acaba en «…». Mira cómo queda.</p>
         {!esCupon && (
           <>
             <label style={etiqueta}>Puntos para conseguirlo</label>
@@ -533,7 +529,7 @@ function Seccion(props) {
   if (seccion === "reverso") {
     return (
       <>
-        <p style={ayuda}>Lo que lee el cliente al tocar la (i) de la tarjeta (Apple) o al abrir los detalles (Google), en «Cómo funciona».</p>
+        <label style={{ ...etiqueta, marginTop: 4 }}>Cómo funciona</label>
         <textarea value={t.atras || ""} maxLength={200} rows={4} onChange={(e) => setTema("atras", e.target.value)}
           style={{ ...campo, resize: "vertical", fontFamily: "inherit" }} />
         <p style={{ ...ayuda, textAlign: "right" }}>{(t.atras || "").length}/200</p>
@@ -546,7 +542,6 @@ function Seccion(props) {
     const poner = (k, v) => set("contacto", { ...d.contacto, [k]: v });
     return (
       <>
-        <p style={ayuda}>Sale en la información de la tarjeta: la (i) en el iPhone, donde se toca para llamar o abrir; en Android son botones.</p>
         <label style={etiqueta}>Teléfono</label>
         <input value={d.contacto.telefono} onChange={(e) => poner("telefono", e.target.value)} inputMode="tel" placeholder="+34 960 00 00 00" maxLength={20} style={campo} />
         <label style={etiqueta}>Web</label>
@@ -554,7 +549,6 @@ function Seccion(props) {
         <label style={etiqueta}>Instagram</label>
         <input value={d.contacto.instagram} onChange={(e) => poner("instagram", e.target.value)} placeholder="@latienda" maxLength={60} style={campo} />
         {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
-        <p style={ayuda}>Lo que se deje vacío no sale.</p>
       </>
     );
   }
@@ -562,9 +556,8 @@ function Seccion(props) {
   if (seccion === "promo") {
     return (
       <p style={ayuda}>
-        Lo que se les dice a los clientes (la promo, los avisos a un grupo, los programados) se escribe en{" "}
-        <a href={`/${slug}/avisos`} style={{ color: d.tema.accent, fontWeight: 600 }}>Avisos</a>. Ahí también se
-        ve a quién le llega.
+        Los mensajes se escriben en{" "}
+        <a href={`/${slug}/avisos`} style={{ color: d.tema.accent, fontWeight: 600 }}>Avisos</a>.
       </p>
     );
   }
@@ -572,7 +565,6 @@ function Seccion(props) {
   if (seccion === "contador") {
     return (
       <>
-        <p style={ayuda}>Cuenta los premios de cada cliente: lo pone la tarjeta sola. La etiqueta va en el color de los detalles.</p>
         <Color titulo="Color de las etiquetas" valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
       </>
     );
@@ -581,8 +573,7 @@ function Seccion(props) {
   void clave;
   return (
     <p style={ayuda}>
-      Esto es de cada cliente (su QR, su código, si el cupón está usado) y lo pone la tarjeta sola. Toca el fondo
-      de la tarjeta para cambiar los colores.
+      Esto lo pone la tarjeta sola: es de cada cliente.
     </p>
   );
 }
@@ -605,14 +596,12 @@ function PanelColores({ d, setTema, plantilla, kit, slug, cliente }) {
         tuyosPrimero={Boolean(kit) && Object.hasOwn(kit.estilos, t.estilo)}
         tuyos={kit && (
           <>
-            <p style={ayuda}>Tus diseños, hechos con tu manual de marca: tus colores y tu logo. Luego puedes retocar lo que quieras aquí debajo.</p>
             <DisenosDeMarca d={d} slug={slug} cliente={cliente} plantilla={plantilla} />
           </>
         )}
-        vacio="Aquí salen los diseños hechos con tu manual de marca, cuando lo tengas. Los colores de abajo los eliges libres."
+        vacio="Aquí saldrán los diseños de tu manual de marca."
         predeterminados={(
           <>
-            <p style={ayuda}>Plantillas para cualquier negocio. Cambian los colores y el dibujo; el nombre, los puntos, el premio y tu logo propio se quedan.</p>
             <Opciones opciones={ESTILOS_GENERALES} valor={t.estilo} rotulos={ROTULO_PLANTILLA} vista={vistaPlantilla} onChange={plantilla} ancho={120} />
           </>
         )}
@@ -731,7 +720,6 @@ function PanelLogo({ clave, d, set, setTema, kit, guiado, onSubiendo }) {
       <button type="button" style={botonSecundario} disabled={!!subiendo} onClick={() => entradaLogo.current?.click()}>
         {subiendo ? "Subiendo…" : imagen || ancho ? "Cambiar logo" : "Subir logo"}
       </button>
-      <p style={ayuda}>Opcional. Puedes dejar el dibujo de la tarjeta.</p>
       <input ref={entradaLogo} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={e => subirLogo(e.target.files?.[0])} />
       {ventana}
       {error && <p role="alert" style={{ color: C.mal }}>{error}</p>}
@@ -774,12 +762,11 @@ function PanelLogo({ clave, d, set, setTema, kit, guiado, onSubiendo }) {
               ))}
               <Subir onClick={() => entradaLogo.current?.click()} ocupado={subiendo === "logo"} texto={subiendo === "logo" ? "Subiendo…" : "Imagen de logo"} />
               <Subir onClick={() => entradaIcono.current?.click()} ocupado={subiendo === "icono"} texto={subiendo === "icono" ? "Subiendo…" : "Icono propio"} />
+              <Info etiqueta="Qué subir">
+                <strong>Imagen de logo:</strong> tu logo tal cual, cuadrado o a lo ancho, de al menos {LOGO_MIN} píxeles. Los puntos siguen siendo un dibujo.{" "}
+                <strong>Icono propio:</strong> un dibujo de un color (tu galleta, tu taza): vale de logo y dentro de los puntos, del color que elijas. Mejor un PNG con el fondo transparente.
+              </Info>
             </div>
-            <p style={ayuda}>
-              <strong>Imagen de logo:</strong> tu logo tal cual, cuadrado o a lo ancho (lo encuadras al subirlo, de al menos {LOGO_MIN} píxeles). Los puntos siguen siendo un dibujo.{" "}
-              <strong>Icono propio:</strong> un dibujo de un color (tu galleta, tu taza, tu mascota): vale de logo y dentro de los puntos,
-              y se pinta del color que elijas. Mejor un PNG con el fondo transparente o un dibujo oscuro sobre blanco.
-            </p>
           </>
         )}
         predeterminados={(
@@ -841,7 +828,7 @@ function PanelLogo({ clave, d, set, setTema, kit, guiado, onSubiendo }) {
           <label style={etiqueta}>Letras o números</label>
           <input value={t.texto || ""} onChange={(e) => setTema("texto", e.target.value.toUpperCase().slice(0, 4))}
             placeholder="68" style={{ ...campo, letterSpacing: 2 }} maxLength={4} />
-          <p style={ayuda}>Hasta cuatro. Sin tildes: se dibujan letra a letra.</p>
+          <p style={ayuda}>Hasta cuatro, sin tildes.</p>
         </>
       )}
       {!imagen && <Color titulo="Color del logo" ayuda="Cambia también las etiquetas y los puntos." valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />}
@@ -1111,14 +1098,12 @@ function RegaloAlEmpezar({ d, set, setCartilla, inicial, varias }) {
 
   return (
     <div style={{ marginTop: 4 }}>
-      <label style={etiqueta}>Puntos de regalo al empezar</label>
+      <label style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 8 }}>
+        Puntos de regalo al empezar
+        <Info etiqueta="Para qué sirven">Con camino hecho, el cliente vuelve más. Con la misma meta el premio llega antes: súbela si quieres que cueste lo mismo. Vale para las tarjetas que se saquen a partir de ahora.</Info>
+      </label>
       <Numero valor={regalo} min={0} max={regaloValido(MAX_REGALO, meta)} onChange={(v) => set("regalo", regaloValido(v, meta))} />
-      <p style={ayuda}>
-        {regalo > 0
-          ? `Un cliente nuevo empieza en ${regalo}/${meta}: le ${meta - regalo === 1 ? "falta 1 visita" : `faltan ${meta - regalo} visitas`} para el premio, y con camino hecho vuelve más.`
-          : `Empiezan en 0/${meta}. Regalar 1 o 2 puntos hace que vuelvan más (con la misma meta, el premio llega antes; súbela si quieres que cueste lo mismo).`}
-        {" "}Vale para las tarjetas que se saquen a partir de ahora.
-      </p>
+      {regalo > 0 && <p style={ayuda}>Un cliente nuevo empieza en {regalo}/{meta}.</p>}
       {puedeSubir && (
         <>
           <button type="button" onClick={() => ponMeta(metaIgual)} style={chip}>
@@ -1139,7 +1124,6 @@ function DibujoDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
       <label style={etiqueta}>Dibujo de cada punto</label>
       <ElegirDibujo key={j} kit={kit} tema={tc} valor={varias ? d.cartillas[j].marca : d.tema.marca}
         onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={44} sinTexto={varias} compacto />
-      {!varias && <p style={ayuda}>Con una cartilla es el mismo dibujo que el logo, si no tienes imagen propia.</p>}
     </>
   );
 }
@@ -1196,8 +1180,10 @@ function Cuenta({ d, ponCuenta, setTema, tc }) {
 function Apartado({ titulo, texto, children }) {
   return (
     <section style={{ marginTop: 6, paddingTop: 12, borderTop: `1px solid ${C.borde}` }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: C.texto }}>{titulo}</h3>
-      {texto && <p style={{ ...ayuda, margin: "2px 0 10px" }}>{texto}</p>}
+      <h3 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: C.texto, display: "flex", alignItems: "center", gap: 8 }}>
+        {titulo}
+        {texto && <Info etiqueta={`Qué es «${titulo}»`}>{texto}</Info>}
+      </h3>
       {children}
     </section>
   );
@@ -1292,11 +1278,8 @@ function FondoBanda({ t, setTema }) {
               {lista.fondos.length < MAX_PROPIOS.fondos && (
                 <Subir onClick={() => entrada.current?.click()} ocupado={subiendo} texto={subiendo ? "Subiendo…" : "Foto para la banda"} />
               )}
+              <Info etiqueta="Qué foto subir">Una foto tuya (tu escaparate, tu producto) detrás de los puntos, con un velo del color de la tarjeta para que se lean. Mejor apaisada y de al menos 1200 píxeles de ancho.</Info>
             </div>
-            <p style={ayuda}>
-              Una foto tuya (tu escaparate, tu producto) detrás de los puntos, con un velo del color de la tarjeta para que se lean.
-              Al subirla eliges qué parte va en la banda. Mejor apaisada y de al menos 1200 píxeles de ancho.
-            </p>
           </>
         )}
         predeterminados={(
@@ -1370,10 +1353,6 @@ function InterruptorAbierto({ d, setTema, estado }) {
 function PanelEstado({ d, setTema, estado, slug }) {
   return (
     <>
-      <p style={ayuda}>
-        Google no deja cambiar su imagen cada hora, así que en Android la línea va en los detalles, como «Ahora». La
-        cambia el reloj de la tienda en todas las tarjetas a la vez.
-      </p>
       <InterruptorAbierto d={d} setTema={setTema} estado={estado} />
     </>
   );
@@ -1385,7 +1364,6 @@ function Nombre({ d, set }) {
     <>
       <label style={{ ...etiqueta, marginTop: 4 }}>Nombre de la tienda</label>
       <input value={d.nombre} maxLength={60} onChange={(e) => set("nombre", e.target.value)} style={campo} />
-      <p style={ayuda}>Sale arriba en las dos tarjetas y en los avisos. En el iPhone, si es largo, se corta.</p>
     </>
   );
 }

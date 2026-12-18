@@ -96,7 +96,6 @@ export default function TextoAviso({ id, valor, onChange, vars, ejemplo, encajan
       </div>
 
       <div style={{ ...subtitulo, marginTop: 14 }}>Añadir una frase que solo ven algunos</div>
-      <p style={{ ...nota, margin: "0 0 8px" }}>A quien no encaje no le sale nada: el mismo aviso le dice algo más a quien toca.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(210px, 100%), 1fr))", gap: 6 }}>
         {FRASES.map((f) => {
           const lo = encajan.filter((x) => x.vars?.[f.clave]).length;

@@ -1,6 +1,7 @@
 "use client";
 
 import Icono from "@/app/Icono";
+import Info from "@/app/Info";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cadenciaTexto, GRUPOS } from "@/lib/crm";
 import { ultimaVezTexto, fechaHoraTexto, zonaDe } from "@/lib/actividad";
@@ -161,10 +162,6 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
         {/* ------------------------------------------------------- grupos */}
         {pestana === "grupos" && (
           <div style={{ display: "grid", gap: 16 }}>
-            <p style={{ ...nota }}>
-              Cada cliente puede estar en varios grupos a la vez: quien está a un punto del premio también puede llevar
-              semanas sin venir. Toca uno para ver quién hay y escribirles.
-            </p>
             <Visto id={`${slug}:grupos`} valor={grupos.map(({ key, total, contactables }) => ({ key, total, contactables }))}>
               {(cuentas, finales, gira) => (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(230px, 100%), 1fr))", gap: 12 }}>
@@ -176,9 +173,9 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
                     <strong style={{ fontSize: 14, fontWeight: 650 }}>{g.label}</strong>
                     <span style={{ marginLeft: "auto", fontSize: 20, fontWeight: 650 }}><Rueda valor={finales[i]?.total ?? g.total} gira={gira} /></span>
                   </div>
-                  <p style={{ fontSize: 12.5, color: C.suave, margin: "6px 0 0", textAlign: "left" }}>{g.descripcion}</p>
-                  <div style={{ fontSize: 11.5, color: C.tenue, marginTop: 6, textAlign: "left" }}>
-                    {cuentas[i]?.contactables ?? g.contactables} avisable{g.contactables === 1 ? "" : "s"}
+                  {/* Qué es cada grupo lo dice al abrirlo; aquí, a cuántos se les puede escribir. */}
+                  <div style={{ fontSize: 12.5, color: C.suave, marginTop: 6, textAlign: "left", display: "flex", alignItems: "center", gap: 5 }}>
+                    <Icono nombre="megafono" tam={13} /> {cuentas[i]?.contactables ?? g.contactables} con avisos
                   </div>
                 </button>
               ))}
@@ -215,13 +212,15 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
               <p style={{ ...nota, marginBottom: 14 }}>{estados.find((e) => e.key === "descartada")?.descripcion}</p>
             )}
             {grupoActivo && (
-              <p style={{ ...nota, marginBottom: 14 }}>
-                {grupoActivo.descripcion} ¿Quieres decirles algo? <a href={`/${slug}/avisos`} style={{ color: legible(accent), fontWeight: 600 }}>Avisos</a>.
+              <p style={{ ...nota, marginBottom: 14, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span style={{ flex: 1, minWidth: 160 }}>{grupoActivo.descripcion}</span>
+                <a href={`/${slug}/avisos?grupo=${grupoActivo.key}`} style={{ color: legible(accent), fontWeight: 600, whiteSpace: "nowrap" }}>Escribirles</a>
               </p>
             )}
 
+            <style>{CSS_LISTA}</style>
             <div style={{ overflowX: "auto" }}>
-              <table style={tabla}>
+              <table style={tabla} className="lista-clientes">
                 <thead>
                   <tr>{["", "Cliente", "Estado", "Visitas", "Ritmo", "Última", "Cartilla"].map((t, i) => <th key={i} style={th}>{t}</th>)}</tr>
                 </thead>
@@ -229,20 +228,20 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
                   {lista.slice(0, mostrar).map((c) => (
                     <tr key={c.serial} onClick={() => setVerFicha(c.serial)} className={nuevos.has(c.serial) ? "fila-nueva" : undefined}
                       style={{ cursor: "pointer", opacity: c.perfil.descartada ? 0.6 : 1, "--fila-nueva": tinte(accent, 22) }}>
-                      <td style={td}><span style={chipCodigo(accent)}>{c.codigo}</span></td>
-                      <td style={td}>
+                      <td className="lc-cod" style={td}><span style={chipCodigo(accent)}>{c.codigo}</span></td>
+                      <td className="lc-nom" style={td}>
                         {c.nombre || <span style={{ color: C.tenue }}>sin nombre</span>}
                         {c.nota && <span title={c.nota} style={marcaFila}><Icono nombre="nota" tam={14} titulo={`Nota: ${c.nota}`} /></span>}
                         {c.mensaje && <span title={`Mensaje en su pase: ${c.mensaje}`} style={marcaFila}><Icono nombre="megafono" tam={14} titulo="Tiene un mensaje en su tarjeta" /></span>}
                         {!c.perfil.avisable && <span title={c.perfil.contactable ? "No quiere promos" : "No tiene la tarjeta en el teléfono"} style={marcaFila}><Icono nombre="campanaNo" tam={14} titulo={c.perfil.contactable ? "No quiere promos" : "No le llegan avisos"} /></span>}
                       </td>
-                      <td style={td}><Chip estado={c.perfil.estado} estados={estados} /></td>
-                      <td style={td}>{c.perfil.visitas}</td>
-                      <td style={{ ...td, color: C.suave }}>{cadenciaTexto(c.perfil.cadencia)}</td>
-                      <td style={{ ...td, color: C.suave }} title={fechaHoraTexto(c.ultima_visita || c.creado, zona)}>
+                      <td className="lc-est" style={td}><Chip estado={c.perfil.estado} estados={estados} /></td>
+                      <td className="lc-vis" style={td}>{c.perfil.visitas}</td>
+                      <td className="lc-rit" style={{ ...td, color: C.suave }}>{cadenciaTexto(c.perfil.cadencia)}</td>
+                      <td className="lc-ult" style={{ ...td, color: C.suave }} title={fechaHoraTexto(c.ultima_visita || c.creado, zona)}>
                         {ultimaVezTexto(c.ultima_visita || c.creado, zona)}
                       </td>
-                      <td style={td}>
+                      <td className="lc-car" style={td}>
                         {saldoCorto(c, n)}
                       </td>
                     </tr>
@@ -295,12 +294,13 @@ function DetalleGrupo({ g, d, n, slug, accent, onVerFicha, onVerLista }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <h2 style={{ ...h2, margin: 0, flex: 1 }}>{g.label} · {g.total}</h2>
         <a href={`/${slug}/avisos?grupo=${g.key}`} style={botonPrimarioEnlace(accent)}>
-          <Icono nombre="megafono" tam={16} /> Escribirles
+          <Icono nombre="megafono" tam={16} /> Escribir a {g.contactables}
         </a>
         <button type="button" onClick={() => onVerLista(g.key)} style={botonPequeno}>Ver en la lista</button>
       </div>
-      <p style={{ fontSize: 13, color: C.suave, margin: "8px 0 12px" }}>
-        {g.descripcion} Les llega a {g.contactables} de {g.total}: al resto no, porque no tienen la tarjeta en el teléfono o no quieren promos.
+      <p style={{ fontSize: 13, color: C.suave, margin: "8px 0 12px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span>{g.descripcion}</span>
+        <Info etiqueta="A quién le llega">Un aviso les llega a {g.contactables} de {g.total}: al resto no, porque no tienen la tarjeta en el teléfono o no quieren promos.</Info>
       </p>
       <div style={{ display: "grid", gap: 6 }}>
         {dentro.slice(0, 8).map((c) => (
@@ -318,6 +318,21 @@ function DetalleGrupo({ g, d, n, slug, accent, onVerFicha, onVerLista }) {
   );
 }
 
+// En el móvil cada cliente son dos líneas: nombre y estado arriba; cuándo vino y cómo va, debajo.
+// Visitas y ritmo se quedan para la ficha (se abre al tocar). Antes la tabla se deslizaba de lado.
+const CSS_LISTA = `
+@media (max-width: 759px) {
+  .lista-clientes thead { display: none; }
+  .lista-clientes tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; padding: 11px 0; border-bottom: 1px solid var(--c-borde); align-items: center; }
+  .lista-clientes td { border: 0 !important; padding: 0 !important; }
+  .lista-clientes .lc-cod { grid-row: 1 / span 2; }
+  .lista-clientes .lc-nom { grid-column: 2; grid-row: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .lista-clientes .lc-est { grid-column: 3; grid-row: 1; justify-self: end; }
+  .lista-clientes .lc-vis, .lista-clientes .lc-rit { display: none; }
+  .lista-clientes .lc-ult { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .lista-clientes .lc-car { grid-column: 3; grid-row: 2; justify-self: end; font-size: 13px; color: var(--c-suave); max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
+}
+`;
 const tabla = { width: "100%", borderCollapse: "collapse", fontSize: 14 };
 const tarjetaGrupo = (activa, accent, hay) => ({
   ...panel, padding: 14, textAlign: "left", cursor: hay ? "pointer" : "default",

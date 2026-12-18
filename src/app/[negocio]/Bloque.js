@@ -2,6 +2,7 @@
 
 import Icono from "@/app/Icono";
 import { Interruptor } from "@/app/Interruptor";
+import Info from "@/app/Info";
 import { C, botonPequeno, RADIO, legible } from "@/app/ui";
 
 // ============================================================================
@@ -20,7 +21,9 @@ import { C, botonPequeno, RADIO, legible } from "@/app/ui";
  * @param {object} props
  * @param {string} props.icono       nombre de Icono
  * @param {string} props.titulo
- * @param {React.ReactNode} props.resumen  cómo está ahora, en una línea
+ * @param {React.ReactNode} props.resumen  cómo está ahora, en una línea. SOLO eso: para qué
+ *   sirve o qué pasa al tocarlo va en `ayuda`.
+ * @param {React.ReactNode} [props.ayuda]  la explicación, tras la (?) del título (app/Info.js)
  * @param {{texto:string, icono?:string, onClick:Function}} [props.accion]
  * @param {{on:boolean, onClick:Function, disabled?:boolean}} [props.interruptor]
  *   lo que se enciende y se apaga: el interruptor a la derecha EN VEZ del botón.
@@ -28,7 +31,7 @@ import { C, botonPequeno, RADIO, legible } from "@/app/ui";
  * @param {boolean} [props.falta]    el resumen en rojo: falta ponerlo
  * @param {string} props.accent
  */
-export default function Bloque({ icono, titulo, resumen, accion = null, interruptor = null, abierto = false, falta = false, accent, children = null, primero = false, ...resto }) {
+export default function Bloque({ icono, titulo, resumen = null, ayuda = null, accion = null, interruptor = null, abierto = false, falta = false, accent, children = null, primero = false, ...resto }) {
   return (
     <div {...resto} style={{ padding: "14px 0", borderTop: primero ? "none" : `1px solid ${C.borde}`, scrollMarginTop: 20 }}>
       {/* El botón siempre debajo del resumen, alineado con el texto: al lado
@@ -38,11 +41,14 @@ export default function Bloque({ icono, titulo, resumen, accion = null, interrup
           <Icono nombre={icono} tam={20} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <h2 style={{ fontSize: 14.5, fontWeight: 650, margin: 0 }}>{titulo}</h2>
-          <div style={{ fontSize: 13, color: falta ? C.mal : C.suave, marginTop: 2, lineHeight: 1.35 }}>{resumen}</div>
+          <h2 style={{ fontSize: 14.5, fontWeight: 650, margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ minWidth: 0 }}>{titulo}</span>
+            {ayuda && <Info etiqueta={typeof titulo === "string" ? `Qué es «${titulo}»` : undefined}>{ayuda}</Info>}
+          </h2>
+          {resumen && <div style={{ fontSize: 13, color: falta ? C.mal : C.suave, marginTop: 2, lineHeight: 1.35 }}>{resumen}</div>}
           {accion && (
             <button type="button" onClick={accion.onClick} aria-expanded={children ? abierto : undefined} data-uso={typeof accion.texto === "string" ? accion.texto : typeof titulo === "string" ? titulo : undefined}
-              style={{ ...botonPequeno, display: "inline-flex", alignItems: "center", gap: 6, marginTop: 9 }}>
+              style={{ ...botonPequeno, display: "inline-flex", alignItems: "center", gap: 6, marginTop: 9, minHeight: 40 }}>
               {accion.icono && <Icono nombre={accion.icono} tam={15} />}
               {accion.texto}
             </button>

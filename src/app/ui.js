@@ -165,7 +165,12 @@ export const botonSecundario = {
   cursor: "pointer",
 };
 
-export const botonPequeno = { ...botonSecundario, padding: "0.4rem 0.8rem", fontSize: 13 };
+// En pantalla táctil, alto para un dedo (--toque, en app/layout.js): «Salir», el modo oscuro y
+// los botones de las filas medían 30 px en el móvil. Con ratón siguen compactos.
+export const botonPequeno = {
+  ...botonSecundario, padding: "0.4rem 0.8rem", fontSize: 13,
+  minHeight: "var(--toque, 0px)", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+};
 
 // Radios: TODO lo que se pulsa (botones, pestañas, campos) lleva 10; las filas de
 // lista 12; los paneles 14. Nada de píldoras sueltas al lado de botones cuadrados.

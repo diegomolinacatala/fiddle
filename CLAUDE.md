@@ -91,6 +91,14 @@ comprobar siempre que de verdad desplegó.
   y se apaga, `interruptor` a la derecha en vez del botón). Lo que se pone
   una vez (horario, mapa) va plegado. Nada de títulos, colores o botones distintos
   para cosas del mismo nivel.
+- **Nada de frases grises que explican** (18-12-2026, lo pidió Víctor: se leen una vez y luego solo
+  ocupan). A la vista va CÓMO ESTÁ algo (una palabra, una cifra, un error); el PARA QUÉ sirve va tras
+  la (?) (`app/Info.js`; en una fila, `ayuda` de `Bloque`; en el editor, `texto` de `Apartado`). Se
+  quedan a la vista los avisos de consecuencias (borrar, datos personales, «no se puede deshacer»).
+  Ajustes va en grupos (Tienda, Plan, Accesos, Privacidad).
+- **La ficha de la caja es un bloque por cartilla** (`w/[serial]/WorkerActions.js`): «−», sumar con su
+  cuenta, el premio listo (Dar ahora / Guardar) y sus guardados («Usar») juntos; aguanta tres cartillas
+  con premios en las tres. «Escanear al siguiente» y lo que acaba de pasar flotan abajo.
 - **Encender/apagar = interruptor** (`app/Interruptor.js`), nunca una casilla: una
   casilla vacía no se lee como "apagado".
 - **Nunca la ventana del navegador** (31-10-2026, lo pidió Víctor): ni `window.confirm`, ni

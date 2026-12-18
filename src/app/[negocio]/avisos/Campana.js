@@ -1,5 +1,6 @@
 "use client";
 import { OBJETIVOS } from "@/lib/objetivos";
+import Info from "@/app/Info";
 
 import Icono from "@/app/Icono";
 import { useEffect, useMemo, useState } from "react";
@@ -143,18 +144,18 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
           <strong>{destino.total}</strong> cliente{destino.total === 1 ? "" : "s"} ·{" "}
           <strong style={{ color: destino.contactables ? C.ok : C.mal }}>{destino.contactables}</strong> con la tarjeta en el teléfono y promos
           {destino.total !== destino.contactables && (
-            <span style={{ color: C.tenue }}> · a {destino.total - destino.contactables} no se les puede avisar (sin tarjeta en el teléfono o no quieren promos)</span>
+            <span style={{ color: C.tenue }}> · a {destino.total - destino.contactables} no les llega <Info etiqueta="Por qué no les llega">No tienen la tarjeta en el teléfono o no quieren promos.</Info></span>
           )}
         </p>
 
-        <label style={etiqueta} htmlFor="objetivo">¿Qué quieres conseguir?</label>
+        <label style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 8 }} htmlFor="objetivo">
+          ¿Qué quieres conseguir?
+          <Info etiqueta="Para qué se pregunta">{`Con esto se mide después cuántos volvieron. No cambia cuánto dura el mensaje. No le llega a quien ya recibió una promoción en los últimos ${negocio.pausaAvisos || 7} días.`}</Info>
+        </label>
         <select id="objetivo" style={campo} value={objetivo} onChange={(e) => setObjetivo(e.target.value)}>
           {Object.entries(OBJETIVOS).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
         </select>
-        <p style={{ fontSize: 13, color: C.suave }}>
-          {`El plazo mide las visitas desde el envío. No cambia la duración del mensaje. Se excluye a quienes ya recibieron una promoción en los últimos ${negocio.pausaAvisos || 7} días.`}
-        </p>
-        <label style={{ ...etiqueta, marginTop: 0 }} htmlFor="texto-campana">Lo que leerán en el pase</label>
+        <label style={etiqueta} htmlFor="texto-campana">Lo que leerán en el pase</label>
         <textarea
           id="texto-campana" value={texto} rows={3} placeholder={esTodos ? "Hoy 2x1 en cafés…" : ""}
           onChange={(e) => setTexto(e.target.value.slice(0, max))}
@@ -205,11 +206,6 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
             <p style={{ fontSize: 12.5, color: C.suave, margin: "8px 0 0" }}>
               Lo suyo es mandarlo un {DIAS[sugerida.dia]}{sugerida.hora ? ` hacia las ${horaCorta(sugerida.hora)}` : ""}. Solo se puede
               programar para hoy o mañana: vuelve ese día, o mándalo ya.
-            </p>
-          )}
-          {sePuedeProgramar && (
-            <p style={{ fontSize: 12, color: C.tenue, margin: "8px 0 0" }}>
-              Hoy, hasta que cierres; mañana, de la apertura al primer cierre. Sale en el cuarto de hora elegido. A quién se mira al enviarlo.
             </p>
           )}
         </div>

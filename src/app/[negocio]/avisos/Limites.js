@@ -18,7 +18,7 @@ export default function Limites({ negocio, ocupado, guardar, flash, children }) 
           required value={pausa} onChange={e => setPausa(e.target.value)} />
         <button style={botonPequeno} disabled={ocupado || Number(pausa) === negocio.pausaAvisos}>Guardar</button>
       </form>
-      <p style={{ color: C.suave, fontSize: 14 }}>De 7 a 30 días. Cuentan las manuales, automáticas y programadas. Los puntos y premios de caja siguen llegando al momento.</p>
+      <p style={{ color: C.suave, fontSize: 14 }}>De 7 a 30 días. Los puntos y premios de caja no cuentan.</p>
       <ul style={{ color: C.suave, fontSize: 14 }}>{children}</ul>
     </section>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Info from "@/app/Info";
 import Icono from "@/app/Icono";
 import {
   actividadDelRango, diaCompleto, zonaDe, diaCortoTexto, MODOS, periodoDe, periodoDeFechas, moverPeriodo,
@@ -173,13 +174,12 @@ export default function Actividad({ d, n, slug, accent, onVerFicha }) {
           />
         </div>
 
-        <h2 style={{ ...h2, margin: "18px 0 4px" }}>{nombrePeriodo(periodo, hoy)}</h2>
-        <p style={{ fontSize: 13, color: C.suave, margin: "0 0 14px" }}>
-          {unDia
-            ? "Cada punto debería ser una compra: compara estas cifras con los tickets del día. Si no cuadran, abajo está cada movimiento con su hora para encontrar cuál."
-            : "Cada punto debería ser una compra: compara estas cifras con los tickets de esos días. Si uno no cuadra, tócalo abajo para ver sus movimientos."}
-          {antes && <> Las flechas, frente a {textoComparacion(periodo, anterior, hoy)}.</>}
-        </p>
+        <h2 style={{ ...h2, margin: "18px 0 14px", display: "flex", alignItems: "center", gap: 8 }}>
+          {nombrePeriodo(periodo, hoy)}
+          <Info etiqueta="Para qué sirve">
+            Cada punto debería ser una compra: compara estas cifras con los tickets. Si no cuadran, abajo está cada {unDia ? "movimiento con su hora" : "día: tócalo para ver sus movimientos"}.
+          </Info>
+        </h2>
 
         {!completo ? (
           <p style={nota}>

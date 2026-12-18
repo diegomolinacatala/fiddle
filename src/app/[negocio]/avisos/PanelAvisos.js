@@ -104,9 +104,6 @@ export default function PanelAvisos({ slug, inicial }) {
               </button>
               <h2 style={{ ...h2, margin: 0 }}>Reglas a medida</h2>
             </div>
-            <p style={{ margin: 0, color: C.suave, fontSize: 13.5, lineHeight: 1.45 }}>
-              Para algo muy concreto: a quién, cuántos días, a qué hora, qué días y qué dice. Salen después de las metas y con los mismos topes (como mucho un aviso por semana a cada cliente).
-            </p>
             <div role="tablist" style={{ display: "flex", gap: 8 }}>
               {[["reglas", "Automáticas"], ["programados", "Programadas"]].map(([id, t]) => (
                 <button key={id} type="button" role="tab" aria-selected={medida === id} onClick={() => setMedida(id)} style={solapa(medida === id, accent)}>{t}</button>

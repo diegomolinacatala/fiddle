@@ -67,9 +67,6 @@ export default function GrabarTag({ url, accent }) {
           <button onClick={grabar} style={{ ...botonPrimario(accent), display: "inline-flex", alignItems: "center", gap: 8 }}>
             <Icono nombre="nfc" tam={18} /> Grabar un tag con este móvil
           </button>
-          <p style={{ fontSize: 12, color: C.suave, margin: "8px 0 0" }}>
-            Graba esta URL en el tag. Cualquier teléfono que lo toque recibirá su tarjeta.
-          </p>
         </>
       )}
       {estado === "hecho" && <div role="status" style={{ ...aviso(true), marginTop: 10 }}>Tag grabado. Pruébalo acercando otro móvil.</div>}

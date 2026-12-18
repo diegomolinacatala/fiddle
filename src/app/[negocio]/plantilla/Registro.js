@@ -63,9 +63,7 @@ export default function Registro({ movimientos, filas, codigoDe, dias, accent, s
       <h2 style={{ ...h2, margin: "18px 0 4px" }}>
         {quien ? nombreDe(quien) : "Todo el equipo"}, {lista.length} {lista.length === 1 ? "movimiento" : "movimientos"}
       </h2>
-      <p style={{ fontSize: 13, color: C.suave, margin: "0 0 14px" }}>
-        Del más reciente al más antiguo. {fuera > 0 ? `${fuera} con la tienda cerrada según el horario, marcados.` : "Ninguno con la tienda cerrada."}
-      </p>
+      {fuera > 0 && <p style={{ fontSize: 13, color: C.suave, margin: "0 0 14px" }}>{fuera} con la tienda cerrada, marcados.</p>}
 
       {!lista.length ? (
         <p style={nota}>No hay movimientos en estos {dias} días{quien ? " de esta persona" : ""}.</p>

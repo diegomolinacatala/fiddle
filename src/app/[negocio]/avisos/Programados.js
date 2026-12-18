@@ -106,11 +106,11 @@ export default function Programados({ slug, datos, onDatos, flash, semilla = nul
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <p style={{ ...panel, margin: 0, fontSize: 13.5, color: C.suave, padding: "12px 14px" }}>
-        Un mensaje que sale <strong style={{ color: C.texto }}>cuando tú digas</strong>: un día concreto o uno a la semana, a todos o
-        a un grupo. Sale solo con la tienda abierta y con los avisos automáticos encendidos (pestaña Automáticos)
-        {!n.avisosActivos && <strong style={{ color: C.mal }}> — ahora están apagados: no saldrá ninguno solo</strong>}.
-      </p>
+      {!n.avisosActivos && (
+        <p style={{ ...panel, margin: 0, fontSize: 13.5, color: C.mal, padding: "12px 14px" }}>
+          Los avisos automáticos están apagados (pestaña Automáticas): no saldrá ninguno solo.
+        </p>
+      )}
 
       {programados.map((r) => (
         <Regla key={r.id} regla={r} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
@@ -230,7 +230,6 @@ function EditorProgramado({ inicial, negocio, grupos, contextos, envios, topes, 
           )}
           {pasado && <p style={{ ...ayuda, color: C.mal }}>Ese día ya ha pasado.</p>}
           {diaCerrado && <p style={{ ...ayuda, color: C.mal }}>Ese día la tienda cierra: no saldría.</p>}
-          <p style={ayuda}>Solo con la tienda abierta: si a esa hora aún no ha abierto, sale al abrir.</p>
 
           <TextoAviso id={`pt-${r.id}`} valor={r.texto} onChange={(v) => set("texto", v)} vars={vars} ejemplo={varsDeEjemplo(r, negocio)}
             encajan={encajan} quien={muestra?.vars.nombre || null} accent={accent} />

@@ -169,6 +169,8 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
             <div data-recorrido="escanear" style={{ marginTop: 16 }}><QrScanner accent={accent} /></div>
 
             {/* Si el QR no se lee: el código de debajo, en una fila corta. */}
+            {/* El ejemplo, muy claro: en oscuro parecía un código ya escrito. */}
+            <style>{`#codigo-caja::placeholder { color: var(--c-tenue); opacity: .4; font-weight: 500; }`}</style>
             <form onSubmit={abrir} data-recorrido="codigo" style={{ ...panel, ...filaCodigo }}>
               <label htmlFor="codigo-caja" style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3, color: C.suave }}>
                 ¿No lee el QR?<br /><span style={{ color: C.texto, fontWeight: 600 }}>Código de la tarjeta</span>
@@ -177,7 +179,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
                 id="codigo-caja"
                 value={valor}
                 onChange={(e) => { setValor(e.target.value.toUpperCase()); setError(null); }}
-                placeholder="K7M"
+                placeholder="ABC"
                 maxLength={3}
                 autoCapitalize="characters"
                 autoCorrect="off"

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Icono from "@/app/Icono";
+import Info from "@/app/Info";
 import Bloque from "../Bloque";
 import TextoAviso from "./TextoAviso";
 import { EstadoReloj } from "./Automaticos";
@@ -83,13 +84,14 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 14 }}>
-      <div>
-        <h2 style={{ ...h2, margin: "0 0 4px", fontSize: "1.05rem" }}>¿Qué quieres conseguir?</h2>
-        <p style={{ margin: 0, color: C.suave, fontSize: 14, lineHeight: 1.45 }}>
-          Enciende lo que quieras y fiddle se encarga del resto: a cada cliente le llega justo antes de la hora a la que suele venir (y, si siempre viene los mismos días, uno de esos días), con la tienda abierta y como mucho un aviso por semana.
-        </p>
-      </div>
+    // Estrecho a propósito: a todo el ancho del ordenador, cada fila era una línea de 1100 px.
+    <div style={{ display: "grid", gap: 14, maxWidth: 720 }}>
+      <h2 style={{ ...h2, margin: 0, fontSize: "1.05rem", display: "flex", alignItems: "center", gap: 8 }}>
+        ¿Qué quieres conseguir?
+        <Info etiqueta="Cómo funcionan">
+          Enciende lo que quieras y fiddle se encarga del resto: a cada cliente le llega justo antes de la hora a la que suele venir (y, si siempre viene los mismos días, uno de esos días), con la tienda abierta y como mucho un aviso por semana. Si alguien encaja en dos, le llega el de más arriba; cada uno, una sola vez hasta que vuelve a pasar por caja.
+        </Info>
+      </h2>
 
       <LineaHorario slug={slug} n={n} />
       {alguna && <EstadoReloj ultimo={datos.reloj.ultimo} aMano={false} />}
@@ -105,22 +107,21 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
             <Bloque
               key={regla.id} primero={i === 0} icono={m.icon} titulo={m.titulo} accent={accent} abierto={abierto}
               interruptor={{ on: regla.activa, onClick: () => alternar(regla), disabled: Boolean(ocupado) }}
+              ayuda={m.frase}
               resumen={(
                 <>
-                  <span style={{ display: "block" }}>{m.frase}</span>
-                  <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 6 }}>
-                    <span style={cita}>«{renderTexto(regla.texto, vars)}»</span>
-                    {!abierto && (
-                      <button type="button" onClick={() => abrirTexto(regla)} aria-label={`Cambiar el texto de «${m.titulo}»`} title="Cambiar el texto" style={lapiz(accent)}>
-                        <Icono nombre="editar" tam={14} />
-                      </button>
-                    )}
-                  </span>
-                  <span style={{ display: "block", marginTop: 6, color: C.tenue, fontSize: 12.5 }}>
-                    {regla.activa
-                      ? llegaria ? `Encendido · ahora le llegaría a ${llegaria}` : "Encendido · ahora mismo no le toca a nadie"
-                      : llegaria ? `Apagado · le llegaría a ${llegaria}` : "Apagado"}
-                  </span>
+                  {/* Lo que le llega, como lo verá: un globo de aviso, y se toca para cambiarlo. */}
+                  {!abierto && (
+                    <button type="button" onClick={() => abrirTexto(regla)} aria-label={`Cambiar el texto de «${m.titulo}»`} title="Cambiar el texto" style={globo}>
+                      <span style={{ flex: 1, minWidth: 0 }}>{renderTexto(regla.texto, vars)}</span>
+                      <span style={{ color: legible(accent), display: "inline-flex", flexShrink: 0 }}><Icono nombre="editar" tam={14} /></span>
+                    </button>
+                  )}
+                  {llegaria > 0 && (
+                    <span style={{ display: "block", marginTop: 6, color: C.tenue, fontSize: 12.5 }}>
+                      {regla.activa ? `Ahora le llegaría a ${llegaria}` : `Le llegaría a ${llegaria}`}
+                    </span>
+                  )}
                 </>
               )}
             >
@@ -134,9 +135,7 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
         })}
       </section>
 
-      <p style={{ margin: "4px 0 0", color: C.tenue, fontSize: 12.5, lineHeight: 1.5 }}>
-        Si alguien encaja en dos, le llega el de más arriba. Cada uno, una sola vez hasta que vuelve a pasar por caja.
-        {" "}
+      <p style={{ margin: "4px 0 0", color: C.tenue, fontSize: 12.5 }}>
         <button type="button" onClick={onMedida} style={enlaceDiscreto}>Reglas a medida</button>
       </p>
     </div>
@@ -167,7 +166,7 @@ export function LineaHorario({ slug, n }) {
     <p style={linea}>
       <Icono nombre="reloj" tam={16} />
       {n.horario ? (
-        <span>Solo salen con la tienda abierta: <strong style={{ color: C.texto, fontWeight: 600 }}>{resumenHorario(n.horario)}</strong>.</span>
+        <span title="Los avisos solo salen con la tienda abierta"><strong style={{ color: C.texto, fontWeight: 600 }}>{resumenHorario(n.horario)}</strong></span>
       ) : (
         <span><strong style={{ color: C.texto, fontWeight: 600 }}>Sin horario no sale ninguno solo.</strong> Pon cuándo abre la tienda.</span>
       )}
@@ -182,11 +181,11 @@ const linea = {
   display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: 0, fontSize: 13.5, color: C.suave,
   padding: "10px 13px", border: `1px solid ${C.borde}`, borderRadius: RADIO.boton, background: C.panel,
 };
-const cita = { color: C.texto, fontStyle: "italic" };
-const lapiz = (accent) => ({
-  display: "inline-grid", placeItems: "center", width: 26, height: 26, borderRadius: 8, border: `1px solid ${C.borde}`,
-  background: C.panel, color: legible(accent), cursor: "pointer", padding: 0,
-});
+const globo = {
+  display: "flex", alignItems: "center", gap: 10, width: "100%", maxWidth: 460, marginTop: 6, minHeight: 40,
+  padding: "8px 12px", borderRadius: "4px 14px 14px 14px", border: `1px solid ${C.borde}`, background: C.panelSuave,
+  color: C.texto, font: "inherit", fontSize: 13.5, textAlign: "left", cursor: "pointer",
+};
 const enlaceDiscreto = {
   background: "none", border: "none", padding: 0, font: "inherit", color: C.tenue, textDecoration: "underline", cursor: "pointer",
 };

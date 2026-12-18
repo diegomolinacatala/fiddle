@@ -20,6 +20,14 @@ const base = `${hojaDeColores}
          font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
          -webkit-font-smoothing: antialiased; }
   input, button, textarea, select { font: inherit; }
+  @media (pointer: coarse) { :root { --toque: 42px; } }
+  /* Los desplegables, con nuestra flecha y no la del navegador (la lista al abrirlos sí es
+     la del sistema: en el móvil es la rueda de siempre, que es lo que se espera). */
+  select { -webkit-appearance: none; appearance: none; padding-right: 2.1rem !important; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%238b929e' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important;
+    background-repeat: no-repeat !important; background-position: right .75rem center !important; background-size: 12px 8px !important; }
+  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; min-height: 2.5rem; }
+  input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { opacity: .55; cursor: pointer; }
   a { color: inherit; }
   :focus-visible { outline: 2px solid ${C.azul}; outline-offset: 2px; }
   summary { list-style-position: outside; }

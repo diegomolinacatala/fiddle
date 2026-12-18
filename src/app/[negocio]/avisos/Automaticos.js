@@ -140,7 +140,7 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
       <p style={{ ...lineaHorario }}>
         <Icono nombre="reloj" tam={16} />
         {n.horario ? (
-          <span>Solo salen con la tienda abierta: <strong style={{ color: C.texto, fontWeight: 600 }}>{resumenHorario(n.horario)}</strong>.</span>
+          <span title="Los avisos solo salen con la tienda abierta"><strong style={{ color: C.texto, fontWeight: 600 }}>{resumenHorario(n.horario)}</strong></span>
         ) : (
           <span><strong style={{ color: C.texto, fontWeight: 600 }}>Sin horario no sale ninguno solo.</strong> Pon cuándo abre la tienda; mientras, «Enviar ahora» sí funciona.</span>
         )}
@@ -204,7 +204,7 @@ export function EstadoReloj({ ultimo, aMano = true }) {
     return (
       <p style={{ ...lineaHorario, color: C.ok, background: C.okFondo, borderColor: C.okBorde }}>
         <Icono nombre="check" tam={16} />
-        Funcionando: se revisan solos cada 15 minutos. Último repaso {minutos < 1 ? "hace un momento" : `hace ${minutos} min`}.
+        Funcionando · último repaso {minutos < 1 ? "hace un momento" : `hace ${minutos} min`}.
       </p>
     );
   }

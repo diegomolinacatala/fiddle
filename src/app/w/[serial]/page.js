@@ -15,7 +15,7 @@ import { negocioDeTarjeta } from "@/lib/tarjeta";
 import SetNombre from "./SetNombre";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
-import { C, pagina, chipCodigo, botonSecundario } from "@/app/ui";
+import { C, pagina, chipCodigo } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
 
 export const runtime = "nodejs";
@@ -120,8 +120,9 @@ export default async function Page({ params }) {
               {cliente.visitas ? `${cliente.visitas} ${cliente.visitas === 1 ? "visita" : "visitas"}` : "Primera visita"}
               {cliente.premios > 0 && !e.esCupon ? ` · ${cliente.premios} ${cliente.premios === 1 ? "premio canjeado" : "premios canjeados"}` : ""}
             </div>
-            {ultimoSelloLinea && (
-              <div style={{ fontSize: 12, color: C.tenue, marginTop: 1 }} title={fechaHoraTexto(ultimoSello.ts, zonaDe(n))}>{ultimoSelloLinea}</div>
+            {/* Con su hueco aunque no haya nada: aparece con el primer punto y, sin él, empujaba los botones. */}
+            {!e.esCupon && (
+              <div style={{ fontSize: 12, color: C.tenue, marginTop: 1, minHeight: 16 }} title={ultimoSello ? fechaHoraTexto(ultimoSello.ts, zonaDe(n)) : undefined}>{ultimoSelloLinea || "\u00a0"}</div>
             )}
           </div>
         </div>
@@ -133,10 +134,6 @@ export default async function Page({ params }) {
           negocio={{ ...negocioDeTarjeta(n), acciones: n.acciones, caja: n.caja }}
           volver={`/${n.slug}/caja?escanear=1`}
         />
-
-        <a href={`/${n.slug}/caja?escanear=1`} style={siguiente}>
-          <Icono nombre="camara" tam={18} /> Escanear al siguiente
-        </a>
 
         {n.caja.nombre && <SetNombre serial={serial} nombre={cliente.nombre} />}
 
@@ -184,9 +181,4 @@ const atiende = { ...volver, gap: 5, fontSize: 13, padding: "0 10px", borderRadi
 const plegable = {
   display: "flex", alignItems: "center", gap: 8, cursor: "pointer", listStyle: "none", padding: "10px 2px",
   fontSize: 12, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8, borderBottom: `1px solid ${C.borde}`,
-};
-const siguiente = {
-  ...botonSecundario,
-  display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-  marginTop: 10, textDecoration: "none", minHeight: 46,
 };
