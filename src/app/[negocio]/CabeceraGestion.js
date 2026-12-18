@@ -4,6 +4,7 @@ import BotonTema from "@/app/BotonTema";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
 import { BotonAyuda } from "@/app/Recorrido";
+import { BotonNovedad } from "@/app/Novedad";
 import { titulo, solapa, C, tinte } from "@/app/ui";
 
 // Cuatro pestañas, una por pregunta, y cada cosa en UNA de ellas:
@@ -45,6 +46,7 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <BotonNovedad pantalla="manager" vista={negocio.novedadVista !== false} accent={accent} />
           {ayuda && <BotonAyuda />}
           <BotonTema />
           <LogoutButton negocio={slug} />

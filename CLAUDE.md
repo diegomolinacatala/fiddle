@@ -999,6 +999,13 @@ Ver [.claude/rules/crm-ventas.md](.claude/rules/crm-ventas.md) (se carga sola al
   cobertura: «Entrando…» en gris y quieto parecía la página rota. Si varios botones comparten un
   `ocupado`, gira solo el que se tocó (`ocupado` dice qué espera, no solo que algo espera). Si
   el botón lleva a otra página, sigue girando hasta que llega: no se apaga tras el `router.push`.
+- **«Esta pantalla ha cambiado»** (`lib/novedades.js`, `app/Novedad.js`, 18-12-2026): cuando se rehace
+  una pantalla del personal, una ventana con un dibujo y pocas líneas de qué hay nuevo (cada una se abre
+  para saber más y puede llevar a su sitio). En el panel del dueño sale sola UNA vez a quien ya lo usaba;
+  en la caja no sale sola (hay un cliente delante). Después queda el destello de la cabecera
+  (`BotonNovedad`), que late hasta que alguien la abre y sigue ahí hasta `hasta` para volver a verla. Se
+  apunta por usuario en `tutoriales`, como el recorrido; quien llega nuevo no la ve sola (cerrar el
+  recorrido la da por vista). Otra tanda de cambios = otra `clave`, otro `hasta` y otros textos.
 - **Recorrido de bienvenida** (`app/Recorrido.js`): cada paso señala un elemento con
   `data-recorrido="<ancla>"`. Mover o quitar ese atributo no rompe nada visible: el paso
   se salta en silencio. Al tocar manager o caja, mirar que las anclas siguen.

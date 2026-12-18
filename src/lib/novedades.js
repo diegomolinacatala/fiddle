@@ -1,0 +1,78 @@
+// «Esta pantalla ha cambiado» (18-12-2026, lo pidió Víctor al rehacer la ficha de la caja
+// y el editor: quien ya las usaba se las encontraba distintas sin que nadie se lo dijera).
+//
+// Como lo hacen otras apps: una ventana con un dibujo y cuatro líneas de qué hay nuevo,
+// que se lee o se cierra sin más. Cada línea se abre para saber más y, si lleva `ir`,
+// lleva a su sitio. Sale UNA vez a quien ya usaba la pantalla; después queda un destello
+// en la cabecera (hasta `hasta`) para volver a verla: el compañero del otro turno, o el
+// dueño que la cerró sin leer.
+//
+// Se apunta como los recorridos de bienvenida, por usuario y en la misma tabla
+// (`tutoriales`, con la clave de aquí en `recorrido`): sin tabla nueva. Quien todavía
+// no ha visto el recorrido no conoció lo de antes: al cerrarlo, la novedad queda vista
+// con él (/api/tutorial) y nunca le sale sola.
+//
+// Sin imports del servidor: lo leen la pantalla (app/Novedad.js) y lib/tutorial.js.
+//
+// Otra tanda de cambios en la misma pantalla = otra `clave` (la vieja se queda en la
+// base, sin estorbar), otro `hasta` y otros textos. Una pantalla nueva = una entrada,
+// su dibujo en app/Novedad.js y pintarla donde su página ya sabe si se vio (`vistoDe`).
+// `ir` es la ruta dentro de la tienda («avisos» → /<slug>/avisos).
+export const NOVEDADES = {
+  manager: {
+    clave: "manager:2026-12",
+    hasta: "2027-02-15",
+    dibujo: "tarjeta",
+    titulo: "Tu panel tiene cosas nuevas",
+    cambios: [
+      {
+        titulo: "Editar la tarjeta es más fácil",
+        texto: "Cinco pestañas al lado de tu tarjeta: Premios, Puntos, Color, Marca y Más. Tocas un trozo de la tarjeta y te lleva a la suya.",
+        ir: "manager", irTexto: "Ir a Tienda",
+      },
+      {
+        titulo: "Más dibujos para tus puntos",
+        texto: "Té de burbujas, zumo, cóctel, pan, donut, magdalena, taco, patatas, ramen, sushi… y los de siempre, redibujados. Están en Editar → Premios.",
+      },
+      {
+        titulo: "Los avisos van solos",
+        texto: "Cuatro metas, cada una con su interruptor: que recojan sus premios, que completen la tarjeta, que vuelvan y recuperar a quien deja de venir. El cuándo lo elige fiddle.",
+        ir: "avisos", irTexto: "Ir a Avisos",
+      },
+      {
+        titulo: "Menos letra en pantalla",
+        texto: "Las explicaciones están tras la (?) de cada cosa, y Ajustes va en grupos: Tienda, Plan, Accesos y Privacidad.",
+        ir: "ajustes", irTexto: "Ir a Ajustes",
+      },
+    ],
+  },
+  caja: {
+    clave: "caja:2026-12",
+    hasta: "2027-02-15",
+    dibujo: "ficha",
+    titulo: "La caja ha cambiado",
+    cambios: [
+      {
+        titulo: "Un bloque por cada tarjeta de puntos",
+        texto: "En la ficha del cliente, cada una lleva lo suyo junto: sumar, el «−» para corregir, el premio listo y los que tiene guardados.",
+      },
+      {
+        titulo: "El nombre se escribe arriba",
+        texto: "Tocas donde pone «Añadir nombre» (o el nombre que ya tiene) y escribes. Se guarda solo al salir del campo.",
+      },
+      {
+        titulo: "Ajustes de este móvil",
+        texto: "Aquí abajo: que la ficha vuelva sola al escáner y el modo oscuro. Son de cada móvil, no de la tienda.",
+      },
+    ],
+  },
+};
+
+/** Las claves que se pueden apuntar como vistas. */
+export const CLAVES_DE_NOVEDAD = Object.values(NOVEDADES).map((n) => n.clave);
+
+/** ¿Sigue a la vista el destello de la cabecera? Pasada su fecha, la novedad ya no lo es. */
+export const novedadVigente = (pantalla, ahora = Date.now()) => {
+  const n = NOVEDADES[pantalla];
+  return Boolean(n) && ahora < Date.parse(`${n.hasta}T00:00:00Z`);
+};

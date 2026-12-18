@@ -8,6 +8,7 @@ import LogoutButton from "@/app/LogoutButton";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
 import Recorrido from "@/app/Recorrido";
+import Novedad, { BotonNovedad } from "@/app/Novedad";
 import AjustesRapidos from "./AjustesRapidos";
 import { useInstalar } from "@/app/instalable";
 import { normalizarCodigo } from "@/lib/codigo";
@@ -29,7 +30,7 @@ import EstiloModerno from "@/app/EstiloModerno";
 // La tienda, si hay alguien en la plantilla y si ya vio el recorrido llegan de la
 // página (en el servidor). Antes la caja los pedía al abrirse: tres funciones de
 // Vercel más cada vez, y la caja se abre tras cada cliente.
-export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = null }) {
+export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVista = true, cupo = null }) {
   const { negocio } = useParams();
   const router = useRouter();
   const n = inicial;
@@ -134,6 +135,8 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
             </div>
           </div>
           <div style={{ position: "relative", display: "flex", gap: 8, alignItems: "center" }}>
+            {/* Qué ha cambiado en la caja: late hasta que alguien lo abre, y sigue ahí para el del otro turno. */}
+            {!eligiendo && <BotonNovedad pantalla="caja" vista={novedadVista} accent={accent} />}
             <LogoutButton negocio={negocio} rol="caja" />
             {/* Tarjetas en uso del plan Gratis, solo cerca del límite: discreto, en la
                 esquina bajo los botones (sin quitarle sitio al nombre), que es el móvil
@@ -215,6 +218,8 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, cupo = nul
         )}
         {/* El recorrido espera a que se elija quién atiende: sin escáner no hay nada que señalar. */}
         {!eligiendo && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} />}
+        {/* No sale sola: en el mostrador hay un cliente delante. La abre el destello de arriba. */}
+        <Novedad pantalla="caja" accent={accent} vista={novedadVista} />
       </div>
     </main>
   );

@@ -223,7 +223,7 @@ alter table invitaciones add column if not exists alcance text not null default 
 create table if not exists tutoriales (
   usuario   text not null,
   negocio   text not null,                 -- para borrarlos con la tienda
-  recorrido text not null,                 -- "manager" | "caja"
+  recorrido text not null,                 -- "manager" | "caja", o la clave de una novedad (lib/novedades.js)
   visto     timestamptz not null default now(),
   primary key (usuario, recorrido)
 );
