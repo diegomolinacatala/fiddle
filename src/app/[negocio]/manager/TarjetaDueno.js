@@ -136,7 +136,7 @@ export default function TarjetaDueno({ slug, negocio, tarjeta, accent, flash }) 
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: "block", fontSize: 14, fontWeight: 650 }}>Tu tarjeta de dueño</span>
           <span style={{ display: "block", fontSize: 12.5, color: C.suave, marginTop: 2, lineHeight: 1.35 }}>
-            {tarjeta.instalada ? resumenRecibir(recibir) : "El resumen de cada semana y avisos para ti, en tu Wallet."}
+            {tarjeta.instalada ? resumenRecibir(recibir) : "Sin instalar"}
           </span>
         </span>
         <span aria-hidden style={{ color: C.tenue, display: "inline-flex", transform: `rotate(${abierta ? -90 : 90}deg)`, transition: "transform .18s" }}>

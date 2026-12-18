@@ -22,7 +22,7 @@ import { C, botonSecundario } from "@/app/ui";
 
 export const RECORRIDOS = {
   manager: [
-    { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar tarjeta» tocas cualquier parte de ella (logo, colores, puntos, premio) y la cambias. Al guardar, cambia en todos los teléfonos." },
+    { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar» cambias sus premios, cómo se cuentan los puntos, los colores y el logo. Al guardar, cambia en todos los teléfonos." },
     { ancla: "botones-caja", titulo: "Lo que puede hacer la caja", texto: "Lo que ve quien atiende al escanear una tarjeta. En «Editar vista de caja» eliges sus botones y lo pruebas antes de guardar." },
     { ancla: "ubicacion", titulo: "Dónde está la tienda", texto: "«Elegir en el mapa» y pon el punto en tu puerta. Cuando un cliente pase cerca, el iPhone le saca la tarjeta en la pantalla de bloqueo." },
     { ancla: "vista-previa", titulo: "Así la ve el cliente", texto: "Así queda la tarjeta en Apple y Google. Para ver una tarjeta concreta, busca su código en Clientes y abre «Ver tarjeta» en su ficha." },

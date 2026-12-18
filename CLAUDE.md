@@ -96,6 +96,9 @@ comprobar siempre que de verdad desplegó.
   la (?) (`app/Info.js`; en una fila, `ayuda` de `Bloque`; en el editor, `texto` de `Apartado`). Se
   quedan a la vista los avisos de consecuencias (borrar, datos personales, «no se puede deshacer»).
   Ajustes va en grupos (Tienda, Plan, Accesos, Privacidad).
+- **La cabecera de la ficha de la caja es UNA fila** (18-12-2026): volver, el código y el nombre,
+  que es un campo (`SetNombre.js`: vacío invita a escribir, se guarda al salir o con Intro, sin
+  botón). Ni el nombre de la tienda ni «premios canjeados»: quien atiende trabaja allí.
 - **La ficha de la caja es un bloque por cartilla** (`w/[serial]/WorkerActions.js`): «−», sumar con su
   cuenta, el premio listo (Dar ahora / Guardar) y sus guardados («Usar») juntos; aguanta tres cartillas
   con premios en las tres. «Escanear al siguiente» y lo que acaba de pasar flotan abajo.
@@ -105,6 +108,13 @@ comprobar siempre que de verdad desplegó.
   `alert`, ni `prompt`. Se ve distinta en cada móvil y parece un error. Para preguntar,
   `await confirmar({ titulo, texto, si, peligro, accent })` de `app/Dialogo.js` (devuelve
   true/false como confirm); para un texto que copiar a mano, `ensenarParaCopiar`.
+- **El editor de la tarjeta es UNO, con cinco pestañas** (18-12-2026, lo pidió Víctor: rehecho
+  parecido a «Diseña tu tarjeta» de la web): Premios, Puntos, Color, Marca y Más, al lado de la
+  tarjeta; tocar un trozo de ella lleva a su pestaña (`PESTANA_DE`). Ya no hay «paso a paso» ni
+  «personalización avanzada». **Pocas opciones y buenas**: no se ofrecen plantillas (en su sitio,
+  las `PALETAS` de la web; los diseños de un kit de marca siguen), ni más casillas que círculo y
+  redondeado, ni más fondos que liso y degradado (`*_OFRECIDAS`). Lo guardado con algo retirado se
+  sigue pintando y sale elegido mientras esté puesto. Antes de añadir una opción, que no sea un adorno.
 - **Lo que se VE en la tarjeta se cambia tocándolo en ella**: Tienda → "Editar tarjeta"
   (`manager/EditorTarjeta.js`). Cada trozo de `PaseVista` abre su panel (`seccionDe`).
   Un dato nuevo del pase = su control en ese panel, no un campo suelto en Tienda. Enseña
@@ -518,7 +528,8 @@ no es una plantilla cerrada: es `marca` + `texto` + `forma` + `banda` + `modo`,
 y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
 
 - **Añadir una marca** = una entrada en `DIBUJOS` (SVG de un color en un lienzo
-  512x512). Sale sola en el logo, el icono, los sellos, el modo relleno y el
+  512x512), con la tinta CENTRADA en el lienzo (el modo relleno coloca por el centro del cuadrado)
+  y con huecos que separen sus piezas: un bloque macizo no se lee a 30 px. Sale sola en el logo, el icono, los sellos, el modo relleno y el
   selector del admin. Si se usa en modo relleno, añadirla también a `CAJA` con su tinta
   de arriba abajo Y de lado a lado (`[y0, y1, x0, x1]`, rasterizándola): el ancho coloca
   en fila los premios guardados.
@@ -580,9 +591,10 @@ y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
   son estilos que solo salen en su editor (`estilosDelKit`; a los demás, `ESTILOS_GENERALES`),
   y su logo en vector va en `lib/apple/marcasPropias.js` (fuera de `MARCAS`). La Delicantería
   tiene el suyo: el grano y la D de `docs/marca`, nunca redibujados a ojo.
-- **Predeterminados y Tuyos** (editor de la tarjeta, `lib/propios.js`): en cada sitio
-  donde se elige algo, dos cajones. «Predeterminados» es lo de todos (`MARCAS`,
-  `ESTILOS_GENERALES`, `BANDAS`) y NUNCA lleva nada de un kit. «Tuyos» es su kit y lo
+- **Lo de todos y lo de la tienda, en UNA rejilla** (editor de la tarjeta, `lib/propios.js`;
+  18-12-2026: antes eran dos cajones, «Predeterminados» y «Tuyos», y dos páginas de iconos):
+  donde se elige un dibujo o un fondo, lo suyo va delante, luego lo de todos (`MARCAS`, `BANDAS`)
+  y al final el «+» para subir. Lo de todos NUNCA lleva nada de un kit. Lo suyo es su kit y lo
   que ha subido la tienda (`config.propios`): imágenes de logo, **iconos propios**
   (`tema.marca = "propia:<id>"`, valen de logo y dentro de los sellos) y **fotos de
   banda** (`tema.banda = "foto"` + `tema.fondoFoto`). Que sea solo suyo lo decide el

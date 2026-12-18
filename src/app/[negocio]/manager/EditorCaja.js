@@ -132,16 +132,17 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
             </div>
           )}
           <div style={telefono}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 14px" }}>
-              <span style={{ ...chipCodigo(accent), fontSize: 18, padding: "4px 10px" }}>ABC</span>
-              <div>
-                <div style={{ fontSize: 18, fontWeight: 600 }}>Marta</div>
-                <div style={{ fontSize: 13, color: C.suave }}>9 visitas{esCupon ? "" : " · 2 premios canjeados"}</div>
+            {/* Como la cabecera de la ficha (w/[serial]/page.js): con «Apuntar el nombre», el nombre es un campo. */}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 12px" }}>
+              <span aria-hidden style={{ color: C.suave, display: "inline-flex" }}><Icono nombre="volver" tam={18} /></span>
+              <span style={{ ...chipCodigo(accent), fontSize: 16, padding: "4px 9px" }}>ABC</span>
+              <div style={{ minWidth: 0, flex: 1, lineHeight: 1.25 }}>
+                <div style={{ fontSize: 16, fontWeight: 600, ...(caja.nombre ? { padding: "5px 9px", border: `1px solid ${C.bordeFuerte}`, borderRadius: 9, background: C.panel, color: C.tenue } : null) }}>{caja.nombre ? "Añadir nombre" : "9 visitas"}</div>
+                <div style={{ fontSize: 12, color: C.tenue, paddingLeft: caja.nombre ? 9 : 0 }}>{caja.nombre ? "9 visitas · " : ""}Último punto hace 12 min</div>
               </div>
             </div>
             {/* La caja de verdad, sin guardar: lo que se pulse aquí no le pasa a nadie. */}
             <TarjetaCaja key={`${vuelta}-${ejemplo}`} serial="ejemplo" inicial={cliente} negocio={borrador} demo />
-            {caja.nombre && <div style={fantasma}>Nombre del cliente · Guardar</div>}
             {caja.historial && <div style={fantasma}>Actividad (plegada): al abrirla, cada punto con su fecha y hora</div>}
           </div>
         </section>

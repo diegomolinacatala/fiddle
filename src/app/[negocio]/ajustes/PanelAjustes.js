@@ -141,6 +141,8 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
           />
         </Grupo>
 
+        {/* Plan y Privacidad comparten columna: sueltos, Privacidad caía sola a otra fila. */}
+        <div style={{ display: "grid", gap: 22, minWidth: 0 }}>
         {plan && (
           <Grupo titulo="Plan">
             <Bloque
@@ -154,6 +156,20 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             />
           </Grupo>
         )}
+
+        {/* Privacidad es de la cuenta, no de la tarjeta: por eso aquí y no en Tienda. */}
+        <Grupo titulo="Privacidad">
+          <Bloque
+            primero accent={accent} icono="candado" titulo="Los datos de tus clientes"
+            falta={!legalCompleto(n.legal)}
+            resumen={legalCompleto(n.legal)
+              ? (n.legal.email ? `Contacto en el aviso: ${n.legal.email}` : "Tus datos legales están en el aviso")
+              : "Faltan tus datos legales (razón social, NIF y email): se ponen con el contrato"}
+            ayuda={`Guardamos sus puntos, premios e historial de visitas${n.pedirNombre ? ", su nombre" : ""} y las notas que apuntes, con el nombre y las notas cifrados. Una tarjeta sin uso en ${MESES_SIN_USO} meses se borra sola. Cada cliente puede dejar las promos, descargar sus datos o borrar su tarjeta desde ella.`}
+            accion={{ texto: "Ver el aviso", icono: "nota", onClick: () => window.open(`/privacidad?b=${slug}`, "_blank", "noopener") }}
+          />
+        </Grupo>
+        </div>
 
         <Grupo titulo="Accesos">
           <Bloque
@@ -191,19 +207,6 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             accent={accent} icono="cerrar" titulo="Cerrar todas las sesiones"
             ayuda="Para un ordenador ajeno donde se quedó abierta o un móvil perdido: salen todos a la vez, la caja también. Las contraseñas no cambian y aquí sigues dentro."
             accion={{ texto: "Cerrarlas", icono: "cerrar", onClick: cerrarSesiones }}
-          />
-        </Grupo>
-
-        {/* Privacidad es de la cuenta, no de la tarjeta: por eso aquí y no en Tienda. */}
-        <Grupo titulo="Privacidad">
-          <Bloque
-            primero accent={accent} icono="candado" titulo="Los datos de tus clientes"
-            falta={!legalCompleto(n.legal)}
-            resumen={legalCompleto(n.legal)
-              ? (n.legal.email ? `Contacto en el aviso: ${n.legal.email}` : "Tus datos legales están en el aviso")
-              : "Faltan tus datos legales (razón social, NIF y email): se ponen con el contrato"}
-            ayuda={`Guardamos sus puntos, premios e historial de visitas${n.pedirNombre ? ", su nombre" : ""} y las notas que apuntes, con el nombre y las notas cifrados. Una tarjeta sin uso en ${MESES_SIN_USO} meses se borra sola. Cada cliente puede dejar las promos, descargar sus datos o borrar su tarjeta desde ella.`}
-            accion={{ texto: "Ver el aviso", icono: "nota", onClick: () => window.open(`/privacidad?b=${slug}`, "_blank", "noopener") }}
           />
         </Grupo>
       </div>

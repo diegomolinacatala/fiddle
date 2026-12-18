@@ -84,6 +84,9 @@ ${S} dialog[open] > div, ${S} .ed-panel, ${S} [role="dialog"]:not([style*="posit
 }
 /* Al cambiar de pestaña, lo de debajo de la cabecera entra suave (la cabecera se queda). */
 ${S} .gestion > div > header ~ * { animation: vd-entra .3s cubic-bezier(.2,.8,.2,1); }
+/* El esqueleto no entra subiendo (subía él y luego la página: dos saltos) y espera un momento
+   antes de asomar: si la página llega enseguida, no se llega a ver el gris. */
+${S} .gestion > div > header ~ [aria-busy="true"] { animation: vd-espera .28s .14s both; }
 ${S} .ed-panel { border-color: var(--vidrio-filo) !important; box-shadow: var(--vidrio-sombra), 0 12px 32px rgba(16,20,28,.12) !important; border-radius: 22px; }
 ${S} [style*="border-radius:14px"]:not(.claro *), ${S} [style*="border-radius: 14px"]:not(.claro *) {
   border-radius: 22px !important;
@@ -135,6 +138,7 @@ const barraMovil = `
 const movimiento = `
 @keyframes vd-sube { from { transform: translateY(28px); opacity: 0 } to { transform: none; opacity: 1 } }
 @keyframes vd-aparece { from { transform: scale(.96) translateY(6px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes vd-espera { from { opacity: 0 } }
 @keyframes vd-entra { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { body * { animation: none !important; transition: none !important; } }
 `;
