@@ -35,8 +35,19 @@ export function Cabecera({ volver = "/home", textoVolver = "Volver a la web" }) 
   );
 }
 
+/** Una imagen del blog: con su tamaño (no salta al cargar) y perezosa salvo la portada. */
+export function Imagen({ src, alt, ancho, alto, prioridad = false, clase = "guia-imagen" }) {
+  return (
+    <figure className={clase}>
+      <img src={src} alt={alt} width={ancho} height={alto} loading={prioridad ? "eager" : "lazy"} decoding="async" />
+    </figure>
+  );
+}
+
 function Bloque({ b }) {
   if (b.h2) return <h2>{b.h2}</h2>;
+  if (b.h3) return <h3>{b.h3}</h3>;
+  if (b.imagen) return <Imagen {...b.imagen} />;
   if (b.p) return <p><Texto>{b.p}</Texto></p>;
   if (b.aviso) return <p className="guia-aviso"><Texto>{b.aviso}</Texto></p>;
   if (b.fuente) return <p className="guia-fuente"><Texto>{b.fuente}</Texto></p>;
@@ -70,7 +81,8 @@ export function Cuerpo({ bloques }) {
 /** La tarjeta de un artículo en una lista (el blog, «Del blog» en /home, relacionados). */
 export function TarjetaArticulo({ articulo, fecha, minutos }) {
   return (
-    <a className="blog-tarjeta" href={`/home/blog/${articulo.slug}`} data-clic={`Blog: ${articulo.slug}`}>
+    <a className={`blog-tarjeta${articulo.portada ? " con-portada" : ""}`} href={`/home/blog/${articulo.slug}`} data-clic={`Blog: ${articulo.slug}`}>
+      {articulo.portada && <img className="blog-portada" src={articulo.portada.src} alt="" width={articulo.portada.ancho} height={articulo.portada.alto} loading="lazy" decoding="async" />}
       <strong>{articulo.titulo}</strong>
       <span>{articulo.descripcion}</span>
       <small>{fecha} · {minutos} min de lectura</small>

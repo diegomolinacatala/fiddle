@@ -9,6 +9,10 @@ export const cssGuia = `
 .guia h1{font-size:clamp(32px,1.2rem + 3vw,50px);line-height:1.05;letter-spacing:-.04em;font-weight:660;margin:0 0 18px;text-wrap:balance}
 .guia .guia-entradilla{font-size:clamp(17px,.95rem + .35vw,20px);color:var(--tinta-2);line-height:1.5;margin:0 0 40px;text-wrap:pretty}
 .guia h2{font-size:clamp(23px,1rem + 1.2vw,30px);letter-spacing:-.025em;line-height:1.15;margin:52px 0 14px;font-weight:650}
+.guia h3{font-size:clamp(19px,.95rem + .6vw,23px);letter-spacing:-.015em;line-height:1.2;margin:36px 0 12px;font-weight:640}
+.guia-imagen{margin:28px 0}
+.guia-imagen img{display:block;width:100%;height:auto;border-radius:18px}
+.guia-portada{margin:0 0 40px}
 .guia p,.guia li{line-height:1.65;text-wrap:pretty}
 .guia p{margin:0 0 16px}
 .guia ul,.guia ol{margin:0 0 16px}
@@ -31,6 +35,8 @@ export const cssGuia = `
 .blog-lista li{margin:0}
 .blog-tarjeta{display:block;text-decoration:none;color:inherit !important;background:var(--superficie);border:1px solid var(--linea);border-radius:18px;padding:20px 22px;transition:border-color .2s}
 .blog-tarjeta:hover{border-color:var(--marca)}
+.blog-tarjeta.con-portada{padding-top:0;overflow:hidden}
+.blog-portada{display:block;width:calc(100% + 44px);height:auto;margin:0 -22px 18px;aspect-ratio:16/9;object-fit:cover}
 .blog-tarjeta strong{display:block;font-size:19px;line-height:1.25;letter-spacing:-.015em;font-weight:640;margin-bottom:6px;text-wrap:balance}
 .blog-tarjeta span{display:block;color:var(--tinta-2);font-size:15.5px;line-height:1.5}
 .blog-tarjeta small{display:block;color:var(--tinta-3);font-size:13px;margin-top:10px}
