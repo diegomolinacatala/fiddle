@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { marcarTutorial, tutorialesVistos } from "@/lib/store";
 import { vistoDe, conSuNovedad, APUNTABLES } from "@/lib/tutorial";
-import { NOVEDADES, novedadVigente } from "@/lib/novedades";
+import { NOVEDADES, destelloVigente, DIAS_DESTELLO } from "@/lib/novedades";
 
 // «Esta pantalla ha cambiado» (lib/novedades.js): una vez, y solo a quien ya la usaba.
 const sesion = (negocio) => ({ negocio, rol: "caja" });
@@ -13,17 +13,25 @@ describe("la novedad de la caja", () => {
   const marcar = (recorrido) => marcarTutorial({ usuario: `${tienda}-caja`, negocio: tienda, recorrido });
 
   it("a quien ya vio el recorrido le sale, y deja de salir al cerrarla", async () => {
+    // El recorrido lo vio hace tiempo: es alguien que ya usaba la caja.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() - 30 * 24 * 60 * 60 * 1000);
     await marcar("caja");
-    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: true, novedad: false });
+    vi.useRealTimers();
+    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: true, novedad: false, destello: true });
     await marcar(clave);
-    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: true, novedad: true });
+    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: true, novedad: true, destello: true });
+    // A los tres días de verla, el destello se va; la ventana ya no sale sola.
+    const dia = 24 * 60 * 60 * 1000;
+    expect((await vistoDe(sesion(tienda), "caja", Date.now() + (DIAS_DESTELLO - 1) * dia)).destello).toBe(true);
+    expect(await vistoDe(sesion(tienda), "caja", Date.now() + (DIAS_DESTELLO + 0.1) * dia)).toEqual({ recorrido: true, novedad: true, destello: false });
   });
 
   it("a quien llega nuevo no le sale: primero el recorrido, y al cerrarlo queda vista", async () => {
-    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: false, novedad: true });
+    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: false, novedad: true, destello: false });
     for (const c of conSuNovedad("caja")) await marcar(c);
     expect(await tutorialesVistos(`${tienda}-caja`)).toEqual(expect.arrayContaining(["caja", clave]));
-    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: true, novedad: true });
+    expect(await vistoDe(sesion(tienda), "caja")).toEqual({ recorrido: true, novedad: true, destello: false });
   });
 
   it("cerrar el recorrido da por vista la novedad de SU pantalla, y las claves se pueden apuntar", () => {
@@ -43,10 +51,11 @@ describe("la novedad de la caja", () => {
     }
   });
 
-  it("el destello se va cuando la novedad deja de serlo", () => {
-    const fin = Date.parse(`${NOVEDADES.caja.hasta}T00:00:00Z`);
-    expect(novedadVigente("caja", fin - 1)).toBe(true);
-    expect(novedadVigente("caja", fin)).toBe(false);
-    expect(novedadVigente("no-existe")).toBe(false);
+  it("el destello dura tres días desde su fecha; sin fecha, aún no cuenta", () => {
+    const dia = 24 * 60 * 60 * 1000;
+    expect(destelloVigente(null)).toBe(true);
+    expect(destelloVigente(1000, 1000 + 3 * dia - 1)).toBe(true);
+    expect(destelloVigente(1000, 1000 + 3 * dia)).toBe(false);
+    expect(destelloVigente("2026-12-19T10:00:00Z", Date.parse("2026-12-23T10:00:00Z"))).toBe(false);
   });
 });

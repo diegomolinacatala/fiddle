@@ -42,5 +42,5 @@ export default async function Page({ params }) {
   // (`cupoALaVista`). Solo se cuenta con límite; si contar falla, no sale.
   const emitidas = n.cupo ? await contarTarjetas(slug).catch(() => null) : null;
   const cupo = emitidas === null ? null : cupoALaVista(cupoDe(n, emitidas));
-  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={visto.novedad} cupo={cupo?.visible ? cupo : null} />;
+  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={visto.novedad} destello={visto.destello} cupo={cupo?.visible ? cupo : null} />;
 }

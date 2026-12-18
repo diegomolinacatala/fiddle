@@ -1,6 +1,6 @@
-import { tutorialesVistos } from "./store";
+import { tutorialesVistos, tutorialesConFecha } from "./store";
 import { usuarioDe } from "./auth";
-import { NOVEDADES, CLAVES_DE_NOVEDAD } from "./novedades";
+import { NOVEDADES, CLAVES_DE_NOVEDAD, destelloVigente } from "./novedades";
 
 // El recorrido de bienvenida (app/Recorrido.js): ¿ya lo vio este usuario?
 // Va por usuario (`nube`, `nube-caja`), no por navegador. Los admins comparten
@@ -32,17 +32,23 @@ export async function recorridoVisto(sesion, recorrido) {
 
 /**
  * El recorrido y la novedad de una pantalla, de UNA lectura (la caja se abre tras cada cliente).
- * @returns {Promise<{recorrido: boolean, novedad: boolean}>} Sin base, todo visto: ante la duda, no molestar.
+ * `destello`: si el botón de la cabecera sigue a la vista (sin ver, o vista hace menos de DIAS_DESTELLO).
+ * @returns {Promise<{recorrido: boolean, novedad: boolean, destello: boolean}>} Sin base, todo visto: ante la duda, no molestar.
  */
-export async function vistoDe(sesion, pantalla) {
+export async function vistoDe(sesion, pantalla, ahora = Date.now()) {
   try {
-    const vistos = await tutorialesVistos(usuarioDelRecorrido(sesion).usuario);
-    const recorrido = vistos.includes(pantalla);
+    const filas = await tutorialesConFecha(usuarioDelRecorrido(sesion).usuario);
+    const suRecorrido = filas.find((f) => f.recorrido === pantalla);
+    const recorrido = Boolean(suRecorrido);
     const clave = NOVEDADES[pantalla]?.clave;
-    // Sin el recorrido visto, la novedad no sale: primero se le enseña la pantalla.
-    return { recorrido, novedad: !clave || !recorrido || vistos.includes(clave) };
+    const vista = clave ? filas.find((f) => f.recorrido === clave) : null;
+    // Quien llegó nuevo la tiene vista desde que cerró el recorrido (las dos a la vez): no conoció
+    // lo de antes, así que tampoco le sale el destello.
+    const deNuevo = vista && Math.abs(Date.parse(vista.visto) - Date.parse(suRecorrido?.visto)) < 60_000;
+    // Sin el recorrido visto, la novedad no sale sola: primero se le enseña la pantalla.
+    return { recorrido, novedad: !clave || !recorrido || Boolean(vista), destello: Boolean(clave) && recorrido && !deNuevo && destelloVigente(vista?.visto, ahora) };
   } catch (e) {
     console.error("[tutorial] no se pudo leer:", e);
-    return { recorrido: true, novedad: true };
+    return { recorrido: true, novedad: true, destello: false };
   }
 }

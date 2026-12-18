@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icono from "@/app/Icono";
-import { NOVEDADES, novedadVigente } from "@/lib/novedades";
+import { NOVEDADES, destelloVigente } from "@/lib/novedades";
 import { C, RADIO, botonPrimario, botonSecundario, tinte, legible } from "@/app/ui";
 
 // ============================================================================
@@ -14,7 +14,7 @@ import { C, RADIO, botonPrimario, botonSecundario, tinte, legible } from "@/app/
 //
 //   <BotonNovedad>  el destello de la cabecera, con un punto mientras no se ha visto.
 //                   Vuelve a abrir la ventana cuando se quiera, hasta que la novedad
-//                   deja de serlo (`hasta`).
+//                   deja de serlo (tres días, lib/novedades.js).
 //   <Novedad>       la ventana: un dibujo, qué hay nuevo en cuatro líneas y cerrar.
 //                   Sale sola UNA vez (`sola`); en la caja no (hay un cliente
 //                   delante): allí llama la atención el destello, que late.
@@ -38,10 +38,26 @@ function useVista(pantalla, vista) {
   return visto;
 }
 
-/** El destello de la cabecera. Sin novedad vigente, no sale. */
-export function BotonNovedad({ pantalla, vista = true, accent = C.texto, style }) {
+/**
+ * El destello de la cabecera. `destello`: lo dice el servidor (sin ver, o vista hace menos de
+ * tres días). Sin ver, además, cada móvil cuenta sus tres días desde que lo enseñó por primera
+ * vez: en la caja nadie abre la ventana sola y no puede latir para siempre.
+ */
+export function BotonNovedad({ pantalla, vista = true, destello = false, accent = C.texto, style }) {
   const visto = useVista(pantalla, vista);
-  if (!novedadVigente(pantalla)) return null;
+  const [caducado, setCaducado] = useState(false);
+  const clave = NOVEDADES[pantalla]?.clave;
+  useEffect(() => {
+    if (!clave || !destello || vista) return;
+    try {
+      const k = `novedad:${clave}`;
+      const desde = Number(localStorage.getItem(k)) || Date.now();
+      localStorage.setItem(k, String(desde));
+      setCaducado(!destelloVigente(desde));
+    } catch { /* sin almacén (modo privado): se queda a la vista */ }
+  }, [clave, destello, vista]);
+  // Vista en esta visita: se queda, que acaba de empezar a contar.
+  if (!clave || !destello || (caducado && !visto)) return null;
   return (
     <button
       type="button"
@@ -75,7 +91,7 @@ export default function Novedad({ pantalla, slug, accent = C.texto, vista = true
     const oir = (e) => { if (e.detail === pantalla) setAbierta(true); };
     window.addEventListener(ABRIR, oir);
     // Un momento después de pintar la página: que primero se vea dónde se está.
-    const t = sola && !vista && !vistasAqui.has(pantalla) && novedadVigente(pantalla) ? setTimeout(() => setAbierta(true), 700) : null;
+    const t = sola && !vista && !vistasAqui.has(pantalla) ? setTimeout(() => setAbierta(true), 700) : null;
     return () => { window.removeEventListener(ABRIR, oir); clearTimeout(t); };
   }, [pantalla, sola, vista]);
 

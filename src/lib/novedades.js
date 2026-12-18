@@ -4,7 +4,7 @@
 // Como lo hacen otras apps: una ventana con un dibujo y cuatro líneas de qué hay nuevo,
 // que se lee o se cierra sin más. Cada línea se abre para saber más y, si lleva `ir`,
 // lleva a su sitio. Sale UNA vez a quien ya usaba la pantalla; después queda un destello
-// en la cabecera (hasta `hasta`) para volver a verla: el compañero del otro turno, o el
+// en la cabecera (tres días, `DIAS_DESTELLO`) para volver a verla: el compañero del otro turno, o el
 // dueño que la cerró sin leer.
 //
 // Se apunta como los recorridos de bienvenida, por usuario y en la misma tabla
@@ -15,13 +15,12 @@
 // Sin imports del servidor: lo leen la pantalla (app/Novedad.js) y lib/tutorial.js.
 //
 // Otra tanda de cambios en la misma pantalla = otra `clave` (la vieja se queda en la
-// base, sin estorbar), otro `hasta` y otros textos. Una pantalla nueva = una entrada,
+// base, sin estorbar) y otros textos. Una pantalla nueva = una entrada,
 // su dibujo en app/Novedad.js y pintarla donde su página ya sabe si se vio (`vistoDe`).
 // `ir` es la ruta dentro de la tienda («avisos» → /<slug>/avisos).
 export const NOVEDADES = {
   manager: {
     clave: "manager:2026-12",
-    hasta: "2027-02-15",
     dibujo: "tarjeta",
     titulo: "Tu panel tiene cosas nuevas",
     cambios: [
@@ -48,7 +47,6 @@ export const NOVEDADES = {
   },
   caja: {
     clave: "caja:2026-12",
-    hasta: "2027-02-15",
     dibujo: "ficha",
     titulo: "La caja ha cambiado",
     cambios: [
@@ -71,8 +69,16 @@ export const NOVEDADES = {
 /** Las claves que se pueden apuntar como vistas. */
 export const CLAVES_DE_NOVEDAD = Object.values(NOVEDADES).map((n) => n.clave);
 
-/** ¿Sigue a la vista el destello de la cabecera? Pasada su fecha, la novedad ya no lo es. */
-export const novedadVigente = (pantalla, ahora = Date.now()) => {
-  const n = NOVEDADES[pantalla];
-  return Boolean(n) && ahora < Date.parse(`${n.hasta}T00:00:00Z`);
+// El destello no se queda meses (19-12-2026, lo pidió Víctor): TRES DÍAS. Para el dueño, desde
+// que vio la ventana (el servidor sabe cuándo: `tutoriales.visto`). En la caja nadie la abre sola,
+// así que mientras no se ha visto cuenta cada MÓVIL desde la primera vez que enseñó el destello
+// (localStorage, solo una fecha); una vez vista, tres días más para el compañero del otro turno.
+export const DIAS_DESTELLO = 3;
+const MS_DESTELLO = DIAS_DESTELLO * 24 * 60 * 60 * 1000;
+
+/** ¿Sigue a la vista el destello? `desde`: cuándo se vio (o cuándo empezó a enseñarse); sin fecha, aún no ha empezado a contar. */
+export const destelloVigente = (desde, ahora = Date.now()) => {
+  if (!desde) return true;
+  const t = typeof desde === "number" ? desde : Date.parse(desde);
+  return !Number.isFinite(t) || ahora - t < MS_DESTELLO;
 };

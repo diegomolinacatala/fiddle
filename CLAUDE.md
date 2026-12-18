@@ -1003,9 +1003,10 @@ Ver [.claude/rules/crm-ventas.md](.claude/rules/crm-ventas.md) (se carga sola al
   una pantalla del personal, una ventana con un dibujo y pocas líneas de qué hay nuevo (cada una se abre
   para saber más y puede llevar a su sitio). En el panel del dueño sale sola UNA vez a quien ya lo usaba;
   en la caja no sale sola (hay un cliente delante). Después queda el destello de la cabecera
-  (`BotonNovedad`), que late hasta que alguien la abre y sigue ahí hasta `hasta` para volver a verla. Se
+  (`BotonNovedad`), que late hasta que alguien la abre y se va a los TRES DÍAS (19-12-2026, lo pidió Víctor: no meses): del
+  dueño, desde que la vio; en la caja, sin verla, desde que cada móvil lo enseñó por primera vez. Se
   apunta por usuario en `tutoriales`, como el recorrido; quien llega nuevo no la ve sola (cerrar el
-  recorrido la da por vista). Otra tanda de cambios = otra `clave`, otro `hasta` y otros textos.
+  recorrido la da por vista). Otra tanda de cambios = otra `clave` y otros textos.
 - **Recorrido de bienvenida** (`app/Recorrido.js`): cada paso señala un elemento con
   `data-recorrido="<ancla>"`. Mover o quitar ese atributo no rompe nada visible: el paso
   se salta en silencio. Al tocar manager o caja, mirar que las anclas siguen.

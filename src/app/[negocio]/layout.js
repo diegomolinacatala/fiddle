@@ -41,7 +41,7 @@ export default async function NegocioLayout({ children, params }) {
   const cabecera = dueno
     ? { nombre: n.nombre, tema: n.tema, avisosAutomaticos: conAvisosAutomaticos(n), plantillaActiva: conPlantilla(n), funciones: n.funciones ?? null, plan: await planDeCabecera(n, slug),
         // «Tu panel tiene cosas nuevas» (lib/novedades.js): si ya la vio. En sus primeros pasos, ni se pregunta.
-        novedadVista: n.primerosPasos ? true : (await vistoDe(sesion, "manager")).novedad }
+        ...(n.primerosPasos ? { novedadVista: true, destello: false } : await novedadDeCabecera(sesion)) }
     : null;
   return (
     <>
@@ -53,6 +53,12 @@ export default async function NegocioLayout({ children, params }) {
       <MarcoGestion slug={slug} negocio={cabecera}>{children}</MarcoGestion>
     </>
   );
+}
+
+/** La ventana de novedades del panel: si ya la vio y si su destello sigue en la cabecera (tres días). */
+async function novedadDeCabecera(sesion) {
+  const { novedad, destello } = await vistoDe(sesion, "manager");
+  return { novedadVista: novedad, destello };
 }
 
 /**

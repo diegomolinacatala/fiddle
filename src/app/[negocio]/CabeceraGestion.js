@@ -46,7 +46,7 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <BotonNovedad pantalla="manager" vista={negocio.novedadVista !== false} accent={accent} />
+          <BotonNovedad pantalla="manager" vista={negocio.novedadVista !== false} destello={Boolean(negocio.destello)} accent={accent} />
           {ayuda && <BotonAyuda />}
           <BotonTema />
           <LogoutButton negocio={slug} />

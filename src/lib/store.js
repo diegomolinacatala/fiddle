@@ -2442,13 +2442,16 @@ export async function gastarInvitacion(huella) {
 // dueño entra desde el ordenador y desde el teléfono.
 
 /** @returns {Promise<string[]>} claves de los recorridos que ya vio */
-export async function tutorialesVistos(usuario) {
+export const tutorialesVistos = async (usuario) => (await tutorialesConFecha(usuario)).map((t) => t.recorrido);
+
+/** Lo mismo con cuándo: el destello de una novedad se va a los días de haberla visto (lib/novedades.js). @returns {Promise<{recorrido: string, visto: string}[]>} */
+export async function tutorialesConFecha(usuario) {
   if (hasSupabase()) {
-    const filas = sinError(await supa().from("tutoriales").select("recorrido").eq("usuario", usuario), "leer tutoriales");
-    return (filas || []).map((f) => f.recorrido);
+    const filas = sinError(await supa().from("tutoriales").select("recorrido, visto").eq("usuario", usuario), "leer tutoriales");
+    return (filas || []).map((f) => ({ recorrido: f.recorrido, visto: f.visto }));
   }
   const todos = await enFila(() => leer("tutoriales", {}));
-  return Object.values(todos).filter((t) => t.usuario === usuario).map((t) => t.recorrido);
+  return Object.values(todos).filter((t) => t.usuario === usuario).map((t) => ({ recorrido: t.recorrido, visto: t.visto }));
 }
 
 export async function marcarTutorial({ usuario, negocio, recorrido }) {

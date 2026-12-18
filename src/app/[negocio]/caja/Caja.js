@@ -30,7 +30,7 @@ import EstiloModerno from "@/app/EstiloModerno";
 // La tienda, si hay alguien en la plantilla y si ya vio el recorrido llegan de la
 // página (en el servidor). Antes la caja los pedía al abrirse: tres funciones de
 // Vercel más cada vez, y la caja se abre tras cada cliente.
-export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVista = true, cupo = null }) {
+export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVista = true, destello = false, cupo = null }) {
   const { negocio } = useParams();
   const router = useRouter();
   const n = inicial;
@@ -136,7 +136,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
           </div>
           <div style={{ position: "relative", display: "flex", gap: 8, alignItems: "center" }}>
             {/* Qué ha cambiado en la caja: late hasta que alguien lo abre, y sigue ahí para el del otro turno. */}
-            {!eligiendo && <BotonNovedad pantalla="caja" vista={novedadVista} accent={accent} />}
+            {!eligiendo && <BotonNovedad pantalla="caja" vista={novedadVista} destello={destello} accent={accent} />}
             <LogoutButton negocio={negocio} rol="caja" />
             {/* Tarjetas en uso del plan Gratis, solo cerca del límite: discreto, en la
                 esquina bajo los botones (sin quitarle sitio al nombre), que es el móvil
