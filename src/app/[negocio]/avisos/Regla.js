@@ -210,7 +210,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
         <button type="button" onClick={acciones.cancelar} style={botonSecundario} disabled={ocupado}>Cancelar</button>
         {!nueva && (
           <button
-            type="button" disabled={negocio.enPruebas || ocupado || cambiada || !llegan.length} onClick={() => acciones.enviar(r, llegan.length)} aria-busy={ocupado === "enviar" || undefined}
+            type="button" disabled={ocupado || cambiada || !llegan.length} onClick={() => acciones.enviar(r, llegan.length)} aria-busy={ocupado === "enviar" || undefined}
             style={{ ...botonSecundario, opacity: ocupado || cambiada || !llegan.length ? 0.5 : 1 }}
           >
             Enviar ahora{llegan.length ? ` a ${llegan.length}` : ""}

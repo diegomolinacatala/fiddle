@@ -1,4 +1,3 @@
-import { enPruebas } from "./primerosPasos";
 import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
@@ -142,7 +141,7 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
   // automáticos ni programados salen, tampoco a mano. No basta con esconder las
   // pestañas: una regla encendida antes de apagarlos seguiría sonando.
   // Y que su plan los deje (lib/planes.js): encendidos en una tienda que bajó de plan, tampoco.
-  const avanzados = !enPruebas(negocio) && conAvisosAvanzados(negocio);
+  const avanzados = conAvisosAvanzados(negocio);
   const solos = avanzados && negocio.avisosActivos && negocio.horario;
   const tocan = !avanzados ? []
     : soloRegla ? reglas.filter((r) => r.id === soloRegla)
@@ -267,7 +266,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     negocio: {
       slug: negocio.slug, nombre: negocio.nombre, tipo: negocio.tipo, meta: negocio.meta, premio: negocio.premio,
       cartillas: negocio.cartillas ?? null, tema: negocio.tema, promo: negocio.promo,
-      horario: negocio.horario, automatizaciones: reglas, enPruebas: enPruebas(negocio), pausaAvisos: pausaCompartida(negocio),
+      horario: negocio.horario, automatizaciones: reglas, pausaAvisos: pausaCompartida(negocio),
       avisosActivos: negocio.avisosActivos, limiteAvisosDia: negocio.limiteAvisosDia,
       avisosAvanzados: conAvisosAvanzados(negocio),
       // Qué deja su plan (lib/planes.js): Enviar solo ofrece lo que se puede mandar.

@@ -160,7 +160,6 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
 
       <h2 style={{ ...h2, margin: 0 }}>Modo automático</h2>
       <p style={{ margin: 0, color: C.suave, fontSize: 14 }}>
-        {n.enPruebas ? "En pruebas puedes prepararlos. Solo saldrán cuando actives la tienda. " : ""}
         Cada cliente recibe como máximo una promoción cada {n.pausaAvisos} días, contando también las manuales y programadas.
       </p>
       {principales.map(({ disparo, nombre, regla }) => {

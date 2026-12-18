@@ -1,4 +1,3 @@
-import { enPruebas } from "@/lib/primerosPasos";
 import { NextResponse } from "next/server";
 import { emitirPase, TiendaLlena } from "@/lib/wallet";
 import { TEXTO_LLENA } from "@/lib/planes";
@@ -64,7 +63,7 @@ export async function GET(request) {
     let suya = nuevo ? null : await tarjetaRecordada(request, slug);
     if (!suya) {
       const negocio = await getNegocio(slug);
-      if (!negocio || enPruebas(negocio) || negocio.pedirNombre) {
+      if (!negocio || negocio.pedirNombre) {
         return NextResponse.redirect(new URL(`/${slug}${nuevo ? "?nuevo=1" : ""}`, request.url), 302);
       }
       if (await usoExcedido("tap", ipDe(request))) {
@@ -112,9 +111,6 @@ export async function POST(request) {
   try {
     const negocio = await getNegocio(slug);
     if (!negocio) return jsonError("Esta tienda no existe", 404);
-    if (enPruebas(negocio)) {
-      return esJson ? NextResponse.json({ ir: pagina }) : NextResponse.redirect(new URL(pagina, request.url), 303);
-    }
     if (!nombre && negocio.pedirNombre) {
       return esJson ? jsonError("Escribe tu nombre", 400) : NextResponse.redirect(new URL(pagina, request.url), 303);
     }

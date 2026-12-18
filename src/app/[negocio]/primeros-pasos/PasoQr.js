@@ -17,7 +17,7 @@ export default function PasoQr() {
       </Escenario>
       <Panel
         titulo="Tu QR del mostrador"
-        pista="Imprime el cartel o guarda el QR. Ponlo en el mostrador cuando actives la tarjeta."
+        pista="Imprime el cartel o guarda el QR y ponlo en el mostrador: tus clientes lo escanean y se llevan la tarjeta."
         principal={{ texto: "Ya tengo el QR preparado", onClick: seguir }}
         className="pp-qr-cuerpo"
       >

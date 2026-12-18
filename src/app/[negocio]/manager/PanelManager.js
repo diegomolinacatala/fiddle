@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { enPruebas } from "@/lib/primerosPasos";
+import { avanceDe } from "@/lib/primerosPasos";
 import { NumeroVisto } from "@/app/useVisto";
 import { estadoDeTienda, resumenHorario } from "@/lib/horario";
 import QrImagen from "@/app/QrImagen";
@@ -92,10 +92,13 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
     };
   }, [n?.meta, n?.cartillas]);
 
+  const porConfirmar = Boolean(n?.primerosPasos) && !avanceDe(n)?.hechos.includes("tarjeta");
+
   async function confirmarDiseno(data = n) {
     setEditando(false);
     setN(data);
-    if (enPruebas(data)) {
+    // En los primeros pasos, guardar o confirmar el diseño cuenta como el paso «Tu tarjeta».
+    if (porConfirmar) {
       try {
         const res = await fetch(`/api/primeros-pasos?b=${negocio}`, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -105,8 +108,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
         const { primerosPasos } = await res.json();
         setN((anterior) => ({ ...anterior, primerosPasos }));
       } catch {
-        flash("No se pudo marcar el diseño como confirmado. Vuelve a intentarlo.");
-        return;
+        console.warn("[manager] no se apuntó el paso de la tarjeta");
       }
     }
     flash(data === n ? "Diseño confirmado" : `Tarjeta guardada${resumenAviso(data.aviso)}`);
@@ -163,7 +165,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
           <AvisoPrimerosPasos slug={negocio} negocio={n} accent={accent} onCambio={(pp) => setN((a) => ({ ...a, primerosPasos: pp }))} />
         )}
 
-        {hoy && !enPruebas(n) && (
+        {hoy && (
           <section style={{ ...panel, marginTop: 20 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h2 style={{ ...h2, margin: 0 }}>Hoy</h2>
@@ -290,7 +292,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             estado={estadoReloj}
             onCerrar={() => setEditando(false)}
             onGuardado={confirmarDiseno}
-            onConfirmarDiseno={enPruebas(n) ? () => confirmarDiseno() : undefined}
+            onConfirmarDiseno={porConfirmar ? () => confirmarDiseno() : undefined}
           />
         )}
         {editandoCaja && (

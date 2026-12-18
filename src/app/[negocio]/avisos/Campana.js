@@ -132,7 +132,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
   }
 
   const sinNadie = destino.contactables === 0;
-  const bloqueado = negocio.enPruebas || Boolean(enviando) || sinNadie || !texto.trim();
+  const bloqueado = Boolean(enviando) || sinNadie || !texto.trim();
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 20, alignItems: "start" }}>
@@ -152,8 +152,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
           {Object.entries(OBJETIVOS).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
         </select>
         <p style={{ fontSize: 13, color: C.suave }}>
-          {negocio.enPruebas ? "En pruebas. Termina los primeros pasos y confirma el lanzamiento para enviar avisos." :
-            `El plazo mide las visitas desde el envío. No cambia la duración del mensaje. Se excluye a quienes ya recibieron una promoción en los últimos ${negocio.pausaAvisos || 7} días.`}
+          {`El plazo mide las visitas desde el envío. No cambia la duración del mensaje. Se excluye a quienes ya recibieron una promoción en los últimos ${negocio.pausaAvisos || 7} días.`}
         </p>
         <label style={{ ...etiqueta, marginTop: 0 }} htmlFor="texto-campana">Lo que leerán en el pase</label>
         <textarea

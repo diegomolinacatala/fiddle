@@ -47,19 +47,13 @@ function pedir(ruta, { metodo = "GET", json, form, cookie, ua = IPHONE, cabecera
   return new NextRequest(`https://sellos.app${ruta}`, { method: metodo, headers, body });
 }
 
-it("el mismo QR sirve de prueba hasta el lanzamiento sin crear clientes ni consumir cupo", async () => {
-  const { altaEnPruebas } = await import("@/lib/primerosPasos");
-  const { emitirPase } = await import("@/lib/wallet");
-  await store.saveNegocio("nube", { pedirNombre: false, primerosPasos: altaEnPruebas() });
-  const ruta = "/api/tap?b=nube";
-  const abrir = await tap.GET(pedir(ruta));
-  expect(new URL(abrir.headers.get("location")).pathname).toBe("/nube");
-  const envio = await tap.POST(pedir(ruta, { metodo: "POST", json: { nombre: "Ejemplo" } }));
-  expect(await envio.json()).toEqual({ ir: "/nube" });
-  await expect(emitirPase("nube", { origen: "manager" })).rejects.toThrow("pruebas");
-  expect(await store.listClientes("nube")).toHaveLength(0);
-  await store.saveNegocio("nube", { primerosPasos: { lanzadoEn: new Date().toISOString() } });
-  await tap.GET(pedir(ruta));
+// Los primeros pasos guían, no bloquean (lib/primerosPasos.js): el QR de una tienda
+// recién dada de alta da tarjetas de verdad desde el primer escaneo. También la que
+// guardó el `enPruebas` del modo de prueba que hubo antes.
+it("una tienda a medio preparar da tarjetas de verdad desde el primer escaneo", async () => {
+  const { primerosPasosNuevos } = await import("@/lib/primerosPasos");
+  await store.saveNegocio("nube", { pedirNombre: false, primerosPasos: { ...primerosPasosNuevos(), enPruebas: true } });
+  await tap.GET(pedir("/api/tap?b=nube"));
   expect(await store.listClientes("nube")).toHaveLength(1);
 });
 

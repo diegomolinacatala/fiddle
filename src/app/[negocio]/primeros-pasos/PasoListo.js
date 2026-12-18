@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Escena from "@/app/home/tarjeta/Escena";
 import Icono from "@/app/Icono";
-import { pasosDe } from "@/lib/primerosPasos";
+import { PASOS } from "@/lib/primerosPasos";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";
 
@@ -11,9 +11,10 @@ import { armarTienda } from "./tienda";
 // lo que ha hecho. Lo que se saltó sale con «Hacerlo», sin reñir: se puede volver.
 export default function PasoListo() {
   const { n, qr, slug, hechos, ir } = usePasos();
-  const PASOS = pasosDe(n);
   const armar = useMemo(() => armarTienda(n), [n]);
   const faltan = PASOS.filter((p) => !hechos.includes(p.id)).length;
+  // Sin el QR nadie saca la tarjeta: es lo único que se dice como pendiente de verdad.
+  const sinQr = !hechos.includes("qr");
 
   return (
     <>
@@ -23,8 +24,10 @@ export default function PasoListo() {
         <Escena eleccion={{}} armar={armar} qr={qr.src} aria-hidden="true" />
       </Escenario>
       <Panel
-        titulo={faltan ? "Tu tarjeta ya funciona" : "Todo listo"}
-        pista={faltan ? "Lo pendiente te espera en Tienda." : "Pon el QR en el mostrador y a sumar puntos."}
+        titulo={sinQr ? "Te falta el QR del mostrador" : "Tu tarjeta ya funciona"}
+        pista={sinQr ? "Sin él tus clientes no pueden sacarse la tarjeta. Te lo recordamos en Tienda."
+          : faltan ? "Pon el QR en el mostrador y a sumar puntos. Lo que te saltaste sigue aquí."
+          : "Pon el QR en el mostrador y a sumar puntos."}
         principal={{ texto: "Ir a mi panel", onClick: () => { window.location.href = `/${slug}/manager`; } }}
         ahoraNo={false}
         className="pp-listo"

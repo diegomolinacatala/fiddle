@@ -14,7 +14,6 @@ import { listClientes, listEventosDeNegocio } from "@/lib/store";
 import { resumenHoy } from "@/lib/hoy";
 import { zonaDe } from "@/lib/actividad";
 import { tiene } from "@/lib/planes";
-import { enPruebas } from "@/lib/primerosPasos";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +40,7 @@ export default async function Page({ params }) {
   }
   if (!n) notFound();
   let hoy = null;
-  if (!enPruebas(n) && tiene(n, "estadisticas")) {
+  if (tiene(n, "estadisticas")) {
     try {
       const limite = 5000;
       const [clientes, eventos] = await Promise.all([
