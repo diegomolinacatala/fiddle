@@ -9,6 +9,15 @@ Solo para tiendas de prueba sin Supabase. Con una clave real o en producción se
 
 El retorno consulta Stripe desde el servidor. El parámetro de la URL nunca acredita el pago. Si se pierde la ficha temporal de la tienda, el evento no puede vincularse. Antes de habilitar cobros reales hacen falta almacenamiento persistente, operaciones transaccionales y un catálogo de producción.
 
+## Prueba completa en local (18-12-2026)
+
+La que vale antes de tocar producción: Checkout, IVA, portal, eventos y baja, contra el sandbox y sin base.
+
+1. Clave secreta del sandbox (`sk_test_`) y el secreto que da `stripe listen --api-key <clave> --print-secret`, en `.env.development.local` (ignorado por git; borrarlo al acabar).
+2. `stripe listen --api-key <clave> --forward-to localhost:3400/api/stripe/webhook` y el servidor `cobros` de `.claude/launch.json` (sin Supabase, ficheros en `.data/cobros`).
+3. Entrar como admin local, poner la tienda en Gratis y entrar como su dueño. Pagar con las tarjetas de prueba de Stripe: `4242 4242 4242 4242` paga, `4000 0000 0000 0002` se rechaza.
+4. Comprobar: la factura con el IVA del 21 %; el plan sube solo con el evento; cancelar en el portal deja el plan hasta fin de periodo; al acabar vuelve a Gratis; eventos viejos o repetidos no lo cambian; archivar la tienda cancela su suscripción antes.
+
 ## Tienda de prueba de Preview
 
 En dev, pruebas-cobro usa CLAVE_PRUEBAS_COBRO_MANAGER y STRIPE_CLIENTE_PRUEBAS, ambas exclusivas de la rama. El cliente del sandbox debe tener tienda=pruebas-cobro en sus metadatos. Solo en esa tienda el plan confirmado y la suscripción se conservan en Stripe para compartirlos entre instancias. El resto de las tiendas de prueba siguen usando ficheros temporales. La URL del webhook de Preview lleva un secreto de automatización revocable de Vercel. No copiarla en incidencias ni en el repositorio.

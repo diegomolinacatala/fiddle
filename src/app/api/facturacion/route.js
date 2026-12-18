@@ -19,7 +19,7 @@ export async function POST(request) {
         const ficha = await fichaDe(slug);
         if (!ficha) return jsonError("No hay cuenta vinculada a esta tienda.", 409);
         if (accion === "comprobar") return Response.json(await sincronizar(stripe, slug, ficha.cliente, turno));
-        const portal = await stripe.billingPortal.sessions.create({ customer: ficha.cliente, return_url: volver });
+        const portal = await stripe.billingPortal.sessions.create({ customer: ficha.cliente, return_url: volver, locale: "es" });
         return Response.json({ url: portal.url });
       }
       if (!admiteAltas() || !catalogo().has(accion) || negocio.planId !== "gratis") return jsonError("Plan no disponible", 400);
