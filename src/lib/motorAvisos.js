@@ -10,8 +10,9 @@ import { enviarPendientes } from "./campanas";
 import { repasarTarjetaDueno } from "./dueno/servidor";
 import { enviosVisibles } from "./envios";
 import { perfilesDe, conteoGrupos, efectoCampana, TIPOS_VISITA, LISTA_GRUPOS } from "./crm";
-import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn } from "./horario";
+import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn, ZONA_POR_DEFECTO } from "./horario";
 import { conAvisosAutomaticos } from "./planes";
+import { repartirEnvio, conComparacion, comparacionDeTienda, vueltaDeTienda } from "./comparacion";
 import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
 import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
 import {
@@ -44,6 +45,7 @@ export { CLAVE_RELOJ };
 const HISTORIAL_DIAS = 365;   // "¿ya se lo dijimos?" mira un año atrás
 const LIMITE_CAMPANAS = 1000; // lo que devuelve Supabase de una vez
 const EVENTOS_DIAS = 120;     // como el CRM: rachas y "¿volvió?"
+const LIMITE_EVENTOS = 5000;  // el tope de listEventosDeNegocio
 
 /** Campañas del último año de una tienda, manuales y automáticas. */
 const historial = (slug, ahora) =>
@@ -60,7 +62,7 @@ async function cargarClientes(negocio, ahora) {
   const [clientes, registrados, eventos] = await Promise.all([
     listClientes(slug),
     serialesRegistrados(slug),
-    listEventosDeNegocio(slug, { dias: EVENTOS_DIAS }),
+    listEventosDeNegocio(slug, { dias: EVENTOS_DIAS, limite: LIMITE_EVENTOS }),
   ]);
   const hoy = relojLocal(ahora, zona).fecha;
   const fechas = fechasDeVisita(eventos, TIPOS_VISITA, zona);
@@ -89,11 +91,20 @@ async function cargarClientes(negocio, ahora) {
   return { clientes, contextos, eventos };
 }
 
-/** Escribe un texto en el pase de varios clientes, avisa y lo deja apuntado. */
-async function mandar(negocio, regla, texto, seriales) {
+/**
+ * Escribe un texto en el pase de varios clientes, avisa y lo deja apuntado.
+ * `excluidos` (solo con la comparación encendida): a quién le tocaba este texto y
+ * se quedó sin él a propósito. Puede que no lo reciba nadie y aun así se apunte.
+ */
+async function mandar(negocio, regla, texto, seriales, excluidos = null) {
+  const aviso = seriales.length ? await avisarYApuntar(negocio, texto, seriales) : { avisados: 0 };
+  await crearCampana({ negocio: negocio.slug, grupo: grupoDeRegla(regla.id), texto, seriales, avisados: aviso.avisados, excluidos });
+  return aviso;
+}
+
+async function avisarYApuntar(negocio, texto, seriales) {
   await guardarMensajes(seriales, texto);
   const aviso = await avisarSeriales(seriales, { negocio, texto });
-  await crearCampana({ negocio: negocio.slug, grupo: grupoDeRegla(regla.id), texto, seriales, avisados: aviso.avisados });
   await addEventos(seriales.map((serial) => ({
     serial, tipo: "campana", mensaje: `Aviso automático «${texto}»`, negocio: negocio.slug, actor: "automatico",
   })));
@@ -116,14 +127,22 @@ async function mandarRegla(negocio, regla, contextos, envios, ahora) {
   const candidatos = elegibles(regla, aSuHora, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
   const libres = new Set(await reservarPromociones(negocio.slug, candidatos.map(x => x.serial), pausaCompartida(negocio), ahora));
   const lista = candidatos.filter(x => libres.has(x.serial));
+  // Con la comparación encendida (lib/comparacion.js) y una pasada no pequeña, una
+  // parte al azar se queda sin el aviso. Si no, `apartados` es null y todo como siempre.
+  const reparto = repartirEnvio(negocio, lista.map((x) => x.serial)).apartados;
+  const apartados = reparto ? new Set(reparto) : null;
   const porTexto = new Map();
   for (const x of lista) {
     const texto = renderTexto(regla.texto, x.vars);
-    porTexto.set(texto, [...(porTexto.get(texto) || []), x.serial]);
+    const grupo = porTexto.get(texto) || { seriales: [], excluidos: apartados ? [] : null };
+    if (apartados?.has(x.serial)) grupo.excluidos.push(x.serial);
+    else grupo.seriales.push(x.serial);
+    porTexto.set(texto, grupo);
   }
-  const total = { regla: regla.id, destinatarios: lista.length, avisados: 0, web: 0, google: 0 };
-  for (const [texto, seriales] of porTexto) {
-    const aviso = await mandar(negocio, regla, texto, seriales);
+  const total = { regla: regla.id, destinatarios: lista.length - (apartados?.size || 0), avisados: 0, web: 0, google: 0 };
+  if (apartados) total.apartados = apartados.size;
+  for (const [texto, { seriales, excluidos }] of porTexto) {
+    const aviso = await mandar(negocio, regla, texto, seriales, excluidos);
     total.avisados += aviso.avisados || 0;
     total.web += aviso.web || 0;
     total.google += aviso.google || 0;
@@ -277,7 +296,7 @@ export async function repasarTodas({ ahora = Date.now() } = {}) {
 export async function datosAvisos(slug, ahora = Date.now()) {
   const negocio = await getNegocio(slug);
   if (!negocio) return null;
-  const [{ contextos, eventos }, campanas, ultimo] = await Promise.all([
+  const [{ clientes, contextos, eventos }, campanas, ultimo] = await Promise.all([
     cargarClientes(negocio, ahora),
     historial(slug, ahora),
     ultimoIntento(CLAVE_RELOJ).catch(() => null),
@@ -316,11 +335,34 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     total: contextos.length,
     // A quién le llegaría algo: con la tarjeta en el teléfono y sin decir que no a las promos.
     contactables: contextos.filter((x) => x.perfil.avisable).length,
-    historial: campanas.slice(0, 40).map((c) => ({
+    // Con la comparación encendida, un envío automático puede quedarse sin nadie que
+    // lo reciba (todos apartados): no es un envío que enseñar, solo cuenta para comparar.
+    historial: campanas.filter((c) => c.seriales?.length).slice(0, 40).map((c) => ({
       id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, todas), automatico: c.grupo.startsWith("auto:"),
       texto: c.texto, creado: c.creado, destinatarios: c.destinatarios, avisados: c.avisados,
       objetivo: c.objetivo, hasta: c.hasta, ...efectoCampana(c, eventos, campanas, ahora),
     })),
     reloj: { ultimo },
+    // Arriba de Enviados (lib/comparacion.js), solo cuentas, ningún serial: con la
+    // comparación que enciende el admin, Recibieron / No lo recibieron; sin ella,
+    // cuántos de los que lo recibieron volvieron en 48 h.
+    ...cifrasDeEnviados(negocio, campanas, eventos, clientes, todas, ahora),
+  };
+}
+
+function cifrasDeEnviados(negocio, campanas, eventos, clientes, reglas, ahora) {
+  const opciones = {
+    etiqueta: (grupo) => etiquetaEnvio(grupo, reglas),
+    vigentes: new Set(clientes.map((c) => c.serial)),
+    ahora,
+    // Si el historial llegó al tope, lo de antes del evento más viejo está a medias.
+    historialDesde: eventos.length >= LIMITE_EVENTOS ? Date.parse(eventos.at(-1).ts) : ahora - EVENTOS_DIAS * DIA,
+  };
+  if (!conComparacion(negocio)) return { vuelta: { filas: vueltaDeTienda(campanas, eventos, opciones) } };
+  return {
+    comparacion: {
+      porcentaje: negocio.comparacion.porcentaje,
+      filas: comparacionDeTienda(campanas, eventos, { ...opciones, zona: negocio.horario?.zona || ZONA_POR_DEFECTO }),
+    },
   };
 }

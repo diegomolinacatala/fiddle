@@ -224,10 +224,12 @@ export function EstadoReloj({ ultimo, aMano = true }) {
 function resumenEnvio(e) {
   if (!e) return "Enviado";
   if (e.error) return `No se pudo enviar: ${e.error}`;
-  if (!e.destinatarios) return "Ahora mismo no le toca a nadie (o ya se lo dijimos)";
+  // `apartados` solo llega con la comparación encendida (lib/comparacion.js).
+  const apartados = e.apartados ? ` · ${e.apartados} sin él, para comparar` : "";
+  if (!e.destinatarios) return e.apartados ? `Esta vez nadie lo recibe${apartados}` : "Ahora mismo no le toca a nadie (o ya se lo dijimos)";
   const android = (e.web || 0) + (e.google || 0);
   const sonaron = [e.avisados && `${e.avisados} iPhone`, android && `${android} Android`].filter(Boolean);
-  return `Enviado a ${e.destinatarios}${sonaron.length ? ` · avisados: ${sonaron.join(", ")}` : ""}`;
+  return `Enviado a ${e.destinatarios}${sonaron.length ? ` · avisados: ${sonaron.join(", ")}` : ""}${apartados}`;
 }
 
 const lineaHorario = {

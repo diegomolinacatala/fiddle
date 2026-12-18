@@ -838,6 +838,8 @@ function fusionarConfig(actual, patch) {
     plantilla: patch.plantilla ?? actual.plantilla,
     // Plantilla encendida para esta tienda: solo lo cambia el admin.
     plantillaActiva: patch.plantillaActiva ?? actual.plantillaActiva,
+    // Grupo de comparación de los avisos (lib/comparacion.js): solo lo cambia el admin.
+    comparacion: patch.comparacion !== undefined ? patch.comparacion : actual.comparacion,
     // Teléfono, web e Instagram del reverso (lib/contacto.js). null lo quita.
     contacto: patch.contacto !== undefined ? patch.contacto : actual.contacto,
     // El último "ABIERTO hasta 14:00" que el reloj empujó a los pases (lib/motorAvisos.js).
@@ -1994,11 +1996,17 @@ export async function cifrarPendientes() {
 // Cada envío a un grupo se guarda con a quién fue. Sin eso no se puede
 // responder a la única pregunta que importa: ¿volvió alguno?
 
-/** @param {{negocio:string, grupo:string, texto:string, seriales:string[], avisados?:number}} campana */
-export async function crearCampana({ negocio, grupo, texto, seriales, avisados = 0, objetivo = null, hasta = null }) {
+/**
+ * `excluidos`: los que se dejaron SIN el aviso para compararlos (lib/comparacion.js).
+ * null = sin comparación; nunca se escribe la columna si es null, para que una
+ * base sin ella siga creando campañas como siempre.
+ * @param {{negocio:string, grupo:string, texto:string, seriales:string[], avisados?:number, excluidos?:string[]|null}} campana
+ */
+export async function crearCampana({ negocio, grupo, texto, seriales, avisados = 0, objetivo = null, hasta = null, excluidos = null }) {
   const fila = {
     negocio, grupo, texto, seriales,
     objetivo, hasta, destinatarios: seriales.length, avisados, creado: ahoraISO(),
+    ...(Array.isArray(excluidos) ? { excluidos } : {}),
   };
   if (hasSupabase()) {
     const filas = sinError(await supa().from("campanas").insert(fila).select("id, creado"), "crear campaña");
@@ -2018,7 +2026,7 @@ export async function crearCampana({ negocio, grupo, texto, seriales, avisados =
  */
 export async function listCampanas(negocio, { limite = 20, desde = null } = {}) {
   if (hasSupabase()) {
-    let q = supa().from("campanas").select("id, grupo, texto, destinatarios, avisados, seriales, creado, objetivo, hasta")
+    let q = supa().from("campanas").select("id, grupo, texto, destinatarios, avisados, seriales, creado, objetivo, hasta, excluidos")
       .eq("negocio", negocio);
     if (desde) q = q.gt("creado", desde);
     const data = sinError(await q.order("creado", { ascending: false }).limit(limite), "listar campañas");

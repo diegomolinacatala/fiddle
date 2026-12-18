@@ -387,6 +387,13 @@ export function enviosDe(campanas) {
       if (regla && (porRegla.get(`${regla}|${s}`) ?? 0) < t) porRegla.set(`${regla}|${s}`, t);
       veces.set(s, [...(veces.get(s) || []), t]);
     }
+    // Al apartado para comparar (lib/comparacion.js) no le llegó nada, pero para la
+    // regla cuenta como dicho: si no, la siguiente pasada se lo mandaría.
+    if (regla) {
+      for (const s of c.excluidos || []) {
+        if ((porRegla.get(`${regla}|${s}`) ?? 0) < t) porRegla.set(`${regla}|${s}`, t);
+      }
+    }
   }
   return { porRegla, ultimo, veces };
 }

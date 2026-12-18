@@ -274,7 +274,9 @@ function resumen(d, cuerpo, esTodos) {
   const iphone = esTodos ? d.enviadas : d.avisados;
   const sonaron = [d.proveedor === "apple" && `${iphone} iPhone`, android && `${android} Android`].filter(Boolean);
   const base = esTodos ? `Promo puesta en ${d.total} tarjetas` : `Enviado a ${d.destinatarios}`;
-  return `${base}${sonaron.length ? ` · avisados: ${sonaron.join(", ")}` : ""}`;
+  // Solo con la comparación encendida (lib/comparacion.js) llega `apartados`.
+  const apartados = d.apartados ? ` · ${d.apartados} sin él, para comparar` : "";
+  return `${base}${sonaron.length ? ` · avisados: ${sonaron.join(", ")}` : ""}${apartados}`;
 }
 
 const cajaHora = {

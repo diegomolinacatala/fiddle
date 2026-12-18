@@ -4,6 +4,7 @@ import {
   guardarMensajes, crearCampana, addEventos, reservarPromociones,
 } from "./store";
 import { medicionDe } from "./objetivos";
+import { repartirEnvio } from "./comparacion";
 import { perfilesDe } from "./crm";
 import { tiene } from "./planes";
 import { avisarSeriales, notificarNegocio } from "./wallet";
@@ -100,15 +101,19 @@ export async function mandarMensaje(negocio, destino, texto, { actor = "manager"
   }
 
   const candidatos = elegidos.map((c) => c.serial);
-  const seriales = mensaje ? await reservarPromociones(negocio.slug, candidatos, pausaCompartida(negocio)) : candidatos;
-  if (!seriales.length) return { error: "Ya se está enviando otra promoción a estos clientes.", status: 409 };
+  const reservados = mensaje ? await reservarPromociones(negocio.slug, candidatos, pausaCompartida(negocio)) : candidatos;
+  if (!reservados.length) return { error: "Ya se está enviando otra promoción a estos clientes.", status: 409 };
+  // Con la comparación encendida (lib/comparacion.js) y un envío no pequeño, una
+  // parte al azar se queda sin el aviso. Si no, `seriales` son todos y nada cambia.
+  // Quitar no compara.
+  const { reciben: seriales, apartados } = mensaje ? repartirEnvio(negocio, reservados) : { reciben: reservados, apartados: null };
   await guardarMensajes(seriales, mensaje);
   const aviso = await avisarSeriales(seriales, { negocio, texto: mensaje });
 
   // Quitar el mensaje no es una campaña: es recoger la anterior.
   if (!mensaje) return { ok: true, quitado: seriales.length, ...aviso };
 
-  const campana = await crearCampana({ ...medicionDe(objetivo, negocio.horario), negocio: negocio.slug, grupo: destino, texto: mensaje, seriales, avisados: aviso.avisados });
+  const campana = await crearCampana({ ...medicionDe(objetivo, negocio.horario), negocio: negocio.slug, grupo: destino, texto: mensaje, seriales, avisados: aviso.avisados, excluidos: apartados });
   await addEventos(seriales.map((serial) => ({
     serial, tipo: "campana", mensaje: `Campaña «${mensaje}»`, negocio: negocio.slug, actor,
   })));
@@ -122,6 +127,8 @@ export async function mandarMensaje(negocio, destino, texto, { actor = "manager"
     enGrupo: delGrupo.length,
     destinatarios: seriales.length,
     recortado: avisables.length > MAX_DESTINO,
+    // Solo con la comparación encendida: a cuántos se dejó sin él a propósito.
+    ...(apartados ? { apartados: apartados.length } : {}),
     ...aviso,
   };
 }

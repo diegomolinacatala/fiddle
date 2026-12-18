@@ -36,6 +36,7 @@ import { normalizarPendientes } from "./envios";
 import { normalizarPropios } from "./propios";
 import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PAUSA_POR_DEFECTO } from "./automatizaciones";
 import { metasDeConfig } from "./metasAvisos";
+import { normalizarComparacion } from "./comparacion";
 
 // Cada estilo trae un tema completo y coherente. Al crear un negocio se parte
 // de uno de estos y se le cambia el emoji y el color de acento.
@@ -466,6 +467,9 @@ export function componerNegocio(slug, guardado) {
     // pedir quién atiende y un PIN es para tiendas donde cada uno usa su móvil.
     // Apagada no se borra nada: la lista y sus PIN vuelven tal cual al encenderla.
     plantillaActiva: c.plantillaActiva === true,
+    // El grupo de comparación de los avisos (lib/comparacion.js): null o apagado en
+    // todas salvo que el admin lo encienda. Nunca llega al navegador del personal.
+    comparacion: normalizarComparacion(c.comparacion),
     // Lo que se lee al dar la vuelta a la tarjeta, además de "Cómo funciona".
     contacto: normalizarContacto(c.contacto).contacto ?? null,
     estadoPase: typeof c.estadoPase === "string" ? c.estadoPase : null,

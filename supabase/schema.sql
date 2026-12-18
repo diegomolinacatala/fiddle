@@ -142,6 +142,11 @@ $$;
 revoke all on function public.reservar_promociones(text, text[], integer) from public, anon, authenticated;
 grant execute on function public.reservar_promociones(text, text[], integer) to service_role;
 alter table campanas add column if not exists hasta timestamptz;
+-- El grupo de comparación (lib/comparacion.js, solo si el admin lo enciende para la
+-- tienda): a quién se le dejó SIN el aviso, al azar, para comparar sus visitas con
+-- las de quien lo recibió. null = ese envío no tuvo grupo de comparación (apagada, o
+-- un envío de menos de 10 personas, que sale a todos).
+alter table campanas add column if not exists excluidos jsonb;
 
 -- ===================== APPLE WALLET: actualizaciones =====================
 -- Cada iPhone que añade un pase se registra con su push token.

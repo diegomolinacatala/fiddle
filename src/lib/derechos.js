@@ -111,6 +111,13 @@ export async function datosDeCliente(cliente, negocio) {
     avisosRecibidos: campanas
       .filter((c) => (c.seriales || []).includes(cliente.serial))
       .map((c) => ({ cuando: c.creado, texto: c.texto, automatico: String(c.grupo).startsWith("auto:") })),
+    // El grupo de comparación (lib/comparacion.js): avisos que le tocaban y se le
+    // dejaron sin mandar, al azar, para medir si los avisos sirven. Solo si hubo.
+    ...(campanas.some((c) => (c.excluidos || []).includes(cliente.serial)) ? {
+      avisosNoEnviadosParaComparar: campanas
+        .filter((c) => (c.excluidos || []).includes(cliente.serial))
+        .map((c) => ({ cuando: c.creado, texto: c.texto, automatico: String(c.grupo).startsWith("auto:") })),
+    } : {}),
   };
 }
 

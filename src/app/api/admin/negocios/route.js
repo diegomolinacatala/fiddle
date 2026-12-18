@@ -11,6 +11,7 @@ import { nuevaClave, ROLES_TIENDA, slugChocaConLogin } from "@/lib/accesos";
 import { auditar } from "@/lib/auditoria";
 import { borrarClientesDeTienda } from "@/lib/derechos";
 import { normalizarLegal } from "@/lib/legal";
+import { normalizarComparacion } from "@/lib/comparacion";
 import { prepararPropios } from "@/lib/propiosServidor";
 import { jsonError, errorInterno, exigirAdmin } from "@/lib/http";
 import { IDS_PLAN } from "@/lib/planes";
@@ -159,6 +160,16 @@ export async function PUT(request) {
       const aviso = await notificarNegocio(guardado, { cartilla: true });
       const espera = await atenderEspera(guardado, { max: 10 });
       return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso, espera });
+    }
+
+    // El grupo de comparación de los avisos (lib/comparacion.js): {activo, porcentaje}.
+    // Solo el admin; no sale en el pase. Apagarlo no borra lo ya medido.
+    if ("comparacion" in body && Object.keys(body).every((k) => k === "slug" || k === "comparacion")) {
+      const comparacion = normalizarComparacion(body.comparacion);
+      if (!comparacion) return jsonError("Falta {activo, porcentaje}", 400);
+      const guardado = await saveNegocio(slug, { comparacion });
+      await auditar(sesion, slug, "config", `comparacion=${comparacion.activo ? `${comparacion.porcentaje}%` : "apagada"}`);
+      return NextResponse.json(sinTarjetaDueno(guardado));
     }
 
     // Un interruptor del admin, solo: tampoco sale en el pase.

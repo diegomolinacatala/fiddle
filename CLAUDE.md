@@ -834,6 +834,20 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   Un grupo que hoy está vacío sale igual, apagado y explicado; nunca se cambia por otro.
 - Un aviso ocupa `clientes.mensaje`, como una campaña: solo le llega a quien tiene la
   tarjeta en el teléfono, y la caja lo ve arriba de la ficha ("En su tarjeta pone…").
+- **El grupo de comparación** (19-12-2026, lo pidió Víctor; `lib/comparacion.js`): en cada
+  envío una parte al azar se queda SIN el aviso y en Avisos → Enviados se comparan sus visitas
+  (días con un `sellar…`, a 7 y 30 días) con las de quien lo recibió. **Apagado y escondido
+  salvo que el admin lo encienda** en `/admin/<slug>` (`config.comparacion = {activo,
+  porcentaje}`): Víctor se lo explica antes al dueño. Apagado, el envío es el de siempre, la
+  config no llega al navegador (`negocioDelPersonal` la quita) y Enviados enseña en su lugar
+  cuántos de los que lo recibieron volvieron en 48 h (`vueltaDeTienda`), con una (?) que dice
+  que eso no demuestra nada y que pueden pedirnos probar la comparación. **Un envío de menos
+  de `MINIMO_ENVIO` (10) personas no compara** (lo pidió Víctor: ahí es puro azar y solo se
+  pierde un cliente): sale a todos y queda fuera de las cuentas. Los apartados van en
+  `campanas.excluidos`: null = ese envío no comparó. Al
+  apartado se le reserva la pausa como a los demás y para su regla cuenta como «ya se lo
+  dijimos» (`enviosDe` → `porRegla`): si no, la siguiente pasada se lo mandaría. La promo para
+  todos no compara: va en todas las tarjetas a la vez.
 
 ## Imprimibles del mostrador (12-12-2026)
 

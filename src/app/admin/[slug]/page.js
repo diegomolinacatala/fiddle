@@ -10,6 +10,7 @@ import BotonTema from "@/app/BotonTema";
 import Accesos from "@/app/admin/Accesos";
 import DatosLegales from "@/app/admin/DatosLegales";
 import PlantillaTienda from "@/app/admin/PlantillaTienda";
+import ComparacionTienda from "@/app/admin/ComparacionTienda";
 import TarjetaDuenoAdmin from "@/app/admin/TarjetaDuenoAdmin";
 import PlanTienda from "@/app/admin/PlanTienda";
 import AltaSola from "@/app/admin/AltaSola";
@@ -160,6 +161,7 @@ export default function AdminNegocio() {
           {/* Su plan primero: dice qué se puede encender en los dos de al lado (lib/planes.js). */}
           <PlanTienda n={n} accent={AZUL} flash={flash} onCambio={(d) => setN((x) => ({ ...x, plan: d.plan, planId: d.planId, planBase: d.planBase, cortesia: d.cortesia, funciones: d.funciones, cupo: d.cupo }))} />
           <PlantillaTienda slug={n.slug} on={n.plantillaActiva === true} fueraDelPlan={n.funciones?.plantilla === false} accent={AZUL} flash={flash} onCambio={(v) => set("plantillaActiva", v)} />
+          <ComparacionTienda slug={n.slug} comparacion={n.comparacion} accent={AZUL} flash={flash} onCambio={(v) => set("comparacion", v)} />
           <TarjetaDuenoAdmin slug={n.slug} accent={AZUL} flash={flash} />
           <DatosLegales slug={n.slug} legal={n.legal} accent={AZUL} flash={flash} onGuardado={(legal) => set("legal", legal)} />
         </div>
