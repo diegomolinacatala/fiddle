@@ -15,5 +15,6 @@ export default function sitemap() {
     ...ARTICULOS.map((x) => ({ url: `${base}/home/blog/${x.slug}`, lastModified: x.fecha, changeFrequency: "monthly", priority: 0.6 })),
     { url: `${base}/alta`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/privacidad`, changeFrequency: "yearly", priority: 0.2 },
+    { url: `${base}/condiciones`, changeFrequency: "yearly", priority: 0.2 },
   ];
 }

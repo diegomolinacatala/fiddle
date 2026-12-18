@@ -45,7 +45,7 @@ export default function Final({ alVolver }) {
           <a href={enlaceWhatsApp()} target="_blank" rel="noopener noreferrer">Escríbenos por WhatsApp</a>
         </p>
         <p className="fin-letra">
-          © {new Date().getFullYear()} fiddle <a href="/privacidad">Privacidad</a>
+          © {new Date().getFullYear()} fiddle <a href="/privacidad">Privacidad</a> <a href="/condiciones">Condiciones</a>
         </p>
       </footer>
     </>

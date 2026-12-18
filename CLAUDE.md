@@ -372,6 +372,10 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   `/admin/<slug>` → Plan → Regalo. Manda sobre el plan hasta la fecha, pague o no en Stripe, y luego
   vuelve solo (`cortesiaVigente`, al leer: nada se reescribe). `planId` es el que se usa; `planBase`,
   el que se paga: la facturación mira SIEMPRE `planBase`. A quien ya paga, Stripe le sigue cobrando.
+- **Las condiciones de contratación están en `/condiciones`** (18-12-2026): las enlazan el alta, Tu plan, el
+  Checkout (`custom_text`) y el pie de la web. Lo que prometen tiene que ser lo que hace el código. Quién
+  vende sale de `VENDEDOR_NOMBRE`, `VENDEDOR_NIF` y `VENDEDOR_DIRECCION` en Vercel (`vendedor()` en
+  `lib/legal.js`), nunca del repo: es un autónomo. Sin las tres no se enciende `STRIPE_COBROS`.
 - **El plan dice qué PUEDE usarse, no qué está encendido, y nunca borra.** Los avisos automáticos
   y la plantilla siguen con su interruptor del admin; el «Abierto hasta…» con el suyo en Ajustes.
   Lo que el plan no deja no sale ni se manda, y vuelve tal cual con otro plan. Por eso el store
