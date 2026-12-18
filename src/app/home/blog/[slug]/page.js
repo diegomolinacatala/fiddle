@@ -4,7 +4,7 @@ import { css } from "../../estilo";
 import { cssGuia } from "../../estiloArticulo";
 import { RUTA_ALTA } from "../../datos";
 import { ARTICULOS, articuloPorSlug, fechaLarga, minutosDe } from "../articulos";
-import { Cabecera, Cuerpo, TarjetaArticulo } from "../Articulo";
+import { Cabecera, Cuerpo, Imagen, TarjetaArticulo } from "../Articulo";
 
 // Un artículo del blog (/home/blog/<slug>). Estático: se generan todos al compilar y
 // un slug que no está en ARTICULOS da 404.
@@ -23,7 +23,11 @@ export async function generateMetadata({ params }) {
     title: a.titulo,
     description: a.descripcion,
     alternates: { canonical: url },
-    openGraph: { type: "article", locale: "es_ES", url, siteName: "Fiddle", title: a.titulo, description: a.descripcion, publishedTime: a.fecha },
+    openGraph: {
+      type: "article", locale: "es_ES", url, siteName: "Fiddle", title: a.titulo, description: a.descripcion, publishedTime: a.fecha,
+      ...(a.portada && { images: [{ url: `${urlWeb()}${a.portada.og || a.portada.src}`, alt: a.portada.alt }] }),
+    },
+    ...(a.portada && { twitter: { card: "summary_large_image", images: [`${urlWeb()}${a.portada.og || a.portada.src}`] } }),
   };
 }
 
@@ -38,6 +42,7 @@ function datosArticulo(a) {
     url: `${web}/home/blog/${a.slug}`,
     datePublished: a.fecha,
     dateModified: a.fecha,
+    ...(a.portada && { image: `${web}${a.portada.og || a.portada.src}` }),
     author: { "@type": "Organization", name: "Fiddle", url: `${web}/home` },
     publisher: { "@type": "Organization", name: "Fiddle", logo: { "@type": "ImageObject", url: `${web}/marcas/fiddle-og.png` } },
   };
@@ -56,6 +61,7 @@ export default async function PaginaArticulo({ params }) {
         <h1>{a.titulo}</h1>
         <p className="guia-entradilla">{a.descripcion}</p>
         <p className="guia-meta">{fechaLarga(a.fecha)} · {minutosDe(a)} min de lectura</p>
+        {a.portada && <Imagen {...a.portada} prioridad clase="guia-imagen guia-portada" />}
         <Cuerpo bloques={a.bloques} />
         <div className="guia-caja">
           <p style={{ marginTop: 0 }}><strong>Fiddle</strong> es una tarjeta de fidelización en Apple Wallet y Google Wallet para cafeterías: el cliente la guarda con un escaneo, sin descargar ninguna aplicación.</p>
