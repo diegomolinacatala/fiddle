@@ -8,7 +8,7 @@ lo que el dueño quiere conseguir, cada una dicha en una frase y con UN interrup
 | Que recojan sus premios | tiene un premio esperando y lleva 3 días sin venir |
 | Que completen la cartilla | le falta un punto y ya tarda lo que suele en volver (al menos 2 días) |
 | Que vuelvan una segunda vez | vino una vez y en una semana no ha vuelto |
-| Recuperar a quien deja de venir | tarda en volver más de lo normal en él (En riesgo o Inactivo en Clientes) |
+| Recuperar a quien deja de venir | ha venido 2 veces o más y lleva más de 2,5 veces lo que suele tardar, nunca antes de 3 semanas ni pasados 4 meses |
 
 Lo demás lo pone fiddle y no se ofrece en la pantalla:
 
@@ -28,6 +28,14 @@ Por dentro, una meta es una regla más (`reglasDeMetas`) con `horaPropia`: va po
 motor, deja su envío en `campanas` con `grupo = "auto:meta-<clave>"` y pasa por los
 mismos topes. Se guarda en `negocios.config.metasAvisos` (`{clave: {activa, texto}}`).
 Todas apagadas de partida.
+
+**Una tienda que ya avisaba sigue igual** (`metasDeConfig`): mientras no haya guardado sus
+metas, cada regla de partida encendida (`premio-pendiente`, `a-un-paso`, `segunda-visita`,
+`te-echamos-de-menos`, con el interruptor de las reglas encendido) cuenta como su meta
+encendida, con su texto, y no sale además como regla. La primera vez que se guarda algo de
+Avisos, las metas quedan guardadas así y esas reglas, apagadas. Cambia lo que fiddle pone
+(la hora de cada cliente; «a un paso» solo a quien ya tarda; «te echamos de menos» con la
+regla de Recuperar), no qué tiene encendido.
 
 **Las reglas a medida** (lo de antes: Automáticas y Programadas) siguen, escondidas tras el
 enlace «Reglas a medida» al pie de Automáticos, para el dueño que quiera algo muy concreto.

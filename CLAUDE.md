@@ -714,13 +714,21 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
 - **Avisos → Automáticos son METAS, no reglas** (18-12-2026, lo pidió Víctor: al dueño no
   le importa configurar disparos, días ni horas). Cuatro, cada una una frase y UN
   interruptor (`lib/metasAvisos.js`, `config.metasAvisos`): que recojan sus premios, que
-  completen la cartilla, que vuelvan una segunda vez y recuperar a quien deja de venir (por
-  su ritmo, como el CRM). Lo demás lo pone fiddle y no se ofrece: a quién (su disparo),
+  completen la cartilla, que vuelvan una segunda vez y recuperar a quien deja de venir.
+  **Recuperar no es dramático** (`RECUPERAR`, `recuperable`): 2 visitas o más, más de 2,5
+  veces lo que suele tardar Y nunca antes de 3 semanas, y no pasados 4 meses. Quien viene
+  a diario y falta una semana no se ha ido. Lo demás lo pone fiddle y no se ofrece: a quién (su disparo),
   cuándo (a cada cliente una hora antes de cuando suele venir, `lib/horaDeAviso.js`: su
   hora, la de los de su estado del CRM, un rato tranquilo de la tienda o las 11), cuánto
   (una vez por ausencia, la pausa compartida) y el orden (el de `METAS`). Solo se cambia el
   texto (el lápiz) y se vuelve al nuestro con un toque. Una meta nueva = una entrada en
   `METAS`, con un disparo de `DISPAROS` (`soloMeta` si no vale para las reglas a medida).
+- **Una tienda que ya avisaba sigue igual** (`metasDeConfig`, `REGLA_DE_ANTES`; Forn
+  Almenar tenía tres reglas de partida encendidas): sin metas guardadas, cada regla de
+  partida encendida (con `avisosActivos`) cuenta como su meta encendida, con su texto, y
+  no sale como regla. La primera vez que se guarda Avisos se fijan y esas reglas se apagan.
+  `saveNegocio` NO escribe las metas sin guardar (si no, quedarían fijadas con las reglas
+  aún encendidas y saldría todo dos veces).
 - **Las reglas a medida están escondidas a propósito**: lo de antes (Automáticas y
   Programadas, con su interruptor `avisosActivos`) vive tras el enlace discreto «Reglas a
   medida» al pie de Automáticos, para el dueño que lo busque. No anunciarlo en otras

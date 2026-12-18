@@ -56,7 +56,7 @@ export const METAS = [
     clave: "recuperar",
     titulo: "Recuperar a quien deja de venir",
     icon: "reloj",
-    frase: "A quien ya tarda bastante más de lo que suele en volver: se mide con el ritmo de cada uno, no con días fijos.",
+    frase: "A quien ya lleva más del doble de lo que suele tardar en volver, y nunca antes de 3 semanas sin venir.",
     disparo: "recuperar",
     valor: null,
     texto: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
@@ -131,6 +131,46 @@ export function reglasDeMetas(metasAvisos) {
     caduca: false,
     meta: m.clave,
   }));
+}
+
+// ----------------------------------------------------- lo de antes de las metas
+// Las tiendas que ya tenían avisos (Forn Almenar, 18-12-2026: interruptor y tres
+// reglas encendidas) no pueden encontrarse las metas apagadas y sus reglas
+// sonando a escondidas en «Reglas a medida». Mientras la tienda no haya guardado
+// sus metas, cada regla de partida ENCENDIDA (con el interruptor de las reglas
+// encendido) cuenta como su meta encendida, con SU texto, y deja de salir como
+// regla: no sale dos veces. La primera vez que se guarda algo de Avisos
+// (/api/automatizaciones), las metas quedan guardadas así y esas reglas, apagadas.
+// Solo los ids de las de partida (PLANTILLAS, la semilla de La Delicantería): una
+// regla hecha a mano se queda como regla.
+export const REGLA_DE_ANTES = { premio: "premio-pendiente", a_punto: "a-un-paso", segunda: "segunda-visita", recuperar: "te-echamos-de-menos" };
+
+const guardadas = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * Las metas de una tienda a partir de su config: las guardadas o, si aún no
+ * hay, las que salen de sus reglas de partida encendidas.
+ */
+export function metasDeConfig({ metasAvisos, automatizaciones = [], avisosActivos = false }) {
+  if (guardadas(metasAvisos)) return normalizarMetas(metasAvisos);
+  const deAntes = {};
+  if (avisosActivos) {
+    for (const m of METAS) {
+      const r = (automatizaciones || []).find((x) => x.id === REGLA_DE_ANTES[m.clave] && x.activa === true);
+      if (r) deAntes[m.clave] = { activa: true, texto: r.texto };
+    }
+  }
+  return normalizarMetas(deAntes);
+}
+
+/**
+ * Las reglas que ya hacen de meta (sin metas guardadas): el motor no las manda
+ * como reglas y la pantalla de reglas a medida las enseña apagadas.
+ * @param {{metasGuardadas?:boolean, metasAvisos:object}} negocio
+ */
+export function reglasAbsorbidas(negocio) {
+  if (negocio?.metasGuardadas) return new Set();
+  return new Set(METAS.filter((m) => negocio?.metasAvisos?.[m.clave]?.activa).map((m) => REGLA_DE_ANTES[m.clave]));
 }
 
 /** ¿Tiene alguna meta encendida? */

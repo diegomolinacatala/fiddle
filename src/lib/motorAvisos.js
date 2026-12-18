@@ -13,7 +13,7 @@ import { enviosVisibles } from "./envios";
 import { perfilesDe, conteoGrupos, efectoCampana, TIPOS_VISITA, LISTA_GRUPOS } from "./crm";
 import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn } from "./horario";
 import { conAvisosAutomaticos } from "./planes";
-import { reglasDeMetas, normalizarMetas } from "./metasAvisos";
+import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
 import { minutosDeVisita, horasDeAviso, minutosDeEnvio } from "./horaDeAviso";
 import {
   contextoDe, fechasDeVisita, enviosDe, conEnvio, elegibles, candidatos, tocaAhora, tocaAhoraA, porRetirar,
@@ -142,7 +142,9 @@ async function retirarCaducados(negocio, campanas, clientes, ahora) {
  * @returns {Promise<{negocio:string, retirados:number, envios:object[]}>}
  */
 export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = null } = {}) {
-  const reglas = negocio.automatizaciones || [];
+  // Las reglas de antes que ya hacen de meta no salen también como reglas.
+  const absorbidas = reglasAbsorbidas(negocio);
+  const reglas = (negocio.automatizaciones || []).filter((r) => !absorbidas.has(r.id));
   const reloj = relojLocal(ahora, negocio.horario?.zona);
   // Nada sale solo sin horario (ni a cualquier hora), sin que su plan lo deje o
   // con la tienda en pruebas: una tienda que nadie ha configurado no puede empezar
@@ -274,7 +276,9 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     ultimoIntento(CLAVE_RELOJ).catch(() => null),
   ]);
   const envios = enviosDe(campanas);
-  const reglas = negocio.automatizaciones;
+  // Las que ya hacen de meta (metasDeConfig) se enseñan apagadas: es lo que pasa.
+  const absorbidas = reglasAbsorbidas(negocio);
+  const reglas = negocio.automatizaciones.map((r) => (absorbidas.has(r.id) ? { ...r, activa: false } : r));
   const metas = reglasDeMetas(negocio.metasAvisos);
   // Las metas, para nombrar lo enviado («Que recojan sus premios»), con las reglas.
   const todas = [...metas, ...reglas];
@@ -287,7 +291,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
       avisosActivos: negocio.avisosActivos, limiteAvisosDia: negocio.limiteAvisosDia,
       // Lo que deja su plan (lib/planes.js): sin esto, ni metas ni reglas a medida.
       avisosAutomaticos: conAvisosAutomaticos(negocio),
-      metasAvisos: normalizarMetas(negocio.metasAvisos),
+      metasAvisos: negocio.metasAvisos,
       // Qué deja su plan (lib/planes.js): Enviar solo ofrece lo que se puede mandar.
       funciones: negocio.funciones ?? null,
     },

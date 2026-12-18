@@ -35,7 +35,7 @@ import { normalizarHorario } from "./horario";
 import { normalizarPendientes } from "./envios";
 import { normalizarPropios } from "./propios";
 import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PAUSA_POR_DEFECTO } from "./automatizaciones";
-import { normalizarMetas } from "./metasAvisos";
+import { metasDeConfig } from "./metasAvisos";
 
 // Cada estilo trae un tema completo y coherente. Al crear un negocio se parte
 // de uno de estos y se le cambia el emoji y el color de acento.
@@ -404,6 +404,7 @@ export const LISTA_SEMILLAS = Object.values(SEMILLAS);
 export function componerNegocio(slug, guardado) {
   const semilla = SEMILLAS[slug];
   const c = guardado?.config || {};
+  const reglasGuardadas = normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? [];
   const nombre = guardado?.nombre ?? semilla?.nombre ?? slug;
   const tipo = guardado?.tipo ?? semilla?.tipo ?? "sellos";
   const tema = completarTema({ ...temaPorDefecto(c.tema || semilla?.tema), ...(semilla?.tema || {}), ...(c.tema || {}) });
@@ -441,9 +442,12 @@ export function componerNegocio(slug, guardado) {
     horario: normalizarHorario(guardada(c, "horario", semilla)),
     // Las reglas A MEDIDA (lo escondido de Avisos). Sin guardar, ninguna: lo de
     // partida ya son las metas (lib/metasAvisos.js), no seis ideas apagadas.
-    automatizaciones: normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? [],
-    // Las metas: {clave: {activa, texto}}, todas apagadas salvo que la tienda las encienda.
-    metasAvisos: normalizarMetas(c.metasAvisos),
+    automatizaciones: reglasGuardadas,
+    // Las metas: {clave: {activa, texto}}, todas apagadas salvo que la tienda las
+    // encienda. Sin guardar aún, las que salen de sus reglas de partida encendidas
+    // (metasDeConfig): una tienda que ya avisaba sigue avisando igual.
+    metasAvisos: metasDeConfig({ metasAvisos: c.metasAvisos, automatizaciones: reglasGuardadas, avisosActivos: c.avisosActivos === true }),
+    metasGuardadas: Boolean(c.metasAvisos) && typeof c.metasAvisos === "object" && !Array.isArray(c.metasAvisos),
     pausaAvisos: normalizarPausa(guardada(c, "pausaAvisos", semilla) ?? PAUSA_POR_DEFECTO),
     // Como mucho N avisos al día a la misma persona (Google corta en 3).
     limiteAvisosDia: normalizarLimiteDia(c.limiteAvisosDia),

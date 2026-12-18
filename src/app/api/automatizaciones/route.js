@@ -7,7 +7,7 @@ import { esSlug } from "@/lib/negocios";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { auditar } from "@/lib/auditoria";
 import { conAvisosAutomaticos } from "@/lib/planes";
-import { validarCambioDeMetas } from "@/lib/metasAvisos";
+import { validarCambioDeMetas, reglasAbsorbidas } from "@/lib/metasAvisos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,6 +65,16 @@ export async function PUT(request) {
     // El interruptor general: sin él encendido, el reloj no manda nada de esta tienda.
     if (typeof body.avisosActivos === "boolean") patch.avisosActivos = body.avisosActivos;
     if (!Object.keys(patch).length) return jsonError("Nada que guardar", 400);
+    // La primera vez que se guarda algo de Avisos, las metas que salían de las reglas
+    // de antes (metasDeConfig) se guardan tal cual y esas reglas se apagan: desde
+    // aquí cada cosa sale por un solo sitio, y nada cambia para sus clientes.
+    if (!negocio.metasGuardadas) {
+      const absorbidas = reglasAbsorbidas(negocio);
+      patch.metasAvisos ??= negocio.metasAvisos;
+      if (absorbidas.size) {
+        patch.automatizaciones = (patch.automatizaciones ?? negocio.automatizaciones).map((r) => (absorbidas.has(r.id) ? { ...r, activa: false } : r));
+      }
+    }
     // Cambiar una regla no cambia ningún pase: nada de avisar a los teléfonos aquí.
     if (!(await saveNegocio(slug, patch))) return jsonError("Ese negocio no existe", 404);
     await auditar(sesion, slug, "config", Object.keys(patch).join(", "));

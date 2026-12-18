@@ -47,14 +47,20 @@ describe("las metas", () => {
 describe("los disparos de las metas", () => {
   const x = (perfil, extra = {}) => ({ perfil: { visitas: 3, diasSinVenir: 0, ritmo: 3, estado: "activo", ...perfil }, pendiente: false, cercana: null, ...extra });
 
-  it("recuperar: por su ritmo (en riesgo o inactivo), no por días fijos", () => {
+  it("recuperar: por su ritmo, pero sin dramas", () => {
     const d = DISPAROS.recuperar;
-    expect(d.incluye(x({ estado: "riesgo" }))).toBe(true);
-    expect(d.incluye(x({ estado: "dormido" }))).toBe(true);
-    // Perdido hace meses: no se le escribe de golpe al encenderlo.
-    expect(d.incluye(x({ estado: "perdido" }))).toBe(false);
-    expect(d.incluye(x({ estado: "activo", diasSinVenir: 40 }))).toBe(false);
-    expect(d.incluye(x({ estado: "riesgo", visitas: 0 }))).toBe(false);
+    // Viene a diario y falta 4 días, o una semana: no se ha ido.
+    expect(d.incluye(x({ ritmo: 1, diasSinVenir: 4, estado: "riesgo" }))).toBe(false);
+    expect(d.incluye(x({ ritmo: 1, diasSinVenir: 8, estado: "riesgo" }))).toBe(false);
+    // Nunca antes de 3 semanas…
+    expect(d.incluye(x({ ritmo: 1, diasSinVenir: 21 }))).toBe(true);
+    expect(d.incluye(x({ ritmo: 7, diasSinVenir: 17 }))).toBe(false);
+    // …y si suele tardar más, más del doble de lo suyo.
+    expect(d.incluye(x({ ritmo: 14, diasSinVenir: 30 }))).toBe(false);
+    expect(d.incluye(x({ ritmo: 14, diasSinVenir: 35 }))).toBe(true);
+    // Ni a quien vino una vez (es «segunda visita») ni a quien se fue hace meses.
+    expect(d.incluye(x({ visitas: 1, diasSinVenir: 40 }))).toBe(false);
+    expect(d.incluye(x({ ritmo: 3, diasSinVenir: 130 }))).toBe(false);
   });
 
   it("a un punto: solo si ya tarda lo que suele (y al menos 2 días)", () => {

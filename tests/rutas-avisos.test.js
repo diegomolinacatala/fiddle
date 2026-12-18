@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.stubEnv("APPLE_PASS_TYPE_ID", "");
   vi.mocked(notificarNegocio).mockClear();
 });
-// Los automáticos y programados solo se tocan si el admin los ha encendido.
+// Lo de antes: el admin los encendía. Hoy basta con el plan; se deja por si acaso.
 const permitir = () => store.saveNegocio("delicanteria", { avisosAvanzados: true });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -119,6 +119,25 @@ describe("lo que deja su plan (avisos automáticos)", () => {
     expect(datos.negocio.metasAvisos.recuperar.activa).toBe(false);
     // Encender una meta no enciende las reglas a medida.
     expect(datos.negocio.avisosActivos).toBe(false);
+  });
+
+  it("la primera vez que se guarda, las metas que salían de sus reglas se fijan y esas reglas se apagan", async () => {
+    const { SEMILLAS } = await import("@/lib/negocios");
+    const reglas = SEMILLAS.delicanteria.automatizaciones.map((r) => ({ ...r, activa: ["a-un-paso", "te-echamos-de-menos"].includes(r.id) }));
+    await store.saveNegocio("delicanteria", { avisosActivos: true, automatizaciones: reglas });
+    const antes = await (await autos.GET(await pedir("/api/automatizaciones?b=delicanteria"))).json();
+    expect(antes.negocio.metasAvisos.recuperar.activa).toBe(true);
+    // En la pantalla de reglas salen apagadas: ya no salen como reglas.
+    expect(antes.negocio.automatizaciones.find((r) => r.id === "te-echamos-de-menos").activa).toBe(false);
+
+    const put = await autos.PUT(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "PUT", cuerpo: { metas: { premio: { activa: true } } } }));
+    expect(put.status).toBe(200);
+    const n = await store.getNegocio("delicanteria");
+    expect(n.metasGuardadas).toBe(true);
+    expect(Object.fromEntries(Object.entries(n.metasAvisos).map(([k, m]) => [k, m.activa]))).toEqual({ premio: true, a_punto: true, segunda: false, recuperar: true });
+    expect(n.automatizaciones.filter((r) => r.activa).map((r) => r.id)).toEqual([]);
+    // El interruptor de las reglas a medida no se toca.
+    expect(n.avisosActivos).toBe(true);
   });
 
   it("un texto propio con una variable que no existe no se guarda", async () => {

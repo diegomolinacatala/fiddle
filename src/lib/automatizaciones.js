@@ -47,7 +47,15 @@ export const normalizarLimiteDia = (v) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n >= LIMITE_DIA.min ? Math.min(LIMITE_DIA.max, n) : LIMITE_DIA.def;
 };
-export const MAX_POR_REGLA = 400;  // tope por envío, como las campañas (tiempo de una función serverless)
+export const MAX_POR_REGLA = 400;
+// «Recuperar a quien deja de venir»: cuánto tiene que faltar para escribirle.
+export const RECUPERAR = { veces: 2.5, minDias: 21, hastaDias: 120 };
+/** ¿Se ha ido de verdad? Su ritmo × `veces`, nunca antes de `minDias`, y no hace meses. */
+export function recuperable(p) {
+  if (!p || p.visitas < 2) return false;
+  const dias = p.diasSinVenir ?? 0;
+  return dias >= Math.max(RECUPERAR.minDias, RECUPERAR.veces * (p.ritmo ?? 0)) && dias < RECUPERAR.hastaDias;
+}  // tope por envío, como las campañas (tiempo de una función serverless)
 // Días entre dos avisos a la misma persona. Por debajo de PAUSA_CORTA, la
 // pantalla avisa: a ese ritmo la tarjeta se vuelve ruido.
 export const PAUSA_POR_DEFECTO = 7;
@@ -111,16 +119,20 @@ export const DISPAROS = {
     incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos.",
   },
-  // Lo que el CRM llama «En riesgo» o «Inactivo»: tarda en volver más de lo normal
-  // EN ÉL (su cadencia; sin costumbre propia, la de la tienda), no unos días fijos.
-  // Una vez por ausencia, como todos: no se le repite al pasar de riesgo a inactivo.
+  // Se mide con SU ritmo, pero sin dramas (18-12-2026, lo pidió Víctor): quien
+  // viene a diario y falta cuatro días no se ha ido. Tiene que llevar
+  // `RECUPERAR.veces` lo que suele tardar Y nunca menos de `RECUPERAR.minDias`
+  // (vacaciones, un catarro, la tienda cerrada una semana). Ni a quien vino una
+  // vez (eso es «segunda visita») ni a quien se fue hace meses (pasados
+  // `hastaDias`, un «te echamos de menos» llega tarde y suena raro).
+  // Una vez por ausencia, como todos.
   recuperar: {
     label: "Deja de venir a su ritmo",
     icon: "reloj",
-    descripcion: "Tarda en volver más de lo normal en él (sin costumbre propia, más de lo normal en la tienda). Como «En riesgo» e «Inactivos» de Clientes.",
+    descripcion: "Ha venido varias veces y ya lleva más del doble de lo que suele tardar en volver (nunca antes de 3 semanas sin venir).",
     valor: { tipo: "ninguno", def: null },
-    frase: () => "tarda en volver más de lo normal en él",
-    incluye: (x) => x.perfil.visitas > 0 && ["riesgo", "dormido"].includes(x.perfil.estado),
+    frase: () => "lleva más del doble de lo que suele tardar en volver",
+    incluye: (x) => recuperable(x.perfil),
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
   },
   // Solo para la meta «Que completen la cartilla» (lib/metasAvisos.js): a un punto
