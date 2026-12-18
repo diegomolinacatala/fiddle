@@ -128,11 +128,24 @@ export const idDePlan = (plan) => (IDS_PLAN.includes(plan) ? plan : PLAN_POR_DEF
  * o null sin límite). No toca nada de lo guardado (`plan` sigue siendo lo que eligió
  * el admin, o null): así guardar la tienda no escribe lo que el plan esconde.
  */
-export function conPlan(negocio, planes) {
+/**
+ * Un plan de regalo vigente (`config.cortesia = {plan, hasta}`): semanas o meses que
+ * damos nosotros, por encima de lo que diga Stripe o el plan elegido. Al pasar `hasta`
+ * deja de contar solo y la tienda vuelve a su plan, sin tocar nada guardado.
+ */
+export function cortesiaVigente(negocio, ahora = Date.now()) {
+  const c = negocio?.cortesia;
+  return c && IDS_PLAN.includes(c.plan) && Date.parse(c.hasta) > ahora ? c : null;
+}
+
+export function conPlan(negocio, planes, ahora = Date.now()) {
   if (!negocio) return negocio;
-  const p = normalizarPlanes(planes)[idDePlan(negocio.plan)];
+  const regalo = cortesiaVigente(negocio, ahora);
+  const p = normalizarPlanes(planes)[idDePlan(regalo ? regalo.plan : negocio.plan)];
   return {
     ...negocio,
+    // El que paga (o eligió el admin), sin el regalo: es el que mira la facturación.
+    planBase: idDePlan(negocio.plan),
     planId: p.id,
     funciones: p.funciones,
     cupo: p.maxTarjetas === null ? null : { max: p.maxTarjetas, margen: p.margen },

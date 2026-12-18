@@ -14,6 +14,9 @@ import { prepararPropios } from "@/lib/propiosServidor";
 import { jsonError, errorInterno, exigirAdmin } from "@/lib/http";
 import { IDS_PLAN } from "@/lib/planes";
 import { atenderEspera } from "@/lib/listaDeEspera";
+import { listo } from "@/lib/catalogoStripe";
+import { leerVinculo } from "@/lib/vinculoStripe";
+import { cortarSuscripcion } from "@/lib/facturacion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -124,11 +127,32 @@ export async function PUT(request) {
     // silencio, como al guardar algo de la tarjeta.
     if ("plan" in body && Object.keys(body).every((k) => k === "slug" || k === "plan")) {
       if (!IDS_PLAN.includes(body.plan)) return jsonError("Ese plan no existe", 400);
+      if (listo() && (await leerVinculo("tienda", slug))?.suscripcion) {
+        return jsonError("Esta suscripción se gestiona desde Stripe.", 409);
+      }
       const guardado = await saveNegocio(slug, { plan: body.plan });
       await auditar(sesion, slug, "config", `plan=${body.plan}`);
       const aviso = await notificarNegocio(guardado, { cartilla: true });
       // Si pasa a un plan sin límite (Básico o Pro), a los primeros de su lista de espera les llega el correo ya,
       // sin esperar al reloj, que manda el resto (lib/listaDeEspera.js). Nunca lanza.
+      const espera = await atenderEspera(guardado, { max: 10 });
+      return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso, espera });
+    }
+
+    // Semanas o meses de regalo (lib/planes.js, cortesiaVigente): mandan sobre su plan
+    // hasta la fecha, pague o no en Stripe. Por eso no mira la suscripción, a propósito.
+    if ("cortesia" in body && Object.keys(body).every((k) => k === "slug" || k === "cortesia")) {
+      const c = body.cortesia;
+      let cortesia = null;
+      if (c !== null) {
+        const hasta = Date.parse(c?.hasta);
+        if (!["basico", "pro"].includes(c?.plan)) return jsonError("El regalo es de Básico o de Pro", 400);
+        if (!(hasta > Date.now()) || hasta > Date.now() + 2 * 365 * 86400000) return jsonError("La fecha del regalo no vale", 400);
+        cortesia = { plan: c.plan, hasta: new Date(hasta).toISOString() };
+      }
+      const guardado = await saveNegocio(slug, { cortesia });
+      await auditar(sesion, slug, "config", cortesia ? `regalo=${cortesia.plan} hasta ${cortesia.hasta.slice(0, 10)}` : "regalo quitado");
+      const aviso = await notificarNegocio(guardado, { cartilla: true });
       const espera = await atenderEspera(guardado, { max: 10 });
       return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso, espera });
     }
@@ -170,6 +194,16 @@ export async function DELETE(request) {
     const negocio = await getNegocio(slug, { incluirArchivados: true });
     if (!negocio) return jsonError("Ese negocio no existe", 404);
 
+    // Antes de archivar o borrar, que Stripe deje de cobrarle. Si no se puede, no se toca.
+    if (modo === "archivar" || modo === "borrar") {
+      try {
+        const cortadas = await cortarSuscripcion(slug);
+        if (cortadas.length) await auditar(sesion, slug, "config", `Stripe: ${cortadas.length} suscripción cancelada`);
+      } catch (e) {
+        console.error("[admin negocios] no se pudo cortar la suscripción", e.type, e.code);
+        return jsonError("No se pudo cancelar su suscripción en Stripe. No se ha archivado ni borrado nada.", 502);
+      }
+    }
     if (modo === "archivar" || modo === "desarchivar") {
       const guardado = await archivarNegocio(slug, modo === "archivar");
       await auditar(sesion, slug, modo);

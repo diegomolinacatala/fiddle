@@ -1,3 +1,4 @@
+import { clienteDePrueba, leerPrueba } from "./cobroDePrueba";
 import { promises as fs } from "fs";
 import { conRegalo, regaloValido } from "./regalo";
 import path from "path";
@@ -135,6 +136,10 @@ function componer(slug, fila) {
 // cambie el admin tarda como mucho eso en llegar a las demás funciones.
 const SEGUNDOS_PLANES = 60;
 let planesEnMemoria = null; // { valor, hasta }
+
+// La relación con Stripe nunca sale en la configuración pública de la tarjeta.
+export const leerCobro = slug => clienteDePrueba(slug) ? leerPrueba(slug) : leerPlataforma("stripe_" + slug);
+export const guardarCobro = (slug, ficha) => escribirPlataforma("stripe_" + slug, ficha);
 
 async function leerPlataforma(clave) {
   if (hasSupabase()) {
@@ -724,7 +729,11 @@ export async function guardarPlanes(planes) {
 export const olvidarPlanes = () => { planesEnMemoria = null; };
 
 // La tienda con lo que le deja su plan (`funciones`, `cupo`: lib/planes.js).
-const conSuPlan = async (n) => (n ? conPlan(n, await planesGlobales()) : n);
+async function conSuPlan(n) {
+  if (!n) return n;
+  if (clienteDePrueba(n.slug)) n = { ...n, plan: (await leerPrueba(n.slug)).plan };
+  return conPlan(n, await planesGlobales());
+}
 
 const visible = (n, incluirArchivados) => (n && (incluirArchivados || !n.archivado) ? n : null);
 
@@ -838,6 +847,7 @@ function fusionarConfig(actual, patch) {
     avisosAvanzados: patch.avisosAvanzados ?? actual.avisosAvanzados,
     // Su plan (lib/planes.js): solo lo cambia el admin. null = el de por defecto.
     plan: patch.plan !== undefined ? patch.plan : actual.plan,
+    cortesia: patch.cortesia !== undefined ? patch.cortesia : actual.cortesia,
     // «Enviar a las…» (lib/envios.js) y lo que la tienda ha subido (lib/propios.js).
     enviosProgramados: patch.enviosProgramados ?? actual.enviosProgramados,
     propios: patch.propios ?? actual.propios,
@@ -867,7 +877,13 @@ export async function saveNegocio(slug, patch) {
   const fila = { slug, nombre, tipo, config };
 
   if (hasSupabase()) {
-    sinError(await supa().from("negocios").upsert(fila), "guardar negocio");
+    // Un guardado de Ajustes iniciado antes del pago no debe restaurar el plan anterior.
+    if (process.env.STRIPE_CUENTA && actual.plan) {
+      sinError(await supa().from("negocios").update({ nombre, tipo, config })
+        .eq("slug", slug).eq("config->>plan", actual.plan).select("slug").single(), "guardar negocio");
+    } else {
+      sinError(await supa().from("negocios").upsert(fila), "guardar negocio");
+    }
     return conSuPlan(componer(slug, fila));
   }
   return conSuPlan(await enFila(async () => {
@@ -966,6 +982,11 @@ export async function borrarNegocio(slug) {
     sinError(await db.from("tutoriales").delete().eq("negocio", slug), "borrar tutoriales");
     sinError(await db.from("espera").delete().eq("negocio", slug), "borrar la lista de espera");
     sinError(await db.from("clientes").delete().eq("negocio", slug), "borrar clientes");
+    // Su vínculo con Stripe (ya cancelado quien llama): con la fila, la FK no deja borrar
+    // la tienda. Antes de crear la tabla en la base, no hay nada que quitar.
+    const vinculo = await db.from("cobros_stripe").delete().eq("tienda", slug);
+    if (vinculo.error && !["42P01", "PGRST205"].includes(vinculo.error.code)) sinError(vinculo, "borrar el vínculo con Stripe");
+    sinError(await db.from("plataforma").delete().eq("clave", "stripe_" + slug), "borrar la ficha de Stripe");
     sinError(await db.from("negocios").delete().eq("slug", slug), "borrar negocio");
     await borrarDispositivosSinRegistros(dispositivos);
     return { borrados: seriales.length };
@@ -974,6 +995,9 @@ export async function borrarNegocio(slug) {
     const negocios = await leer("negocios", {});
     delete negocios[slug];
     await escribir("negocios", negocios);
+    const plataforma = await leer("plataforma", {});
+    delete plataforma["stripe_" + slug];
+    await escribir("plataforma", plataforma);
 
     const todos = await leer("clientes", {});
     await escribir("clientes", Object.fromEntries(Object.entries(todos).filter(([, c]) => c.negocio !== slug)));

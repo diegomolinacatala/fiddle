@@ -56,16 +56,18 @@ describe("web de fiddle: contacto y precios", () => {
     expect(gratis.enlace).toBe("/alta");
     expect(gratis.nota).toMatch(/lista de espera/);
     expect(gratis.nota).toMatch(/plan de pago/);
-    // Básico: 29 al mes o 276 al año (23 al mes), sin límite, promociones y estadísticas, y nada más.
-    expect(basico.anual).toBe(276);
-    expect(mensualDelAnual(basico)).toBe(23);
+    // Básico: 29 al mes o 290 al año (2 meses gratis), sin límite, promociones y estadísticas, y nada más.
+    expect(basico.anual).toBe(290);
+    expect(mensualDelAnual(basico)).toBe("24,17");
+    expect(basico.anual).toBe(basico.precio * 10);
     expect(basico.enlace).toBeUndefined();
     const delBasico = basico.incluye.join(" ");
     for (const cosa of [/sin límite/i, /Promociones/, /estadísticas/, /montada/]) expect(delBasico).toMatch(cosa);
     for (const cosa of [/grupos/, /automáticos/, /Abierto hasta/, /pasar cerca/, /PIN/]) expect(delBasico).not.toMatch(cosa);
-    // Pro: 49 al mes o 468 al año (39 al mes), lo del Básico y lo que a este le falta.
-    expect(pro.anual).toBe(468);
-    expect(mensualDelAnual(pro)).toBe(39);
+    // Pro: 49 al mes o 490 al año (2 meses gratis), lo del Básico y lo que a este le falta.
+    expect(pro.anual).toBe(490);
+    expect(mensualDelAnual(pro)).toBe("40,83");
+    expect(pro.anual).toBe(pro.precio * 10);
     expect(pro.enlace).toBeUndefined();
     const delPro = pro.incluye.join(" ");
     expect(delPro).toMatch(/Todo lo del Básico/);
@@ -88,10 +90,10 @@ describe("web de fiddle: contacto y precios", () => {
   it("el mensaje de WhatsApp de cada plan de pago dice cuál y cuánto", () => {
     expect(mensajeDePlan(PLANES[1])).toContain("plan Básico");
     expect(mensajeDePlan(PLANES[1])).toContain("29 €");
-    expect(mensajeDePlan(PLANES[1])).toContain("276 €");
+    expect(mensajeDePlan(PLANES[1])).toContain("290 €");
     expect(mensajeDePlan(PLANES[2])).toContain("plan Pro");
     expect(mensajeDePlan(PLANES[2])).toContain("49 €");
-    expect(mensajeDePlan(PLANES[2])).toContain("468 €");
+    expect(mensajeDePlan(PLANES[2])).toContain("490 €");
   });
 });
 

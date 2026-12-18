@@ -48,6 +48,7 @@ const conSerial = () => ({ params: Promise.resolve({ serial: S() }) });
 
 // [ruta, método, url, cuerpo, ¿lleva params?]
 const DEL_PERSONAL = [
+  ["facturacion", "POST", () => "/api/facturacion?b=nube", () => ({ accion: "portal" })],
   ["accesos/caja", "POST", () => "/api/accesos/caja?b=nube"],
   ["accesos/manager", "POST", () => "/api/accesos/manager?b=nube", () => ({ actual: "x", nueva: "una frase larga" })],
   ["accion", "POST", () => "/api/accion", () => ({ serial: S(), accion: "sellar" })],
@@ -132,6 +133,7 @@ const DEL_ADMIN = [
 // tests/dueno-servicio.test.js, y `enlace` (la llave del QR) en tests/dueno-enlace.test.js.
 // `uso` contesta 204 a todo y solo apunta en la tienda DE LA SESIÓN (tests/uso.test.js).
 const PUBLICAS = [
+  "stripe/webhook",
   "abierto/[id]", "ir/[id]", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
   "negocios", "pase/[serial]", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",

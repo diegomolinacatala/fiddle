@@ -354,8 +354,8 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
 - **Tres planes desde el 24-11-2026: Gratis, Básico y Pro** (antes Esencial, Plus y Pro; y antes
   Tarjetas y Completo). **Gratis es para siempre**: hasta 50 tarjetas EN USO y con todo, sin margen; es el
   de la tienda que se da de alta sola (`PLAN_DEL_ALTA`, ver «El alta sola desde la web»). Los de
-  pago, sin límite: **Básico** (`basico`, 29 €/mes o 276 € al año) con promociones y estadísticas,
-  y **Pro** (49 €/mes o 468 € al año) con todo. Gratis lleva todo a propósito: quien se queda
+  pago, sin límite: **Básico** (`basico`, 29 €/mes o 290 € al año) con promociones y estadísticas,
+  y **Pro** (49 €/mes o 490 € al año) con todo. Gratis lleva todo a propósito: quien se queda
   corto elige si paga por el límite (Básico) o por todo (Pro). Lo que lleva cada uno NO
   está en el código: lo cambia el admin en `/admin` → Planes (tabla `plataforma`, clave
   `planes`) y el código solo tiene lo de partida.
@@ -363,6 +363,10 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   (`esencial`, `plus`) también.** Una tienda de antes no pierde nada por un despliegue. Por eso
   Básico es `basico` y no reutiliza `plus`: una tienda en Plus bajaría sola. La
   Delicantería va en Pro a propósito.
+- **Semanas o meses de regalo** (18-12-2026, lo pidió Víctor): `config.cortesia = {plan, hasta}`, en
+  `/admin/<slug>` → Plan → Regalo. Manda sobre el plan hasta la fecha, pague o no en Stripe, y luego
+  vuelve solo (`cortesiaVigente`, al leer: nada se reescribe). `planId` es el que se usa; `planBase`,
+  el que se paga: la facturación mira SIEMPRE `planBase`. A quien ya paga, Stripe le sigue cobrando.
 - **El plan dice qué PUEDE usarse, no qué está encendido, y nunca borra.** Los avisos automáticos
   y la plantilla siguen con su interruptor del admin; el «Abierto hasta…» con el suyo en Ajustes.
   Lo que el plan no deja no sale ni se manda, y vuelve tal cual con otro plan. Por eso el store
