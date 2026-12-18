@@ -5,7 +5,7 @@ import { admiteAltas, catalogo, enPruebas, sincronizar } from "@/lib/facturacion
 import { POST } from "@/app/api/stripe/webhook/route";
 
 vi.mock("@/lib/store", () => ({
-  getNegocio: async () => ({ planId: "gratis" }), guardarCobro: vi.fn(), leerCobro: vi.fn(), saveNegocio: vi.fn(),
+  getNegocio: async () => ({ planBase: "gratis" }), guardarCobro: vi.fn(), leerCobro: vi.fn(), saveNegocio: vi.fn(),
 }));
 vi.mock("@/lib/vinculoStripe", () => ({
   leerVinculo: async () => ({ cliente: "cus_a" }), conTurno: vi.fn(),

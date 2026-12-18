@@ -477,6 +477,10 @@ export function componerNegocio(slug, guardado) {
     // Su plan (lib/planes.js), tal como lo eligió el admin; null = el de por defecto
     // (Pro). Lo que le deja (`funciones`, `cupo`) lo añade el store al leerla.
     plan: IDS_PLAN.includes(c.plan) ? c.plan : null,
+    // Semanas o meses de regalo que da el admin (lib/planes.js, cortesiaVigente):
+    // mandan sobre `plan` hasta `hasta`, pague o no en Stripe. null: sin regalo.
+    cortesia: c.cortesia && IDS_PLAN.includes(c.cortesia.plan) && !Number.isNaN(Date.parse(c.cortesia.hasta))
+      ? { plan: c.cortesia.plan, hasta: c.cortesia.hasta } : null,
     // Lo que «Enviar a las…» deja esperando a que lo mande el reloj (lib/envios.js).
     enviosProgramados: normalizarPendientes(c.enviosProgramados),
     // Lo que la tienda ha subido para su tarjeta: logos, iconos y fotos de banda

@@ -368,6 +368,10 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   (`esencial`, `plus`) también.** Una tienda de antes no pierde nada por un despliegue. Por eso
   Básico es `basico` y no reutiliza `plus`: una tienda en Plus bajaría sola. La
   Delicantería va en Pro a propósito.
+- **Semanas o meses de regalo** (18-12-2026, lo pidió Víctor): `config.cortesia = {plan, hasta}`, en
+  `/admin/<slug>` → Plan → Regalo. Manda sobre el plan hasta la fecha, pague o no en Stripe, y luego
+  vuelve solo (`cortesiaVigente`, al leer: nada se reescribe). `planId` es el que se usa; `planBase`,
+  el que se paga: la facturación mira SIEMPRE `planBase`. A quien ya paga, Stripe le sigue cobrando.
 - **El plan dice qué PUEDE usarse, no qué está encendido, y nunca borra.** Los avisos automáticos
   y la plantilla siguen con su interruptor del admin; el «Abierto hasta…» con el suyo en Ajustes.
   Lo que el plan no deja no sale ni se manda, y vuelve tal cual con otro plan. Por eso el store

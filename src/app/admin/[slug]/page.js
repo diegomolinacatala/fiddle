@@ -159,7 +159,7 @@ export default function AdminNegocio() {
         <div style={{ marginTop: 18 }}><UsoTienda slug={n.slug} /></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20, marginTop: 18, alignItems: "start" }}>
           {/* Su plan primero: dice qué se puede encender en los dos de al lado (lib/planes.js). */}
-          <PlanTienda n={n} accent={AZUL} flash={flash} onCambio={(d) => setN((x) => ({ ...x, plan: d.plan, planId: d.planId, funciones: d.funciones, cupo: d.cupo }))} />
+          <PlanTienda n={n} accent={AZUL} flash={flash} onCambio={(d) => setN((x) => ({ ...x, plan: d.plan, planId: d.planId, planBase: d.planBase, cortesia: d.cortesia, funciones: d.funciones, cupo: d.cupo }))} />
           <AvisosAvanzados slug={n.slug} on={n.avisosAvanzados === true} fueraDelPlan={n.funciones?.avisosAvanzados === false} accent={AZUL} flash={flash} onCambio={(v) => set("avisosAvanzados", v)} />
           <PlantillaTienda slug={n.slug} on={n.plantillaActiva === true} fueraDelPlan={n.funciones?.plantilla === false} accent={AZUL} flash={flash} onCambio={(v) => set("plantillaActiva", v)} />
           <TarjetaDuenoAdmin slug={n.slug} accent={AZUL} flash={flash} />

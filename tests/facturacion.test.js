@@ -5,7 +5,7 @@ import { POST } from "@/app/api/stripe/webhook/route";
 import { getNegocio, saveNegocio, leerCobro, guardarCobro } from "@/lib/store";
 
 vi.mock("@/lib/store", () => ({
-  getNegocio: vi.fn(async () => ({ planId: "gratis" })),
+  getNegocio: vi.fn(async () => ({ planBase: "gratis" })),
   leerCobro: vi.fn(), guardarCobro: vi.fn(), saveNegocio: vi.fn(),
 }));
 
@@ -43,7 +43,7 @@ it("no acepta un cliente ajeno", async () => {
   expect(await sincronizar(doble(), "nube", "cus_2")).toBeNull();
 });
 it("una baja solo revierte su propia suscripción", async () => {
-  getNegocio.mockResolvedValueOnce({ planId: "pro" });
+  getNegocio.mockResolvedValueOnce({ planBase: "pro" });
   leerCobro.mockResolvedValue({ cliente: "cus_1", suscripcion: "sub_1" });
   await sincronizar(doble({ status: "canceled" }), "nube", "cus_1");
   expect(saveNegocio).toHaveBeenCalledWith("nube", { plan: "gratis" });

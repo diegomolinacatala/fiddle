@@ -77,7 +77,7 @@ export async function sincronizar(stripe, slug, cliente, turno) {
   const ficha = await fichaDe(slug);
   if (!ficha || ficha.cliente !== cliente) return null;
   const prueba = clienteDePrueba(slug);
-  const n = prueba ? { planId: ficha.plan } : await getNegocio(slug, { incluirArchivados: true });
+  const n = prueba ? { planBase: ficha.plan } : await getNegocio(slug, { incluirArchivados: true });
   if (!n) return null;
   const { data, has_more } = await stripe.subscriptions.list({
     customer: cliente, status: "all", limit: 100, expand: ["data.latest_invoice"],
@@ -102,7 +102,7 @@ export async function sincronizar(stripe, slug, cliente, turno) {
   if (esProduccion()) {
     if (!turno) throw new Error("Falta el turno de facturación");
     if (plan) await turno.aplicar(cliente, plan === "gratis" ? null : vigente.id, plan);
-    return { ocupada: !!vigente, plan: plan || n.planId };
+    return { ocupada: !!vigente, plan: plan || n.planBase };
   }
   if (prueba) {
     const suscripcion = plan === "gratis" ? "" : vigente?.id;
@@ -111,9 +111,9 @@ export async function sincronizar(stripe, slug, cliente, turno) {
     }
     return { ocupada: !!vigente, plan: plan || ficha.plan };
   }
-  if (plan && plan !== n.planId) await saveNegocio(slug, { plan });
+  if (plan && plan !== n.planBase) await saveNegocio(slug, { plan });
   if (plan === "gratis") await guardarCobro(slug, { cliente });
-  return { ocupada: !!vigente, plan: plan || n.planId };
+  return { ocupada: !!vigente, plan: plan || n.planBase };
 }
 
 /**
