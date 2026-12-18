@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { ARTICULOS, articuloPorSlug, textoDe, minutosDe, fechaLarga } from "@/app/home/blog/articulos";
 import { reglaDeRuta } from "@/lib/acceso";
 import { esRutaWeb } from "@/lib/url";
@@ -49,6 +51,20 @@ describe("el blog (/home/blog)", () => {
     for (const a of ARTICULOS) {
       expect(urls.some((u) => u.endsWith(`/home/blog/${a.slug}`))).toBe(true);
       expect(textoLlms()).toContain(a.titulo);
+    }
+  });
+
+  it("las imágenes (portada y bloques) existen en public/marcas/blog y llevan texto alternativo", () => {
+    for (const a of ARTICULOS) {
+      const imagenes = [a.portada, ...a.bloques.map((b) => b.imagen)].filter(Boolean);
+      for (const img of imagenes) {
+        for (const src of [img.src, img.og].filter(Boolean)) {
+          expect(src, a.slug).toMatch(/^\/marcas\/blog\//);
+          expect(existsSync(join(process.cwd(), "public", src)), src).toBe(true);
+        }
+        expect(img.alt.length, img.src).toBeGreaterThan(10);
+        expect(img.ancho > 0 && img.alto > 0, img.src).toBe(true);
+      }
     }
   });
 });

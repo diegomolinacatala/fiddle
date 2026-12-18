@@ -7,12 +7,15 @@ import { PLANES, TARJETAS_GRATIS, mensualDelAnual } from "../datos";
 // un asistente. Se escriben como texto de consulta: claros, en frases completas y
 // sin coloquialismos. Lo que dicen de Fiddle tiene que ser lo que la app hace hoy;
 // lo que dicen de otros, lo que pone su web (con la fecha en que se miró). Nunca
-// reseñas ni cifras inventadas, ni clientes con nombre. En pantalla no se dice
-// «sello» (CLAUDE.md): «puntos», «tarjeta de cartón».
+// reseñas ni cifras inventadas, ni clientes con nombre (salvo La Delicantería en
+// «¿Funcionan las tarjetas…?», con sus cifras reales: lo decidió Víctor el 18-12-2026).
+// En pantalla no se dice «sello» (CLAUDE.md): «puntos», «tarjeta de cartón».
 //
-// Un artículo es { slug, titulo, descripcion, fecha, bloques }. Los bloques:
-//   { h2 }  { p }  { lista: [..] }  { pasos: [..] }  { tabla: { cabecera, filas } }
-//   { aviso }  { fuente }  { caja: [p, p…] }
+// Un artículo es { slug, titulo, descripcion, fecha, bloques } y, si tiene, `portada`
+// ({ src, alt, ancho, alto }: sale en el blog, en «Del blog» y arriba del artículo). Los bloques:
+//   { h2 }  { h3 }  { p }  { lista: [..] }  { pasos: [..] }  { tabla: { cabecera, filas } }
+//   { aviso }  { fuente }  { caja: [p, p…] }  { imagen: { src, alt, ancho, alto } }
+// Las imágenes van en public/marcas/blog/<slug>/ (marcas/ no pasa por el middleware).
 // En un texto, [palabras](/ruta) es un enlace. El primero de ARTICULOS es el más nuevo.
 // ============================================================================
 
@@ -190,8 +193,79 @@ const PREMIO = {
   ],
 };
 
+const IMG = "/marcas/blog/funcionan-las-tarjetas-de-fidelizacion";
+
+const FUNCIONAN = {
+  slug: "funcionan-las-tarjetas-de-fidelizacion",
+  titulo: "¿Funcionan de verdad las tarjetas de fidelización? Lo que dice la investigación y nuestros datos",
+  descripcion:
+    "La mayoría de los premios se los llevan clientes que vendrían igual. Qué dice el libro How Brands Grow, qué vemos en una cafetería real y cómo saber si tu tarjeta funciona.",
+  fecha: "2026-12-18",
+  portada: { src: `${IMG}/portada.webp`, og: `${IMG}/portada-og.png`, alt: "Una taza de café y un móvil con una tarjeta de puntos en la cartera del teléfono", ancho: 2400, alto: 1350 },
+  bloques: [
+    { p: "Las tarjetas de fidelización funcionan, pero no siempre como creen los dueños de las cafeterías. La mayoría de los cafés gratis de una tarjeta de puntos se los llevan clientes que habrían venido igual. El valor de verdad está en otro sitio: conseguir que las caras nuevas vuelvan una segunda vez y que se acuerden de ti entre visita y visita." },
+    { aviso: "Fiddle vende tarjetas de fidelización, así que tendríamos todos los motivos para decirte que son mágicas. En lugar de eso, te contamos qué dice la investigación más conocida sobre cómo se comportan los clientes, qué significa para una cafetería de barrio y cómo comprobar si tu tarjeta se paga sola." },
+
+    { h2: "Qué dice la investigación" },
+    { p: "El escéptico más influyente de los programas de fidelización es Byron Sharp, autor de How Brands Grow (2010), un libro basado en décadas de datos de compra del Ehrenberg-Bass Institute. Sus principales conclusiones:" },
+    { lista: [
+      "Los negocios crecen ganando más clientes, no haciendo más fieles a los que ya tienen. Lo que separa a las marcas grandes de las pequeñas es sobre todo cuánta gente les compra; mucho menos, con qué frecuencia compra cada uno.",
+      "La mayoría de los clientes vienen poco. El 20 % que más compra suele aportar alrededor del 60 % de las ventas, no el 80 % que se suele dar por hecho. El otro 40 % viene de una larga cola de clientes ocasionales.",
+      "Hasta los mejores clientes van a otros sitios. Los clientes fieles también compran a la competencia: la fidelidad se reparte, no es exclusiva.",
+      "Los programas de fidelización premian sobre todo a quien compraría igual. Quienes se apuntan son sobre todo clientes que ya compran mucho, así que el programa les paga por algo que ya hacían. El efecto medido suele ser pequeño.",
+    ] },
+    { p: "Estos patrones se han encontrado una y otra vez, en muchos sectores y países. Los consejos que se sacan de ellos se discuten más, y la mayoría de los datos vienen de marcas de supermercado, bancos y aerolíneas, no de cafeterías de barrio." },
+
+    { h3: "Lo que vemos en nuestros propios datos" },
+    { p: "Lo comprobamos con La Delicantería, en Valencia, que usa Fiddle desde octubre de 2026: 861 clientes con tarjeta y unas 4.200 visitas con puntos." },
+    { imagen: { src: `${IMG}/regla-60-20.webp`, alt: "El 20 % de clientes con tarjeta que más viene hace el 60 % de las visitas y se lleva el 88 % de los premios", ancho: 2400, alto: 1200 } },
+    { lista: [
+      "La regla del 60/20 se cumple casi exactamente. El 20 % de clientes con tarjeta que más viene hizo el 60 % de las visitas.",
+      "Los premios están todavía más concentrados. Ese mismo 20 % se llevó el 88 % de los premios gratis.",
+      "La mayoría viene poco. La mitad ha venido tres veces o menos, y uno de cada tres solo ha venido una vez.",
+    ] },
+    { p: "En parte es inevitable: para conseguir un premio hacen falta varios puntos, así que quienes más vienen se llevan la mayoría. Lo que estos datos no pueden decir es cuántas de esas visitas provocó la tarjeta. Para eso hace falta otro tipo de prueba, que explicamos más abajo." },
+
+    { h2: "Por qué una cafetería no es una marca de cereales" },
+    { p: "Las lecciones de Sharp sirven para una cafetería, pero tres diferencias cambian cuánto." },
+    { lista: [
+      "La zona es la que es. Una marca de cereales puede ganar compradores en todo el país. Una cafetería atiende sobre todo a quien vive, trabaja o pasa a unas pocas calles. Cuando la mayoría ya la conoce, conseguir que vuelvan más a menudo importa más que para una marca nacional.",
+      "El premio es barato. Un café gratis cuesta una fracción de su precio en carta. Nada que ver con un supermercado que reparte descuentos en millones de compras, así que premiar a un habitual que habría venido igual cuesta poco.",
+      "El café es un hábito, y los hábitos se forman pronto. Quien se acaba de mudar, ha empezado un trabajo nuevo o ha cambiado de camino está eligiendo cafetería. Quien se gana su segunda y su tercera visita suele quedarse con el hábito.",
+    ] },
+
+    { h2: "Cómo hacer que la tarjeta merezca la pena" },
+    { p: "Juntando la investigación y las cuentas de una cafetería, sale otra forma de usar la tarjeta." },
+    { pasos: [
+      "Ofrécela en la primera visita, a todo el mundo. Si solo la piden los habituales, solo premias a los habituales. A quien más te interesa traer de vuelta es a quien viene por primera vez.",
+      "Céntrate en la segunda visita. En La Delicantería, tres de cada cuatro clientes con tarjeta que volvieron en menos de un mes vinieron una tercera vez ese mismo mes. El hábito empieza en la segunda visita. Un pequeño regalo de bienvenida que se desbloquea en la segunda visita vale más que el décimo café gratis.",
+      "Usa los avisos para recordar, no para descontar. Que se acuerden de ti en el momento justo importa más que una rebaja: una tarde de lluvia, un dulce de temporada nuevo, un lunes tranquilo. Un descuento acaba sobre todo en manos de quien iba a venir igual.",
+      "Manda pocos avisos. Un canal directo al móvil de tus clientes solo vale mientras lo conserven. Un buen aviso al mes vale más que cuatro que nadie recuerda.",
+    ] },
+    { imagen: { src: `${IMG}/segunda-visita.webp`, alt: "Primera, segunda y tercera visita: tres de cada cuatro que vuelven una segunda vez vienen una tercera", ancho: 2400, alto: 1200 } },
+
+    { h2: "Cómo saber si tu tarjeta funciona" },
+    { p: "La pregunta honesta no es «¿vienen más los que tienen tarjeta?». Casi siempre sí, porque quienes se la hacen son tus clientes más habituales. La pregunta de verdad es cuántas visitas no habrían ocurrido sin la tarjeta. En marketing a esto se le llama incrementalidad." },
+    { p: "La forma más sencilla de medirlo es un grupo de control, el mismo método con el que se prueban los medicamentos:" },
+    { pasos: [
+      "Antes de mandar un aviso, aparta al azar una parte de los clientes que lo recibirían, por ejemplo uno de cada cinco. A ellos no les llega.",
+      "Manda el aviso al resto, como siempre.",
+      "Dos semanas después, compara cuántas veces ha venido cada grupo.",
+    ] },
+    { imagen: { src: `${IMG}/grupo-de-control.webp`, alt: "Un grupo de control: cuatro clientes reciben el aviso, uno no, y dos semanas después se comparan sus visitas", ancho: 2400, alto: 1200 } },
+    { p: "Como los grupos se eligieron al azar, la única diferencia real entre ellos es el aviso. Si el grupo que lo recibió vino bastante más, esa diferencia es lo que te ha traído el aviso de verdad. Si los dos grupos vinieron más o menos igual, el aviso fue un recordatorio simpático para gente que iba a venir de todas formas, y puedes dejar de pagarlo en cafés gratis." },
+    { p: "Una sola prueba pequeña puede dar resultados engañosos, así que repítela unas cuantas veces antes de sacar conclusiones. No se trata de tener un número perfecto, sino uno honesto." },
+
+    { h2: "Cómo lo vemos en Fiddle" },
+    { p: "Creamos Fiddle porque una tarjeta de cartón no puede hacer casi nada de lo que, según la investigación, importa. No puede recordarle a nadie que existes entre visita y visita, ni decirte quién ha vuelto." },
+    { p: "Una tarjeta en Apple Wallet o Google Wallet sí puede. Cualquier cliente se la añade en su primera visita en unos segundos, sin descargarse ninguna aplicación. Puedes mandar algún aviso a la pantalla de bloqueo de su móvil, y puedes ver quién viene a menudo, quién ha dejado de venir y a quién le falta un punto para su premio." },
+    { p: "Preferimos enseñarte lo que tu tarjeta te trae de verdad antes que prometerte una cifra. Si usas Fiddle y quieres hacer una prueba con grupo de control en tu próximo aviso, escríbenos y te ayudamos a montarla." },
+    { p: "Las tarjetas de fidelización no son magia. Bien usadas, son una línea directa y barata con la gente que vive y trabaja a tu alrededor, y una forma de ganarte esa segunda visita tan importante. Si quieres ver cómo quedaría la de tu cafetería, [prueba la demo](/home/tarjeta)." },
+  ],
+};
+
 /** Los artículos, del más nuevo al más antiguo. */
-export const ARTICULOS = [COMPARATIVA, FIDELIZAR, CARTON, PREMIO];
+export const ARTICULOS = [FUNCIONAN, COMPARATIVA, FIDELIZAR, CARTON, PREMIO];
 
 export const articuloPorSlug = (slug) => ARTICULOS.find((a) => a.slug === slug) ?? null;
 
@@ -202,7 +276,7 @@ export const fechaLarga = (iso) =>
 /** Todo el texto de un artículo, para contar el tiempo de lectura y para los tests. */
 export function textoDe(articulo) {
   return articulo.bloques.flatMap((b) => [
-    b.h2, b.p, b.aviso, b.fuente,
+    b.h2, b.h3, b.p, b.aviso, b.fuente,
     ...(b.lista || []), ...(b.pasos || []), ...(b.caja || []),
     ...(b.tabla ? [b.tabla.cabecera, ...b.tabla.filas].flat() : []),
   ]).filter(Boolean).join(" ");
