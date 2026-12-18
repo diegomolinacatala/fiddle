@@ -123,7 +123,8 @@ comprobar siempre que de verdad desplegó.
   pone al día la de todos los clientes (en silencio, pero tarda y gasta CPU). Lo hacen el
   editor, «Abierto hasta…» y la ubicación; un sitio nuevo que guarde algo de `PASE`
   (`/api/negocio`) pregunta igual. El
-  manager NO cambia cupón ↔ cartilla (el pase de Apple no puede cambiar de tipo).
+  manager NO cambia cupón ↔ cartilla (un pase de Apple sí cambia de tipo si el cliente lo vuelve a escanear, probado por
+  Víctor el 19-12-2026; si también cambia con una actualización, sin probar).
   Excepción a propósito: «● Abierto hasta…» (`tema.abierto`) tiene su PROPIA FILA en
   **Ajustes** (el botón de arriba a la derecha), con interruptor, junto a «Pedir el nombre
   al escanear» (31-10-2026, lo pidió Víctor: es donde busca los ajustes). En el editor
