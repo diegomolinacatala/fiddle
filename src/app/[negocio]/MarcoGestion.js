@@ -27,7 +27,7 @@ import EstiloModerno from "@/app/EstiloModerno";
 const SECCIONES = ["manager", "crm", "avisos", "plantilla", "ajustes", "imprimir"];
 const Contexto = createContext(null);
 
-/** {nombre, tema, avisosAvanzados, plantillaActiva, actualizar, memoria} dentro de una pantalla del dueño; null fuera. */
+/** {nombre, tema, avisosAutomaticos, plantillaActiva, actualizar, memoria} dentro de una pantalla del dueño; null fuera. */
 export const useGestion = () => useContext(Contexto);
 
 export default function MarcoGestion({ slug, negocio, children }) {

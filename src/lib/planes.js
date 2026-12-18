@@ -39,7 +39,7 @@ export const FUNCIONES = [
   { id: "estadisticas", nombre: "Estadísticas", texto: "Clientes → Resumen: el embudo, las gráficas y lo que dicen los números." },
   { id: "promos", nombre: "Promociones a todos", texto: "Avisos → Enviar a todos o «Todos, solo ese día». La promo de la tarjeta." },
   { id: "grupos", nombre: "Grupos y avisos a un grupo", texto: "Clientes → Grupos (en riesgo, a punto del premio…) y mandarle algo a uno." },
-  { id: "avisosAvanzados", nombre: "Automáticos y programados", texto: "Se pueden encender en la ficha de la tienda." },
+  { id: "avisosAvanzados", nombre: "Avisos automáticos", texto: "Avisos → Automáticos: las metas que salen solas y las reglas a medida." },
   { id: "plantilla", nombre: "Plantilla con PIN", texto: "Se puede encender en la ficha de la tienda." },
   { id: "abierto", nombre: "«Abierto hasta…»", texto: "En la tarjeta de Apple, Google y la web." },
   { id: "ubicacion", nombre: "Aviso al pasar cerca", texto: "El iPhone saca la tarjeta al pasar por la puerta." },
@@ -158,8 +158,13 @@ export function conPlan(negocio, planes, ahora = Date.now()) {
  */
 export const tiene = (negocio, funcion) => negocio?.funciones?.[funcion] !== false;
 
-/** Los avisos automáticos y programados: encendidos por el admin Y que su plan los deje. */
-export const conAvisosAvanzados = (negocio) => negocio?.avisosAvanzados === true && tiene(negocio, "avisosAvanzados");
+/**
+ * Los avisos que salen solos (las metas y las reglas a medida): que su plan los deje.
+ * Hasta el 18-12-2026 además los tenía que encender el admin (`avisosAvanzados`);
+ * ya no: cada meta y las reglas a medida llevan su interruptor, apagado de partida.
+ * La clave de la función sigue siendo `avisosAvanzados` para no tocar los planes guardados.
+ */
+export const conAvisosAutomaticos = (negocio) => tiene(negocio, "avisosAvanzados");
 
 /** «● Abierto hasta…» en la tarjeta: la tienda no lo apagó (Ajustes) Y su plan lo lleva. */
 export const conAbierto = (negocio) => negocio?.tema?.abierto !== false && tiene(negocio, "abierto");

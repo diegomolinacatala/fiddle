@@ -15,7 +15,7 @@ it("comparte siete días entre canales y deja ampliar la pausa", () => {
 });
 
 it("los avisos antiguos con excepción tampoco saltan la pausa compartida", () => {
-  const regla = { ...reglaNueva("dia_flojo", []), cada: "vez", ignorarPausa: true };
+  const regla = { ...reglaNueva("sin_venir", []), valor: 7, cada: "vez", ignorarPausa: true };
   const personas = ["a", "b", "c"].map(serial => ({ serial, perfil: { avisable: serial !== "c", visitas: 2, diasSinVenir: 9 } }));
   expect(elegibles(regla, personas, enviosDe(historial), { ahora, compartida: true })).toEqual([personas[1]]);
 });

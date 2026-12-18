@@ -2,9 +2,8 @@
 
 import Icono from "@/app/Icono";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cadenciaTexto, GRUPOS, ideaDeGrupo } from "@/lib/crm";
+import { cadenciaTexto, GRUPOS } from "@/lib/crm";
 import { ultimaVezTexto, fechaHoraTexto, zonaDe } from "@/lib/actividad";
-import { enlaceDeAccion } from "@/lib/observaciones";
 import { csvClientes } from "@/lib/exportar";
 import { Chip } from "./piezas";
 import Resumen from "./Resumen";
@@ -291,10 +290,6 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
 /** Un grupo abierto: quién hay y qué hacer con ellos (escribirles es en Avisos). */
 function DetalleGrupo({ g, d, n, slug, accent, onVerFicha, onVerLista }) {
   const dentro = d.clientes.filter((c) => GRUPOS[g.key]?.incluye(c.perfil));
-  const programar = enlaceDeAccion(slug, {
-    tipo: "programar",
-    base: { nombre: g.label, disparo: "grupo", valor: g.key, texto: ideaDeGrupo(g.idea, n), hora: "11:00", caduca: false },
-  });
   return (
     <section style={panel}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -302,8 +297,6 @@ function DetalleGrupo({ g, d, n, slug, accent, onVerFicha, onVerLista }) {
         <a href={`/${slug}/avisos?grupo=${g.key}`} style={botonPrimarioEnlace(accent)}>
           <Icono nombre="megafono" tam={16} /> Escribirles
         </a>
-        {/* Los programados solo existen si el admin los encendió; si no, la hora se elige en Enviar. */}
-        {n.avisosAvanzados && <a href={programar} style={{ ...botonPequeno, textDecoration: "none" }}>Programarles un aviso</a>}
         <button type="button" onClick={() => onVerLista(g.key)} style={botonPequeno}>Ver en la lista</button>
       </div>
       <p style={{ fontSize: 13, color: C.suave, margin: "8px 0 12px" }}>

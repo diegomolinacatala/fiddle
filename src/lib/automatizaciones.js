@@ -47,7 +47,15 @@ export const normalizarLimiteDia = (v) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n >= LIMITE_DIA.min ? Math.min(LIMITE_DIA.max, n) : LIMITE_DIA.def;
 };
-export const MAX_POR_REGLA = 400;  // tope por envío, como las campañas (tiempo de una función serverless)
+export const MAX_POR_REGLA = 400;
+// «Recuperar a quien deja de venir»: cuánto tiene que faltar para escribirle.
+export const RECUPERAR = { veces: 2.5, minDias: 21, hastaDias: 120 };
+/** ¿Se ha ido de verdad? Su ritmo × `veces`, nunca antes de `minDias`, y no hace meses. */
+export function recuperable(p) {
+  if (!p || p.visitas < 2) return false;
+  const dias = p.diasSinVenir ?? 0;
+  return dias >= Math.max(RECUPERAR.minDias, RECUPERAR.veces * (p.ritmo ?? 0)) && dias < RECUPERAR.hastaDias;
+}  // tope por envío, como las campañas (tiempo de una función serverless)
 // Días entre dos avisos a la misma persona. Por debajo de PAUSA_CORTA, la
 // pantalla avisa: a ese ritmo la tarjeta se vuelve ruido.
 export const PAUSA_POR_DEFECTO = 7;
@@ -111,14 +119,35 @@ export const DISPAROS = {
     incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos.",
   },
-  dia_flojo: {
-    label: "Animar días flojos",
-    icon: "megafono",
-    descripcion: "Elige un día de poca actividad para invitar a quienes llevan una semana sin venir.",
-    valor: { tipo: "numero", min: 7, max: 60, def: 7, unidad: "días sin venir" },
-    frase: (v) => `lleva al menos ${v} días sin venir`,
-    incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
-    sugerencia: "¿Te pasas hoy? Te esperamos para seguir sumando puntos.",
+  // Se mide con SU ritmo, pero sin dramas (18-12-2026, lo pidió Víctor): quien
+  // viene a diario y falta cuatro días no se ha ido. Tiene que llevar
+  // `RECUPERAR.veces` lo que suele tardar Y nunca menos de `RECUPERAR.minDias`
+  // (vacaciones, un catarro, la tienda cerrada una semana). Ni a quien vino una
+  // vez (eso es «segunda visita») ni a quien se fue hace meses (pasados
+  // `hastaDias`, un «te echamos de menos» llega tarde y suena raro).
+  // Una vez por ausencia, como todos.
+  recuperar: {
+    label: "Deja de venir a su ritmo",
+    icon: "reloj",
+    descripcion: "Ha venido varias veces y ya lleva más del doble de lo que suele tardar en volver (nunca antes de 3 semanas sin venir).",
+    valor: { tipo: "ninguno", def: null },
+    frase: () => "lleva más del doble de lo que suele tardar en volver",
+    incluye: (x) => recuperable(x.perfil),
+    sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
+  },
+  // Solo para la meta «Que completen la cartilla» (lib/metasAvisos.js): a un punto
+  // y ya tardando lo que suele (y al menos 2 días). A quien viene mañana como
+  // siempre no hace falta recordárselo.
+  a_punto_tarda: {
+    label: "A un punto del premio y tardando en volver",
+    icon: "diana",
+    descripcion: "Le falta un punto y ya lleva sin venir lo que suele tardar (al menos 2 días).",
+    valor: { tipo: "ninguno", def: null },
+    frase: () => "está a 1 punto del premio y tarda en volver",
+    incluye: (x) => x.perfil.visitas > 0 && !x.pendiente && Boolean(x.cercana) && x.cercana.faltan <= 1
+      && (x.perfil.diasSinVenir ?? 0) >= Math.max(2, x.perfil.ritmo ?? 3),
+    sugerencia: "Te falta {faltan} para tu {premio}. ¿Te pasas hoy?",
+    soloMeta: true,
   },
   segunda_visita: {
     label: "Vino una vez y no ha vuelto",
@@ -162,7 +191,7 @@ export const DISPAROS = {
 
 export const LISTA_DISPAROS = Object.entries(DISPAROS).map(([key, d]) => ({
   key, label: d.label, icon: d.icon, descripcion: d.descripcion, valor: d.valor, sugerencia: d.sugerencia, caduca: Boolean(d.caduca),
-  soloProgramado: Boolean(d.soloProgramado),
+  soloProgramado: Boolean(d.soloProgramado), soloMeta: Boolean(d.soloMeta),
 }));
 
 /**
@@ -440,6 +469,12 @@ export function tocaAhora(regla, horario, reloj) {
 }
 
 /**
+ * Las metas no tienen hora: cada cliente la suya (lib/horaDeAviso.js). ¿Le toca a
+ * ESTE cliente en este repaso? Lo mismo que tocaAhora, con su hora.
+ */
+export const tocaAhoraA = (minutos, horario, reloj) => tocaAhora({ hora: aHora(Math.max(0, Math.min(minutos, 24 * 60 - 1))), dias: [] }, horario, reloj);
+
+/**
  * La próxima vez que saldrá, para la pantalla: {fecha, hora, texto} o null si
  * en las dos próximas semanas no sale nunca (días marcados que la tienda cierra).
  */
@@ -578,7 +613,9 @@ export function validarReglas(lista) {
   const reglas = [];
   for (const r of lista) {
     const nombre = textoCorto(r?.nombre, 40) || "sin nombre";
-    if (!esDisparo(r?.disparo)) return { error: `El aviso «${nombre}» no dice a quién va` };
+    if (!esDisparo(r?.disparo) || DISPAROS[r.disparo].soloMeta) return { error: `El aviso «${nombre}» no dice a quién va` };
+    // Las metas no son reglas guardadas: su id es suyo (lib/metasAvisos.js).
+    if (String(r?.id || "").startsWith("meta-")) return { error: `«${nombre}»: ese identificador está reservado` };
     if (DISPAROS[r.disparo].soloProgramado && r.cada !== "vez") return { error: `«${nombre}»: «a todos» solo vale para un aviso programado` };
     if (!textoCorto(r?.texto, 10_000)) return { error: `El aviso «${nombre}» no tiene texto` };
     if (String(r.texto).trim().length > MAX_TEXTO) return { error: `El texto de «${nombre}» pasa de ${MAX_TEXTO} letras` };

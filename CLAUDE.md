@@ -81,7 +81,7 @@ comprobar siempre que de verdad desplegó.
 - **Cada cosa en UN sitio: el más intuitivo.** Nada de repetir una acción en cada
   pantalla "por si acaso". El dueño tiene cuatro pestañas, una por pregunta: **Tienda**
   (tarjeta, caja, horario, ubicación, QR), **Clientes** (quién viene; exportar va junto
-  a la lista y baja lo que se ve), **Avisos** (enviar a todos o a un grupo, ahora o a una hora)
+  a la lista y baja lo que se ve), **Avisos** (lo que sale solo, por metas; enviar a todos o a un grupo, ahora o a una hora)
   y **Plantilla** (quién atiende la caja y qué hace cada uno; solo si el admin la enciende). Y aparte,
   al final, **Ajustes**: los interruptores de la tienda («Abierto hasta…», «Pedir el nombre al
   escanear») y lo de la cuenta (contraseña de la caja, sesiones). Antes de añadir un
@@ -715,10 +715,33 @@ nada se mide en días sueltos, sino en `retraso` = días sin venir ÷ su cadenci
 
 Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y [`src/lib/automatizaciones.js`](src/lib/automatizaciones.js).
 
-- **Automáticos y Programados, apagados por tienda salvo que el admin los encienda**
-  (`avisosAvanzados`, interruptor en `/admin/<slug>`). Apagados NO es solo esconder
-  las pestañas: el motor no manda ninguna regla (tampoco «Enviar ahora» de una regla)
-  y `/api/automatizaciones` no deja guardarlas. Las reglas se quedan como estaban.
+- **Avisos → Automáticos son METAS, no reglas** (18-12-2026, lo pidió Víctor: al dueño no
+  le importa configurar disparos, días ni horas). Cuatro, cada una una frase y UN
+  interruptor (`lib/metasAvisos.js`, `config.metasAvisos`): que recojan sus premios, que
+  completen la cartilla, que vuelvan una segunda vez y recuperar a quien deja de venir.
+  **Recuperar no es dramático** (`RECUPERAR`, `recuperable`): 2 visitas o más, más de 2,5
+  veces lo que suele tardar Y nunca antes de 3 semanas, y no pasados 4 meses. Quien viene
+  a diario y falta una semana no se ha ido. Lo demás lo pone fiddle y no se ofrece: a quién (su disparo),
+  cuándo (a cada cliente una hora antes de cuando suele venir, `lib/horaDeAviso.js`: su
+  hora, la de los de su estado del CRM, un rato tranquilo de la tienda o las 11; y uno de
+  sus días si siempre viene los mismos, solo si no puede ser casualidad: `diasHabituales`,
+  binomial por debajo del 1 %), cuánto
+  (una vez por ausencia, la pausa compartida) y el orden (el de `METAS`). Solo se cambia el
+  texto (el lápiz) y se vuelve al nuestro con un toque. Una meta nueva = una entrada en
+  `METAS`, con un disparo de `DISPAROS` (`soloMeta` si no vale para las reglas a medida).
+- **Una tienda que ya avisaba sigue igual** (`metasDeConfig`, `REGLA_DE_ANTES`; Forn
+  Almenar tenía tres reglas de partida encendidas): sin metas guardadas, cada regla de
+  partida encendida (con `avisosActivos`) cuenta como su meta encendida, con su texto, y
+  no sale como regla. La primera vez que se guarda Avisos se fijan y esas reglas se apagan.
+  `saveNegocio` NO escribe las metas sin guardar (si no, quedarían fijadas con las reglas
+  aún encendidas y saldría todo dos veces).
+- **Las reglas a medida están escondidas a propósito**: lo de antes (Automáticas y
+  Programadas, con su interruptor `avisosActivos`) vive tras el enlace discreto «Reglas a
+  medida» al pie de Automáticos, para el dueño que lo busque. No anunciarlo en otras
+  pantallas. Salen después de las metas y con los mismos topes.
+- **Lo que deja usarlas es el PLAN** (`conAvisosAutomaticos`, función `avisosAvanzados`).
+  El interruptor del admin `avisosAvanzados` ya no manda (se quitó del admin el
+  18-12-2026; lo guardado se queda): cada meta y las reglas a medida nacen apagadas.
 - **Enviar** (lo que siempre está): a todos (la promo), a «Todos, solo ese día»
   (`momento`: mensaje que se quita al último cierre) o a un grupo del CRM. Ahora, o
   «Enviar a las…» **solo hoy hasta el último cierre (descanso incluido) o mañana de la
@@ -732,12 +755,14 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   es hoy ni mañana, la pantalla dice cuándo tocaría. Un destino nuevo = una entrada en
   `DESTINOS_ESPECIALES` con su `incluyeDestino`.
 
-### Automáticos (si el admin los enciende)
+### Metas y reglas a medida
 
-- **Todo apagado de partida.** Nada sale solo sin el interruptor de la tienda
-  (`avisosActivos`) Y la regla encendida (`activa`) Y horario. Plantillas y semillas
-  van con `activa: false`, y una regla guardada sin `activa` cuenta como apagada.
-  No cambiar eso: un despliegue no puede empezar a escribir a los clientes de nadie.
+- **Todo apagado de partida.** Una meta sale solo con SU interruptor, horario y la tienda
+  abierta; una regla a medida, con el interruptor de las reglas (`avisosActivos`) Y la
+  regla encendida (`activa`) Y horario. Una tienda sin guardar reglas no tiene ninguna
+  (ya no le llegan las `PLANTILLAS`), las semillas van con `activa: false` y una regla
+  guardada sin `activa` cuenta como apagada. No cambiar eso: un despliegue no puede
+  empezar a escribir a los clientes de nadie.
 
 - **Un tipo de aviso = una entrada en `DISPAROS`.** Sale solo en el selector del
   manager y en el motor. Cualquier grupo del CRM ya vale con el disparo `grupo`.
@@ -768,7 +793,7 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   borra la fila (`tomarPasesPorRefrescar`). Antes de apuntar, decir a cuántas tarjetas llega.
 - **El reloj NO va en `vercel.json`** mientras el plan sea Hobby: un cron de más de
   una vez al día hace fallar el despliegue. Lo llama Supabase (`pg_cron`).
-- **Programados** (Avisos → Programados): reglas con `cada: "vez"` en la misma lista,
+- **Programados** (Reglas a medida → Programadas): reglas con `cada: "vez"` en la misma lista,
   un día (`fecha`) o cada semana, a todos (disparo `todos`, solo programado) o a un grupo.
   Salen una vez por envío (no por ausencia) y pueden saltarse la pausa (`ignorarPausa`),
   pero NUNCA `limiteAvisosDia` (1–3, de partida 1: Google suena como mucho 3 al día).

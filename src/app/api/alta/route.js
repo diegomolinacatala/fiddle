@@ -83,10 +83,10 @@ export async function POST(request) {
     const negocio = await crearConSlugLibre(datos.tienda, diseno, {
       plan: PLAN_DEL_ALTA,
       ...(diseno.regalos ? { regalos: diseno.regalos } : {}),
-      // Lo que la web promete en Gratis: automáticos y programados, y el equipo con
-      // su PIN. Encendido para la tienda NO es mandar nada: cada regla nace apagada
-      // y necesita horario (lib/automatizaciones.js), y sin nadie en la plantilla la
-      // caja funciona como siempre (lib/plantilla.js).
+      // Lo que la web promete en Gratis: el equipo con su PIN. Sin nadie en la
+      // plantilla la caja funciona como siempre (lib/plantilla.js). Los avisos
+      // automáticos van con el plan y cada meta nace apagada (lib/metasAvisos.js);
+      // `avisosAvanzados` ya no manda nada, se guarda por lo de antes.
       avisosAvanzados: true,
       plantillaActiva: true,
       ubicaciones: [{ lat: datos.lugar.lat, lng: datos.lugar.lng }],

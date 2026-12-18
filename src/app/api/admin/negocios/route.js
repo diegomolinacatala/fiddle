@@ -40,9 +40,10 @@ export const dynamic = "force-dynamic";
 // Lo que el admin enciende o apaga para una tienda (app/admin/InterruptorTienda.js).
 // Ninguno sale en el pase: se guardan solos, sin mover ningún teléfono, y
 // apagarlos no borra nada.
-//   avisosAvanzados  automáticos y programados (lib/motorAvisos.js): las reglas se quedan
 //   plantillaActiva  quién atiende la caja y su PIN (lib/plantilla.js): la lista se queda
-const INTERRUPTORES = ["avisosAvanzados", "plantillaActiva"];
+// (`avisosAvanzados` ya no: desde el 18-12-2026 los avisos que salen solos los
+// enciende la tienda, meta a meta, y su plan dice si puede. Lo guardado se queda.)
+const INTERRUPTORES = ["plantillaActiva"];
 
 // `tarjetaDueno` lleva el token del pase del dueño: no sale del servidor ni al admin
 // (ninguna pantalla del admin lo usa; se enciende y se baja desde Ajustes del dueño).

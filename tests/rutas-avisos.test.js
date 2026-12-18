@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.stubEnv("APPLE_PASS_TYPE_ID", "");
   vi.mocked(notificarNegocio).mockClear();
 });
-// Los automáticos y programados solo se tocan si el admin los ha encendido.
+// Lo de antes: el admin los encendía. Hoy basta con el plan; se deja por si acaso.
 const permitir = () => store.saveNegocio("delicanteria", { avisosAvanzados: true });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -96,15 +96,53 @@ describe("/api/automatizaciones", () => {
   });
 });
 
-describe("el interruptor del admin (automáticos y programados)", () => {
-  it("apagados de partida: ni guardar reglas ni mandarlas a mano; enviar sigue", async () => {
-    const put = await autos.PUT(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "PUT", cuerpo: { avisosActivos: true } }));
+describe("lo que deja su plan (avisos automáticos)", () => {
+  it("sin la función en su plan: ni guardar metas o reglas ni mandarlas a mano", async () => {
+    await store.saveNegocio("delicanteria", { plan: "basico" });
+    const put = await autos.PUT(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "PUT", cuerpo: { metas: { premio: { activa: true } } } }));
     expect(put.status).toBe(403);
     const post = await autos.POST(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "POST", cuerpo: { regla: "racha" } }));
     expect(post.status).toBe(403);
-    expect((await store.getNegocio("delicanteria")).avisosActivos).toBe(false);
     const datos = await (await autos.GET(await pedir("/api/automatizaciones?b=delicanteria"))).json();
-    expect(datos.negocio.avisosAvanzados).toBe(false);
+    expect(datos.negocio.avisosAutomaticos).toBe(false);
+    expect(datos.negocio.metasAvisos.premio.activa).toBe(false);
+  });
+
+  it("con ella, sin que el admin encienda nada: las metas empiezan apagadas y se encienden una a una", async () => {
+    const antes = await (await autos.GET(await pedir("/api/automatizaciones?b=delicanteria"))).json();
+    expect(antes.negocio.avisosAutomaticos).toBe(true);
+    expect(Object.values(antes.negocio.metasAvisos).every((m) => !m.activa)).toBe(true);
+    const put = await autos.PUT(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "PUT", cuerpo: { metas: { premio: { activa: true } } } }));
+    expect(put.status).toBe(200);
+    const datos = await put.json();
+    expect(datos.negocio.metasAvisos.premio).toEqual({ activa: true, texto: null });
+    expect(datos.negocio.metasAvisos.recuperar.activa).toBe(false);
+    // Encender una meta no enciende las reglas a medida.
+    expect(datos.negocio.avisosActivos).toBe(false);
+  });
+
+  it("la primera vez que se guarda, las metas que salían de sus reglas se fijan y esas reglas se apagan", async () => {
+    const { SEMILLAS } = await import("@/lib/negocios");
+    const reglas = SEMILLAS.delicanteria.automatizaciones.map((r) => ({ ...r, activa: ["a-un-paso", "te-echamos-de-menos"].includes(r.id) }));
+    await store.saveNegocio("delicanteria", { avisosActivos: true, automatizaciones: reglas });
+    const antes = await (await autos.GET(await pedir("/api/automatizaciones?b=delicanteria"))).json();
+    expect(antes.negocio.metasAvisos.recuperar.activa).toBe(true);
+    // En la pantalla de reglas salen apagadas: ya no salen como reglas.
+    expect(antes.negocio.automatizaciones.find((r) => r.id === "te-echamos-de-menos").activa).toBe(false);
+
+    const put = await autos.PUT(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "PUT", cuerpo: { metas: { premio: { activa: true } } } }));
+    expect(put.status).toBe(200);
+    const n = await store.getNegocio("delicanteria");
+    expect(n.metasGuardadas).toBe(true);
+    expect(Object.fromEntries(Object.entries(n.metasAvisos).map(([k, m]) => [k, m.activa]))).toEqual({ premio: true, a_punto: true, segunda: false, recuperar: true });
+    expect(n.automatizaciones.filter((r) => r.activa).map((r) => r.id)).toEqual([]);
+    // El interruptor de las reglas a medida no se toca.
+    expect(n.avisosActivos).toBe(true);
+  });
+
+  it("un texto propio con una variable que no existe no se guarda", async () => {
+    const r = await autos.PUT(await pedir("/api/automatizaciones?b=delicanteria", { metodo: "PUT", cuerpo: { metas: { premio: { texto: "Tu {premo} te espera" } } } }));
+    expect(r.status).toBe(400);
   });
 });
 

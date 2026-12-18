@@ -213,8 +213,7 @@ export function empleadoDeValor(valor, slug, plantilla) {
 export const hayQueElegir = (sesion, plantilla) => sesion?.rol === "caja" && empleadosActivos(plantilla).length > 0;
 
 // ------------------------------------------------- encendida o no, por tienda
-// La plantilla la enciende el admin para cada tienda (`plantillaActiva`, como
-// `avisosAvanzados`), y viene APAGADA: con un solo móvil fijo en el mostrador,
+// La plantilla la enciende el admin para cada tienda (`plantillaActiva`), y viene APAGADA: con un solo móvil fijo en el mostrador,
 // saber quién atiende no aporta nada y el PIN solo estorba. Apagada, la caja
 // trabaja como sin gente dada de alta: ni pregunta quién atiende, ni pide PIN,
 // ni reconoce la cookie de antes. Nada se borra: la lista, los PIN y el nombre
