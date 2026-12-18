@@ -1,4 +1,3 @@
-import { enPruebas } from "./primerosPasos";
 import { pausaCompartida, sinAvisoReciente } from "./automatizaciones";
 import {
   saveNegocio, getNegocio, listClientes, listCampanas, serialesRegistrados,
@@ -32,7 +31,6 @@ const ID = () => `env-${Date.now().toString(36)}-${Math.random().toString(36).sl
  * (texto vacío) no pasa por aquí: recoger lo de antes siempre se puede.
  */
 export function fueraDelPlan(negocio, destino) {
-  if (enPruebas(negocio)) return { error: "Activa la tienda para enviar avisos.", status: 403 };
   const funcion = funcionDeDestino(destino);
   if (tiene(negocio, funcion)) return null;
   return {

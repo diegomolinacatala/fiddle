@@ -278,7 +278,7 @@ export function generar(ahora = Date.now()) {
         // de Vercel tiene su /tmp): para verla apagada, en local.
         plantillaActiva: true,
         // Los primeros pasos del dueño (lib/primerosPasos.js), sin empezar: en dev se
-        // prueban con esta tienda. En producción solo los tienen las tiendas de /alta.
+        // prueban con esta tienda. En producción los tienen las tiendas de /alta y las del admin.
         primerosPasos: { desde: alta(1), hechos: [], oculto: false },
         // El plan de arriba (lib/planes.js): como La Delicantería, que va en Pro a propósito.
         plan: "pro",

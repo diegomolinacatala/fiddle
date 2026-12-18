@@ -4,10 +4,10 @@ import { createContext, useContext } from "react";
 import Cabeza from "@/app/home/experiencia/Cabeza";
 import { Flecha } from "@/app/home/tarjeta/controles";
 import Icono from "@/app/Icono";
-import { pasosDe, FINAL, INICIO } from "@/lib/primerosPasos";
+import { PASOS, FINAL, INICIO } from "@/lib/primerosPasos";
 
 // ============================================================================
-// EL MARCO DE CADA PASO (lo que comparten las cinco pantallas)
+// EL MARCO DE CADA PASO (lo que comparten las pantallas)
 // ----------------------------------------------------------------------------
 // La disposición es la de la demo de la web (/home/tarjeta): una escena grande
 // con UNA protagonista y un panel con UNA pregunta. Cada paso pinta las dos
@@ -96,13 +96,12 @@ export function Panel({ llave, titulo, pista, principal, ahoraNo = true, error =
 }
 
 /**
- * Atrás y cinco tramos, uno por paso: los hechos, llenos y con su marca; el de
+ * Atrás y un tramo por paso: los hechos, llenos y con su marca; el de
  * ahora, lleno hasta donde va (sus pantallas); el resto, vacíos. Llena con
  * transform, nunca con el ancho.
  */
 function Progreso() {
-  const { paso, hechos, sub, atras, n: tienda } = usePasos();
-  const PASOS = pasosDe(tienda);
+  const { paso, hechos, sub, atras } = usePasos();
   const i = paso === FINAL ? PASOS.length : PASOS.findIndex((p) => p.id === paso);
   const actual = PASOS[i];
   const n = Math.min(i + 1, PASOS.length);

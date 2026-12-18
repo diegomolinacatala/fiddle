@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import Icono from "@/app/Icono";
-import { pasosDe, enPruebas, avanceDe, mostrarAviso, conOculto } from "@/lib/primerosPasos";
+import { PASOS, avanceDe, mostrarAviso, conOculto, sePuedeOcultar } from "@/lib/primerosPasos";
 import { C, panel, botonPrimario, RADIO, legible, tinte } from "@/app/ui";
 
 // ============================================================================
 // EL AVISO DE LOS PRIMEROS PASOS, ARRIBA DE TIENDA
 // ----------------------------------------------------------------------------
-// Para quien dejó los primeros pasos para luego: cuánto lleva (cinco tramos, uno
-// por paso), cuál toca y UN botón para seguir justo ahí. Se va solo al terminar.
+// Para quien dejó los primeros pasos para luego: cuánto lleva (un tramo por paso),
+// cuál toca y UN botón para seguir justo ahí. Se va solo al tener el diseño y el QR.
 //
-// Quien ya lo ha tocado todo por su cuenta lo quita con la X: se oculta al
+// Quien ya lo ha tocado todo por su cuenta lo quita con la X (solo con el QR hecho:
+// sin él nadie saca la tarjeta): se oculta al
 // momento, con «Deshacer» unos segundos, y queda en Ajustes → Primeros pasos.
 // Sale solo en Tienda (lo primero que se ve al entrar), no en cada pestaña.
 // ============================================================================
@@ -23,7 +24,6 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
   const temporizador = useRef(null);
   useEffect(() => () => clearTimeout(temporizador.current), []);
 
-  const PASOS = pasosDe(negocio);
   const avance = avanceDe(negocio);
 
   async function ocultar(oculto) {
@@ -63,7 +63,7 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
           <Icono nombre="brote" tam={20} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <h2 id="pp-aviso-titulo" style={{ fontSize: 15.5, fontWeight: 650, margin: 0 }}>{enPruebas(negocio) ? "Modo de prueba · Tarjeta sin activar" : "Pon en marcha tu tarjeta"}</h2>
+          <h2 id="pp-aviso-titulo" style={{ fontSize: 15.5, fontWeight: 650, margin: 0 }}>{avance.qr ? "Pon en marcha tu tarjeta" : "Te falta el QR del mostrador"}</h2>
           <p style={{ fontSize: 13.5, color: C.suave, margin: "2px 0 0", lineHeight: 1.35 }}>
             {quedan === 1 ? "Te queda uno" : `Te quedan ${quedan}`}: {siguiente.nombre.charAt(0).toLowerCase() + siguiente.nombre.slice(1)}
           </p>
@@ -90,7 +90,7 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
         Seguir <Icono nombre="adelante" tam={16} />
       </a>
 
-      {!enPruebas(negocio) && <button type="button" onClick={() => ocultar(true)} aria-label="Ocultar los primeros pasos" title="Ocultar" style={cerrar}>
+      {sePuedeOcultar(negocio) && <button type="button" onClick={() => ocultar(true)} aria-label="Ocultar los primeros pasos" title="Ocultar" style={cerrar}>
         <Icono nombre="cerrar" tam={18} />
       </button>}
     </section>
@@ -102,9 +102,9 @@ export default function AvisoPrimerosPasos({ slug, negocio, accent, onCambio }) 
 const CSS = `
 .ppa{position:relative;display:grid;gap:14px;padding:16px 56px 16px 16px!important;animation:ppa-entra .4s cubic-bezier(.16,1,.3,1) both}
 .ppa-cab{display:flex;gap:12px;align-items:center;min-width:0}
-.ppa-tramos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.ppa-tramos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
 .ppa-nombre{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* En un móvil estrecho los cinco nombres no caben: los tramos solos (los nombres quedan para el lector de pantalla) y la frase dice cuál toca. */
+/* En un móvil estrecho los nombres no caben: los tramos solos (los nombres quedan para el lector de pantalla) y la frase dice cuál toca. */
 @media (max-width:399.98px){.ppa-nombre{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
 .ppa-seguir{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;justify-self:start}
 @media (min-width:760px){

@@ -259,7 +259,7 @@ const toast = {
 function FilaPrimerosPasos({ slug, negocio, accent }) {
   const a = avanceDe(negocio);
   const resumen = a.terminado
-    ? "Hechos los cinco. Puedes repasarlos cuando quieras."
+    ? "Hechos. Puedes repasarlos cuando quieras."
     : `${a.hechos.length} de ${a.total} hechos.${a.oculto ? " El aviso de Tienda está oculto: siguen aquí." : ""}`;
   return (
     <Bloque

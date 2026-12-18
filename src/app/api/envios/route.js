@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getNegocio } from "@/lib/store";
-import { enPruebas } from "@/lib/primerosPasos";
 import { objetivoValido } from "@/lib/objetivos";
 import { apuntarPendiente, quitarPendiente, fueraDelPlan } from "@/lib/campanas";
 import { esDestino, horaValida, textoDeEnvio, enviosVisibles, MAX_PENDIENTES } from "@/lib/envios";
@@ -34,7 +33,6 @@ export async function POST(request) {
     const { sesion, negocio, respuesta } = await tienda(request, b);
     if (respuesta) return respuesta;
 
-    if (enPruebas(negocio)) return jsonError("Termina los primeros pasos para programar avisos", 409);
     if (!esDestino(destino)) return jsonError(`No existe el grupo "${destino}"`, 400);
     const fuera = fueraDelPlan(negocio, destino);
     if (fuera) return jsonError(fuera.error, fuera.status);

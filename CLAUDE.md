@@ -916,6 +916,8 @@ el **PIN por defecto** (la propuesta es "solo para premios") y si se entra con
 ## El alta sola desde la web (/alta, 20-11-2026)
 
 Ver [.claude/rules/alta.md](.claude/rules/alta.md) (se carga sola al tocar sus ficheros).
+Ahí también los primeros pasos de una tienda nueva (18-12-2026): **guían, no bloquean**; su QR da
+tarjetas de verdad desde el primer minuto.
 
 ## La web (/home)
 

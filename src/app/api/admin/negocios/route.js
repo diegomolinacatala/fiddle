@@ -1,3 +1,4 @@
+import { primerosPasosNuevos } from "@/lib/primerosPasos";
 import { NextResponse } from "next/server";
 import {
   listNegocios, getNegocio, crearNegocio, saveNegocio, archivarNegocio, borrarNegocio, listClientes, registrarBorrado,
@@ -76,7 +77,9 @@ export async function POST(request) {
     // Sus usuarios de siempre (`pan`, `pan-caja`) no pueden ser el que eligió la caja de otra.
     if (await slugChocaConLogin(r.datos.slug)) return jsonError("Ese identificador ya lo usa alguien para entrar. Elige otro.", 409);
 
-    const creado = await crearNegocio(r.datos);
+    // Con primeros pasos, como las del alta: al aceptar la invitación el dueño entra en
+    // ellos (lib/primerosPasos.js). Guían, no bloquean: su QR funciona desde ya.
+    const creado = await crearNegocio(r.datos, { primerosPasos: primerosPasosNuevos() });
     if (creado.error) return jsonError(creado.error, 409);
     // Las contraseñas nacen con la tienda y se enseñan UNA vez: nadie tiene que
     // tocar Vercel para que pueda entrar. Si fallan, la tienda ya existe y se

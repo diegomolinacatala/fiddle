@@ -1,4 +1,3 @@
-import { enPruebas } from "./primerosPasos";
 import { randomBytes, randomUUID } from "crypto";
 import { sellosDeAlta, textoRegalo } from "./regalo";
 import {
@@ -58,8 +57,6 @@ export class TiendaLlena extends Error {
 export async function emitirPase(slug, { origen = null, nombre = null } = {}) {
   const negocio = await getNegocio(slug);
   if (!negocio) throw new Error(`Negocio desconocido: ${slug}`);
-  // También protege cualquier emisor que se añada fuera del QR.
-  if (enPruebas(negocio)) throw new Error("La tienda aún está en pruebas");
   // El límite de tarjetas de su plan, con su margen (lib/planes.js). Solo se
   // cuenta si el plan tiene límite: a las demás no les cuesta ni una consulta.
   if (negocio.cupo && !quedaCupo(negocio, await contarTarjetas(slug))) throw new TiendaLlena(slug);
