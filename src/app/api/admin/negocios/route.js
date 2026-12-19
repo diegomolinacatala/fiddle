@@ -1,3 +1,4 @@
+import { leerCorreoDueno } from "@/lib/correosDuenoDatos";
 import { primerosPasosNuevos } from "@/lib/primerosPasos";
 import { NextResponse } from "next/server";
 import {
@@ -124,6 +125,16 @@ export async function PUT(request) {
       const legal = normalizarLegal(body.legal);
       const guardado = await saveNegocio(slug, { legal });
       await auditar(sesion, slug, "config", "legal");
+      return NextResponse.json(sinTarjetaDueno(guardado));
+    }
+
+    // A dónde van los correos al dueño si no entra con un correo (lib/correosDueno.js).
+    // Vacío lo quita: vuelven a ir al de su login.
+    if ("correoDueno" in body && Object.keys(body).every((k) => k === "slug" || k === "correoDueno")) {
+      const correoDueno = leerCorreoDueno(body.correoDueno);
+      if (String(body.correoDueno ?? "").trim() && !correoDueno) return jsonError("Ese correo no es válido", 400);
+      const guardado = await saveNegocio(slug, { correoDueno });
+      await auditar(sesion, slug, "config", "correo del dueño");
       return NextResponse.json(sinTarjetaDueno(guardado));
     }
 

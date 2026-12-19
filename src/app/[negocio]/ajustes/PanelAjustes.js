@@ -31,6 +31,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
   const [enPase, setEnPase] = useState(n.tema.abierto !== false);
   const [guardandoEnPase, setGuardandoEnPase] = useState(false);
   const [pedirNombre, setPedirNombre] = useState(Boolean(n.pedirNombre));
+  const [correos, setCorreos] = useState(!n.correosApagados);
   const [claveCaja, setClaveCaja] = useState(null); // contraseña nueva de la caja, se ve una vez
   const [cambiandoClave, setCambiandoClave] = useState(false); // el formulario de «Cambiar mi contraseña»
   const [msg, setMsg] = useState(null);
@@ -113,6 +114,26 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
     }
   }
 
+  // Recordatorios y resumen del mes (lib/correosDueno.js): se guarda al tocarlo, como el nombre.
+  async function cambiarCorreos() {
+    const on = !correos;
+    setCorreos(on);
+    try {
+      const res = await fetch(`/api/negocio?b=${slug}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ correosApagados: !on }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setCorreos(!on); return flash(data.error || "No se pudo guardar"); }
+      setCorreos(!data.correosApagados);
+      flash(on ? "Te llegará el resumen de cada mes" : "Ya no te mandaremos correos");
+    } catch {
+      setCorreos(!on);
+      flash("Sin conexión: no se ha guardado");
+    }
+  }
+  // A dónde van: el que puso fiddle o el correo con el que entras.
+  const correoDestino = n.correoDueno || (usuarios?.manager?.includes("@") ? usuarios.manager : null);
+
   const urlCaja = `${origin}/${slug}/caja`;
   async function copiarCaja() {
     try { await navigator.clipboard.writeText(urlCaja); flash("Enlace de la caja copiado"); } catch { flash(urlCaja); }
@@ -138,6 +159,12 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             data-recorrido="pedir-nombre" accent={accent} icono="clientes" titulo="Pedir el nombre al escanear"
             ayuda="Un paso más antes de la Wallet, pero la caja sabe quién es cada uno. El nombre no sale en su tarjeta y se guarda cifrado. Apagado, van directos a la Wallet."
             interruptor={{ on: pedirNombre, onClick: cambiarPedirNombre }}
+          />
+          <Bloque
+            accent={accent} icono="correo" titulo="Correos de fiddle"
+            ayuda="El resumen de cada mes (visitas, clientes nuevos, premios) y, al empezar, algún recordatorio. Nunca a tus clientes: solo a ti."
+            resumen={!correoDestino ? "Sin correo: escríbenos y lo ponemos" : correos ? correoDestino : "Apagados"}
+            interruptor={{ on: correos && Boolean(correoDestino), disabled: !correoDestino, onClick: cambiarCorreos }}
           />
         </Grupo>
 

@@ -134,7 +134,7 @@ const DEL_ADMIN = [
 // `uso` contesta 204 a todo y solo apunta en la tienda DE LA SESIÓN (tests/uso.test.js).
 const PUBLICAS = [
   "stripe/webhook",
-  "abierto/[id]", "ir/[id]", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
+  "abierto/[id]", "ir/[id]", "correos/baja", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
   "negocios", "pase/[serial]", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",
   "wallet/v1/devices/[dispositivo]/registrations/[passType]", "wallet/v1/log", "wallet/v1/passes/[passType]/[serial]",

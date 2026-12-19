@@ -3,6 +3,7 @@ import { repasarTodas } from "@/lib/motorAvisos";
 import { limpiezaDiaria } from "@/lib/limpieza";
 import { vigilar } from "@/lib/alertas";
 import { atenderTodas } from "@/lib/listaDeEspera";
+import { repasarCorreos } from "@/lib/correosDueno";
 import { igualSeguro } from "@/lib/auth";
 import { jsonError, errorInterno } from "@/lib/http";
 
@@ -23,7 +24,8 @@ export const maxDuration = 60;
  * De paso, en el mismo reloj: la pasada diaria de lo que se borra solo (plazos
  * del RGPD, lib/limpieza.js; corre una vez al día) y las alertas de seguridad
  * (lib/alertas.js), y el correo a quien esperaba tarjeta de una tienda que ya
- * puede dársela (lib/listaDeEspera.js). Ninguna para a las otras ni a los avisos.
+ * puede dársela (lib/listaDeEspera.js), y los correos al dueño (recordatorios y
+ * resumen del mes, lib/correosDueno.js). Ninguna para a las otras ni a los avisos.
  */
 async function pasada(request) {
   const secreto = process.env.CRON_SECRET?.trim();
@@ -36,7 +38,8 @@ async function pasada(request) {
     const limpieza = await limpiezaDiaria().catch((e) => ({ error: String(e?.message || e) }));
     const alertas = await vigilar().catch((e) => ({ error: String(e?.message || e) }));
     const espera = await atenderTodas();
-    return NextResponse.json({ ok: true, resultados, limpieza, alertas, espera });
+    const correos = await repasarCorreos();
+    return NextResponse.json({ ok: true, resultados, limpieza, alertas, espera, correos });
   } catch (e) {
     return errorInterno("cron avisos", e);
   }

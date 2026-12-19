@@ -438,6 +438,29 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   no empuja los pases de nadie (serían miles de firmas): lo recogen al ponerse al día. Cambiar el
   plan de UNA tienda sí la pone al día en silencio.
 
+## Los correos al dueño (19-12-2026, lo pidió Víctor)
+
+Ver [`src/lib/correosDueno.js`](src/lib/correosDueno.js). Tres correos de fiddle al DUEÑO (nunca a sus clientes):
+
+- **A quién**: al correo con el que entra (el verificado con el código de la invitación, `accesos.login`)
+  o, si no entra con uno (La Delicantería), al que pone el admin en `/admin/<slug>` → Correos al dueño
+  (`correoDueno`). Nunca al `alta.email`: nadie lo ha verificado. **El teléfono del alta no se
+  verifica** (solo su forma): verificarlo pide un proveedor de SMS.
+- **Bienvenida** al aceptar la invitación de una tienda nueva (`alta` o `montada`, tras contestar).
+- **Recordatorios a quien no la usa**, tres como mucho en su vida (`RECORDATORIOS`): día 2 sin QR,
+  día 7 sin clientes que vuelvan, día 21 sin nadie en dos semanas; cada uno solo si su motivo sigue en
+  pie, con `DIAS_ENTRE` días entre dos y hasta el día `DIAS_RECORDAR`. **Solo a tiendas creadas desde
+  `DESDE`**: un despliegue no empieza a escribir a las de antes.
+- **Resumen del mes** el día 1 (hasta el 3), con la hora de la tienda: visitas (`soloVisitas`), clientes
+  nuevos (con alguna visita o instalada), premios dados y «siguen viniendo» (`esActivo`). Sin visitas
+  ese mes, no sale.
+- Lo manda el reloj (`repasarCorreos`), de `HORA_DESDE` a `HORA_HASTA` en la tienda y `MAX_POR_PASADA`
+  cada vez. Lo mandado se apunta en `correosEnviados` ANTES de mandarlo: mejor uno perdido que uno doble.
+- **Se apagan** en Ajustes → «Correos de fiddle» (`correosApagados`) o con el enlace del pie
+  (`/correos/baja`, firmado, sin login; abrirlo no cambia nada, el botón hace el POST: los antivirus abren
+  los enlaces). Lleva también la baja de un toque de Gmail (`List-Unsubscribe-Post`). La bienvenida sale
+  siempre. Responder va a `CORREO` de `home/datos.js`.
+
 ## El premio: dar o guardar
 
 Con la cartilla llena la caja pregunta "¿lo quiere ahora o se lo guardas?"

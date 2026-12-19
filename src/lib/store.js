@@ -866,6 +866,11 @@ function fusionarConfig(actual, patch) {
     // Los primeros pasos del dueño (lib/primerosPasos.js): solo los tienen las tiendas
     // de /alta. Los escribe /api/primeros-pasos; sin la clave, la tienda no ve nada.
     primerosPasos: patch.primerosPasos !== undefined ? patch.primerosPasos : actual.primerosPasos,
+    // Los correos al dueño (lib/correosDueno.js): el interruptor es suyo, el correo
+    // de destino lo pone el admin y lo mandado lo apunta el servidor.
+    correosApagados: patch.correosApagados ?? actual.correosApagados,
+    correoDueno: patch.correoDueno !== undefined ? patch.correoDueno : actual.correoDueno,
+    correosEnviados: patch.correosEnviados ?? actual.correosEnviados,
   };
   return config;
 }
