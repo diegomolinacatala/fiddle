@@ -12,6 +12,7 @@ export const cssDelBlog = `
 .delblog-lista li{margin:0;display:flex}
 .delblog-tarjeta{display:flex;flex-direction:column;gap:8px;width:100%;text-decoration:none;color:inherit;background:var(--superficie);border:1px solid var(--linea);border-radius:20px;padding:22px 24px;transition:border-color .2s,transform .2s var(--curva)}
 .delblog-tarjeta:hover{border-color:var(--marca);transform:translateY(-2px)}
+.delblog-portada{display:block;width:calc(100% + 48px);height:auto;margin:-22px -24px 6px;border-radius:19px 19px 0 0;aspect-ratio:16/9;object-fit:cover}
 .delblog-tarjeta strong{font-size:19px;line-height:1.25;letter-spacing:-.015em;font-weight:640;text-wrap:balance}
 .delblog-tarjeta span{color:var(--tinta-2);font-size:15px;line-height:1.5;text-wrap:pretty}
 .delblog-tarjeta small{color:var(--tinta-3);font-size:13px;margin-top:auto;padding-top:6px}
@@ -31,6 +32,7 @@ export default function DelBlog() {
         {ARTICULOS.slice(0, 3).map((a) => (
           <li key={a.slug}>
             <a className="delblog-tarjeta" href={`/home/blog/${a.slug}`} data-clic={`Inicio: blog ${a.slug}`}>
+              {a.portada && <img className="delblog-portada" src={a.portada.src} alt="" width={a.portada.ancho} height={a.portada.alto} loading="lazy" decoding="async" />}
               <strong>{a.titulo}</strong>
               <span>{a.descripcion}</span>
               <small>{fechaLarga(a.fecha)} · {minutosDe(a)} min de lectura</small>
