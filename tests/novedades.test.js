@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { marcarTutorial, tutorialesVistos } from "@/lib/store";
-import { vistoDe, conSuNovedad, APUNTABLES } from "@/lib/tutorial";
+import { vistoDe, conSuNovedad, APUNTABLES, usuarioDelRecorrido } from "@/lib/tutorial";
 import { NOVEDADES, destelloVigente, DIAS_DESTELLO } from "@/lib/novedades";
 
 // «Esta pantalla ha cambiado» (lib/novedades.js): una vez, y solo a quien ya la usaba.
@@ -57,5 +57,29 @@ describe("la novedad de la caja", () => {
     expect(destelloVigente(1000, 1000 + 3 * dia - 1)).toBe(true);
     expect(destelloVigente(1000, 1000 + 3 * dia)).toBe(false);
     expect(destelloVigente("2026-12-19T10:00:00Z", Date.parse("2026-12-23T10:00:00Z"))).toBe(false);
+  });
+});
+
+describe("el admin mirando una tienda", () => {
+  // Víctor o Diego abren el panel o la caja de una tienda (19-12-2026, lo pidió Víctor): ven
+  // la novedad, pero lo que vean se apunta al admin, nunca a la tienda.
+  it("verla como admin no la da por vista al dueño ni a la caja", async () => {
+    const tienda = `adm${Math.random().toString(36).slice(2, 8)}`;
+    const admin = { negocio: tienda, rol: "admin" };
+    const dueno = { negocio: tienda, rol: "manager" };
+    const caja = { negocio: tienda, rol: "caja" };
+    // El dueño y la caja ya usaban sus pantallas: a los dos les toca la novedad.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    await marcarTutorial({ ...usuarioDelRecorrido(dueno), recorrido: "manager" });
+    await marcarTutorial({ ...usuarioDelRecorrido(caja), recorrido: "caja" });
+    vi.useRealTimers();
+    // El admin la ve y la cierra en las dos pantallas, como lo apunta /api/tutorial.
+    for (const pantalla of ["manager", "caja"]) {
+      await marcarTutorial({ ...usuarioDelRecorrido(admin), recorrido: NOVEDADES[pantalla].clave });
+    }
+    expect(usuarioDelRecorrido(admin).usuario).toBe("admin");
+    expect(await vistoDe(dueno, "manager")).toEqual({ recorrido: true, novedad: false, destello: true });
+    expect(await vistoDe(caja, "caja")).toEqual({ recorrido: true, novedad: false, destello: true });
   });
 });
