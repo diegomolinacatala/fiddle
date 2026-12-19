@@ -23,7 +23,7 @@ export function urlWeb() {
 }
 
 /** Las rutas de la web pública: en producción, solo se sirven desde www.fiddle.es. */
-const RUTAS_WEB = /^\/(home(\/.*)?|alta|privacidad|condiciones|llms\.txt|sitemap\.xml|robots\.txt)$/;
+const RUTAS_WEB = /^\/(home(\/.*)?|alta|privacidad|condiciones|llms\.txt|sitemap\.xml|robots\.txt|indexnow\.txt)$/;
 export const esRutaWeb = (ruta) => RUTAS_WEB.test(ruta);
 
 // ============================================================================
