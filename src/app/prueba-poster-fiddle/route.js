@@ -326,7 +326,7 @@ async function generar(config, nivel, lateral = false) {
 // El laboratorio (lab.js): ?lab sin más es la página con todos; ?ver=arte enseña el
 // póster como PNG y ?ver=descargar baja el pase.
 async function laboratorio(pedido, ver, headers) {
-  if (pedido.lab === "indice") return new Response(indiceDelLab(url),
+  if (pedido.lab === "indice") return new Response(indiceDelLab("/prueba-poster-fiddle"),
     { headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
   if (ver === "arte") return new Response(await arteDelLab(pedido, titulos),
     { headers: { ...headers, "Content-Type": "image/png" } });
@@ -339,7 +339,7 @@ async function laboratorio(pedido, ver, headers) {
 
 let pase;
 export async function GET(req) {
-  if (process.env.VERCEL_ENV !== "preview" || process.env.VERCEL_GIT_COMMIT_REF !== "dev")
+  if (process.env.VERCEL_ENV !== "preview" || !["dev", "lab/poster-ios27"].includes(process.env.VERCEL_GIT_COMMIT_REF))
     return new Response(null, { status: 404 });
   const ver = new URL(req.url).searchParams.get("ver");
   const headers = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };

@@ -98,7 +98,7 @@ function svgEncima(n, serial, qr, titulo) {
     const m = QRCode.create(serial, { errorCorrectionLevel: "M" }).modules;
     const lado = m.size + 8;
     const pix = serie(m.size, (y) => serie(m.size, (x) => (m.get(y, x) ? `M${x + 4} ${y + 4}h1v1h-1Z` : "")));
-    placa = `<g transform="translate(240 222)"><rect width="96" height="96" fill="#fff" rx="8"/>
+    placa = `<g transform="translate(226 222)"><rect width="96" height="96" fill="#fff" rx="8"/>
       <path d="${pix}" transform="scale(${96 / lado})" fill="#000" shape-rendering="crispEdges"/></g>`;
   }
   const izquierda = qr === "dibujado";
@@ -203,6 +203,8 @@ export async function pkpassDelLab(p, config, firmar, titulos) {
     "pass.json": Buffer.from(JSON.stringify(json)),
     ...(await escalas("icon", icono, 29)),
     ...(await escalas("logo", logo, 112)),
+    // El póster no enseña `logo`; probamos si `primaryLogo` es su logo (lo llevaba la prueba de Codex).
+    ...(json.posterGeneric ? await escalas("primaryLogo", logo, 112) : {}),
     ...(await escalas("strip", await bandaDelLab(p), 375)),
     ...(json.posterGeneric ? await escalas("artwork", await arteDelLab(p, titulos), 358) : {}),
   };
