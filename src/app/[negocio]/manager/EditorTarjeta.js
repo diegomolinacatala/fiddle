@@ -2,6 +2,9 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import SelectorColor from "@/app/SelectorColor";
+import Info from "@/app/Info";
+import Icono from "@/app/Icono";
+import { PALETAS } from "@/app/home/tarjeta/opciones";
 import PaseVista from "@/app/PaseVista";
 import { LogoApple, LogoGoogle, LogoCabecera, LogoAnchoGoogle } from "@/app/LogoTienda";
 import Encuadre, { abrirImagen } from "./Encuadre";
@@ -110,7 +113,11 @@ export default function EditorTarjeta(props) {
   );
 }
 
-function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) {
+function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, onConfirmarDiseno }) {
+  // Qué pestaña se ve. Una sola manera de editar (18-12-2026): antes había un «paso a paso» y
+  // una «personalización avanzada» que eran dos editores distintos de lo mismo.
+  const [pestana, setPestana] = useState("premios");
+  const [entera, setEntera] = useState(false); // en el móvil, la tarjeta entera o solo lo de arriba
   // El contacto se edita como TEXTO (lo que va escribiendo) y se limpia al pintar y al guardar.
   const deInicio = useMemo(() => ({ ...inicial, contacto: contactoEditable(inicial.contacto), regalo: regaloVigente(inicial) }), [inicial]);
   const [d, setD] = useState(deInicio);
@@ -223,7 +230,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
 
   // Con el panel de sellos o de premio abierto y un regalo puesto, la tarjeta de ejemplo es
   // una recién sacada (lleva justo el regalo): así se ve «N PUNTOS DE REGALO» en el pase.
-  const verRegalo = regalo > 0 && Boolean(activo) && ["sellos", "premio"].includes(seccionDe(activo.clave));
+  const verRegalo = regalo > 0 && pestana === "premios";
   const cliente = useMemo(() => {
     const aMedias = (meta) => Math.max(1, Math.round((meta || 1) * 0.6));
     return {
@@ -238,9 +245,11 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
       ...(regalo > 0 ? { creado: CREADO_DE_EJEMPLO } : {}),
     };
   }, [d.meta, d.cartillas, regalo, verRegalo]);
+  void lado; void apuntar;
 
   function abrir(clave) {
-    setActivo({ clave, lado: lado.current });
+    setActivo({ clave, lado: "izq" });
+    setPestana(PESTANA_DE[seccionDe(clave)] || "mas");
     apuntarUso(`Editor: ${clave}`);
     // Tocar el campo de una cartilla ("CAFÉS · Faltan 4") la deja elegida en el panel.
     if (/premio3$/.test(clave)) setCual(2);
@@ -299,18 +308,12 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     }
   }
 
-  const seccion = activo && seccionDe(activo.clave);
   const kit = kitDe(slug);
   const ctx = { d, set, setTema, setCartilla, ponCuenta, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
-  const panelAbierto = seccion && (
-    <aside className={`ed-panel ed-panel-${activo.lado}`} aria-label={TITULO[seccion]}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-        <strong style={{ flex: 1, fontSize: 15 }}>{TITULO[seccion]}</strong>
-        <button type="button" onClick={() => setActivo(null)} style={cerrar} aria-label="Cerrar panel">×</button>
-      </div>
-      <Seccion cual={seccion} clave={activo.clave} {...ctx} />
-    </aside>
-  );
+  const pestanas = PESTANAS.map(([id, nombre]) => [id, esCupon ? ({ premios: "Descuento", puntos: "Dibujo" }[id] || nombre) : nombre]);
+  const seccionActiva = activo ? seccionDe(activo.clave) : null;
+  // En los primeros pasos, sin nada que guardar, el botón confirma el diseño tal cual.
+  const confirma = Boolean(onConfirmarDiseno) && !cambiado;
 
   const tarjetaDe = (plataforma) => (
     <PaseVista
@@ -328,92 +331,68 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista }) 
     <div style={capa} role="dialog" aria-modal="true" aria-label="Editar tarjeta">
       <style>{CSS}</style>
       <header style={barra}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <strong style={{ fontSize: 16 }}>Editar tarjeta</strong>
-          <div style={{ fontSize: 12, color: C.suave }}>Toca cualquier parte de la tarjeta para cambiarla.</div>
-        </div>
+        <strong className="ed-titulo" style={{ flex: 1, minWidth: 0, fontSize: 16 }}>Editar tarjeta</strong>
         {cambiado && <button type="button" onClick={() => { setD(deInicio); setActivo(null); }} style={chip}>Deshacer todo</button>}
         <button type="button" onClick={salir} style={botonSecundario}>Cancelar</button>
-        <button type="button" onClick={guardar} disabled={!listo || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
-          style={{ ...botonPrimario(d.tema.accent), opacity: listo ? 1 : 0.5, cursor: listo ? "pointer" : "default" }}>
-          {guardando ? "Guardando…" : "Guardar"}
+        <button type="button" onClick={confirma ? onConfirmarDiseno : guardar} disabled={(!listo && !confirma) || guardando} data-uso="Editor: Guardar" aria-busy={guardando || undefined} title={contactoLimpio.error || undefined}
+          style={{ ...botonPrimario(d.tema.accent), opacity: listo || confirma ? 1 : 0.5, cursor: listo || confirma ? "pointer" : "default" }}>
+          {guardando ? "Guardando…" : confirma ? "Confirmar diseño" : "Guardar"}
         </button>
       </header>
       {error && <div style={{ background: C.malFondo, color: C.mal, padding: "8px 16px", fontSize: 14 }}>{error}</div>}
 
-      {disposicion === "doble" ? (
-        <div className={`ed-cuerpo ed-doble${activo ? ` ed-doble-${activo.lado}` : ""}`}>
-          {/* Con un panel abierto, la pista del otro lado se va: el sitio es para el panel. */}
-          {(!activo || activo.lado === "izq") && (
-            <div className="ed-lado">{activo ? panelAbierto : <Pista lado="apple" />}</div>
-          )}
-          <div className="ed-centro" onPointerDownCapture={() => { lado.current = "izq"; }}>
-            <div style={rotuloTel}>iPhone · Apple Wallet</div>
-            {tarjetaDe("apple")}
-          </div>
-          <div className="ed-centro" onPointerDownCapture={() => { lado.current = "der"; }}>
-            <div style={rotuloTel}>Android · Google Wallet</div>
-            {tarjetaDe("google")}
-          </div>
-          {(!activo || activo.lado === "der") && (
-            <div className="ed-lado">{activo ? panelAbierto : <Pista lado="google" />}</div>
-          )}
-          <Abajo abrir={abrir} lado={lado} />
-        </div>
-      ) : (
-        <div className="ed-cuerpo ed-una">
-          <div className="ed-lado">{activo?.lado === "izq" && panelAbierto}</div>
-          <div className="ed-centro">
-            <div ref={tarjeta} onPointerDownCapture={apuntar}>{tarjetaDe(null)}</div>
-            <Abajo abrir={abrir} lado={lado} />
-          </div>
-          <div className="ed-lado">
-            {activo?.lado === "der" && panelAbierto}
-            {!activo && disposicion !== "movil" && <Pista lado="las dos" />}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+      {/* La tarjeta a un lado y, al otro, cinco pestañas con pocas opciones cada una (como
+          «Diseña tu tarjeta» de la web). Tocar un trozo de la tarjeta lleva a su pestaña. */}
+      <div className="ed2-cuerpo">
+        <section className={`ed2-vista${entera ? " ed2-entera" : ""}`} aria-label="Así queda">
+          {disposicion === "doble" ? ["apple", "google"].map((pl) => (
+            <div key={pl} style={{ minWidth: 0, width: 330 }}>
+              <div style={rotuloTel}>{pl === "apple" ? "iPhone · Apple Wallet" : "Android · Google Wallet"}</div>
+              {tarjetaDe(pl)}
+            </div>
+          )) : <div style={{ minWidth: 0, width: "min(340px, 100%)" }}>{tarjetaDe(null)}</div>}
+          <button type="button" className="ed2-ver" onClick={() => setEntera((v) => !v)} style={chip}>{entera ? "Encoger" : "Ver entera"}</button>
+        </section>
 
-function Abajo({ abrir, lado }) {
-  return (
-    <div className="ed-abajo">
-      <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.fondo"); }} style={chip}>Colores y plantilla</button>
-      <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.banda"); }} style={chip}>Cartillas y puntos</button>
-      <button type="button" onClick={() => { lado.current = "izq"; abrir("apple.logo"); }} style={chip}>Logo</button>
-      <p style={{ fontSize: 12, color: C.tenue, textAlign: "center", margin: "8px 0 0", flexBasis: "100%" }}>
-        Al guardar, la tarjeta cambia en todos los teléfonos. En Android (Google Wallet) puede tardar unos minutos.
-      </p>
-    </div>
-  );
-}
-
-/** Lo que se ve en el hueco del panel cuando no hay ninguno abierto. */
-function Pista({ lado }) {
-  if (lado === "google") {
-    return (
-      <div className="ed-pista">
-        <strong style={{ display: "block", marginBottom: 6 }}>Google Wallet, en Android</strong>
-        Lleva lo mismo que la de Apple (logo, nombre, puntos, premio, textos), pero Google decide cómo se coloca:
-        <ul style={lista}>
-          <li>El fondo es <strong>un solo color</strong>; el texto lo pone Google en blanco o negro. Lo eliges en «Colores».</li>
-          <li>La banda de puntos va <strong>abajo</strong>, siempre.</li>
-          <li>«Abierto hasta…» va en los detalles, debajo.</li>
-        </ul>
+        <section className="ed2-controles">
+          <div role="tablist" aria-label="Qué cambiar" className="ed2-pestanas" style={{ "--n": pestanas.length, "--i": Math.max(0, pestanas.findIndex(([id]) => id === pestana)) }}>
+            <span className="ed2-pildora" aria-hidden />
+            {pestanas.map(([id, nombre]) => (
+              <button key={id} type="button" role="tab" aria-selected={pestana === id} onClick={() => { setPestana(id); setActivo(null); apuntarUso(`Editor: ${id}`); }}>{nombre}</button>
+            ))}
+          </div>
+          <div key={pestana} className="ed2-panel" role="tabpanel">
+            {pestana === "premios" && <PanelPremios {...ctx} />}
+            {pestana === "puntos" && <PanelPuntos {...ctx} />}
+            {pestana === "color" && <PanelColor {...ctx} />}
+            {pestana === "marca" && (
+              <>
+                <Nombre d={d} set={set} />
+                <Apartado titulo="Logo"><PanelLogo {...ctx} /></Apartado>
+              </>
+            )}
+            {pestana === "mas" && (
+              <>
+                {["promo", "contador", "fijo"].includes(seccionActiva) && <Seccion cual={seccionActiva} clave={activo.clave} {...ctx} />}
+                <Apartado titulo="«Abierto ahora»"><PanelEstado d={d} setTema={setTema} estado={estado} slug={slug} /></Apartado>
+                <Apartado titulo="La información de la tarjeta" texto="Lo que lee el cliente al tocar la (i) en el iPhone o al abrir los detalles en Android.">
+                  <Seccion cual="reverso" {...ctx} />
+                  <Seccion cual="contacto" {...ctx} />
+                </Apartado>
+              </>
+            )}
+          </div>
+        </section>
       </div>
-    );
-  }
-  return (
-    <div className="ed-pista">
-      <strong style={{ display: "block", marginBottom: 6 }}>¿Qué se puede cambiar?</strong>
-      El logo (un dibujo o tu propia imagen), el nombre, los colores, una o dos cartillas y cómo cuenta cada
-      una, cuántos puntos hacen falta y el premio. Y en su información (la i), «Cómo funciona», el teléfono, la web y el
-      Instagram. Toca el trozo que quieras{lado === "las dos" ? ", en Apple o en Google" : ""}.
     </div>
   );
 }
+
+// Las pestañas, en el orden en que se piensa una tarjeta: qué se gana, cómo se cuenta, de
+// qué color, de quién es. «Más» es lo que se pone una vez.
+const PESTANAS = [["premios", "Premios"], ["puntos", "Puntos"], ["color", "Color"], ["marca", "Marca"], ["mas", "Más"]];
+/** A qué pestaña lleva cada trozo de la tarjeta (las secciones de `seccionDe`). */
+const PESTANA_DE = { colores: "color", logo: "marca", nombre: "marca", sellos: "puntos", premio: "premios" };
 
 /** Lo que se guarda: para saber si hay algo que guardar. */
 const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta) });
@@ -430,9 +409,7 @@ function Seccion(props) {
   const { cual: seccion, clave, d, set, setTema, plantilla, esCupon, slug, estado } = props;
   const t = d.tema;
 
-  if (seccion === "colores") return <PanelColores {...props} />;
   if (seccion === "logo") return <PanelLogo {...props} />;
-  if (seccion === "sellos") return <PanelSellos {...props} />;
   if (seccion === "estado") return <PanelEstado d={d} setTema={setTema} estado={estado} slug={slug} />;
 
   if (seccion === "nombre") {
@@ -457,10 +434,6 @@ function Seccion(props) {
               <Numero valor={c.meta} max={20} onChange={(v) => props.setCartilla(i, "meta", v)} />
             </div>
           ))}
-          <p style={ayuda}>
-            Debajo de la banda, cada cartilla dice cuánto le falta. Si el cliente se ha guardado premios de una, dice
-            cuántos tiene gratis («2 gratis»).
-          </p>
         </>
       );
     }
@@ -469,7 +442,6 @@ function Seccion(props) {
         <label style={{ ...etiqueta, marginTop: 4 }}>{esCupon ? "Descuento" : "Qué se lleva el cliente"}</label>
         <input value={d.premio} maxLength={128} onChange={(e) => set("premio", e.target.value)}
           placeholder={esCupon ? "20% en la tarta" : "café gratis"} style={campo} />
-        <p style={ayuda}>En el iPhone va en la fila de debajo de la banda: si es largo, encoge y acaba en «…». Mira cómo queda.</p>
         {!esCupon && (
           <>
             <label style={etiqueta}>Puntos para conseguirlo</label>
@@ -483,7 +455,7 @@ function Seccion(props) {
   if (seccion === "reverso") {
     return (
       <>
-        <p style={ayuda}>Lo que lee el cliente al tocar la (i) de la tarjeta (Apple) o al abrir los detalles (Google), en «Cómo funciona».</p>
+        <label style={{ ...etiqueta, marginTop: 4 }}>Cómo funciona</label>
         <textarea value={t.atras || ""} maxLength={200} rows={4} onChange={(e) => setTema("atras", e.target.value)}
           style={{ ...campo, resize: "vertical", fontFamily: "inherit" }} />
         <p style={{ ...ayuda, textAlign: "right" }}>{(t.atras || "").length}/200</p>
@@ -496,7 +468,6 @@ function Seccion(props) {
     const poner = (k, v) => set("contacto", { ...d.contacto, [k]: v });
     return (
       <>
-        <p style={ayuda}>Sale en la información de la tarjeta: la (i) en el iPhone, donde se toca para llamar o abrir; en Android son botones.</p>
         <label style={etiqueta}>Teléfono</label>
         <input value={d.contacto.telefono} onChange={(e) => poner("telefono", e.target.value)} inputMode="tel" placeholder="+34 960 00 00 00" maxLength={20} style={campo} />
         <label style={etiqueta}>Web</label>
@@ -504,7 +475,6 @@ function Seccion(props) {
         <label style={etiqueta}>Instagram</label>
         <input value={d.contacto.instagram} onChange={(e) => poner("instagram", e.target.value)} placeholder="@latienda" maxLength={60} style={campo} />
         {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
-        <p style={ayuda}>Lo que se deje vacío no sale.</p>
       </>
     );
   }
@@ -512,9 +482,8 @@ function Seccion(props) {
   if (seccion === "promo") {
     return (
       <p style={ayuda}>
-        Lo que se les dice a los clientes (la promo, los avisos a un grupo, los programados) se escribe en{" "}
-        <a href={`/${slug}/avisos`} style={{ color: d.tema.accent, fontWeight: 600 }}>Avisos</a>. Ahí también se
-        ve a quién le llega.
+        Los mensajes se escriben en{" "}
+        <a href={`/${slug}/avisos`} style={{ color: d.tema.accent, fontWeight: 600 }}>Avisos</a>.
       </p>
     );
   }
@@ -522,7 +491,6 @@ function Seccion(props) {
   if (seccion === "contador") {
     return (
       <>
-        <p style={ayuda}>Cuenta los premios de cada cliente: lo pone la tarjeta sola. La etiqueta va en el color de los detalles.</p>
         <Color titulo="Color de las etiquetas" valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
       </>
     );
@@ -531,8 +499,7 @@ function Seccion(props) {
   void clave;
   return (
     <p style={ayuda}>
-      Esto es de cada cliente (su QR, su código, si el cupón está usado) y lo pone la tarjeta sola. Toca el fondo
-      de la tarjeta para cambiar los colores.
+      Esto lo pone la tarjeta sola: es de cada cliente.
     </p>
   );
 }
@@ -544,74 +511,81 @@ function Seccion(props) {
  */
 const colorDelPaseA = (t, setTema) => (v) => setTema(t.detalle ? "detalle" : "accent", v);
 
-function PanelColores({ d, setTema, plantilla, kit, slug, cliente }) {
+// Las plantillas («Cafetería», «Club de socios»…) ya no se ofrecen (18-12-2026, lo pidió Víctor:
+// eran lo peor del editor). En su sitio, las paletas de «Diseña tu tarjeta» (/home/tarjeta): un
+// toque pone fondo, texto y color de la tienda que se leen bien juntos. Los diseños del kit de
+// marca de una tienda siguen arriba, y los colores sueltos, plegados para quien los busque.
+function PanelColor({ d, setTema, plantilla, kit, slug, cliente }) {
   const t = d.tema;
+  const { lista } = useContext(Propios);
   const google = t.google || "acento";
   const fondoG = fondoGoogle(t);
   const aparte = Boolean(t.detalle);
+  const igual = (x, y) => String(x || "").toLowerCase() === String(y || "").toLowerCase();
+  const poner = (p) => { setTema("cardBg", p.cardBg); setTema("ink", p.ink); setTema("accent", p.accent); setTema("detalle", p.detalle || null); };
   return (
     <>
-      <Cajones
-        tuyosPrimero={Boolean(kit) && Object.hasOwn(kit.estilos, t.estilo)}
-        tuyos={kit && (
-          <>
-            <p style={ayuda}>Tus diseños, hechos con tu manual de marca: tus colores y tu logo. Luego puedes retocar lo que quieras aquí debajo.</p>
-            <DisenosDeMarca d={d} slug={slug} cliente={cliente} plantilla={plantilla} />
-          </>
-        )}
-        vacio="Aquí salen los diseños hechos con tu manual de marca, cuando lo tengas. Los colores de abajo los eliges libres."
-        predeterminados={(
-          <>
-            <p style={ayuda}>Plantillas para cualquier negocio. Cambian los colores y el dibujo; el nombre, los puntos, el premio y tu logo propio se quedan.</p>
-            <Opciones opciones={ESTILOS_GENERALES} valor={t.estilo} rotulos={ROTULO_PLANTILLA} vista={vistaPlantilla} onChange={plantilla} ancho={120} />
-          </>
-        )}
-      />
-      <p style={{ ...ayuda, marginTop: 14 }}>
-        Apple deja elegir tres colores. Google, <strong>solo el fondo</strong>: el texto lo pone él, en blanco o negro.
-        Por eso las dos tarjetas pueden no verse del mismo color; aquí decides cómo.
-      </p>
-
-      <Bloque titulo="Las dos">
-        <Color titulo="Color de la tienda"
-          ayuda={aparte
-            ? "Los botones de la caja y de tus pantallas. Y el fondo de Google, si no eliges otro."
-            : "Logo, puntos y etiquetas (en las dos), y los botones de la caja. Y el fondo de Google, si no eliges otro."}
-          valor={t.accent} onChange={(v) => setTema("accent", v)} />
-        <label style={etiqueta}>Logo, puntos y etiquetas</label>
-        <Segmentos
-          valor={aparte ? "otro" : "tienda"}
-          opciones={[["tienda", "El de la tienda"], ["otro", "Otro"]]}
-          onChange={(v) => setTema("detalle", v === "otro" ? t.detalle || t.accent : null)}
-        />
-        {aparte && (
-          <Color titulo="Color del logo, los puntos y las etiquetas" valor={t.detalle} onChange={(v) => setTema("detalle", v)}
-            ayuda="Para cuando el fondo de la tarjeta es el color de la tienda: el logo y los puntos, en blanco." />
-        )}
-      </Bloque>
-
-      <Bloque titulo="Apple Wallet">
-        <Color titulo="Fondo de la tarjeta" valor={t.cardBg} onChange={(v) => setTema("cardBg", v)} />
-        <Color titulo="Texto" valor={t.ink} onChange={(v) => setTema("ink", v)} />
-        <Legible fondo={t.cardBg} texto={t.ink} accent={colorDelPase(t)} onArreglar={(v) => setTema("ink", v)} />
-      </Bloque>
-
-      <Bloque titulo="Google Wallet">
-        <label style={{ ...etiqueta, marginTop: 4 }}>Fondo</label>
-        <Segmentos
-          valor={/^#/.test(google) ? "otro" : google}
-          opciones={[["acento", "Color de la tienda"], ["tarjeta", "Igual que Apple"], ["otro", "Otro"]]}
-          onChange={(v) => setTema("google", v === "otro" ? (/^#/.test(google) ? google : t.accent) : v)}
-        />
-        {/^#/.test(google) && <Color titulo="Color del fondo en Google" valor={google} onChange={(v) => setTema("google", v)} />}
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
-          <span style={{ width: 54, height: 34, borderRadius: 8, background: fondoG, border: `1px solid ${C.borde}`, display: "grid", placeItems: "center", color: textoSobre(fondoG), fontSize: 12, fontWeight: 700 }}>Aa</span>
-          <span style={{ ...ayuda, margin: 0 }}>Así se lee el texto en Google con este fondo.</span>
+      {kit && (
+        <Apartado titulo="Tus diseños" sinRaya>
+          <DisenosDeMarca d={d} slug={slug} cliente={cliente} plantilla={plantilla} />
+        </Apartado>
+      )}
+      <Apartado titulo="Color" sinRaya={!kit}>
+        <div role="radiogroup" aria-label="Color de la tarjeta" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(44px, 1fr))", gap: 8 }}>
+          {PALETAS.map((p) => {
+            const puesta = igual(t.cardBg, p.cardBg) && igual(t.accent, p.accent);
+            return (
+              <button key={p.id} type="button" role="radio" aria-checked={puesta} aria-label={p.nombre} title={p.nombre} onClick={() => poner(p)} className="ed2-color"
+                style={{ background: p.cardBg, color: p.ink, boxShadow: puesta ? `0 0 0 2px ${C.fondo}, 0 0 0 4px ${C.texto}` : `inset 0 0 0 1px ${C.bordeFuerte}` }}>
+                {puesta ? "✓" : ""}
+              </button>
+            );
+          })}
         </div>
-      </Bloque>
+        <details className="ed2-plegado">
+          <summary>Elegir cada color</summary>
+          <Color titulo="Fondo" valor={t.cardBg} onChange={(v) => setTema("cardBg", v)} />
+          <Color titulo="Texto" valor={t.ink} onChange={(v) => setTema("ink", v)} />
+          <Legible fondo={t.cardBg} texto={t.ink} accent={colorDelPase(t)} onArreglar={(v) => setTema("ink", v)} />
+          <label style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 8 }}>
+            Color de la tienda
+            <Info etiqueta="Dónde se usa">Los botones de la caja y de tus pantallas. También el logo, los puntos y las etiquetas de la tarjeta, salvo que les des otro.</Info>
+          </label>
+          <ColorSolo titulo="Color de la tienda" valor={t.accent} onChange={(v) => setTema("accent", v)} />
+          <label style={etiqueta}>Logo, puntos y etiquetas</label>
+          <Segmentos
+            valor={aparte ? "otro" : "tienda"}
+            opciones={[["tienda", "El de la tienda"], ["otro", "Otro"]]}
+            onChange={(v) => setTema("detalle", v === "otro" ? t.detalle || t.accent : null)}
+          />
+          {aparte && <ColorSolo titulo="Color del logo, los puntos y las etiquetas" valor={t.detalle} onChange={(v) => setTema("detalle", v)} />}
+        </details>
+      </Apartado>
 
+      <Apartado titulo="Fondo de los puntos">
+        <FondoBanda t={conIconos(t, lista)} setTema={setTema} />
+      </Apartado>
+
+      <Apartado titulo="En Google Wallet" texto="Google solo deja elegir el fondo: el texto lo pone él, en blanco o negro. Por eso las dos tarjetas pueden no verse del mismo color.">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ width: 54, height: 34, borderRadius: 8, background: fondoG, border: `1px solid ${C.borde}`, display: "grid", placeItems: "center", color: textoSobre(fondoG), fontSize: 12, fontWeight: 700, flexShrink: 0 }}>Aa</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Segmentos
+              valor={/^#/.test(google) ? "otro" : google}
+              opciones={[["acento", "El de la tienda"], ["tarjeta", "Como Apple"], ["otro", "Otro"]]}
+              onChange={(v) => setTema("google", v === "otro" ? (/^#/.test(google) ? google : t.accent) : v)}
+            />
+          </div>
+        </div>
+        {/^#/.test(google) && <ColorSolo titulo="Color del fondo en Google" valor={google} onChange={(v) => setTema("google", v)} />}
+      </Apartado>
     </>
   );
+}
+
+/** Un selector de color sin su etiqueta (la lleva encima quien lo usa). */
+function ColorSolo(props) {
+  return <div className="ed2-sin-etiqueta"><Color {...props} /></div>;
 }
 
 // ---------------------------------------------------------------- logo
@@ -626,7 +600,6 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
   const [subiendo, setSubiendo] = useState(null);
   const [error, setError] = useState(null);
   const entradaLogo = useRef(null);
-  const entradaIcono = useRef(null);
   const tc = conIconos(t, lista);
 
   // Encuadrada (un blob ya recortado, `e=1`) o, si el navegador no sabe abrirla, tal cual.
@@ -653,76 +626,43 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
     }
   }
 
-  async function subirIcono(fichero) {
-    if (!fichero) return;
-    if (entradaIcono.current) entradaIcono.current.value = "";
-    setError(null);
-    try {
-      const poner = (id) => { setTema("marca", marcaDeIcono(id)); if (imagen) setTema("logoImagen", null); };
-      await encuadrar(fichero, "icono", ocupado("icono", async (cuerpo) => poner(await subirPropio(slug, "iconos", cuerpo, setLista, fichero.name))),
-        ocupado("icono", async (f) => poner(await subirPropio(slug, "iconos", f, setLista))));
-    } catch (e) {
-      setError(String(e?.message || e));
-    }
-  }
-
   // Lo cuadrado (dibujo, icono o imagen) no quita el logo ancho: con él, es lo
   // que va donde hace falta un cuadrado. El ancho se quita con su botón.
   const elegirMarca = (m) => { setTema("marca", m); if (imagen) setTema("logoImagen", null); };
-  const tuyas = marcasTuyas(kit, lista);
-  const enTuyos = Boolean(imagen) || Boolean(ancho) || tuyas.includes(t.marca);
 
   return (
     <>
       {clave === "google.cabecera" && <Nombre d={d} set={set} />}
-      <label style={{ ...etiqueta, marginTop: 4 }}>Logo</label>
-      <Cajones
-        tuyosPrimero={enTuyos}
-        tuyos={(
-          <>
-            <div style={rejilla(78)}>
-              {lista.logos.map((l) => {
-                if (l.ancho) {
-                  const logoAncho = { id: l.id, b: slug, ancho: l.ancho };
-                  return (
-                    <Tuyo key={l.id} tipo="logos" id={l.id} elegido={ancho?.id === l.id} onElegir={() => setTema("logoAncho", logoAncho)} rotulo="A lo ancho">
-                      <span style={{ height: 38, display: "grid", placeItems: "center", width: "100%" }}>
-                        <LogoCabecera tema={{ ...t, logoAncho }} tam={Math.min(38, 70 / l.ancho)} />
-                      </span>
-                    </Tuyo>
-                  );
-                }
-                const elegido = imagen?.id === l.id;
-                const temaLogo = { ...t, logoImagen: { id: l.id, b: slug, opaco: l.opaco } };
-                return (
-                  <Tuyo key={l.id} tipo="logos" id={l.id} elegido={elegido} onElegir={() => setTema("logoImagen", temaLogo.logoImagen)} rotulo="Tu imagen">
-                    <LogoApple tema={temaLogo} tam={38} />
-                  </Tuyo>
-                );
-              })}
-              {tuyas.map((m) => (
-                <Tuyo key={m} tipo={esMarcaPropia(m) ? "iconos" : null} id={idDeMarca(m)} elegido={!imagen && t.marca === m} onElegir={() => elegirMarca(m)}
-                  rotulo={ROTULO[m] || lista.iconos.find((x) => marcaDeIcono(x.id) === m)?.nombre || "Tu icono"}>
-                  <img src={comoDataUri(vistaMarca({ ...tc, texto: t.texto || "AB" }, m))} alt="" style={miniatura} />
-                </Tuyo>
-              ))}
-              <Subir onClick={() => entradaLogo.current?.click()} ocupado={subiendo === "logo"} texto={subiendo === "logo" ? "Subiendo…" : "Imagen de logo"} />
-              <Subir onClick={() => entradaIcono.current?.click()} ocupado={subiendo === "icono"} texto={subiendo === "icono" ? "Subiendo…" : "Icono propio"} />
-            </div>
-            <p style={ayuda}>
-              <strong>Imagen de logo:</strong> tu logo tal cual, cuadrado o a lo ancho (lo encuadras al subirlo, de al menos {LOGO_MIN} píxeles). Los puntos siguen siendo un dibujo.{" "}
-              <strong>Icono propio:</strong> un dibujo de un color (tu galleta, tu taza, tu mascota): vale de logo y dentro de los puntos,
-              y se pinta del color que elijas. Mejor un PNG con el fondo transparente o un dibujo oscuro sobre blanco.
-            </p>
-          </>
-        )}
-        predeterminados={(
-          <Opciones opciones={PREDETERMINADAS} valor={imagen ? null : t.marca} rotulos={ROTULO}
-            vista={(m) => vistaMarca({ ...t, texto: t.texto || "AB" }, m)} onChange={elegirMarca} ancho={78} />
-        )}
-      />
+      {/* Arriba, SU imagen; debajo, un dibujo. Antes eran dos cajones con dos botones de subir
+          («Imagen de logo» e «Icono propio») que nadie distinguía. */}
+      <label style={{ ...etiqueta, marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}>
+        Tu imagen
+        <Info etiqueta="Qué subir">Tu logo tal cual, cuadrado o a lo ancho, de al menos {LOGO_MIN} píxeles. Los puntos siguen siendo un dibujo: se elige en Premios.</Info>
+      </label>
+      <div style={rejilla(78)}>
+        {lista.logos.map((l) => {
+          if (l.ancho) {
+            const logoAncho = { id: l.id, b: slug, ancho: l.ancho };
+            return (
+              <Tuyo key={l.id} tipo="logos" id={l.id} elegido={ancho?.id === l.id} onElegir={() => setTema("logoAncho", logoAncho)} rotulo="A lo ancho">
+                <span style={{ height: 38, display: "grid", placeItems: "center", width: "100%" }}>
+                  <LogoCabecera tema={{ ...t, logoAncho }} tam={Math.min(38, 70 / l.ancho)} />
+                </span>
+              </Tuyo>
+            );
+          }
+          const temaLogo = { ...t, logoImagen: { id: l.id, b: slug, opaco: l.opaco } };
+          return (
+            <Tuyo key={l.id} tipo="logos" id={l.id} elegido={imagen?.id === l.id} onElegir={() => setTema("logoImagen", temaLogo.logoImagen)} rotulo="Tu logo">
+              <LogoApple tema={temaLogo} tam={38} />
+            </Tuyo>
+          );
+        })}
+        <Subir onClick={() => entradaLogo.current?.click()} ocupado={subiendo === "logo"} texto={subiendo === "logo" ? "Subiendo…" : "Subir logo"} />
+      </div>
+      <label style={etiqueta}>O un dibujo</label>
+      <ElegirDibujo kit={kit} tema={{ ...tc, texto: t.texto || "AB" }} valor={imagen ? null : t.marca} onChange={elegirMarca} ancho={44} />
       <input ref={entradaLogo} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={(e) => subirLogo(e.target.files?.[0])} />
-      <input ref={entradaIcono} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => subirIcono(e.target.files?.[0])} />
       {ventana}
 
       {ancho && (
@@ -740,11 +680,8 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
               <LogoApple tema={t} tam={30} style={{ background: t.cardBg, padding: 4, borderRadius: 8 }} />
               <div style={miniRotulo}>Cuadrado</div>
             </div>
+            <Info etiqueta="Dónde va cada uno">A lo ancho va arriba en Apple (sin el nombre al lado: tu logo ya lo dice) y en Google en lugar del círculo. Donde hace falta un cuadrado (el icono de los avisos, la lista de Google) va el que elijas aquí.</Info>
           </div>
-          <p style={{ ...ayuda, margin: "8px 0 0" }}>
-            Tu logo a lo ancho va arriba en Apple (sin el nombre al lado: tu logo ya lo dice) y en Google en lugar del círculo.
-            Donde hace falta un cuadrado (el icono de los avisos, el círculo de Google en la lista) va el que elijas aquí: un dibujo, tu icono o tu imagen cuadrada.
-          </p>
           <button type="button" onClick={() => setTema("logoAncho", null)} style={{ ...botonSecundario, marginTop: 8 }}>Quitar el logo ancho</button>
         </div>
       )}
@@ -760,11 +697,9 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
               <LogoGoogle tema={t} tam={48} />
               <div style={miniRotulo}>Google</div>
             </div>
-            <p style={{ ...ayuda, flex: 1, margin: 0 }}>
-              {imagen.opaco
-                ? "Es cuadrada y sin transparencias: en Google y en el icono va a sangre (Google la recorta en círculo)."
-                : "Tiene transparencias: va centrada sobre el fondo de la tarjeta, con aire alrededor."}
-            </p>
+            <Info etiqueta="Cómo se coloca">{imagen.opaco
+              ? "Es cuadrada y sin transparencias: en Google y en el icono va a sangre (Google la recorta en círculo)."
+              : "Tiene transparencias: va centrada sobre el fondo de la tarjeta, con aire alrededor."}</Info>
           </div>
         </div>
       )}
@@ -774,11 +709,10 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
         <>
           <label style={etiqueta}>Letras o números</label>
           <input value={t.texto || ""} onChange={(e) => setTema("texto", e.target.value.toUpperCase().slice(0, 4))}
-            placeholder="68" style={{ ...campo, letterSpacing: 2 }} maxLength={4} />
-          <p style={ayuda}>Hasta cuatro. Sin tildes: se dibujan letra a letra.</p>
-        </>
+            placeholder="68" title="Hasta cuatro, sin tildes" style={{ ...campo, letterSpacing: 2 }} maxLength={4} />
+                  </>
       )}
-      {!imagen && <Color titulo="Color del logo" ayuda="Cambia también las etiquetas y los puntos." valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />}
+      
     </>
   );
 }
@@ -803,21 +737,8 @@ async function subirPropio(slug, tipo, fichero, setLista, nombreFichero = null) 
   return id;
 }
 
-/** Los dos cajones: lo de todos y lo tuyo. Abre en «Tuyos» si lo puesto es tuyo. */
-function Cajones({ tuyos, predeterminados, tuyosPrimero = false, vacio = null }) {
-  const [cual, setCual] = useState(tuyosPrimero ? "tuyos" : "predeterminados");
-  return (
-    <>
-      <Segmentos valor={cual} opciones={[["predeterminados", "Predeterminados"], ["tuyos", "Tuyos"]]} onChange={setCual} />
-      <div style={{ marginTop: 10 }}>
-        {cual === "tuyos" ? (tuyos || <p style={ayuda}>{vacio}</p>) : predeterminados}
-      </div>
-    </>
-  );
-}
-
 /** Una pieza de «Tuyos»: se elige tocándola; lo subido se puede quitar de la lista (si no está puesto). */
-function Tuyo({ tipo, id, elegido, onElegir, rotulo, children }) {
+function Tuyo({ tipo, id, elegido, onElegir, rotulo, children, compacto = false }) {
   const { setLista, slug } = useContext(Propios);
   const [error, setError] = useState(null);
   async function quitar(e) {
@@ -830,9 +751,10 @@ function Tuyo({ tipo, id, elegido, onElegir, rotulo, children }) {
   }
   return (
     <div style={{ position: "relative", minWidth: 0 }}>
-      <button type="button" onClick={onElegir} aria-pressed={elegido} title={error || rotulo} style={{ ...opcion(elegido), width: "100%" }}>
+      <button type="button" onClick={onElegir} aria-pressed={elegido} title={error || rotulo} aria-label={compacto ? rotulo : undefined}
+        style={{ ...opcion(elegido), width: "100%", ...(compacto ? { padding: 4, justifyContent: "center", height: 46 } : null) }}>
         {children}
-        <span style={{ fontSize: 11, lineHeight: 1.2, color: elegido ? C.texto : C.suave, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%" }}>{error || rotulo}</span>
+        {!compacto && <span style={{ fontSize: 11, lineHeight: 1.2, color: elegido ? C.texto : C.suave, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%" }}>{error || rotulo}</span>}
       </button>
       {tipo && !elegido && (
         <button type="button" onClick={quitar} aria-label={`Quitar ${rotulo}`} style={quitarTuyo}>×</button>
@@ -911,8 +833,8 @@ async function prepararImagen(fichero, { min = LOGO_MIN, lado = 1024, formato = 
 }
 
 // -------------------------------------------------------------- sellos
-function PanelSellos(props) {
-  const { d, set, setTema, setCartilla, esCupon, elegida, setElegida, aCuantas, inicial, slug, kit } = props;
+function PanelPremios(props) {
+  const { d, set, setCartilla, esCupon, elegida, setElegida, aCuantas, inicial, slug } = props;
   const t = d.tema;
   const { lista } = useContext(Propios);
   const tc = conIconos(t, lista);
@@ -920,9 +842,8 @@ function PanelSellos(props) {
   if (esCupon) {
     return (
       <>
-        <label style={{ ...etiqueta, marginTop: 4 }}>Dibujo de la banda</label>
-        <ElegirDibujo kit={kit} tema={tc} valor={t.marca} onChange={(m) => setTema("marca", m)} ancho={78} />
-        <Color titulo="Color" valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
+        <label style={{ ...etiqueta, marginTop: 4 }}>Descuento</label>
+        <input value={d.premio} maxLength={128} onChange={(e) => set("premio", e.target.value)} placeholder="20% en la tarta" style={campo} />
       </>
     );
   }
@@ -937,12 +858,11 @@ function PanelSellos(props) {
   const filas = varias ? d.cartillas : [{ nombre: null, meta: d.meta, premio: d.premio, marca: t.marca }];
   // La que volvería al añadir otra (aparcada antes, con los puntos de cada cliente).
   const vuelve = cuantas < 3 ? d.cartillasAparcadas?.[cuantas] : null;
-  const conCifras = varias ? d.cartillas.some((x) => modoDeCartilla(t, x) !== "casillas") : t.modo !== "casillas";
 
   return (
     <>
-      <Apartado titulo={varias ? "Tus cartillas" : "Tu cartilla"}
-        texto="Una cartilla es un premio que el cliente consigue juntando puntos. Puedes tener hasta tres a la vez (por ejemplo, cafés y cookies).">
+      <Apartado titulo={varias ? "Tus premios" : "Tu premio"} sinRaya
+        texto="Cada premio se consigue juntando sus puntos. Puedes tener hasta tres a la vez (por ejemplo, cafés y cookies).">
         <div style={{ display: "grid", gap: 8 }}>
           {filas.map((c, j) => {
             const abierta = j === i;
@@ -994,35 +914,77 @@ function PanelSellos(props) {
           })}
           {cuantas < 3 && (
             <button type="button" onClick={() => { aCuantas(cuantas + 1); setElegida(cuantas); }} style={anadirCartilla}>
-              {vuelve ? `+ Volver a poner «${vuelve.nombre}» (con sus puntos)` : "+ Añadir otra cartilla"}
+              {vuelve ? `+ Volver a poner «${vuelve.nombre}» (con sus puntos)` : "+ Añadir otro premio"}
             </button>
           )}
         </div>
         <AvisoCartillas d={d} inicial={inicial} slug={slug} />
       </Apartado>
 
-      <Apartado titulo="Cómo se ven los puntos"
-        texto={varias
-          ? "Todas las cartillas igual. Con casillas o en fila van una debajo de otra; si se llenan o se cierran, una al lado de otra."
-          : null}>
-        <Cuenta {...props} tc={tc} />
-      </Apartado>
+    </>
+  );
+}
 
-      <Apartado titulo="La banda" texto="Lo que hay detrás de los puntos, en las dos tarjetas.">
-        <label style={{ ...etiqueta, marginTop: 4 }}>Fondo</label>
-        <FondoBanda t={tc} setTema={setTema} />
-        <Color titulo="Color de los puntos" ayuda="Cambia también las etiquetas y el logo." valor={colorDelPase(t)} onChange={colorDelPaseA(t, setTema)} />
-        {conCifras && (
-          <>
-            <label style={etiqueta}>Números de la cuenta («5/8»)</label>
-            <Segmentos
-              valor={cifrasDe(t, varias && piezasDeTema(t).doble === "lados" && d.cartillas.every((x) => modoDeCartilla(t, x) === "relleno") ? "normales" : "cuadradas")}
-              opciones={[["gruesas", "Gruesos"], ["normales", "Normales"], ["cuadradas", "Cuadrados"]]}
-              onChange={(v) => setTema("cifras", v)}
-            />
-          </>
-        )}
-      </Apartado>
+// Cómo se cuentan: los seis de «Diseña tu tarjeta» y la pizza, cada uno pintado con la banda de
+// verdad de esta tienda. Antes eran familias con variantes: dos niveles para elegir una cosa.
+const MODOS_OFRECIDOS = ["relleno", "casillas", "anillos", "porciones", "barra", "cifra", "pizza"];
+const NOMBRE_MODO = { relleno: "Se llena", casillas: "Casillas", anillos: "Un aro", porciones: "Porciones", barra: "Una barra", cifra: "La cifra", pizza: "Pizza" };
+// De las cinco casillas, dos: el rombo y el hexágono casi no se distinguían y el cuadrado
+// recto desentonaba. Quien tenga otra guardada la sigue viendo (y elegida).
+const FORMAS_OFRECIDAS = ["circulo", "redondeado"];
+// Fondos: liso y degradado. Las rayas y el oscuro (con su franja a la izquierda) quedaban
+// mal; como las formas, lo guardado se sigue pintando y sale aquí mientras esté puesto.
+const BANDAS_OFRECIDAS = ["clara", "degradado"];
+const conLaPuesta = (lista, puesta, todas) => (puesta && !lista.includes(puesta) && todas.includes(puesta) ? [...lista, puesta] : lista);
+
+function PanelPuntos(props) {
+  const { d, setTema, ponCuenta, esCupon, kit } = props;
+  const t = d.tema;
+  const { lista } = useContext(Propios);
+  const tc = conIconos(t, lista);
+
+  if (esCupon) {
+    return (
+      <>
+        <label style={{ ...etiqueta, marginTop: 4 }}>Dibujo de la banda</label>
+        <ElegirDibujo kit={kit} tema={tc} valor={t.marca} onChange={(m) => setTema("marca", m)} ancho={78} />
+      </>
+    );
+  }
+
+  const varias = Boolean(d.cartillas);
+  const c = varias ? d.cartillas[0] : null;
+  const modo = resolverModo(varias ? modoDeCartilla(t, c) : t.modo) || "casillas";
+  const forma = (varias ? c.forma || t.forma : t.forma) || "circulo";
+  const temaDe = varias ? { ...tc, marca: c.marca, modo, forma } : tc;
+  const meta = varias ? c.meta : d.meta;
+  const enFilas = (m) => ["casillas", "barra"].includes(m);
+  const vista = (m) => (varias
+    ? vistaDoble({ ...tc, doble: enFilas(m) ? "filas" : "lados" }, enFilas(m) ? "filas" : "lados", d.cartillas.map((x) => ({ ...x, modo: m })))
+    : vistaModo(temaDe, m, meta));
+  const vistaBarras = (barras) => vistaDoble({ ...tc, barras }, "filas", d.cartillas.map((x) => ({ ...x, modo: "barra" })));
+  const porDefecto = varias && piezasDeTema(t).doble === "lados" && d.cartillas.every((x) => modoDeCartilla(t, x) === "relleno") ? "normales" : "cuadradas";
+  return (
+    <>
+      <Opciones opciones={conLaPuesta(MODOS_OFRECIDOS, modo, MODOS_OFRECIDOS)} valor={modo} rotulos={NOMBRE_MODO} vista={vista} onChange={(m) => ponCuenta("modo", m)} ancho={132} />
+      {modo === "casillas" && (
+        <>
+          <label style={etiqueta}>Casilla</label>
+          <Opciones opciones={conLaPuesta(FORMAS_OFRECIDAS, forma, FORMAS)} valor={forma} rotulos={ROTULO} vista={(x) => vistaForma(t, x)} onChange={(x) => ponCuenta("forma", x)} ancho={92} />
+        </>
+      )}
+      {varias && modo === "barra" && (
+        <>
+          <label style={etiqueta}>Estilo de las barras</label>
+          <Opciones opciones={BARRAS} valor={barrasDe(t)} rotulos={ROTULO_BARRAS} vista={vistaBarras} onChange={(v) => setTema("barras", v)} ancho={132} />
+        </>
+      )}
+      {modo !== "casillas" && (
+        <>
+          <label style={etiqueta}>Números</label>
+          <Segmentos valor={cifrasDe(t, porDefecto)} opciones={[["gruesas", "Gruesos"], ["normales", "Normales"], ["cuadradas", "Cuadrados"]]} onChange={(v) => setTema("cifras", v)} />
+        </>
+      )}
     </>
   );
 }
@@ -1045,14 +1007,12 @@ function RegaloAlEmpezar({ d, set, setCartilla, inicial, varias }) {
 
   return (
     <div style={{ marginTop: 4 }}>
-      <label style={etiqueta}>Puntos de regalo al empezar</label>
+      <label style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 8 }}>
+        Puntos de regalo al empezar
+        <Info etiqueta="Para qué sirven">Con camino hecho, el cliente vuelve más. Con la misma meta el premio llega antes: súbela si quieres que cueste lo mismo. Vale para las tarjetas que se saquen a partir de ahora.</Info>
+      </label>
       <Numero valor={regalo} min={0} max={regaloValido(MAX_REGALO, meta)} onChange={(v) => set("regalo", regaloValido(v, meta))} />
-      <p style={ayuda}>
-        {regalo > 0
-          ? `Un cliente nuevo empieza en ${regalo}/${meta}: le ${meta - regalo === 1 ? "falta 1 visita" : `faltan ${meta - regalo} visitas`} para el premio, y con camino hecho vuelve más.`
-          : `Empiezan en 0/${meta}. Regalar 1 o 2 puntos hace que vuelvan más (con la misma meta, el premio llega antes; súbela si quieres que cueste lo mismo).`}
-        {" "}Vale para las tarjetas que se saquen a partir de ahora.
-      </p>
+      {regalo > 0 && <p style={ayuda}>Un cliente nuevo empieza en {regalo}/{meta}.</p>}
       {puedeSubir && (
         <>
           <button type="button" onClick={() => ponMeta(metaIgual)} style={chip}>
@@ -1072,66 +1032,19 @@ function DibujoDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
     <>
       <label style={etiqueta}>Dibujo de cada punto</label>
       <ElegirDibujo key={j} kit={kit} tema={tc} valor={varias ? d.cartillas[j].marca : d.tema.marca}
-        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={44} sinTexto={varias} compacto />
-      {!varias && <p style={ayuda}>Con una cartilla es el mismo dibujo que el logo, si no tienes imagen propia.</p>}
-    </>
-  );
-}
-
-/**
- * Cómo se cuentan los puntos: UNO para todas las cartillas (10-12-2026, lo pidió
- * Víctor). La colocación sale de ahí (`ponCuenta`): casillas en filas, lo demás a
- * los lados. Lo que tenga mezclado una tienda de antes se enseña con el de la
- * primera y se iguala al tocarlo.
- */
-function Cuenta({ d, ponCuenta, setTema, tc }) {
-  const t = d.tema;
-  const varias = Boolean(d.cartillas);
-  const c = varias ? d.cartillas[0] : null;
-  const modo = varias ? modoDeCartilla(t, c) : t.modo;
-  const forma = varias ? c.forma || t.forma : t.forma;
-  const temaDe = varias ? { ...tc, marca: c.marca, modo, forma } : tc;
-  const meta = varias ? c.meta : d.meta;
-  const familia = familiaDeModo(modo);
-  const variantes = modosDeFamilia(familia);
-  // Con varias cartillas, las barras tienen su propio dibujo (svgStripBarras): se
-  // enseña ese, no el de una barra suelta, o nadie sabe que esos estilos existen.
-  const vistaBarras = (barras) => vistaDoble({ ...tc, barras }, "filas", d.cartillas.map((x) => ({ ...x, modo: "barra" })));
-  return (
-    <>
-      <label style={{ ...etiqueta, marginTop: 4 }}>Cómo se llenan</label>
-      <Opciones opciones={NOMBRES_FAMILIA} valor={familia} rotulos={ROTULO_FAMILIA}
-        vista={(f) => (varias && f === "fila" ? vistaBarras(barrasDe(t)) : vistaFamilia(temaDe, f, meta))} onChange={(f) => ponCuenta("modo", modosDeFamilia(f)[0])} ancho={120} />
-      {variantes.length > 1 && (
-        <>
-          <label style={etiqueta}>Variante</label>
-          <Opciones opciones={variantes} valor={modo} rotulos={ROTULO_MODO}
-            vista={(m) => vistaModo(temaDe, m, meta)} onChange={(m) => ponCuenta("modo", m)} ancho={120} />
-        </>
-      )}
-      {varias && modo === "barra" && (
-        <>
-          <label style={etiqueta}>Estilo de las barras</label>
-          <Opciones opciones={BARRAS} valor={barrasDe(t)} rotulos={ROTULO_BARRAS}
-            vista={vistaBarras} onChange={(v) => setTema("barras", v)} ancho={120} />
-        </>
-      )}
-      {modo === "casillas" && (
-        <>
-          <label style={etiqueta}>Casilla de cada punto</label>
-          <Opciones opciones={FORMAS} valor={forma} rotulos={ROTULO} vista={(x) => vistaForma(t, x)} onChange={(x) => ponCuenta("forma", x)} ancho={92} />
-        </>
-      )}
+        onChange={(m) => (varias ? setCartilla(j, "marca", m) : setTema("marca", m))} ancho={44} sinTexto={varias} />
     </>
   );
 }
 
 /** Un trozo del panel con su título: lo que separa «qué» de «cómo se ve». */
-function Apartado({ titulo, texto, children }) {
+function Apartado({ titulo, texto, sinRaya = false, children }) {
   return (
-    <section style={{ marginTop: 6, paddingTop: 12, borderTop: `1px solid ${C.borde}` }}>
-      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: C.texto }}>{titulo}</h3>
-      {texto && <p style={{ ...ayuda, margin: "2px 0 10px" }}>{texto}</p>}
+    <section style={sinRaya ? { marginTop: 2 } : { marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.borde}` }}>
+      <h3 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: C.texto, display: "flex", alignItems: "center", gap: 8 }}>
+        {titulo}
+        {texto && <Info etiqueta={`Qué es «${titulo}»`}>{texto}</Info>}
+      </h3>
       {children}
     </section>
   );
@@ -1159,28 +1072,31 @@ function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false, com
     }
   }
 
+  // Una sola rejilla (18-12-2026): lo de la tienda delante, luego los de todos y, al final, el
+  // «+» para subir el suyo. Antes eran dos cajones («Predeterminados» / «Tuyos») y dos páginas
+  // que pasar con el dedo para elegir un icono.
+  const deTodos = sinTexto ? PREDETERMINADAS.filter((m) => m !== "texto") : PREDETERMINADAS;
   return (
     <>
-      <Cajones
-        tuyosPrimero={tuyas.includes(valor)}
-        tuyos={(
-          <div style={rejilla(ancho)}>
-            {tuyas.map((m) => (
-              <Tuyo key={m} tipo={esMarcaPropia(m) ? "iconos" : null} id={idDeMarca(m)} elegido={valor === m} onElegir={() => onChange(m)}
-                rotulo={ROTULO[m] || lista.iconos.find((x) => marcaDeIcono(x.id) === m)?.nombre || "Tu icono"}>
-                <img src={comoDataUri(vistaMarca(tema, m))} alt="" style={miniatura} />
-              </Tuyo>
-            ))}
-            {lista.iconos.length < MAX_PROPIOS.iconos && (
-              <Subir onClick={() => entrada.current?.click()} ocupado={subiendo} texto={subiendo ? "Subiendo…" : "Icono propio"} />
-            )}
-          </div>
+      <div style={rejilla(ancho)} className="ed2-iconos">
+        {tuyas.map((m) => (
+          <Tuyo key={m} compacto tipo={esMarcaPropia(m) ? "iconos" : null} id={idDeMarca(m)} elegido={valor === m} onElegir={() => onChange(m)}
+            rotulo={ROTULO[m] || lista.iconos.find((x) => marcaDeIcono(x.id) === m)?.nombre || "Tu icono"}>
+            <img src={comoDataUri(vistaMarca(tema, m))} alt="" style={miniaturaIcono} />
+          </Tuyo>
+        ))}
+        {deTodos.map((m) => (
+          <button key={m} type="button" onClick={() => onChange(m)} aria-pressed={m === valor} title={ROTULO[m] || m} aria-label={ROTULO[m] || m} style={{ ...opcion(m === valor), padding: 4, justifyContent: "center", height: 46 }}>
+            <img src={comoDataUri(vistaMarca(tema, m))} alt="" style={miniaturaIcono} />
+          </button>
+        ))}
+        {lista.iconos.length < MAX_PROPIOS.iconos && (
+          <button type="button" onClick={() => entrada.current?.click()} disabled={subiendo} aria-busy={subiendo || undefined} title="Subir tu icono" aria-label="Subir tu icono"
+            style={{ ...opcion(false), padding: 4, justifyContent: "center", height: 46, border: `2px dashed ${C.bordeFuerte}`, background: "transparent", color: C.suave }}>
+            {subiendo ? <span className="giro" /> : <Icono nombre="mas" tam={20} grosor={2.2} />}
+          </button>
         )}
-        predeterminados={(
-          <Opciones opciones={sinTexto ? PREDETERMINADAS.filter((m) => m !== "texto") : PREDETERMINADAS} valor={valor} rotulos={ROTULO}
-            vista={(m) => vistaMarca(tema, m)} onChange={onChange} ancho={ancho} compacto={compacto} />
-        )}
-      />
+      </div>
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={(e) => subir(e.target.files?.[0])} />
       {ventana}
       {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
@@ -1211,32 +1127,25 @@ function FondoBanda({ t, setTema }) {
     }
   }
 
+  const rotulos = { ...ROTULO, clara: "Liso" };
   return (
     <>
-      <Cajones
-        tuyosPrimero={Boolean(foto)}
-        tuyos={(
-          <>
-            <div style={rejilla(132)}>
-              {lista.fondos.map((f) => (
-                <Tuyo key={f.id} tipo="fondos" id={f.id} elegido={foto?.id === f.id} onElegir={() => ponerFoto(f.id)} rotulo={f.nombre}>
-                  <img src={rutaFoto({ id: f.id, b: slug })} alt="" style={{ ...miniatura, width: "100%", objectFit: "cover", borderRadius: 4 }} />
-                </Tuyo>
-              ))}
-              {lista.fondos.length < MAX_PROPIOS.fondos && (
-                <Subir onClick={() => entrada.current?.click()} ocupado={subiendo} texto={subiendo ? "Subiendo…" : "Foto para la banda"} />
-              )}
-            </div>
-            <p style={ayuda}>
-              Una foto tuya (tu escaparate, tu producto) detrás de los puntos, con un velo del color de la tarjeta para que se lean.
-              Al subirla eliges qué parte va en la banda. Mejor apaisada y de al menos 1200 píxeles de ancho.
-            </p>
-          </>
+      <div style={rejilla(104)}>
+        {conLaPuesta(BANDAS_OFRECIDAS, t.banda, BANDAS).map((b) => (
+          <button key={b} type="button" onClick={() => setTema("banda", b)} aria-pressed={t.banda === b} style={opcion(t.banda === b)}>
+            <img src={comoDataUri(vistaBanda(t, b))} alt="" style={miniatura} />
+            <span style={{ fontSize: 11, lineHeight: 1.2, color: t.banda === b ? C.texto : C.suave }}>{rotulos[b] || b}</span>
+          </button>
+        ))}
+        {lista.fondos.map((f) => (
+          <Tuyo key={f.id} tipo="fondos" id={f.id} elegido={foto?.id === f.id} onElegir={() => ponerFoto(f.id)} rotulo={f.nombre || "Tu foto"}>
+            <img src={rutaFoto({ id: f.id, b: slug })} alt="" style={{ ...miniatura, width: "100%", objectFit: "cover", borderRadius: 4 }} />
+          </Tuyo>
+        ))}
+        {lista.fondos.length < MAX_PROPIOS.fondos && (
+          <Subir onClick={() => entrada.current?.click()} ocupado={subiendo} texto={subiendo ? "Subiendo…" : "Tu foto"} />
         )}
-        predeterminados={(
-          <Opciones opciones={BANDAS} valor={t.banda} rotulos={ROTULO} vista={(b) => vistaBanda(t, b)} onChange={(b) => setTema("banda", b)} ancho={132} />
-        )}
-      />
+      </div>
       <input ref={entrada} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={(e) => subir(e.target.files?.[0])} />
       {ventana}
       {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
@@ -1304,10 +1213,6 @@ function InterruptorAbierto({ d, setTema, estado }) {
 function PanelEstado({ d, setTema, estado, slug }) {
   return (
     <>
-      <p style={ayuda}>
-        Google no deja cambiar su imagen cada hora, así que en Android la línea va en los detalles, como «Ahora». La
-        cambia el reloj de la tienda en todas las tarjetas a la vez.
-      </p>
       <InterruptorAbierto d={d} setTema={setTema} estado={estado} />
     </>
   );
@@ -1319,7 +1224,6 @@ function Nombre({ d, set }) {
     <>
       <label style={{ ...etiqueta, marginTop: 4 }}>Nombre de la tienda</label>
       <input value={d.nombre} maxLength={60} onChange={(e) => set("nombre", e.target.value)} style={campo} />
-      <p style={ayuda}>Sale arriba en las dos tarjetas y en los avisos. En el iPhone, si es largo, se corta.</p>
     </>
   );
 }
@@ -1358,7 +1262,6 @@ function Segmentos({ valor, opciones, onChange, fuerte = false, accent = "#2563e
 // encima), un alto fijo de FILAS_TECLADO y páginas que se deslizan a los lados con
 // sus puntos debajo. Los dibujos de los puntos, con su nombre, ocupaban tres pantallas.
 function Opciones({ opciones, valor, vista, rotulos, onChange, ancho = 92, compacto = false }) {
-  if (compacto) return <Teclado opciones={opciones} valor={valor} vista={vista} rotulos={rotulos} onChange={onChange} />;
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${ancho}px, 1fr))`, gap: compacto ? 4 : 6 }}>
       {opciones.map((o) => (
@@ -1368,54 +1271,6 @@ function Opciones({ opciones, valor, vista, rotulos, onChange, ancho = 92, compa
           {!compacto && <span style={{ fontSize: 11, lineHeight: 1.2, color: o === valor ? C.texto : C.suave }}>{rotulos?.[o] || o}</span>}
         </button>
       ))}
-    </div>
-  );
-}
-
-const FILAS_TECLADO = 3;
-const COLUMNAS_TECLADO = 7;
-
-function Teclado({ opciones, valor, vista, rotulos, onChange }) {
-  const porPagina = FILAS_TECLADO * COLUMNAS_TECLADO;
-  const paginas = [];
-  for (let k = 0; k < opciones.length; k += porPagina) paginas.push(opciones.slice(k, k + porPagina));
-  const caja = useRef(null);
-  const [pagina, setPagina] = useState(0);
-  const ir = (p, suave = true) => {
-    const el = caja.current;
-    if (el) el.scrollTo({ left: p * el.clientWidth, behavior: suave ? "smooth" : "auto" });
-  };
-  // Abre en la página del que está puesto, como el teclado abre en la última usada.
-  useEffect(() => {
-    const p = Math.max(0, Math.floor(opciones.indexOf(valor) / porPagina));
-    setPagina(p);
-    ir(p, false);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div>
-      <div ref={caja} className="ed-teclado" onScroll={(e) => setPagina(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {paginas.map((pag, p) => (
-          <div key={p} style={{ flex: "0 0 100%", scrollSnapAlign: "start", display: "grid", gap: 4,
-            gridTemplateColumns: `repeat(${COLUMNAS_TECLADO}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${FILAS_TECLADO}, 44px)` }}>
-            {pag.map((o) => (
-              <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={o === valor} title={rotulos?.[o] || o} aria-label={rotulos?.[o] || o}
-                style={{ ...opcion(o === valor), padding: 4, justifyContent: "center" }}>
-                <img src={comoDataUri(vista(o))} alt="" style={{ height: 28, maxWidth: "100%", objectFit: "contain", display: "block" }} />
-              </button>
-            ))}
-          </div>
-        ))}
-      </div>
-      {paginas.length > 1 && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 2, marginTop: 4 }}>
-          {paginas.map((_, p) => (
-            <button key={p} type="button" onClick={() => ir(p)} aria-label={`Página ${p + 1} de ${paginas.length}`} aria-current={p === pagina || undefined}
-              style={{ width: 22, height: 18, border: 0, padding: 0, background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}>
-              <span style={{ width: p === pagina ? 16 : 6, height: 6, borderRadius: 3, background: p === pagina ? C.texto : C.bordeFuerte, transition: "width .2s" }} />
-            </button>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
@@ -1501,6 +1356,34 @@ function textoSobre(hex) {
 // DOBLE: panel | Apple | Google | panel. UNA: panel | tarjeta | panel. En el
 // móvil la tarjeta ocupa todo y el panel sube desde abajo (como mucho la mitad).
 const CSS = `
+.ed2-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); }
+.ed2-vista { overflow-y: auto; padding: 24px 20px 40px; display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
+.ed2-ver { display: none; }
+.ed2-controles { overflow-y: auto; padding: 16px 18px 48px; border-left: 1px solid var(--c-borde); background: var(--c-panel); }
+.ed2-pestanas { position: sticky; top: -16px; z-index: 3; display: grid; grid-template-columns: repeat(var(--n), 1fr); padding: 4px; margin: -4px 0 16px;
+  border-radius: 12px; background: var(--c-panelSuave); border: 1px solid var(--c-borde); }
+.ed2-pestanas button { position: relative; z-index: 1; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; padding: 9px 2px; min-height: 40px;
+  color: var(--c-suave); cursor: pointer; border-radius: 9px; transition: color .2s; }
+.ed2-pestanas button[aria-selected="true"] { color: var(--c-texto); }
+.ed2-pildora { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n)); border-radius: 9px; background: var(--c-panel);
+  box-shadow: 0 1px 4px rgba(16,20,28,.16); transform: translateX(calc(var(--i) * 100%)); transition: transform .28s cubic-bezier(.3,.7,.2,1); }
+.ed2-panel { animation: ed2-entra .22s ease-out; }
+@keyframes ed2-entra { from { opacity: 0; transform: translateY(6px); } }
+.ed2-color { height: 44px; border-radius: 50%; border: 0; cursor: pointer; font-size: 16px; font-weight: 700; transition: transform .15s, box-shadow .15s; }
+.ed2-color:hover { transform: scale(1.08); }
+.ed2-plegado { margin-top: 14px; }
+.ed2-plegado summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--c-suave); padding: 6px 0; }
+.ed2-sin-etiqueta > div > label { display: none; }
+@media (max-width: 859px) {
+  .ed2-cuerpo { display: block; overflow-y: auto; }
+  .ed2-vista { position: sticky; top: 0; z-index: 4; max-height: 44vh; overflow: hidden; padding: 12px 16px 0; background: var(--c-fondo); border-bottom: 1px solid var(--c-borde); }
+  .ed2-vista.ed2-entera { position: static; max-height: none; padding-bottom: 56px; }
+  .ed2-ver { display: inline-flex; align-items: center; position: absolute; right: 12px; bottom: 10px; z-index: 5; box-shadow: 0 2px 10px rgba(16,20,28,.18); }
+  .ed2-vista { position: sticky; }
+  .ed2-controles { overflow: visible; border-left: 0; }
+  .ed2-pestanas { top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ed2-panel { animation: none; } .ed2-pildora { transition: none; } }
 .ed-cuerpo { flex: 1; overflow-y: auto; display: grid; gap: 20px; padding: 20px 20px 40px; align-items: start; }
 .ed-doble { grid-template-columns: minmax(250px, 330px) minmax(0, 340px) minmax(0, 340px) minmax(250px, 330px); justify-content: center; }
 .ed-doble-izq { grid-template-columns: minmax(320px, 460px) minmax(0, 340px) minmax(0, 340px); }
@@ -1517,6 +1400,7 @@ const CSS = `
 .ed-pista { color: ${C.suave}; font-size: 13px; line-height: 1.5; padding: 14px; border: 1px dashed ${C.bordeFuerte}; border-radius: 12px; }
 .ed-una .ed-abajo { margin-top: 14px; }
 @media (max-width: 859px) {
+  .ed-titulo { flex-basis: 100% !important; }
   .ed-una { grid-template-columns: minmax(0, 1fr); padding: 16px 16px 55vh; gap: 12px; }
   .ed-lado { position: static; }
   .ed-una .ed-lado:first-child { display: none; }
@@ -1536,6 +1420,7 @@ const miniRotulo = { fontSize: 10.5, color: C.tenue, marginTop: 4 };
 const cajaSuave = { background: C.panelSuave, border: `1px solid ${C.borde}`, borderRadius: 10, padding: 10 };
 const cajaAviso = { background: C.ojoFondo, border: `1px solid ${C.ojoBorde}`, borderRadius: 10, padding: "10px 12px", fontSize: 12.5, lineHeight: 1.45, color: C.ojoTexto };
 const rejilla = (ancho) => ({ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${ancho}px, 1fr))`, gap: 6 });
+const miniaturaIcono = { height: 30, maxWidth: "100%", objectFit: "contain", display: "block" };
 const miniatura = { height: 38, maxWidth: "100%", objectFit: "contain", display: "block" };
 const quitarTuyo = {
   position: "absolute", top: 2, right: 2, width: 20, height: 20, borderRadius: 6, border: `1px solid ${C.borde}`,

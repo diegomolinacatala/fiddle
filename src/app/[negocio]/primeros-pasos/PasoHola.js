@@ -11,12 +11,11 @@ import { armarTienda } from "./tienda";
 // LA BIENVENIDA (antes del primer paso)
 // ----------------------------------------------------------------------------
 // Entrar de golpe en «Tu color» sin saber cuánto queda echa para atrás. Aquí, de
-// un vistazo: su tarjeta ya hecha, los cinco pasos que vienen y que se puede saltar
-// cualquiera. Solo sale la primera vez (sin nada hecho y sin paso en la URL), no se
+// un vistazo: su tarjeta ya hecha y los cuatro pasos que vienen. Solo sale la primera vez (sin nada hecho y sin paso en la URL), no se
 // cuenta en el progreso y no se apunta.
 // ============================================================================
 
-const ICONOS = { tarjeta: "cartera", qr: "qr", horario: "reloj", clientes: "clientes", promos: "megafono" };
+const ICONOS = { tarjeta: "cartera", qr: "qr", prueba: "check", horario: "reloj" };
 
 export default function PasoHola() {
   const { n, qr, seguir } = usePasos();
@@ -28,7 +27,7 @@ export default function PasoHola() {
       </Escenario>
       <Panel
         titulo="Vamos a dejarla lista"
-        pista="Cinco pasos, unos dos minutos. Puedes saltarte cualquiera."
+        pista="Cuatro pasos, unos dos minutos. Tu tarjeta ya funciona: esto es para dejarla a tu gusto."
         principal={{ texto: "Empezar", onClick: seguir }}
         ahoraNo={false}
         className="pp-hola"

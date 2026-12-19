@@ -130,7 +130,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
 
           <label style={etiqueta} htmlFor={`quien-${r.id}`}>A quién</label>
           <select id={`quien-${r.id}`} value={r.disparo} onChange={(e) => cambiarDisparo(e.target.value)} style={campo}>
-            {LISTA_DISPAROS.filter((x) => !x.soloProgramado).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            {LISTA_DISPAROS.filter((x) => !x.soloProgramado && !x.soloMeta).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
           </select>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             {d.valor.tipo === "grupo" ? (
@@ -170,9 +170,6 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
               );
             })}
           </div>
-          <p style={ayuda}>
-            Solo con la tienda abierta: si a esa hora aún no ha abierto, sale al abrir; si ya ha cerrado, ese día no sale.
-          </p>
           <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 14, marginTop: 10, cursor: "pointer" }}>
             <input type="checkbox" checked={r.caduca} onChange={(e) => set("caduca", e.target.checked)} style={{ marginTop: 3 }} />
             <span>Quitarlo de la tarjeta al cerrar ese día <span style={{ color: C.tenue }}>(para promos de un día)</span></span>

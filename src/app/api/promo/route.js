@@ -10,12 +10,12 @@ export const dynamic = "force-dynamic";
 // POST /api/promo  body: { b: "<slug>", texto: "..." }   (texto vacío la quita)
 export async function POST(request) {
   try {
-    const { b, texto } = await request.json().catch(() => ({}));
+    const { b, texto, objetivo } = await request.json().catch(() => ({}));
     if (!esSlug(b)) return jsonError("Falta o no existe b (negocio)", 400);
     const { respuesta } = await exigirNegocio(request, b, "manager");
     if (respuesta) return respuesta;
 
-    const r = await ponerPromo(b, texto);
+    const r = await ponerPromo(b, texto, { objetivo });
     return r.error ? jsonError(r.error, r.status) : NextResponse.json(r);
   } catch (e) {
     return errorInterno("promo", e);

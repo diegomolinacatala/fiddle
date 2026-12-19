@@ -15,6 +15,23 @@
 export const VERSION_AVISO = "2026-12-12";
 export const VERSION_AVISO_TEXTO = "12 de diciembre de 2026";
 
+// Las condiciones de contratación (/condiciones). Cambiar lo que dicen = subir la fecha.
+export const VERSION_CONDICIONES_TEXTO = "18 de diciembre de 2026";
+// Lo que se avisa antes de subir un precio o cambiar las condiciones.
+export const DIAS_AVISO_CAMBIOS = 30;
+export const CONTACTO_FIDDLE = { email: "hola@fiddle.es", telefono: "+34 607 02 50 18" };
+
+/**
+ * Quién vende fiddle. Sale de variables de Vercel y no del repo, que es público:
+ * es una persona física (autónomo) y su NIF y domicilio no van en el código.
+ * Sin las tres, /condiciones lo dice y no se debe encender STRIPE_COBROS.
+ */
+export function vendedor(env = process.env) {
+  const v = (k) => env[k]?.trim() || null;
+  const datos = { nombre: v("VENDEDOR_NOMBRE"), nif: v("VENDEDOR_NIF"), direccion: v("VENDEDOR_DIRECCION") };
+  return { ...datos, completo: Boolean(datos.nombre && datos.nif && datos.direccion) };
+}
+
 /** Una tarjeta sin ninguna actividad en este tiempo se borra sola. */
 export const MESES_SIN_USO = 24;
 /** Una tienda archivada se borra entera pasado este tiempo. */

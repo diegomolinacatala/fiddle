@@ -63,8 +63,28 @@ function elipse(x, y, rx, ry, grados) {
   return `M${p(-rx)} A${rx} ${ry} ${grados} 1 0 ${p(rx)} A${rx} ${ry} ${grados} 1 0 ${p(-rx)} Z`;
 }
 
+/**
+ * Un croissant: una media luna en cinco gajos que se afinan hacia las puntas. Cada gajo es un
+ * trozo de corona (en polares) y el hueco entre ellos es lo que lo separa de «un arco».
+ */
+function gajosDeCroissant() {
+  const cx = 256, cy = 330, R = 126, abre = 112, hueco = 5.5, n = 5;
+  const grosor = (g) => 30 + 92 * Math.cos((g / abre) * (Math.PI / 2)) ** 1.3;
+  const punto = (g, r) => { const a = (g * Math.PI) / 180; return `${(cx + r * Math.sin(a)).toFixed(1)} ${(cy - r * Math.cos(a)).toFixed(1)}`; };
+  const ancho = (2 * abre - hueco * (n - 1)) / n;
+  return Array.from({ length: n }, (_, i) => {
+    const g0 = -abre + i * (ancho + hueco), g1 = g0 + ancho, pasos = 8;
+    const angulos = Array.from({ length: pasos + 1 }, (_, k) => g0 + ((g1 - g0) * k) / pasos);
+    const fuera = angulos.map((g) => punto(g, R + grosor(g) * 0.58));
+    const dentro = angulos.reverse().map((g) => punto(g, R - grosor(g) * 0.42));
+    return `M${fuera.join(" L")} L${dentro.join(" L")} Z`;
+  }).join(" ");
+}
+
 const DIBUJOS = {
   // ---- cafetería
+  // La taza de siempre no se toca (18-12-2026, lo pidió Víctor: le gusta más, y es la de La
+  // Delicantería). La otra, más ancha y con el asa gruesa, es una marca aparte.
   taza: (c) => `
     <g stroke="${c}" stroke-width="20" fill="none" stroke-linecap="round">
       <path d="M200 166 q-16 -24 0 -48"/><path d="M244 166 q-16 -24 0 -48"/><path d="M288 166 q-16 -24 0 -48"/>
@@ -72,22 +92,54 @@ const DIBUJOS = {
     <path d="M152 200 h184 v84 a92 92 0 0 1 -184 0 z" fill="${c}"/>
     <path d="M316 212 h42 a46 46 0 0 1 0 92 h-42" fill="none" stroke="${c}" stroke-width="24"/>
     <rect x="120" y="356" width="248" height="20" rx="10" fill="${c}"/>`,
-  vaso: (c) => `
-    <path d="M164 148 h184 l-26 306 q-2 22 -24 22 h-84 q-22 0 -24 -22 z" fill="${c}"/>
-    <rect x="146" y="116" width="220" height="32" rx="15" fill="${c}"/>
-    <path d="M296 126 L356 40" stroke="${c}" stroke-width="26" stroke-linecap="round" fill="none"/>`,
+  tazon: (c) => `
+    <g stroke="${c}" stroke-width="26" fill="none" stroke-linecap="round">
+      <path d="M190 156 c-26 -30 26 -52 0 -84"/><path d="M268 156 c-26 -30 26 -52 0 -84"/>
+    </g>
+    <path d="M110 204 H348 V258 C348 338 296 392 229 392 C162 392 110 338 110 258 Z" fill="${c}" stroke="${c}" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M352 232 h22 a50 50 0 0 1 0 100 h-36" fill="none" stroke="${c}" stroke-width="32" stroke-linecap="round"/>
+    <rect x="82" y="418" width="294" height="30" rx="15" fill="${c}"/>`,
+  // El vaso para llevar: la tapa, y el cuerpo en tres trozos (la faja de cartón en medio).
+  vaso: (c) => {
+    const lado = (y) => 152 + (y - 160) * 0.085;
+    const trozo = (y0, y1) => `M${lado(y0).toFixed(1)} ${y0} H${(512 - lado(y0)).toFixed(1)} L${(512 - lado(y1)).toFixed(1)} ${y1} H${lado(y1).toFixed(1)} Z`;
+    return `
+    <rect x="166" y="62" width="180" height="34" rx="14" fill="${c}"/>
+    <rect x="130" y="100" width="252" height="42" rx="16" fill="${c}"/>
+    <path d="${trozo(160, 222)} ${trozo(240, 342)} ${trozo(360, 432)}" fill="${c}" stroke="${c}" stroke-width="10" stroke-linejoin="round"/>`;
+  },
+  // El vaso de té de burbujas: tapa en cúpula, la pajita gorda y las perlas al fondo (huecos).
+  boba: (c) => `
+    <path d="M300 34 L278 128" stroke="${c}" stroke-width="30" stroke-linecap="round" fill="none"/>
+    <path d="M146 178 C146 104 366 104 366 178 Z" fill="${c}"/>
+    <rect x="126" y="184" width="260" height="28" rx="14" fill="${c}"/>
+    <path fill-rule="evenodd" fill="${c}" d="M150 226 H362 L338 446 Q336 466 316 466 H196 Q176 466 174 446 Z
+      ${[[214, 420], [256, 398], [298, 420], [234, 362], [278, 362], [256, 432]].slice(0, 5).map(([x, y]) => elipse(x, y, 17, 17, 0)).join(" ")}"/>`,
+  // El vaso de zumo: la pajita, la rodaja en el borde y la raya del líquido.
+  zumo: (c) => `
+    <path d="M214 50 L238 168" stroke="${c}" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <path fill-rule="evenodd" fill="${c}" d="${elipse(350, 132, 58, 58, 0)} ${elipse(350, 132, 36, 36, 0)}"/>
+    <circle cx="350" cy="132" r="15" fill="${c}"/>
+    <path fill-rule="evenodd" fill="${c}" d="M160 182 H352 L330 444 Q328 464 308 464 H204 Q184 464 182 444 Z M186 232 H326 L325 246 H187 Z"/>`,
+  // La botella (vino, refrescos): el tapón aparte y la etiqueta en hueco.
+  botella: (c) => `
+    <rect x="228" y="46" width="56" height="36" rx="10" fill="${c}"/>
+    <path fill-rule="evenodd" fill="${c}" d="M234 96 H278 V168 C278 216 334 226 334 290 V436 Q334 462 308 462 H204 Q178 462 178 436 V290 C178 226 234 216 234 168 Z
+      M206 306 H306 V392 H206 Z"/>`,
+  // Dos mitades separadas por la raja en S: relleno, como los demás (antes era solo el contorno
+  // y, al lado de una taza maciza, parecía de otra familia).
   grano: (c) => `
-    <g transform="rotate(-24 256 256)">
-      <ellipse cx="256" cy="256" rx="122" ry="166" fill="none" stroke="${c}" stroke-width="26"/>
-      <path d="M256 104 q-54 76 0 152 q54 76 0 152" fill="none" stroke="${c}" stroke-width="22" stroke-linecap="round"/>
+    <g transform="rotate(-24 256 256)" fill="${c}">
+      <path d="M243 78 A135 179 0 0 0 243 434 C189 372 189 318 243 256 C297 194 297 140 243 78 Z"/>
+      <path d="M269 78 A135 179 0 0 1 269 434 C215 372 215 318 269 256 C323 194 323 140 269 78 Z"/>
     </g>`,
   // ---- barbería / peluquería
   tijeras: (c) => `
-    <g stroke="${c}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="176" cy="346" r="40"/><circle cx="336" cy="346" r="40"/>
-      <path d="M205 322 L372 150"/><path d="M307 322 L140 150"/>
+    <g stroke="${c}" stroke-width="28" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="170" cy="352" r="46"/><circle cx="342" cy="352" r="46"/>
+      <path d="M203 320 L378 132"/><path d="M309 320 L134 132"/>
     </g>
-    <circle cx="256" cy="252" r="11" fill="${c}"/>`,
+    <circle cx="256" cy="262" r="13" fill="${c}"/>`,
   peine: (c) => `
     <rect x="86" y="146" width="340" height="66" rx="22" fill="${c}"/>
     <g fill="${c}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<rect x="${104 + i * 36}" y="212" width="20" height="132" rx="10"/>`).join("")}</g>`,
@@ -104,21 +156,76 @@ const DIBUJOS = {
     <path d="M114 384 Q256 436 398 384" fill="none" stroke="#e8a44a" stroke-width="22" stroke-linecap="round"/>
     <path d="M256 118 L398 384 Q256 436 114 384 Z" fill="none" stroke="${c}" stroke-width="12"/>
     <circle cx="228" cy="300" r="19" fill="#c1121f"/><circle cx="300" cy="256" r="16" fill="#c1121f"/><circle cx="272" cy="362" r="15" fill="#c1121f"/>`,
+  // Pan con sus semillas (huecos), la lechuga que asoma ondulada, la carne y el pan de abajo.
   burger: (c) => `
-    <path d="M112 232 a144 106 0 0 1 288 0 z" fill="${c}"/>
-    <rect x="104" y="252" width="304" height="40" rx="20" fill="${c}"/>
-    <path d="M104 312 h304 v26 a62 62 0 0 1 -62 62 h-180 a62 62 0 0 1 -62 -62 z" fill="${c}"/>`,
+    <g transform="translate(0 -20)">
+    <path fill-rule="evenodd" fill="${c}" d="M106 232 A150 118 0 0 1 406 232 Q406 248 390 248 H122 Q106 248 106 232 Z
+      ${[[196, 172, -18], [256, 146, 0], [316, 172, 18], [228, 208, 0], [288, 208, 0]].map(([x, y, g]) => elipse(x, y, 15, 8, g)).join(" ")}"/>
+    <path d="M112 282 q24 26 48 0 t48 0 t48 0 t48 0 t48 0 t48 0" fill="none" stroke="${c}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="100" y="314" width="312" height="46" rx="23" fill="${c}"/>
+    <path d="M110 378 H402 V386 A52 52 0 0 1 350 438 H162 A52 52 0 0 1 110 386 Z" fill="${c}"/>
+    </g>`,
   croissant: (c) => `
-    <path d="M92 344 A164 164 0 0 1 420 344 Q404 404 356 352 A100 100 0 0 0 156 352 Q108 404 92 344 z" fill="${c}"/>`,
+    <path d="${gajosDeCroissant()}" fill="${c}" stroke="${c}" stroke-width="10" stroke-linejoin="round"/>`,
+  // La barra de pan, en diagonal, con sus cortes.
+  pan: (c) => `
+    <g transform="rotate(-32 256 256)">
+      <path fill-rule="evenodd" fill="${c}" d="M110 192 H402 A64 64 0 0 1 402 320 H110 A64 64 0 0 1 110 192 Z
+        ${[150, 222, 294, 366].map((x) => elipse(x, 256, 12, 42, 28)).join(" ")}"/>
+    </g>`,
+  // El donut visto desde arriba, con sus virutas (el roscón es el de lado y con frutas).
+  donut: (c) => `
+    <path fill-rule="evenodd" fill="${c}" d="${elipse(256, 256, 190, 190, 0)} ${elipse(256, 256, 62, 62, 0)}
+      ${[[256, 128, 80], [352, 176, 20], [384, 276, 110], [316, 368, 40], [200, 372, 150], [130, 284, 70], [154, 180, 130]].map(([x, y, g]) => elipse(x, y, 24, 9, g)).join(" ")}"/>`,
+  // La magdalena: tres pisos de crema, la guinda y el papel rizado (estrías en hueco).
+  cupcake: (c) => `
+    <circle cx="256" cy="78" r="26" fill="${c}"/>
+    <rect x="204" y="116" width="104" height="50" rx="25" fill="${c}"/>
+    <rect x="164" y="176" width="184" height="52" rx="26" fill="${c}"/>
+    <rect x="128" y="238" width="256" height="56" rx="28" fill="${c}"/>
+    <path fill-rule="evenodd" fill="${c}" d="M152 306 H360 L336 452 Q334 464 322 464 H190 Q178 464 176 452 Z
+      ${[208, 256, 304].map((x) => `M${x - 8} 336 a8 8 0 0 1 16 0 v92 a8 8 0 0 1 -16 0 z`).join(" ")}"/>`,
+  // El taco: la tortilla doblada y el relleno que asoma por arriba.
+  taco: (c) => `
+    <g fill="${c}">
+      ${Array.from({ length: 13 }, (_, k) => 12 + k * 13).map((g) => { const a = (g * Math.PI) / 180; return `<circle cx="${(256 - 190 * Math.cos(a)).toFixed(1)}" cy="${(380 - 190 * Math.sin(a)).toFixed(1)}" r="28"/>`; }).join("")}
+    </g>
+    <path fill-rule="evenodd" fill="${c}" stroke="${c}" stroke-width="14" stroke-linejoin="round" d="M110 380 A146 146 0 0 1 402 380 Z"/>`,
+  // Las patatas: el cartón y los bastones, cada uno a su altura.
+  patatas: (c) => `
+    <g fill="${c}">
+      <rect x="150" y="118" width="34" height="150" rx="9" transform="rotate(-9 167 268)"/>
+      <rect x="196" y="78" width="34" height="190" rx="9" transform="rotate(-3 213 268)"/>
+      <rect x="240" y="104" width="34" height="164" rx="9"/>
+      <rect x="284" y="66" width="34" height="202" rx="9" transform="rotate(3 301 268)"/>
+      <rect x="328" y="112" width="34" height="156" rx="9" transform="rotate(9 345 268)"/>
+    </g>
+    <path d="M140 284 H372 L346 452 Q344 466 330 466 H182 Q168 466 166 452 Z" fill="${c}"/>`,
+  // El cuenco de ramen con sus palillos.
+  ramen: (c) => `
+    <g stroke="${c}" stroke-width="20" stroke-linecap="round" fill="none">
+      <path d="M150 206 L404 78"/><path d="M196 214 L432 122"/>
+    </g>
+    <path d="M76 242 H436 C436 344 360 404 256 404 C152 404 76 344 76 242 Z" fill="${c}" stroke="${c}" stroke-width="12" stroke-linejoin="round"/>
+    <rect x="192" y="420" width="128" height="28" rx="14" fill="${c}"/>`,
+  // El nigiri: el arroz y, encima, el pescado con sus vetas.
+  sushi: (c) => `
+    <path fill-rule="evenodd" fill="${c}" d="M70 232 C84 120 428 120 442 232 Q444 244 432 244 H80 Q68 244 70 232 Z
+      ${[168, 232, 296, 360].map((x) => elipse(x, 196, 9, 34, 24)).join(" ")}"/>
+    <rect x="92" y="260" width="328" height="126" rx="48" fill="${c}"/>`,
   // Mordida arriba a la derecha y pepitas huecas (evenodd): con un solo color, sin
   // el mordisco sería un círculo con puntos y no se leería como galleta.
   galleta: (c) => `
     <path fill-rule="evenodd" fill="${c}" d="M444 236 A190 190 0 1 1 249 72 A50 50 0 0 0 339 91 A50 50 0 0 0 410 150 A50 50 0 0 0 444 236 z
       ${[[178, 196, 26], [290, 206, 22], [212, 300, 25], [328, 296, 28], [146, 318, 18], [262, 384, 23], [352, 372, 18]]
         .map(([x, y, r]) => `M${x - r} ${y} a${r} ${r} 0 1 0 ${r * 2} 0 a${r} ${r} 0 1 0 ${-r * 2} 0 z`).join(" ")}"/>`,
+  // La bola con su borde que chorrea, el aro del cucurucho y el cono: tres piezas con hueco.
   helado: (c) => `
-    <path d="M152 244 a104 104 0 0 1 208 0 z" fill="${c}"/>
-    <path d="M168 268 L256 470 L344 268 z" fill="${c}"/>`,
+    <g transform="translate(0 -46)">
+    <path d="M144 240 A112 112 0 0 1 368 240 q-28 40 -56 0 q-28 40 -56 0 q-28 40 -56 0 q-28 40 -56 0 Z" fill="${c}"/>
+    <rect x="158" y="282" width="196" height="30" rx="15" fill="${c}"/>
+    <path d="M182 330 H330 L268 462 Q256 482 244 462 Z" fill="${c}" stroke="${c}" stroke-width="8" stroke-linejoin="round"/>
+    </g>`,
   // La nata que gotea y el bizcocho van separados por un hueco que sigue las
   // gotas: con un solo color, sin él sería un bloque y no se leería como tarta.
   tarta: (c) => {
@@ -155,21 +262,32 @@ const DIBUJOS = {
     <path fill="${c}" d="M42 282 C42 344 120 394 256 394 C392 394 470 344 470 282 L470 314 C470 378 392 426 256 426 C120 426 42 378 42 314 Z"/>`,
   // ---- bar
   copa: (c) => `
-    <path d="M148 100 h216 q-4 128 -92 172 v108 h74 a18 18 0 0 1 0 36 h-180 a18 18 0 0 1 0 -36 h74 V272 q-88 -44 -92 -172 z" fill="${c}"/>`,
+    <path d="M150 92 H362 C362 214 322 276 268 286 V392 H330 A18 18 0 0 1 330 428 H182 A18 18 0 0 1 182 392 H244 V286 C190 276 150 214 150 92 Z" fill="${c}" stroke="${c}" stroke-width="8" stroke-linejoin="round"/>`,
+  // El cóctel: la copa en V, con su aceituna en el palillo.
+  coctel: (c) => `
+    <path d="M330 76 L292 128" stroke="${c}" stroke-width="14" stroke-linecap="round" fill="none"/>
+    <circle cx="338" cy="64" r="26" fill="${c}"/>
+    <path d="M112 132 H400 L270 280 V404 H332 A16 16 0 0 1 332 436 H180 A16 16 0 0 1 180 404 H242 V280 Z" fill="${c}" stroke="${c}" stroke-width="12" stroke-linejoin="round"/>`,
+  // La espuma va separada del vaso, y el vaso con sus dos estrías (huecos): sin ellas era un bloque.
   jarra: (c) => `
-    <path d="M134 158 q6 -62 64 -50 q36 -46 92 -20 q58 -16 64 70 z" fill="${c}"/>
-    <rect x="138" y="170" width="200" height="262" rx="26" fill="${c}"/>
-    <path d="M348 214 h30 a52 52 0 0 1 0 104 h-30" fill="none" stroke="${c}" stroke-width="28"/>`,
+    <path d="M126 196 a40 40 0 0 1 28 -68 a52 52 0 0 1 92 -22 a50 50 0 0 1 86 20 a38 38 0 0 1 22 70 z" fill="${c}"/>
+    <path fill-rule="evenodd" fill="${c}" d="M140 214 H340 V416 A28 28 0 0 1 312 444 H168 A28 28 0 0 1 140 416 Z
+      M186 268 a10 10 0 0 1 20 0 v104 a10 10 0 0 1 -20 0 z M230 268 a10 10 0 0 1 20 0 v104 a10 10 0 0 1 -20 0 z M274 268 a10 10 0 0 1 20 0 v104 a10 10 0 0 1 -20 0 z"/>
+    <path d="M340 252 h32 a50 50 0 0 1 0 100 h-32" fill="none" stroke="${c}" stroke-width="28"/>`,
   // ---- genéricas
   corazon: (c) => `
     <path d="M256 434 C 96 332 62 232 116 168 C 164 110 234 124 256 180 C 278 124 348 110 396 168 C 450 232 416 332 256 434 z" fill="${c}"/>`,
   estrella: (c) => `
-    <polygon points="256,92 297,205 418,210 323,284 357,400 256,332 156,400 189,284 94,210 215,205" fill="${c}"/>`,
+    <polygon points="256,104 293,208 404,212 317,280 348,388 256,326 164,388 195,280 108,212 219,208" fill="${c}" stroke="${c}" stroke-width="30" stroke-linejoin="round"/>`,
+  // La almohadilla con su forma (ancha abajo, con dos lóbulos) y cuatro dedos inclinados hacia
+  // fuera: antes eran cinco óvalos rectos y parecía una flor.
   huella: (c) => `
     <g fill="${c}">
-      <ellipse cx="256" cy="332" rx="112" ry="92"/>
-      <ellipse cx="146" cy="218" rx="46" ry="58"/><ellipse cx="216" cy="158" rx="44" ry="58"/>
-      <ellipse cx="296" cy="158" rx="44" ry="58"/><ellipse cx="366" cy="218" rx="46" ry="58"/>
+      <path d="M256 262 C318 262 384 326 384 382 C384 432 338 446 300 430 C272 418 240 418 212 430 C174 446 128 432 128 382 C128 326 194 262 256 262 Z"/>
+      <ellipse cx="120" cy="246" rx="38" ry="50" transform="rotate(-24 120 246)"/>
+      <ellipse cx="392" cy="246" rx="38" ry="50" transform="rotate(24 392 246)"/>
+      <ellipse cx="204" cy="150" rx="42" ry="56" transform="rotate(-8 204 150)"/>
+      <ellipse cx="308" cy="150" rx="42" ry="56" transform="rotate(8 308 150)"/>
     </g>`,
   pesa: (c) => `
     <g fill="${c}">
@@ -177,11 +295,11 @@ const DIBUJOS = {
       <rect x="74" y="184" width="58" height="144" rx="20"/><rect x="380" y="184" width="58" height="144" rx="20"/>
       <rect x="36" y="214" width="40" height="84" rx="16"/><rect x="436" y="214" width="40" height="84" rx="16"/>
     </g>`,
+  // Seis pétalos que no llegan al centro y el botón en medio: los huecos la hacen flor y no trébol.
   flor: (c) => `
     <g fill="${c}">
-      <ellipse cx="256" cy="118" rx="52" ry="78"/><ellipse cx="394" cy="256" rx="78" ry="52"/>
-      <ellipse cx="256" cy="394" rx="52" ry="78"/><ellipse cx="118" cy="256" rx="78" ry="52"/>
-      <circle cx="256" cy="256" r="46"/>
+      ${[0, 60, 120, 180, 240, 300].map((g) => `<ellipse cx="256" cy="130" rx="54" ry="80" transform="rotate(${g} 256 256)"/>`).join("")}
+      <circle cx="256" cy="256" r="34"/>
     </g>`,
   libro: (c) => `
     <path d="M92 124 q78 -32 154 10 v296 q-76 -40 -154 -10 z" fill="${c}"/>
@@ -207,7 +325,7 @@ const DIBUJOS = {
     <path d="M256 198 C 214 152 130 166 120 252 C 110 338 166 452 224 452 C 242 452 244 442 256 442
              C 268 442 270 452 288 452 C 346 452 402 338 392 252 C 382 166 298 152 256 198 Z" fill="${c}"/>`,
   rayo: (c) => `
-    <polygon points="296,52 132,286 232,286 200,460 380,214 274,214" fill="${c}"/>`,
+    <polygon points="292,66 142,282 236,282 208,446 370,220 270,220" fill="${c}" stroke="${c}" stroke-width="22" stroke-linejoin="round"/>`,
   // ---- letras (glifos.js)
   texto: (c, texto) => svgTextoCuadrado(texto, { cx: 256, cy: 256, alto: 300, color: c }),
 };
@@ -219,11 +337,15 @@ const DIBUJOS = {
 // Las que no estén aquí usan el margen de siempre. Los anchos salen de rasterizar
 // cada marca; una marca nueva de relleno los necesita igual.
 const CAJA = {
-  taza: [100, 378, 120, 416], vaso: [40, 478, 146, 369], jarra: [134, 434, 134, 444], copa: [98, 418, 148, 364],
-  helado: [140, 470, 152, 360], galleta: [72, 452, 65, 446], corazon: [110, 436, 92, 420], burger: [126, 400, 104, 408],
-  grano: [90, 422, 112, 400], bote: [86, 455, 127, 385], shaker: [62, 455, 135, 377], manzana: [56, 452, 119, 393],
-  rayo: [52, 460, 132, 380], tarta: [40, 436, 72, 440],
+  taza: [100, 378, 120, 416], tazon: [59, 448, 82, 440], vaso: [62, 437, 130, 382], jarra: [86, 444, 114, 436], copa: [88, 432, 146, 366],
+  helado: [82, 430, 144, 368], galleta: [72, 452, 65, 446], corazon: [110, 436, 92, 420], burger: [94, 418, 100, 412],
+  grano: [84, 428, 113, 399], bote: [86, 455, 127, 385], shaker: [62, 455, 135, 377], manzana: [56, 452, 119, 393],
+  rayo: [55, 457, 131, 381], tarta: [40, 436, 72, 440],
   trozo: [68, 444, 40, 458], arbol: [58, 444, 168, 344], roscon: [146, 426, 42, 470],
+  boba: [19, 466, 126, 386], zumo: [39, 464, 160, 408], botella: [46, 462, 178, 334], coctel: [38, 442, 106, 406],
+  pan: [114, 398, 68, 444], donut: [66, 446, 66, 446], cupcake: [52, 464, 128, 384], taco: [162, 387, 42, 470],
+  patatas: [65, 466, 128, 385], ramen: [68, 448, 70, 442], sushi: [148, 386, 69, 443],
+  croissant: [128, 389, 91, 421], huella: [94, 437, 79, 433], flor: [50, 462, 72, 440], estrella: [89, 403, 93, 419],
 };
 const CAJA_POR_DEFECTO = [40, 472, 40, 472];
 
@@ -727,7 +849,7 @@ function bandaRelleno(tema, meta, sellos, w, h, lado = 0, regalo = 0) {
  * mismo de alto (`altoTinta`), tengan más o menos aire alrededor. Y el corte va
  * también sobre la tinta: media taza es media taza.
  */
-function queSeLlena(tema, cx, cy, altoTinta, parte, id) {
+export function queSeLlena(tema, cx, cy, altoTinta, parte, id) {
   const oscura = esOscura(tema);
   const color = tema.accent;
   const { nombre } = marcaDe(tema);

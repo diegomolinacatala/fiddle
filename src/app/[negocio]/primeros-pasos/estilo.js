@@ -5,7 +5,7 @@ import { PALETA as P } from "@/app/home/paleta";
 // ----------------------------------------------------------------------------
 // Encima de la demo de la web (home/tarjeta/estilo.js y home/experiencia/estilo.js:
 // `.prob-pagina` es la escena + el panel, `.exp-` el panel con un paso). Aquí solo
-// lo que añaden los primeros pasos: los cinco tramos del progreso, el «Ahora no»,
+// lo que añaden los primeros pasos: los tramos del progreso (uno por paso), el «Ahora no»,
 // el error junto al botón y la pantalla del final. Lo de cada paso, en su
 // estiloX.js. Movimiento: solo transform y opacity; con «reducir movimiento», nada.
 // ============================================================================
@@ -16,8 +16,8 @@ export const cssPrimerosPasos = `
 /* Solo para el lector de pantalla. */
 .sr-solo{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
-/* ---------- el progreso: cinco tramos ---------- */
-.pp-tramos{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
+/* ---------- el progreso: un tramo por paso ---------- */
+.pp-tramos{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0;padding:0;list-style:none}
 .pp-tramo{height:4px;border-radius:99px;overflow:hidden;background:${alfa(P.espresso, 0.1)}}
 .pp-tramo i{display:block;width:100%;height:100%;background:var(--tinta);transform-origin:0 50%;transition:transform .5s var(--curva)}
 .pp-tramo.hecho i{background:var(--marca)}

@@ -168,9 +168,9 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
       {!esCupon && conPuntos.length > 0 && (
         <Visto id={`${slug}:puntos`} valor={conPuntos}>
           {(lista) => (
-            <Tarjeta id="r-puntos" pregunta="¿Cuántos puntos llevan?" pie={<LeyendaCartilla />}>
+            <Tarjeta id="r-puntos" pregunta="¿Cuántos puntos llevan?" pie={<LeyendaCartilla accent={accent} />}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 24 }}>
-                {lista.map((c) => <Cartilla key={c.indice} c={c} conNombre={d.cartillas.length > 1} />)}
+                {lista.map((c) => <Cartilla key={c.indice} c={c} conNombre={d.cartillas.length > 1} accent={accent} />)}
               </div>
             </Tarjeta>
           )}

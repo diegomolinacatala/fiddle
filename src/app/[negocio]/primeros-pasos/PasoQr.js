@@ -5,11 +5,11 @@ import { Escenario, Panel, usePasos } from "./Marco";
 import EscenaQr from "./EscenaQr";
 import CartelImpreso from "./CartelImpreso";
 
-// El paso 2: el QR de la tienda. La escena enseña la historia entera (el QR, el
+// El mostrador: el QR de la tienda. La escena enseña la historia entera (el QR, el
 // cartel del mostrador, un cliente que lo escanea y se lleva la tarjeta); el panel
-// solo da dos salidas para tenerlo en papel o en fichero. «Seguir» lo da por hecho.
+// solo da dos salidas para tenerlo en papel o en fichero. El dueño confirma que ya lo tiene.
 export default function PasoQr() {
-  const { n, qr, slug, quieto } = usePasos();
+  const { n, qr, slug, quieto, seguir } = usePasos();
   return (
     <>
       <Escenario etiqueta="Un cliente escanea el QR del mostrador y se lleva tu tarjeta al móvil" className="pp-qr-escena">
@@ -17,7 +17,8 @@ export default function PasoQr() {
       </Escenario>
       <Panel
         titulo="Tu QR del mostrador"
-        pista="Ponlo junto a la caja. Lo escanean y se llevan tu tarjeta."
+        pista="Imprime el cartel o guarda el QR y ponlo en el mostrador: tus clientes lo escanean y se llevan la tarjeta."
+        principal={{ texto: "Ya tengo el QR preparado", onClick: seguir }}
         className="pp-qr-cuerpo"
       >
         <div className="pp-qr-acciones">

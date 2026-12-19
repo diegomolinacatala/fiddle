@@ -11,8 +11,9 @@ import { cartillasDe, cuentaCorta, describirBanda, CONTADORES, GUARDADOS } from 
 import { crearFila } from "@/lib/filaCaja";
 import WorkerActions from "./WorkerActions";
 import VueltaSinTocar from "./VueltaSinTocar";
+import { leerVolverSolo } from "@/lib/volverSolo";
 import Icono from "@/app/Icono";
-import { C, panel, RADIO } from "@/app/ui";
+import { C, panel, RADIO, legible } from "@/app/ui";
 
 // ============================================================================
 // LA TARJETA EN LA CAJA, AL INSTANTE
@@ -36,7 +37,7 @@ import { C, panel, RADIO } from "@/app/ui";
 // y al salir de la página se manda con `keepalive`, para que no se pierda.
 // La fila y el premio en espera llevan su cuenta en lib/filaCaja.js.
 //
-// SIN TOCARLA, AL ESCÁNER (`volverSinTocar`, lib/sinTocar.js): antes de irse
+// SIN TOCARLA, AL ESCÁNER (lib/sinTocar.js, encendido en cada móvil: lib/volverSolo.js): antes de irse
 // sola, la ficha vacía la fila por el camino normal y espera la respuesta.
 //
 // DESHACER CAMBIOS (lib/deshacer.js): con algo hecho en la ficha, un botón la
@@ -50,12 +51,11 @@ const SALDO = [...CONTADORES, ...GUARDADOS, "premios"];
 
 // `demo`: la vista previa del manager (Editar vista de caja). Se pulsa y se ve
 // pasar, pero no se guarda nada ni se navega.
-// `volver`: a dónde ir con "Volver al escáner al sumar" o al pasar el rato sin tocarla.
+// `volver`: a dónde ir al pasar el rato sin tocarla.
 // `instantanea`: la tarjeta al abrir la ficha, firmada por el servidor, para «Deshacer cambios».
 export default function TarjetaCaja({ serial, inicial, negocio, demo = false, volver = null, instantanea = null }) {
   const router = useRouter();
   const opciones = normalizarCaja(negocio.caja);
-  const vuelta = useRef(null);
   const [cliente, setCliente] = useState(inicial);
   const [toast, setToast] = useState(null);
   // Cómo estaba al abrir la ficha, y lo hecho desde entonces: un refresco de la página
@@ -86,30 +86,10 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
   // Lo que llegue del servidor al refrescar manda, salvo con algo aún en vuelo.
   useEffect(() => { if (!fila.pendientes) setCliente(inicial); }, [inicial, fila]);
 
-  // Se va solo al escáner (si la tienda lo quiere) tras sumar; cualquier otro
-  // toque, o "Quedarme aquí", lo para.
-  function cancelarVuelta() {
-    clearInterval(vuelta.current);
-    vuelta.current = null;
-    setToast((t) => (t ? { ...t, vuelta: null } : t));
-  }
-  function empezarVuelta() {
-    clearInterval(vuelta.current);
-    let quedan = 3;
-    setToast((t) => (t ? { ...t, vuelta: quedan } : t));
-    vuelta.current = setInterval(() => {
-      quedan -= 1;
-      if (quedan > 0) return setToast((t) => (t ? { ...t, vuelta: quedan } : t));
-      clearInterval(vuelta.current);
-      vuelta.current = null;
-      setToast((t) => (t ? { ...t, vuelta: null } : t));
-      if (!demo && volver) {
-        seVa.current = true;
-        router.push(volver);
-      }
-    }, 1000);
-  }
-  useEffect(() => () => clearInterval(vuelta.current), []);
+  // Vuelta sola al escáner si nadie toca la ficha: es de cada móvil (lib/volverSolo.js,
+  // ajustes rápidos de la caja). Se lee al montar: en el servidor no hay localStorage.
+  const [volverSolo, setVolverSolo] = useState(false);
+  useEffect(() => { setVolverSolo(leerVolverSolo()); }, []);
 
   // La página se va (o pasa a segundo plano, que en un móvil puede ser lo mismo): el
   // premio que esperaba sale YA, en el mismo manejador y sin pasar por la fila: lo que
@@ -138,7 +118,6 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
    * lo que quede por mandar. Lo que se pulse después, se suma a esto.
    */
   function deshacerCambios() {
-    cancelarVuelta();
     fila.soltar();
     setCliente(alAbrir);
     setMovidas(0);
@@ -204,9 +183,8 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
     return !seVa.current && fallos.current === antes;
   }
 
-  /** Aplica `key` `veces` veces (el "+2"): aquí al momento, y cada una a la fila del servidor. */
+  /** Aplica `key` `veces` veces: aquí al momento, y cada una a la fila del servidor. */
   function ejecutar(key, veces = 1) {
-    cancelarVuelta();
     fila.confirmar();
     let actual = cliente;
     let r = null;
@@ -236,7 +214,6 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
       return;
     }
     setToast({ ok: true, msg });
-    if (opciones.volverAlEscaner && /^sellar/.test(key)) empezarVuelta();
     if (demo) return;
     for (let i = 0; i < hechas; i += 1) fila.enviar(key);
   }
@@ -294,11 +271,8 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
         <div role="note" style={{ ...avisoTarjeta, borderColor: `${accent}66`, background: `${accent}0d` }}>
           <span style={{ color: accent, display: "inline-flex", marginTop: 2 }}><Icono nombre="megafono" tam={18} /></span>
           <div>
-            <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: 0.6, textTransform: "uppercase", color: accent }}>En su tarjeta pone</div>
+            <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: 0.6, textTransform: "uppercase", color: legible(accent) }}>En su tarjeta pone</div>
             <div style={{ fontSize: 15, fontWeight: 500, marginTop: 2 }}>{alLlegar}</div>
-            {cliente.mensaje !== alLlegar && (
-              <div style={{ fontSize: 12, color: C.tenue, marginTop: 4 }}>Ya se ha quitado de su tarjeta al sumar la visita.</div>
-            )}
           </div>
         </div>
       )}
@@ -308,48 +282,32 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
           alt={e.esCupon ? (e.usado ? "Cupón usado" : "Cupón válido") : describirBanda(cliente, negocio)}
           style={{ display: "block", width: "100%", height: "auto", aspectRatio: `${banda.ancho} / ${banda.alto}` }}
         />
-        {!e.esCupon && negocio.cartillas ? cartillasDe(cliente, negocio).map((c) => (
-          <div key={c.clave} style={{ ...cuentaFila, borderTop: c.indice ? `1px solid ${C.borde}` : 0 }}>
-            <span style={{ fontSize: 15, color: c.completa ? accent : C.suave, fontWeight: c.completa ? 650 : 400 }}>
-              <strong style={{ color: C.texto, fontWeight: 600 }}>{c.nombre}</strong>
-              {" · "}{c.completa ? `premio listo: ${c.premio}` : `faltan ${c.faltan} para ${c.premio}`}
-            </span>
-            <span style={{ fontSize: 20, fontWeight: 650 }}>{c.sellos}/{c.meta}</span>
-          </div>
-        )) : (
+        {/* La cuenta de cada cartilla va en su fila de abajo (WorkerActions): aquí, solo el cupón. */}
+        {e.esCupon && (
           <div style={cuentaFila}>
-            {e.esCupon ? (
-              <>
-                <span style={{ fontSize: 16, fontWeight: 600, color: e.usado ? C.tenue : accent }}>{e.usado ? "Ya usado" : "Válido, un solo uso"}</span>
-                <span style={{ fontSize: 14, color: C.suave, textAlign: "right" }}>{negocio.premio}</span>
-              </>
-            ) : (
-              <>
-                <span style={{ fontSize: 15, color: e.completa ? accent : C.suave, fontWeight: e.completa ? 650 : 400 }}>
-                  {e.completa ? `Premio listo: ${negocio.premio}` : `Faltan ${e.faltan} para ${negocio.premio}`}
-                </span>
-                <span style={{ fontSize: 22, fontWeight: 650 }}>{e.sellos}/{e.meta}</span>
-              </>
-            )}
+            <span style={{ fontSize: 16, fontWeight: 600, color: e.usado ? C.tenue : legible(accent) }}>{e.usado ? "Ya usado" : "Válido, un solo uso"}</span>
+            <span style={{ fontSize: 14, color: C.suave, textAlign: "right" }}>{negocio.premio}</span>
           </div>
         )}
       </div>
 
       <WorkerActions
         filas={filasDeCaja(negocio)}
+        cartillas={e.esCupon ? [] : cartillasDe(cliente, negocio)}
+        demo={demo}
+        siguiente={volver}
         premios={premiosDe(cliente, negocio)}
         tema={negocio.tema}
         accent={accent}
         ejecutar={ejecutar}
         toast={toast}
         grande={opciones.grande}
-        onCancelarVuelta={cancelarVuelta}
         onDeshacer={deshacer}
         deshacerCambios={puedeDeshacer ? { onClick: deshacerCambios, como: e.esCupon ? null : cuentaCorta(alAbrir, negocio) } : null}
       />
 
       {/* Solo en la ficha de verdad: la vista previa del manager no se va a ningún sitio. */}
-      {!demo && volver && opciones.volverSinTocar && (
+      {!demo && volver && volverSolo && (
         <VueltaSinTocar destino={volver} accent={accent} prepararSalida={prepararSalida} />
       )}
     </>

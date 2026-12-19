@@ -70,6 +70,8 @@ export { comoDataUri };
 export const ROTULO = {
   // marcas
   taza: "Taza", vaso: "Vaso para llevar", grano: "Grano de café",
+  tazon: "Taza grande", boba: "Té de burbujas", zumo: "Zumo", botella: "Botella", coctel: "Cóctel",
+  pan: "Pan", donut: "Donut", cupcake: "Magdalena", taco: "Taco", patatas: "Patatas fritas", ramen: "Ramen", sushi: "Sushi",
   tijeras: "Tijeras", peine: "Peine", poste: "Poste de barbero",
   pizza: "Porción de pizza", burger: "Hamburguesa", croissant: "Croissant", galleta: "Galleta", helado: "Helado", tarta: "Tarta", trozo: "Trozo de tarta",
   arbol: "Árbol de Navidad", roscon: "Roscón",

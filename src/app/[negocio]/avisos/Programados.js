@@ -23,7 +23,7 @@ import { confirmar } from "@/app/Dialogo";
 // día): varios días a la semana se eligen aparte y la pantalla avisa de que
 // cansa, hasta decir que es un aviso diario. Por dentro son reglas como las automáticas (mismo motor, misma
 // hora de la tienda, mismo "solo con la tienda abierta"), con dos diferencias:
-// salen cada vez que les toca y pueden saltarse la pausa entre avisos.
+// salen cada vez que les toca y respetan la pausa entre avisos.
 // Nunca el tope del día (Limites.js), que es lo que protege al cliente.
 //
 // `semilla`: un programado ya empezado, que llega por la URL desde Clientes
@@ -39,7 +39,7 @@ export default function Programados({ slug, datos, onDatos, flash, semilla = nul
   // Qué espera al servidor ("limites", "guardar", "borrar", "enviar"…), para que gire SU botón; null: nada.
   const [ocupado, setOcupado] = useState(null);
   const envios = useMemo(() => ({ porRegla: new Map(datos.envios.porRegla), ultimo: new Map(datos.envios.ultimo), veces: new Map(datos.envios.veces || []) }), [datos.envios]);
-  const topes = { pausaDias: n.pausaAvisos, inicioHoy: datos.inicioHoy, limiteDia: n.limiteAvisosDia };
+  const topes = { compartida: true, pausaDias: n.pausaAvisos, inicioHoy: datos.inicioHoy, limiteDia: n.limiteAvisosDia };
   const sembrado = useRef(false);
   const nuevoDesde = (base) => programadoNuevo(reglas, base, { horario: n.horario, hoy: relojLocal(Date.now(), n.horario?.zona).fecha });
 
@@ -106,11 +106,11 @@ export default function Programados({ slug, datos, onDatos, flash, semilla = nul
 
   return (
     <div style={{ display: "grid", gap: 14 }}>
-      <p style={{ ...panel, margin: 0, fontSize: 13.5, color: C.suave, padding: "12px 14px" }}>
-        Un mensaje que sale <strong style={{ color: C.texto }}>cuando tú digas</strong>: un día concreto o uno a la semana, a todos o
-        a un grupo. Sale solo con la tienda abierta y con los avisos automáticos encendidos (pestaña Automáticos)
-        {!n.avisosActivos && <strong style={{ color: C.mal }}> — ahora están apagados: no saldrá ninguno solo</strong>}.
-      </p>
+      {!n.avisosActivos && (
+        <p style={{ ...panel, margin: 0, fontSize: 13.5, color: C.mal, padding: "12px 14px" }}>
+          Los avisos automáticos están apagados (pestaña Automáticas): no saldrá ninguno solo.
+        </p>
+      )}
 
       {programados.map((r) => (
         <Regla key={r.id} regla={r} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
@@ -131,7 +131,7 @@ export default function Programados({ slug, datos, onDatos, flash, semilla = nul
       )}
 
       <Limites negocio={n} ocupado={ocupado} guardar={guardarCambios} flash={flash}>
-        <li>Un programado le llega a cada uno <strong style={{ color: C.texto }}>una vez por envío</strong>: si es «cada sábado», cada sábado.</li>
+        <li>Si la pausa coincide con un envío, ese cliente se queda fuera hasta la siguiente fecha programada.</li>
       </Limites>
     </div>
   );
@@ -230,7 +230,6 @@ function EditorProgramado({ inicial, negocio, grupos, contextos, envios, topes, 
           )}
           {pasado && <p style={{ ...ayuda, color: C.mal }}>Ese día ya ha pasado.</p>}
           {diaCerrado && <p style={{ ...ayuda, color: C.mal }}>Ese día la tienda cierra: no saldría.</p>}
-          <p style={ayuda}>Solo con la tienda abierta: si a esa hora aún no ha abierto, sale al abrir.</p>
 
           <TextoAviso id={`pt-${r.id}`} valor={r.texto} onChange={(v) => set("texto", v)} vars={vars} ejemplo={varsDeEjemplo(r, negocio)}
             encajan={encajan} quien={muestra?.vars.nombre || null} accent={accent} />
@@ -239,10 +238,7 @@ function EditorProgramado({ inicial, negocio, grupos, contextos, envios, topes, 
             <input type="checkbox" checked={r.caduca} onChange={(e) => set("caduca", e.target.checked)} style={{ marginTop: 3 }} />
             <span>Quitarlo de la tarjeta al cerrar ese día <span style={{ color: C.tenue }}>(lo normal en una promo de un día)</span></span>
           </label>
-          <label style={opcionCheck}>
-            <input type="checkbox" checked={Boolean(r.ignorarPausa)} onChange={(e) => set("ignorarPausa", e.target.checked)} style={{ marginTop: 3 }} />
-            <span>Aunque haya recibido otro aviso hace poco <span style={{ color: C.tenue }}>(el máximo del día se respeta igual)</span></span>
-          </label>
+
         </div>
 
         <div>

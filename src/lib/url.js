@@ -8,7 +8,7 @@ export function appUrl() {
 // ============================================================================
 // LA DIRECCIÓN DE LA WEB (01-12-2026): www.fiddle.es
 // ----------------------------------------------------------------------------
-// La web pública (/home, la demo, /alta, /privacidad, llms.txt, sitemap) se enseña
+// La web pública (/home, la demo, /alta, /privacidad, /condiciones, llms.txt, sitemap) se enseña
 // SIEMPRE en www.fiddle.es (fiddle.es ya salta ahí): una sola dirección para Google y
 // los asistentes. NO es appUrl(): esa va dentro de los pases (QR y webServiceURL) y
 // un pase instalado no cambia de dirección. Fuera de producción, la de cada entorno.
@@ -23,7 +23,7 @@ export function urlWeb() {
 }
 
 /** Las rutas de la web pública: en producción, solo se sirven desde www.fiddle.es. */
-const RUTAS_WEB = /^\/(home(\/.*)?|alta|privacidad|llms\.txt|sitemap\.xml|robots\.txt)$/;
+const RUTAS_WEB = /^\/(home(\/.*)?|alta|privacidad|condiciones|llms\.txt|sitemap\.xml|robots\.txt)$/;
 export const esRutaWeb = (ruta) => RUTAS_WEB.test(ruta);
 
 // ============================================================================

@@ -5,17 +5,15 @@ import { clienteVigente } from "@/lib/unaTarjeta";
 import { puedeAcceder, COOKIE } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { sesionDeCookie } from "@/lib/sesionVigente";
-import { estadoDe } from "@/lib/resumen";
-import { ultimoSelloTexto, fechaHoraTexto, zonaDe, TIPOS_SELLO } from "@/lib/actividad";
+import { ultimoSelloTexto, fechaHoraTexto, fechaHoraCorta, zonaDe, TIPOS_SELLO } from "@/lib/actividad";
 import { hayQueElegir, plantillaDeCaja, COOKIE_QUIEN } from "@/lib/plantilla";
 import { leerQuien } from "@/lib/quien";
 import { firmarInstantanea } from "@/lib/deshacer";
 import TarjetaCaja from "./TarjetaCaja";
 import { negocioDeTarjeta } from "@/lib/tarjeta";
 import SetNombre from "./SetNombre";
-import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
-import { C, pagina, chipCodigo, botonSecundario } from "@/app/ui";
+import { C, pagina, chipCodigo } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
 
 export const runtime = "nodejs";
@@ -92,38 +90,39 @@ export default async function Page({ params }) {
   // Y cómo está ahora, firmado: «Deshacer cambios» la deja así (lib/deshacer.js).
   const [eventos, ultimoSello, instantanea] = await Promise.all([listEventos(serial), ultimoSelloDe(serial, n), firmarInstantanea(cliente)]);
   const accent = n.tema.accent;
-  const e = estadoDe(cliente, n);
   const ultimoSelloLinea = ultimoSelloTexto(ultimoSello, zonaDe(n));
+  const visitasTexto = cliente.visitas ? `${cliente.visitas} ${cliente.visitas === 1 ? "visita" : "visitas"}` : "Primera visita";
 
   return (
     <main style={pagina}>
       <EstiloModerno acento={accent} />
       <div style={{ width: "min(430px, 100%)" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-          <a href={`/${n.slug}/caja`} style={volver}>
-            <Icono nombre="volver" tam={16} />
-            <MarcaTienda tema={n.tema} tam={20} />
-            {n.nombre}
+        {/* Una sola fila (18-12-2026, lo pidió Víctor): volver, el código y quién es. El nombre de
+            la tienda sobraba (quien atiende trabaja en ella) y, sin nombre guardado, no se dice
+            «Sin nombre»: las visitas hacen de titular. Lo demás vive en Clientes. */}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 12px" }}>
+          <a href={`/${n.slug}/caja`} aria-label="Volver a la caja" title="Volver a la caja" style={volver}>
+            <Icono nombre="volver" tam={18} />
           </a>
+          <span style={{ ...chipCodigo(accent), fontSize: 16, padding: "4px 9px" }}>{cliente.codigo}</span>
+          <div style={{ minWidth: 0, flex: 1, lineHeight: 1.25 }}>
+            {/* Si la tienda apunta nombres, el titular ES el campo: vacío invita a escribir. */}
+            {n.caja.nombre ? <SetNombre serial={serial} nombre={cliente.nombre} accent={accent} /> : (
+              <div style={{ fontSize: 16, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {cliente.nombre || visitasTexto}
+              </div>
+            )}
+            {/* Con su hueco aunque no haya nada: aparece con el primer punto y, sin él, empujaba los botones. */}
+            <div style={{ fontSize: 12, color: C.tenue, minHeight: 15, paddingLeft: n.caja.nombre ? 9 : 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+              title={ultimoSello ? fechaHoraTexto(ultimoSello.ts, zonaDe(n)) : undefined}>
+              {[cliente.nombre || n.caja.nombre ? visitasTexto : null, ultimoSelloLinea].filter(Boolean).join(" · ") || "\u00a0"}
+            </div>
+          </div>
           {quien && sesion.rol === "caja" && (
             <a href={`/${n.slug}/caja?quien=1&volver=${encodeURIComponent(`/w/${serial}`)}`} title="Cambiar quién atiende" style={atiende}>
               <Icono nombre="credencial" tam={15} /> {quien.nombre}
             </a>
           )}
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "12px 0 16px" }}>
-          <span style={{ ...chipCodigo(accent), fontSize: 18, padding: "4px 10px" }}>{cliente.codigo}</span>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 600 }}>{cliente.nombre || "Sin nombre"}</div>
-            <div style={{ fontSize: 13, color: C.suave }}>
-              {cliente.visitas ? `${cliente.visitas} ${cliente.visitas === 1 ? "visita" : "visitas"}` : "Primera visita"}
-              {cliente.premios > 0 && !e.esCupon ? ` · ${cliente.premios} ${cliente.premios === 1 ? "premio canjeado" : "premios canjeados"}` : ""}
-            </div>
-            {ultimoSelloLinea && (
-              <div style={{ fontSize: 12, color: C.tenue, marginTop: 1 }} title={fechaHoraTexto(ultimoSello.ts, zonaDe(n))}>{ultimoSelloLinea}</div>
-            )}
-          </div>
         </div>
 
         <TarjetaCaja
@@ -134,19 +133,24 @@ export default async function Page({ params }) {
           volver={`/${n.slug}/caja?escanear=1`}
         />
 
-        <a href={`/${n.slug}/caja?escanear=1`} style={siguiente}>
-          <Icono nombre="camara" tam={18} /> Escanear al siguiente
-        </a>
-
-        {n.caja.nombre && <SetNombre serial={serial} nombre={cliente.nombre} />}
-
+        {/* Plegada: en el mostrador casi nunca hace falta, y cuando sí («no me sellaste
+            el martes») se abre y cada línea lleva su fecha y hora. */}
         {n.caja.historial && eventos.length > 0 && (
-          <div style={{ marginTop: 22 }}>
-            <div style={{ ...cap, marginBottom: 8 }}>Actividad reciente</div>
-            {eventos.map((ev, i) => (
-              <div key={i} style={{ fontSize: 14, color: C.suave, padding: "7px 0", borderBottom: `1px solid ${C.borde}` }}>{ev.mensaje}</div>
-            ))}
-          </div>
+          <details className="ficha-actividad" style={{ marginTop: 22 }}>
+            <summary style={plegable}>
+              <span style={{ flex: 1 }}>Actividad</span>
+              <span className="ficha-flecha" aria-hidden><Icono nombre="adelante" tam={16} /></span>
+            </summary>
+            <style>{`.ficha-actividad summary::-webkit-details-marker{display:none}.ficha-flecha{display:inline-flex;transform:rotate(90deg);transition:transform .2s}.ficha-actividad[open] .ficha-flecha{transform:rotate(-90deg)}`}</style>
+            <div style={{ marginTop: 4 }}>
+              {eventos.map((ev, i) => (
+                <div key={i} style={{ display: "flex", gap: 12, justifyContent: "space-between", alignItems: "baseline", fontSize: 14, color: C.suave, padding: "8px 2px", borderBottom: `1px solid ${C.borde}` }}>
+                  <span style={{ minWidth: 0 }}>{ev.mensaje}</span>
+                  <time dateTime={ev.ts} style={{ fontSize: 12.5, color: C.tenue, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fechaHoraCorta(ev.ts, zonaDe(n))}</time>
+                </div>
+              ))}
+            </div>
+          </details>
         )}
       </div>
     </main>
@@ -167,12 +171,10 @@ function Aviso({ titulo, texto, children }) {
   );
 }
 
-const volver = { display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, color: C.suave, textDecoration: "none", fontWeight: 500, minHeight: 36 };
+const volver = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 14, color: C.suave, textDecoration: "none", fontWeight: 500, minHeight: 40, minWidth: 40, flexShrink: 0, marginLeft: -10 };
 // Quién atiende, arriba a la derecha: se toca para cambiar de persona (el relevo).
-const atiende = { ...volver, gap: 5, fontSize: 13, padding: "0 10px", borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, color: C.texto, whiteSpace: "nowrap" };
-const cap = { fontSize: 11, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8 };
-const siguiente = {
-  ...botonSecundario,
-  display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-  marginTop: 10, textDecoration: "none", minHeight: 46,
+const atiende = { ...volver, marginLeft: 0, minHeight: 36, gap: 5, fontSize: 13, padding: "0 10px", borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, color: C.texto, whiteSpace: "nowrap" };
+const plegable = {
+  display: "flex", alignItems: "center", gap: 8, cursor: "pointer", listStyle: "none", padding: "10px 2px",
+  fontSize: 12, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8, borderBottom: `1px solid ${C.borde}`,
 };

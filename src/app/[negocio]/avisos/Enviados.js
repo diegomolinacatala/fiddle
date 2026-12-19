@@ -1,18 +1,30 @@
 "use client";
+import { OBJETIVOS } from "@/lib/objetivos";
 
 import { C, panel } from "@/app/ui";
+import Comparacion from "./Comparacion";
+import Vuelta from "./Vuelta";
 
 // Lo que ya salió, a mano o solo, y la única pregunta que importa: ¿volvieron?
+// Arriba, si el admin encendió la comparación (lib/comparacion.js), cuántas
+// visitas trajo de verdad; sin ella, cuántos volvieron en 48 h (`datos.vuelta`).
 export default function Enviados({ datos }) {
+  const comparacion = datos.comparacion ? <Comparacion comparacion={datos.comparacion} />
+    : datos.vuelta ? <Vuelta vuelta={datos.vuelta} /> : null;
   const lista = datos.historial;
   if (!lista.length) {
     return (
-      <p style={{ ...panel, margin: 0, color: C.suave, fontSize: 14 }}>
-        Todavía no se ha enviado nada. Aquí saldrá cada envío, automático o a mano, y cuántos volvieron después.
-      </p>
+      <>
+        {comparacion}
+        <p style={{ ...panel, margin: 0, color: C.suave, fontSize: 14 }}>
+          Todavía no se ha enviado nada.
+        </p>
+      </>
     );
   }
   return (
+    <>
+    {comparacion}
     <section style={panel}>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -27,6 +39,7 @@ export default function Enviados({ datos }) {
                 </td>
                 <td style={td}>
                   {c.etiqueta}
+                  <div style={{ fontSize: 12 }}>{OBJETIVOS[c.objetivo] ?? "Seguimiento · 14 días"}</div>
                   <div style={{ fontSize: 11.5, color: C.tenue }}>{c.automatico ? "automático" : "a mano"}</div>
                 </td>
                 <td style={{ ...td, maxWidth: 320 }}>{c.texto}</td>
@@ -34,6 +47,9 @@ export default function Enviados({ datos }) {
                 <td style={td}>
                   <strong style={{ color: c.volvieron ? C.ok : C.suave }}>{c.volvieron}</strong>
                   <span style={{ color: C.tenue, fontSize: 12 }}> · {c.tasa}%</span>
+                  {c.anteriores != null && <div style={{ fontSize: 12, color: C.suave }}>
+                    {c.anteriores} en el periodo comparable anterior, entre esas mismas tarjetas
+                  </div>}
                 </td>
               </tr>
             ))}
@@ -41,9 +57,10 @@ export default function Enviados({ datos }) {
         </table>
       </div>
       <p style={{ fontSize: 12, color: C.tenue, marginTop: 10, marginBottom: 0 }}>
-        «Volvieron»: avisados que pasaron por la tienda después del envío. La promo para todos no sale aquí: se ve en «Enviar ahora».
+        Que volvieran después no demuestra que fuera por el mensaje.
       </p>
     </section>
+    </>
   );
 }
 

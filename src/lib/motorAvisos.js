@@ -1,6 +1,7 @@
+import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
-  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar,
+  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar, reservarPromociones,
 } from "./store";
 import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
@@ -9,10 +10,13 @@ import { enviarPendientes } from "./campanas";
 import { repasarTarjetaDueno } from "./dueno/servidor";
 import { enviosVisibles } from "./envios";
 import { perfilesDe, conteoGrupos, efectoCampana, TIPOS_VISITA, LISTA_GRUPOS } from "./crm";
-import { relojLocal, estadoDeTienda, inicioDelDia } from "./horario";
-import { conAvisosAvanzados } from "./planes";
+import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn, ZONA_POR_DEFECTO } from "./horario";
+import { conAvisosAutomaticos } from "./planes";
+import { repartirEnvio, conComparacion, comparacionDeTienda, vueltaDeTienda } from "./comparacion";
+import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
+import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
 import {
-  contextoDe, fechasDeVisita, enviosDe, conEnvio, elegibles, candidatos, tocaAhora, porRetirar,
+  contextoDe, fechasDeVisita, enviosDe, conEnvio, elegibles, candidatos, tocaAhora, tocaAhoraA, porRetirar,
   renderTexto, grupoDeRegla, etiquetaEnvio, MAX_POR_REGLA,
 } from "./automatizaciones";
 
@@ -28,6 +32,9 @@ import {
 // `auto:<regla>`) y eso es lo que impide repetirlo. Por eso no hace falta
 // guardar "la regla X ya corrió hoy".
 //
+// Primero las METAS de la tienda (lib/metasAvisos.js), en su orden, cada cliente
+// a su hora (lib/horaDeAviso.js); luego las reglas a medida, a la hora de la regla.
+//
 // El envío es el de una campaña: el texto se escribe en el pase de cada uno y
 // se avisa por todos los canales (lib/wallet.js). Nunca lanza hacia fuera: una
 // tienda o una regla que falle no para a las demás.
@@ -38,6 +45,7 @@ export { CLAVE_RELOJ };
 const HISTORIAL_DIAS = 365;   // "¿ya se lo dijimos?" mira un año atrás
 const LIMITE_CAMPANAS = 1000; // lo que devuelve Supabase de una vez
 const EVENTOS_DIAS = 120;     // como el CRM: rachas y "¿volvió?"
+const LIMITE_EVENTOS = 5000;  // el tope de listEventosDeNegocio
 
 /** Campañas del último año de una tienda, manuales y automáticas. */
 const historial = (slug, ahora) =>
@@ -54,7 +62,7 @@ async function cargarClientes(negocio, ahora) {
   const [clientes, registrados, eventos] = await Promise.all([
     listClientes(slug),
     serialesRegistrados(slug),
-    listEventosDeNegocio(slug, { dias: EVENTOS_DIAS }),
+    listEventosDeNegocio(slug, { dias: EVENTOS_DIAS, limite: LIMITE_EVENTOS }),
   ]);
   const hoy = relojLocal(ahora, zona).fecha;
   const fechas = fechasDeVisita(eventos, TIPOS_VISITA, zona);
@@ -70,14 +78,33 @@ async function cargarClientes(negocio, ahora) {
     const perfil = { ...perfiles[i], contactable: vivo, avisable: vivo && !perfiles[i].sinPromos };
     return contextoDe(c, perfil, negocio, { fechas: fechas.get(c.serial), hoy });
   });
+  // A qué hora le llega a cada uno lo de las metas: antes de cuando suele venir.
+  // Y qué días, si viene siempre los mismos (y no por casualidad).
+  const visitas = visitasDe(eventos, zona);
+  const minutos = new Map([...visitas].map(([s, l]) => [s, l.map((v) => v.minutos)]));
+  const horas = horasDeAviso(contextos, minutos);
+  const abiertos = diasQueAbre(negocio.horario);
+  for (const x of contextos) {
+    x.hora = horas.get(x.serial);
+    x.dias = diasHabituales(visitas.get(x.serial)?.map((v) => v.dia), abiertos);
+  }
   return { clientes, contextos, eventos };
 }
 
-/** Escribe un texto en el pase de varios clientes, avisa y lo deja apuntado. */
-async function mandar(negocio, regla, texto, seriales) {
+/**
+ * Escribe un texto en el pase de varios clientes, avisa y lo deja apuntado.
+ * `excluidos` (solo con la comparación encendida): a quién le tocaba este texto y
+ * se quedó sin él a propósito. Puede que no lo reciba nadie y aun así se apunte.
+ */
+async function mandar(negocio, regla, texto, seriales, excluidos = null) {
+  const aviso = seriales.length ? await avisarYApuntar(negocio, texto, seriales) : { avisados: 0 };
+  await crearCampana({ negocio: negocio.slug, grupo: grupoDeRegla(regla.id), texto, seriales, avisados: aviso.avisados, excluidos });
+  return aviso;
+}
+
+async function avisarYApuntar(negocio, texto, seriales) {
   await guardarMensajes(seriales, texto);
   const aviso = await avisarSeriales(seriales, { negocio, texto });
-  await crearCampana({ negocio: negocio.slug, grupo: grupoDeRegla(regla.id), texto, seriales, avisados: aviso.avisados });
   await addEventos(seriales.map((serial) => ({
     serial, tipo: "campana", mensaje: `Aviso automático «${texto}»`, negocio: negocio.slug, actor: "automatico",
   })));
@@ -88,19 +115,34 @@ async function mandar(negocio, regla, texto, seriales) {
 /** Lo que las reglas necesitan saber de "hoy" y del tope diario, con el reloj de la tienda. */
 export function topesDe(negocio, ahora) {
   const zona = negocio.horario?.zona;
-  return { ahora, pausaDias: negocio.pausaAvisos, inicioHoy: inicioDelDia(relojLocal(ahora, zona).fecha, zona), limiteDia: negocio.limiteAvisosDia };
+  return { ahora, compartida: true, pausaDias: pausaCompartida(negocio), inicioHoy: inicioDelDia(relojLocal(ahora, zona).fecha, zona), limiteDia: negocio.limiteAvisosDia };
 }
 
 async function mandarRegla(negocio, regla, contextos, envios, ahora) {
-  const lista = elegibles(regla, contextos, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
+  // Una meta no tiene hora: sale a quien le toca AHORA según la suya.
+  const reloj = relojLocal(ahora, negocio.horario?.zona);
+  const aSuHora = regla.horaPropia
+    ? contextos.filter((x) => (!x.dias || x.dias.includes(reloj.dia)) && tocaAhoraA(minutosDeEnvio(x.hora), negocio.horario, reloj))
+    : contextos;
+  const candidatos = elegibles(regla, aSuHora, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
+  const libres = new Set(await reservarPromociones(negocio.slug, candidatos.map(x => x.serial), pausaCompartida(negocio), ahora));
+  const lista = candidatos.filter(x => libres.has(x.serial));
+  // Con la comparación encendida (lib/comparacion.js) y una pasada no pequeña, una
+  // parte al azar se queda sin el aviso. Si no, `apartados` es null y todo como siempre.
+  const reparto = repartirEnvio(negocio, lista.map((x) => x.serial)).apartados;
+  const apartados = reparto ? new Set(reparto) : null;
   const porTexto = new Map();
   for (const x of lista) {
     const texto = renderTexto(regla.texto, x.vars);
-    porTexto.set(texto, [...(porTexto.get(texto) || []), x.serial]);
+    const grupo = porTexto.get(texto) || { seriales: [], excluidos: apartados ? [] : null };
+    if (apartados?.has(x.serial)) grupo.excluidos.push(x.serial);
+    else grupo.seriales.push(x.serial);
+    porTexto.set(texto, grupo);
   }
-  const total = { regla: regla.id, destinatarios: lista.length, avisados: 0, web: 0, google: 0 };
-  for (const [texto, seriales] of porTexto) {
-    const aviso = await mandar(negocio, regla, texto, seriales);
+  const total = { regla: regla.id, destinatarios: lista.length - (apartados?.size || 0), avisados: 0, web: 0, google: 0 };
+  if (apartados) total.apartados = apartados.size;
+  for (const [texto, { seriales, excluidos }] of porTexto) {
+    const aviso = await mandar(negocio, regla, texto, seriales, excluidos);
     total.avisados += aviso.avisados || 0;
     total.web += aviso.web || 0;
     total.google += aviso.google || 0;
@@ -127,22 +169,24 @@ async function retirarCaducados(negocio, campanas, clientes, ahora) {
  * @returns {Promise<{negocio:string, retirados:number, envios:object[]}>}
  */
 export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = null } = {}) {
-  const reglas = negocio.automatizaciones || [];
+  // Las reglas de antes que ya hacen de meta no salen también como reglas.
+  const absorbidas = reglasAbsorbidas(negocio);
+  const reglas = (negocio.automatizaciones || []).filter((r) => !absorbidas.has(r.id));
   const reloj = relojLocal(ahora, negocio.horario?.zona);
-  // Solo sale nada solo si la tienda encendió los avisos automáticos y tiene
-  // horario: una tienda que nadie ha configurado (o una de prueba) no puede
-  // empezar a avisar a sus clientes por un despliegue, ni a cualquier hora. A
-  // mano ("Enviar ahora") sí, porque lo pide el manager.
-  //
-  // Y por encima de todo, `avisosAvanzados` (lo enciende el admin): apagado, ni
-  // automáticos ni programados salen, tampoco a mano. No basta con esconder las
-  // pestañas: una regla encendida antes de apagarlos seguiría sonando.
-  // Y que su plan los deje (lib/planes.js): encendidos en una tienda que bajó de plan, tampoco.
-  const avanzados = conAvisosAvanzados(negocio);
-  const solos = avanzados && negocio.avisosActivos && negocio.horario;
-  const tocan = !avanzados ? []
+  // Nada sale solo sin horario (ni a cualquier hora), sin que su plan lo deje: una tienda que nadie ha configurado no puede empezar
+  // a avisar a sus clientes por un despliegue.
+  //   METAS          cada una con su interruptor (apagadas de partida); cada
+  //                  cliente a su hora, así que se mira cliente a cliente más abajo.
+  //   REGLAS A MEDIDA  el interruptor de la tienda (`avisosActivos`) Y el de la regla.
+  // "Enviar ahora" (`soloRegla`, una regla a medida) no espera a su hora ni al
+  // interruptor de la tienda: lo pide el dueño.
+  const puede = conAvisosAutomaticos(negocio);
+  const metas = puede && negocio.horario && !soloRegla && tramoEn(negocio.horario, reloj.fecha, reloj.minutos)
+    ? reglasDeMetas(negocio.metasAvisos).filter((r) => r.activa) : [];
+  const propias = !puede ? []
     : soloRegla ? reglas.filter((r) => r.id === soloRegla)
-    : solos ? reglas.filter((r) => r.activa && tocaAhora(r, negocio.horario, reloj)) : [];
+    : negocio.avisosActivos && negocio.horario ? reglas.filter((r) => r.activa && tocaAhora(r, negocio.horario, reloj)) : [];
+  const tocan = [...metas, ...propias];
   const resultado = { negocio: negocio.slug, retirados: 0, envios: [] };
 
   const campanas = await historial(negocio.slug, ahora);
@@ -152,6 +196,8 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
   const { clientes, contextos } = await cargarClientes(negocio, ahora);
   if (hayQueRetirar) resultado.retirados = await retirarCaducados(negocio, campanas, clientes, ahora);
 
+  // Si faltan envíos dentro de la pausa no podemos asegurar que nadie repita.
+  if (campanas.length >= LIMITE_CAMPANAS && Date.parse(campanas.at(-1).creado) >= ahora - pausaCompartida(negocio) * DIA) return resultado;
   let envios = enviosDe(campanas);
   // En el pase cabe UN mensaje: en la misma pasada, a quien ya le llegó una
   // regla no le llega otra (taparía la primera), aunque la pausa sea 0.
@@ -250,20 +296,28 @@ export async function repasarTodas({ ahora = Date.now() } = {}) {
 export async function datosAvisos(slug, ahora = Date.now()) {
   const negocio = await getNegocio(slug);
   if (!negocio) return null;
-  const [{ contextos, eventos }, campanas, ultimo] = await Promise.all([
+  const [{ clientes, contextos, eventos }, campanas, ultimo] = await Promise.all([
     cargarClientes(negocio, ahora),
     historial(slug, ahora),
     ultimoIntento(CLAVE_RELOJ).catch(() => null),
   ]);
   const envios = enviosDe(campanas);
-  const reglas = negocio.automatizaciones;
+  // Las que ya hacen de meta (metasDeConfig) se enseñan apagadas: es lo que pasa.
+  const absorbidas = reglasAbsorbidas(negocio);
+  const reglas = negocio.automatizaciones.map((r) => (absorbidas.has(r.id) ? { ...r, activa: false } : r));
+  const metas = reglasDeMetas(negocio.metasAvisos);
+  // Las metas, para nombrar lo enviado («Que recojan sus premios»), con las reglas.
+  const todas = [...metas, ...reglas];
+  const topes = topesDe(negocio, ahora);
   return {
     negocio: {
       slug: negocio.slug, nombre: negocio.nombre, tipo: negocio.tipo, meta: negocio.meta, premio: negocio.premio,
       cartillas: negocio.cartillas ?? null, tema: negocio.tema, promo: negocio.promo,
-      horario: negocio.horario, automatizaciones: reglas, pausaAvisos: negocio.pausaAvisos,
+      horario: negocio.horario, automatizaciones: reglas, pausaAvisos: pausaCompartida(negocio),
       avisosActivos: negocio.avisosActivos, limiteAvisosDia: negocio.limiteAvisosDia,
-      avisosAvanzados: conAvisosAvanzados(negocio),
+      // Lo que deja su plan (lib/planes.js): sin esto, ni metas ni reglas a medida.
+      avisosAutomaticos: conAvisosAutomaticos(negocio),
+      metasAvisos: negocio.metasAvisos,
       // Qué deja su plan (lib/planes.js): Enviar solo ofrece lo que se puede mandar.
       funciones: negocio.funciones ?? null,
     },
@@ -272,20 +326,43 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     contextos,
     envios: { porRegla: [...envios.porRegla], ultimo: [...envios.ultimo], veces: [...envios.veces] },
     inicioHoy: topesDe(negocio, ahora).inicioHoy,
-    conteos: Object.fromEntries(reglas.map((r) => [r.id, {
+    conteos: Object.fromEntries(todas.map((r) => [r.id, {
       encajan: candidatos(r, contextos).length,
-      llegaria: elegibles(r, contextos, envios, topesDe(negocio, ahora)).length,
+      llegaria: elegibles(r, contextos, envios, topes).length,
     }])),
     grupos: conteoGrupos(contextos.map((x) => x.perfil)),
     catalogoGrupos: LISTA_GRUPOS,
     total: contextos.length,
     // A quién le llegaría algo: con la tarjeta en el teléfono y sin decir que no a las promos.
     contactables: contextos.filter((x) => x.perfil.avisable).length,
-    historial: campanas.slice(0, 40).map((c) => ({
-      id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, reglas), automatico: c.grupo.startsWith("auto:"),
+    // Con la comparación encendida, un envío automático puede quedarse sin nadie que
+    // lo reciba (todos apartados): no es un envío que enseñar, solo cuenta para comparar.
+    historial: campanas.filter((c) => c.seriales?.length).slice(0, 40).map((c) => ({
+      id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, todas), automatico: c.grupo.startsWith("auto:"),
       texto: c.texto, creado: c.creado, destinatarios: c.destinatarios, avisados: c.avisados,
-      ...efectoCampana(c, eventos),
+      objetivo: c.objetivo, hasta: c.hasta, ...efectoCampana(c, eventos, campanas, ahora),
     })),
     reloj: { ultimo },
+    // Arriba de Enviados (lib/comparacion.js), solo cuentas, ningún serial: con la
+    // comparación que enciende el admin, Recibieron / No lo recibieron; sin ella,
+    // cuántos de los que lo recibieron volvieron en 48 h.
+    ...cifrasDeEnviados(negocio, campanas, eventos, clientes, todas, ahora),
+  };
+}
+
+function cifrasDeEnviados(negocio, campanas, eventos, clientes, reglas, ahora) {
+  const opciones = {
+    etiqueta: (grupo) => etiquetaEnvio(grupo, reglas),
+    vigentes: new Set(clientes.map((c) => c.serial)),
+    ahora,
+    // Si el historial llegó al tope, lo de antes del evento más viejo está a medias.
+    historialDesde: eventos.length >= LIMITE_EVENTOS ? Date.parse(eventos.at(-1).ts) : ahora - EVENTOS_DIAS * DIA,
+  };
+  if (!conComparacion(negocio)) return { vuelta: { filas: vueltaDeTienda(campanas, eventos, opciones) } };
+  return {
+    comparacion: {
+      porcentaje: negocio.comparacion.porcentaje,
+      filas: comparacionDeTienda(campanas, eventos, { ...opciones, zona: negocio.horario?.zona || ZONA_POR_DEFECTO }),
+    },
   };
 }

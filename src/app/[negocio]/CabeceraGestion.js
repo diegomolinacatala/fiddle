@@ -4,6 +4,7 @@ import BotonTema from "@/app/BotonTema";
 import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
 import { BotonAyuda } from "@/app/Recorrido";
+import { BotonNovedad } from "@/app/Novedad";
 import { titulo, solapa, C, tinte } from "@/app/ui";
 
 // Cuatro pestañas, una por pregunta, y cada cosa en UNA de ellas:
@@ -38,11 +39,14 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
           {/* Con sitio, el plan va al lado del nombre; sin él, baja a la línea de debajo
               (flex-wrap): nunca le quita al nombre el sitio que necesita. */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 4, minWidth: 0 }}>
-            <h1 style={{ ...titulo, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{negocio.nombre}</h1>
+            {/* En el móvil, hasta dos líneas y algo más pequeño: con el (?) al lado, «La Delicantería» se cortaba. */}
+            <h1 className="gestion-nombre" style={{ ...titulo, minWidth: 0, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{negocio.nombre}</h1>
+            <style>{`@media (max-width: 759px) { .gestion-nombre { white-space: normal !important; font-size: 1.2rem !important; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }`}</style>
             {negocio.plan && <PlanDeLaTienda plan={negocio.plan} slug={slug} />}
           </div>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <BotonNovedad pantalla="manager" vista={negocio.novedadVista !== false} destello={Boolean(negocio.destello)} accent={accent} />
           {ayuda && <BotonAyuda />}
           <BotonTema />
           <LogoutButton negocio={slug} />

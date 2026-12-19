@@ -47,6 +47,16 @@ function pedir(ruta, { metodo = "GET", json, form, cookie, ua = IPHONE, cabecera
   return new NextRequest(`https://sellos.app${ruta}`, { method: metodo, headers, body });
 }
 
+// Los primeros pasos guían, no bloquean (lib/primerosPasos.js): el QR de una tienda
+// recién dada de alta da tarjetas de verdad desde el primer escaneo. También la que
+// guardó el `enPruebas` del modo de prueba que hubo antes.
+it("una tienda a medio preparar da tarjetas de verdad desde el primer escaneo", async () => {
+  const { primerosPasosNuevos } = await import("@/lib/primerosPasos");
+  await store.saveNegocio("nube", { pedirNombre: false, primerosPasos: { ...primerosPasosNuevos(), enPruebas: true } });
+  await tap.GET(pedir("/api/tap?b=nube"));
+  expect(await store.listClientes("nube")).toHaveLength(1);
+});
+
 function conApple() {
   const cadena = cadenaDePrueba();
   vi.stubEnv("APPLE_PASS_TYPE_ID", cadena.passTypeId);

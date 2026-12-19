@@ -49,13 +49,7 @@ export const cssExperiencia = `
 .exp-principal{height:54px;font-size:16px}
 .exp-nota{text-align:center;font-size:13px;color:var(--tinta-3)}
 
-/* ---------- hola ---------- */
-.exp-hola{align-content:center}
-.exp-hola .prob-cabeza{gap:10px}
-.exp .exp-hola .prob-cabeza h1{font-size:34px;line-height:1.02;letter-spacing:-.045em}
-.exp-hola .prob-cabeza p{font-size:16px}
 .exp-etiqueta{display:block;margin-bottom:6px;font-size:13px;font-weight:600;color:var(--tinta-3)}
-.exp-nombre input{height:56px;padding:0 18px;font-size:20px}
 
 /* ---------- guarda ---------- */
 .exp-guarda{gap:16px}
@@ -76,8 +70,6 @@ export const cssExperiencia = `
 @media (min-width:900px){
   .exp.prob-pagina .prob-halo{--cx:calc((100% - 492px) / 2);--cy:50%}
   .exp .exp-panel{width:460px;height:min(680px,calc(100% - 112px));align-self:center;margin:52px 32px 0 0;border-radius:32px}
-  .exp .exp-hola .prob-cabeza h1{font-size:46px}
-  .exp-hola .prob-cabeza p{font-size:17px}
   .exp-cuerpo{padding:18px 28px 18px}
   .exp-accion{padding:10px 28px 24px}
 }
@@ -85,26 +77,17 @@ export const cssExperiencia = `
 /* ---------- móvil: la escena arriba, el panel como una hoja de alto fijo ---------- */
 @media (max-width:899.98px){
   .exp .exp-panel{flex:none;height:clamp(330px,60%,470px);max-height:none;border-radius:28px 28px 0 0}
+  /* Al elegir plantilla mandan las nueve y el color: el panel sube para que quepan sin deslizar. */
+  .exp.exp-en-plantilla .exp-panel{height:clamp(330px,76%,630px)}
   .exp-cuerpo{gap:14px;padding:12px 18px 12px}
   .exp-accion{padding:8px 18px max(14px,env(safe-area-inset-bottom))}
   .exp .prob-cabeza :is(h1,h2){font-size:22px}
-  .exp .exp-hola .prob-cabeza h1{font-size:38px;max-width:8.6em;text-wrap:balance}
-  .exp-hola .prob-cabeza p{font-size:15px}
-  .exp-nombre input{height:52px}
   .exp-guarda{gap:12px}
   /* Con el teclado abierto la escena se queda en lo justo y el panel toma el resto. */
   .exp-teclado .prob-escena{flex:0 0 104px}
   .exp-teclado .exp-panel{flex:1;height:auto}
 }
-@media (max-width:340px){
-  .exp .exp-hola .prob-cabeza h1{font-size:30px}
-}
 @media (max-width:899.98px) and (max-height:640px) and (orientation:portrait){
-  .exp .exp-hola .prob-cabeza h1{font-size:27px;max-width:none}
-  .exp-hola .prob-cabeza{gap:6px}
-  .exp-hola .prob-cabeza p{font-size:14px}
-  .exp-hola{gap:10px}
-  .exp-nombre input{height:48px}
   .exp-principal{height:50px}
 }
 /* Móvil en horizontal: la escena a la izquierda y el panel entero a la derecha. */
@@ -112,8 +95,6 @@ export const cssExperiencia = `
   .exp .exp-panel{height:auto;align-self:stretch;border-radius:0}
   /* «Entrar» queda encima del panel en esta disposición: el progreso le deja sitio. */
   .exp .exp-progreso{padding-right:84px}
-  .exp .exp-hola .prob-cabeza h1{font-size:24px;max-width:none}
-  .exp-hola .prob-cabeza p{display:none}
   .exp-cuerpo{gap:10px;padding-top:6px}
   .exp-accion{padding-bottom:max(10px,env(safe-area-inset-bottom))}
   .exp-principal{height:48px}

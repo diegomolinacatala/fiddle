@@ -4,8 +4,8 @@
 // Con el móvil fijo en el mostrador (La Delicantería), la caja se queda en la
 // ficha del último cliente y, al cogerlo para el siguiente, se le suma o se le
 // quita un sello al anterior sin querer. Si nadie toca la ficha en
-// `SEGUNDOS_SIN_TOCAR`, vuelve sola al escáner. Es una opción de la caja
-// (Tienda → Editar vista de caja, `volverSinTocar`), encendida de partida desde el
+// `SEGUNDOS_SIN_TOCAR`, vuelve sola al escáner. Es de cada móvil (ajustes rápidos
+// de la caja, lib/volverSolo.js; antes era de la tienda), encendida de partida desde el
 // 11-12-2026: con la cuenta a la vista, quien abre la ficha y prepara el café antes
 // de sellar la ve venir y la para con un toque.
 //

@@ -5,6 +5,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import CabeceraGestion from "./CabeceraGestion";
 import { pagina } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
+import Novedad from "@/app/Novedad";
 
 // ============================================================================
 // EL MARCO DE LAS PANTALLAS DEL DUEÑO (Tienda, Clientes, Avisos, Plantilla, Ajustes)
@@ -27,7 +28,7 @@ import EstiloModerno from "@/app/EstiloModerno";
 const SECCIONES = ["manager", "crm", "avisos", "plantilla", "ajustes", "imprimir"];
 const Contexto = createContext(null);
 
-/** {nombre, tema, avisosAvanzados, plantillaActiva, actualizar, memoria} dentro de una pantalla del dueño; null fuera. */
+/** {nombre, tema, avisosAutomaticos, plantillaActiva, actualizar, memoria} dentro de una pantalla del dueño; null fuera. */
 export const useGestion = () => useContext(Contexto);
 
 export default function MarcoGestion({ slug, negocio, children }) {
@@ -46,6 +47,8 @@ export default function MarcoGestion({ slug, negocio, children }) {
           <CabeceraGestion negocio={cabecera} slug={slug} activa={seccion === "imprimir" ? "manager" : seccion} ayuda={seccion === "manager"} />
           {children}
         </div>
+        {/* «Tu panel tiene cosas nuevas»: sale sola una vez; después, el destello de la cabecera. */}
+        <Novedad pantalla="manager" slug={slug} accent={cabecera.tema.accent} vista={negocio.novedadVista !== false} sola />
       </main>
     </Contexto.Provider>
   );

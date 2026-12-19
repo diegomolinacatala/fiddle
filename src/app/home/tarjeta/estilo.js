@@ -100,12 +100,14 @@ export const cssPiezas = `
 .prob-colores-marco{position:absolute;top:-5px;bottom:-5px;left:calc(50% - 39px);width:78px;border-radius:16px;border:3px solid #fff;pointer-events:none;
   box-shadow:0 0 0 1px ${alfa(P.espresso, 0.3)},0 10px 22px -10px ${alfa(P.espresso, 0.6)}}
 
-/* uno o dos premios: la tarjeta de verdad, en pequeño */
-.prob-cuantas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.prob-cuantas .prob-opcion{min-width:0}
+/* con las plantillas debajo, la fila de colores va más baja: mandan las nueve */
+.prob-colores-bajo .prob-colores-fila{height:60px}
+/* las plantillas: la tarjeta de verdad, en pequeño (sin el QR) */
+.prob-plantillas{grid-template-columns:repeat(3,1fr)}
+.prob-plantillas .prob-opcion{min-width:0;padding:6px 6px 8px;gap:6px}
 /* La tarjeta encoge sola con su ancho (CaraDelPase mide en puntos): llena su botón. */
 .prob-foto{display:block;width:100%;pointer-events:none;text-align:left}
-.prob-foto article{box-shadow:none!important}
+.prob-foto article{box-shadow:0 0 0 1px rgba(0,0,0,.06)!important;border-radius:9px!important}
 
 /* segmentos con píldora que se desliza */
 .prob-segmentos{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);padding:4px;border-radius:14px;
@@ -172,6 +174,9 @@ export const cssPiezas = `
   .prob-colores-marco{left:calc(50% - 34px);width:68px}
   .prob-cabeza h1{font-size:22px}
   .prob-iconos{grid-template-columns:repeat(4,1fr);gap:8px}
+  .prob-plantillas{gap:8px}
+  .prob-colores-bajo .prob-colores-fila{height:50px}
+  .prob-plantillas .prob-opcion{padding:5px 5px 7px;gap:5px}
   .prob-modos{grid-template-columns:repeat(2,1fr);gap:8px}
   .prob-opcion{padding:8px 6px;border-radius:14px}
   .prob-icono{width:44px;height:44px}

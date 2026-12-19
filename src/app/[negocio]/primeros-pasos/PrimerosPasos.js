@@ -10,27 +10,28 @@ import { Contexto } from "./Marco";
 import PasoTarjeta from "./PasoTarjeta";
 import PasoQr from "./PasoQr";
 import PasoHorario from "./PasoHorario";
-import PasoClientes from "./PasoClientes";
-import PasoPromos from "./PasoPromos";
 import PasoListo from "./PasoListo";
+import PasoPrueba from "./PasoPrueba";
 import PasoHola from "./PasoHola";
 
 // ============================================================================
 // LOS PRIMEROS PASOS DEL DUEÑO (/<slug>/primeros-pasos)
 // ----------------------------------------------------------------------------
-// Lo primero que ve una tienda nueva al elegir sus accesos. Cinco pasos con la
-// misma pinta que la demo de la web, una pregunta cada vez:
+// Lo primero que ve una tienda nueva al elegir sus accesos (la del alta y la que
+// crea el admin). Cuatro pasos con la misma pinta que la demo de la web, una
+// pregunta cada vez:
 //
-//   tarjeta → QR del mostrador → horario → clientes → promociones → listo
+//   tarjeta → QR del mostrador → pruébala en tu móvil → horario
 //
-// Nada es obligatorio: «Ahora no» salta un paso y «Terminar luego» vuelve al
+// Guían, no bloquean: la tarjeta funciona desde el primer minuto. Lo exigido es el
+// diseño y el QR; probarla y el horario se pueden saltar. «Ahora no» aplaza un paso y «Terminar luego» vuelve al
 // panel, donde una barra en Tienda dice lo que falta (lib/primerosPasos.js).
 // El paso vive en la URL (#qr): atrás del navegador vuelve un paso y el aviso
 // de Tienda entra directo en el que toca. Cada paso que cambia algo de la tienda
 // lo guarda por /api/negocio, como desde Tienda; aquí solo se apunta qué se hizo.
 // ============================================================================
 
-const PANTALLAS = { [INICIO]: PasoHola, tarjeta: PasoTarjeta, qr: PasoQr, horario: PasoHorario, clientes: PasoClientes, promos: PasoPromos, [FINAL]: PasoListo };
+const PANTALLAS = { [INICIO]: PasoHola, tarjeta: PasoTarjeta, qr: PasoQr, prueba: PasoPrueba, horario: PasoHorario, [FINAL]: PasoListo };
 const SUB_DE_PARTIDA = { i: 0, total: 1 };
 
 export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
@@ -92,8 +93,7 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
   // Apuntar un paso hecho no para nada: se ve hecho al momento y la petición va
   // detrás. EN FILA: el servidor reescribe los primeros pasos enteros, y dos a la vez
   // (un doble toque, dos pasos seguidos) se pisarían. Si falla, se reintenta una vez;
-  // si vuelve a fallar, la barra de Tienda lo seguirá pidiendo (es un recordatorio,
-  // no un dato del negocio).
+  // si vuelve a fallar, el paso sigue pendiente en la barra de Tienda.
   const fila = useRef(Promise.resolve());
   const marcar = useCallback((id) => {
     setN((a) => ({ ...a, primerosPasos: marcarHecho(a.primerosPasos, id) }));
@@ -133,7 +133,7 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
 
   const hechos = avanceDe(n)?.hechos ?? [];
   const valor = useMemo(() => ({
-    n, setN, slug, accent: n.tema.accent, tapUrl, qr, quieto, paso, hechos, sub,
+    n, setN, slug, fila, accent: n.tema.accent, tapUrl, qr, quieto, paso, hechos, sub,
     seguir, saltar, atras, guardar, setSub, setAtras, ir,
   }), [n, slug, tapUrl, qr, quieto, paso, hechos, sub, seguir, saltar, atras, guardar, setSub, setAtras, ir]);
 

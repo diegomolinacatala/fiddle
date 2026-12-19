@@ -824,6 +824,11 @@ function fusionarConfig(actual, patch) {
     // Avisos automáticos (lib/automatizaciones.js) y el horario del que dependen.
     horario: patch.horario !== undefined ? patch.horario : actual.horario,
     automatizaciones: patch.automatizaciones ?? actual.automatizaciones,
+    // Las metas de Avisos (lib/metasAvisos.js): el objeto entero cada vez. Sin
+    // guardar aún, NO se escriben las que salen de las reglas de antes (metasDeConfig):
+    // guardar la tarjeta no puede dejarlas fijadas con esas reglas aún encendidas
+    // (saldrían dos veces). Eso solo lo hace /api/automatizaciones, apagándolas.
+    metasAvisos: patch.metasAvisos ?? (actual.metasGuardadas ? actual.metasAvisos : undefined),
     pausaAvisos: patch.pausaAvisos ?? actual.pausaAvisos,
     limiteAvisosDia: patch.limiteAvisosDia ?? actual.limiteAvisosDia,
     avisosActivos: patch.avisosActivos ?? actual.avisosActivos,
@@ -833,6 +838,8 @@ function fusionarConfig(actual, patch) {
     plantilla: patch.plantilla ?? actual.plantilla,
     // Plantilla encendida para esta tienda: solo lo cambia el admin.
     plantillaActiva: patch.plantillaActiva ?? actual.plantillaActiva,
+    // Grupo de comparación de los avisos (lib/comparacion.js): solo lo cambia el admin.
+    comparacion: patch.comparacion !== undefined ? patch.comparacion : actual.comparacion,
     // Teléfono, web e Instagram del reverso (lib/contacto.js). null lo quita.
     contacto: patch.contacto !== undefined ? patch.contacto : actual.contacto,
     // El último "ABIERTO hasta 14:00" que el reloj empujó a los pases (lib/motorAvisos.js).
@@ -1674,6 +1681,28 @@ export async function guardarMensajes(seriales, texto) {
   });
 }
 
+// Se reserva ANTES de llamar a Wallet. Un corte de red no prueba que el móvil
+// no lo recibiera, por eso no se libera la reserva al fallar el envío.
+export async function reservarPromociones(tienda, tarjetas, dias, ahora = Date.now()) {
+  if (!tarjetas.length) return [];
+  if (hasSupabase()) {
+    return sinError(await supa().rpc("reservar_promociones", { tienda, tarjetas, dias }), "reservar promociones");
+  }
+  return enFila(async () => {
+    const clientes = await leer("clientes", {});
+    const libres = [];
+    for (const serial of new Set(tarjetas)) {
+      const c = clientes[serial];
+      if (c?.negocio !== tienda || c.promos_no || c.borrado_en || c.fusionado_en) continue;
+      if (c.ultima_reserva_promo && Date.parse(c.ultima_reserva_promo) > ahora - Math.max(7, dias) * 86400000) continue;
+      c.ultima_reserva_promo = new Date(ahora).toISOString();
+      libres.push(serial);
+    }
+    if (libres.length) await escribir("clientes", clientes);
+    return libres;
+  });
+}
+
 /** Nota interna sobre un cliente ("sin lactosa", "el del perro"). NO sale en el pase. */
 export async function guardarNota(serial, nota) {
   const patch = { nota: cifrarCampo(serial, "nota", nota) };
@@ -1967,11 +1996,17 @@ export async function cifrarPendientes() {
 // Cada envío a un grupo se guarda con a quién fue. Sin eso no se puede
 // responder a la única pregunta que importa: ¿volvió alguno?
 
-/** @param {{negocio:string, grupo:string, texto:string, seriales:string[], avisados?:number}} campana */
-export async function crearCampana({ negocio, grupo, texto, seriales, avisados = 0 }) {
+/**
+ * `excluidos`: los que se dejaron SIN el aviso para compararlos (lib/comparacion.js).
+ * null = sin comparación; nunca se escribe la columna si es null, para que una
+ * base sin ella siga creando campañas como siempre.
+ * @param {{negocio:string, grupo:string, texto:string, seriales:string[], avisados?:number, excluidos?:string[]|null}} campana
+ */
+export async function crearCampana({ negocio, grupo, texto, seriales, avisados = 0, objetivo = null, hasta = null, excluidos = null }) {
   const fila = {
     negocio, grupo, texto, seriales,
-    destinatarios: seriales.length, avisados, creado: ahoraISO(),
+    objetivo, hasta, destinatarios: seriales.length, avisados, creado: ahoraISO(),
+    ...(Array.isArray(excluidos) ? { excluidos } : {}),
   };
   if (hasSupabase()) {
     const filas = sinError(await supa().from("campanas").insert(fila).select("id, creado"), "crear campaña");
@@ -1991,7 +2026,7 @@ export async function crearCampana({ negocio, grupo, texto, seriales, avisados =
  */
 export async function listCampanas(negocio, { limite = 20, desde = null } = {}) {
   if (hasSupabase()) {
-    let q = supa().from("campanas").select("id, grupo, texto, destinatarios, avisados, seriales, creado")
+    let q = supa().from("campanas").select("id, grupo, texto, destinatarios, avisados, seriales, creado, objetivo, hasta, excluidos")
       .eq("negocio", negocio);
     if (desde) q = q.gt("creado", desde);
     const data = sinError(await q.order("creado", { ascending: false }).limit(limite), "listar campañas");
@@ -2415,13 +2450,16 @@ export async function gastarInvitacion(huella) {
 // dueño entra desde el ordenador y desde el teléfono.
 
 /** @returns {Promise<string[]>} claves de los recorridos que ya vio */
-export async function tutorialesVistos(usuario) {
+export const tutorialesVistos = async (usuario) => (await tutorialesConFecha(usuario)).map((t) => t.recorrido);
+
+/** Lo mismo con cuándo: el destello de una novedad se va a los días de haberla visto (lib/novedades.js). @returns {Promise<{recorrido: string, visto: string}[]>} */
+export async function tutorialesConFecha(usuario) {
   if (hasSupabase()) {
-    const filas = sinError(await supa().from("tutoriales").select("recorrido").eq("usuario", usuario), "leer tutoriales");
-    return (filas || []).map((f) => f.recorrido);
+    const filas = sinError(await supa().from("tutoriales").select("recorrido, visto").eq("usuario", usuario), "leer tutoriales");
+    return (filas || []).map((f) => ({ recorrido: f.recorrido, visto: f.visto }));
   }
   const todos = await enFila(() => leer("tutoriales", {}));
-  return Object.values(todos).filter((t) => t.usuario === usuario).map((t) => t.recorrido);
+  return Object.values(todos).filter((t) => t.usuario === usuario).map((t) => ({ recorrido: t.recorrido, visto: t.visto }));
 }
 
 export async function marcarTutorial({ usuario, negocio, recorrido }) {

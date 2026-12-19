@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Info from "@/app/Info";
 import Icono from "@/app/Icono";
 import { Cifra, Rejilla } from "../crm/piezas";
 import { BarrasPorPersona, SerieApilada, RejillaEquipo, Punto } from "./graficas";
@@ -90,9 +91,9 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
               </div>
             ))}
           </div>
-          <p style={pie}>
-            Salen de los movimientos de la caja de estos {dias} días. Una «hora de caja» es una hora del reloj con algún movimiento
-            de esa persona: lo más parecido al tiempo trabajado sin apuntar turnos.
+          <p style={{ ...pie, display: "flex", alignItems: "center", gap: 8 }}>
+            ¿Qué es una «hora de caja»?
+            <Info etiqueta="Qué es una hora de caja">Una hora del reloj con algún movimiento de esa persona: lo más parecido al tiempo trabajado sin apuntar turnos.</Info>
           </p>
         </section>
       )}
@@ -159,7 +160,7 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
                 })}
               </tbody>
             </table>
-            <p style={pie}>Toca una fila para ver sus jornadas. «Lo normal» es lo que da el equipo en los mismos días y tramos que esa persona.</p>
+            <p style={{ ...pie, display: "flex", alignItems: "center", gap: 8 }}>¿Qué es «lo normal»? <Info etiqueta="Qué es lo normal">Lo que da el equipo en los mismos días y tramos que esa persona.</Info></p>
           </div>
         )}
       </section>

@@ -51,6 +51,9 @@ function LoginForm() {
 
   async function entrar(e) {
     e.preventDefault();
+    // El botón no se apaga con los campos vacíos (en gris parecía roto): lleva al que falta.
+    const falta = !usuario ? "usuario" : !clave ? "clave" : null;
+    if (falta) { document.getElementById(falta)?.focus(); return; }
     setBusy(true);
     setError(null);
     try {
@@ -86,7 +89,6 @@ function LoginForm() {
     setError(null);
   }
 
-  const listo = usuario && clave && !busy;
 
   return (
     <main style={paginaCentrada}>
@@ -134,7 +136,7 @@ function LoginForm() {
             </button>
           </div>
 
-          <button type="submit" disabled={!listo} aria-busy={busy || undefined} style={{ ...entrarBtn, opacity: listo ? 1 : 0.45, cursor: listo ? "pointer" : "default" }}>
+          <button type="submit" disabled={busy} aria-busy={busy || undefined} style={{ ...entrarBtn, cursor: "pointer" }}>
             {busy ? "Entrando…" : "Entrar"}
           </button>
 

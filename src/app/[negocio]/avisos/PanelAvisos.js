@@ -2,24 +2,29 @@
 
 import { useEffect, useState } from "react";
 import Automaticos from "./Automaticos";
+import Metas from "./Metas";
 import Enviar from "./Enviar";
 import Enviados from "./Enviados";
 import Programados from "./Programados";
 import Solapas from "../Solapas";
 import { pestanasDe, primeraDe } from "./pestanas";
-import { C } from "@/app/ui";
+import Icono from "@/app/Icono";
+import { C, h2, botonPequeno, solapa } from "@/app/ui";
 
 // ============================================================================
 // AVISOS — todo lo que se les dice a los clientes, en un solo sitio
 // ----------------------------------------------------------------------------
-//   AUTOMÁTICOS   las reglas que trabajan solas (lib/automatizaciones.js)
-//   PROGRAMADOS   lo que la tienda decide cuándo sale: un día o cada semana
+//   AUTOMÁTICOS   las metas: «que recojan sus premios», un interruptor cada una
+//                 (lib/metasAvisos.js); fiddle pone a quién, cuándo y cuánto
 //   ENVIAR        un mensaje a mano, ahora o a una hora de hoy o de mañana
 //   ENVIADOS      lo que ya salió, a mano o solo, y quién volvió
 //
-// AUTOMÁTICOS y PROGRAMADOS solo salen si el admin los ha encendido para la
-// tienda (`avisosAvanzados`). Apagados, tampoco se mandan (lib/motorAvisos.js):
-// esconder la pestaña no bastaría.
+// Y escondidas, para quien las busca (el enlace al pie de Automáticos), las
+// REGLAS A MEDIDA: las automáticas de antes y las programadas (18-12-2026: al
+// dueño no le importa configurar disparos ni horas; al que sí, ahí las tiene).
+//
+// Automáticos y las reglas a medida van con su plan (`avisosAutomaticos`): sin
+// él, ni salen las pestañas ni se manda nada (lib/motorAvisos.js).
 //
 // Antes la promo vivía en el manager y los grupos en el CRM: dos sitios para
 // lo mismo. Llega con los datos cargados en el servidor (page.js); cada acción
@@ -30,7 +35,7 @@ import { C } from "@/app/ui";
 // Se puede llegar con algo ya empezado desde Clientes:
 //   ?grupo=<clave>        Enviar, con ese destino elegido (un grupo, "todos" o "momento")
 //     &texto=  &dia=<0-6>  &hora=<HH:MM>  &por=<la frase de «lo que dicen los números»>
-//   ?programar=<base64>   un aviso programado a medias (solo con los programados encendidos)
+//   ?programar=<base64>   un aviso programado a medias (abre las reglas a medida)
 function deLaUrl() {
   if (typeof window === "undefined") return {};
   const q = new URLSearchParams(window.location.search);
@@ -54,16 +59,18 @@ function deLaUrl() {
 
 export default function PanelAvisos({ slug, inicial }) {
   const [d, setD] = useState(inicial);
-  const avanzados = d.negocio.avisosAvanzados === true;
-  const pestanas = pestanasDe(avanzados);
-  const [pestana, setPestana] = useState(primeraDe(avanzados));
+  const automaticos = d.negocio.avisosAutomaticos === true;
+  const pestanas = pestanasDe(automaticos);
+  const [pestana, setPestana] = useState(primeraDe(automaticos));
+  // Dentro de «Reglas a medida»: las automáticas o las programadas.
+  const [medida, setMedida] = useState("reglas");
   const [msg, setMsg] = useState(null);
   const [llegada, setLlegada] = useState({});
 
   // Lo que viene en la URL se lee al montar (en el servidor no hay URL que leer).
   useEffect(() => {
     const u = deLaUrl();
-    if (u.programar && avanzados) setPestana("programados");
+    if (u.programar && automaticos) { setPestana("medida"); setMedida("programados"); }
     else if (u.grupo) setPestana("enviar");
     setLlegada(u);
   }, []);
@@ -86,10 +93,27 @@ export default function PanelAvisos({ slug, inicial }) {
   return (
     <>
 
-        <Solapas pestanas={pestanas} activa={pestana} accent={accent} onCambiar={setPestana} />
+        <Solapas pestanas={pestanas} activa={pestana === "medida" ? "automaticos" : pestana} accent={accent} onCambiar={setPestana} />
 
-        {avanzados && pestana === "automaticos" && <Automaticos slug={slug} datos={d} onDatos={setD} flash={flash} />}
-        {avanzados && pestana === "programados" && <Programados slug={slug} datos={d} onDatos={setD} flash={flash} semilla={llegada.programar} />}
+        {automaticos && pestana === "automaticos" && <Metas slug={slug} datos={d} onDatos={setD} flash={flash} onMedida={() => { setPestana("medida"); window.scrollTo({ top: 0 }); }} />}
+        {automaticos && pestana === "medida" && (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <button type="button" onClick={() => setPestana("automaticos")} style={{ ...botonPequeno, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Icono nombre="volver" tam={15} /> Automáticos
+              </button>
+              <h2 style={{ ...h2, margin: 0 }}>Reglas a medida</h2>
+            </div>
+            <div role="tablist" style={{ display: "flex", gap: 8 }}>
+              {[["reglas", "Automáticas"], ["programados", "Programadas"]].map(([id, t]) => (
+                <button key={id} type="button" role="tab" aria-selected={medida === id} onClick={() => setMedida(id)} style={solapa(medida === id, accent)}>{t}</button>
+              ))}
+            </div>
+            {medida === "reglas"
+              ? <Automaticos slug={slug} datos={d} onDatos={setD} flash={flash} />
+              : <Programados slug={slug} datos={d} onDatos={setD} flash={flash} semilla={llegada.programar} />}
+          </div>
+        )}
         {pestana === "enviar" && <Enviar datos={d} flash={flash} onDatos={setD} onEnviado={recargar} llegada={llegada} />}
         {pestana === "enviados" && <Enviados datos={d} />}
 

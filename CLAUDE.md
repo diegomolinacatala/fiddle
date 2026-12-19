@@ -81,7 +81,7 @@ comprobar siempre que de verdad desplegó.
 - **Cada cosa en UN sitio: el más intuitivo.** Nada de repetir una acción en cada
   pantalla "por si acaso". El dueño tiene cuatro pestañas, una por pregunta: **Tienda**
   (tarjeta, caja, horario, ubicación, QR), **Clientes** (quién viene; exportar va junto
-  a la lista y baja lo que se ve), **Avisos** (enviar a todos o a un grupo, ahora o a una hora)
+  a la lista y baja lo que se ve), **Avisos** (lo que sale solo, por metas; enviar a todos o a un grupo, ahora o a una hora)
   y **Plantilla** (quién atiende la caja y qué hace cada uno; solo si el admin la enciende). Y aparte,
   al final, **Ajustes**: los interruptores de la tienda («Abierto hasta…», «Pedir el nombre al
   escanear») y lo de la cuenta (contraseña de la caja, sesiones). Antes de añadir un
@@ -91,12 +91,30 @@ comprobar siempre que de verdad desplegó.
   y se apaga, `interruptor` a la derecha en vez del botón). Lo que se pone
   una vez (horario, mapa) va plegado. Nada de títulos, colores o botones distintos
   para cosas del mismo nivel.
+- **Nada de frases grises que explican** (18-12-2026, lo pidió Víctor: se leen una vez y luego solo
+  ocupan). A la vista va CÓMO ESTÁ algo (una palabra, una cifra, un error); el PARA QUÉ sirve va tras
+  la (?) (`app/Info.js`; en una fila, `ayuda` de `Bloque`; en el editor, `texto` de `Apartado`). Se
+  quedan a la vista los avisos de consecuencias (borrar, datos personales, «no se puede deshacer»).
+  Ajustes va en grupos (Tienda, Plan, Accesos, Privacidad).
+- **La cabecera de la ficha de la caja es UNA fila** (18-12-2026): volver, el código y el nombre,
+  que es un campo (`SetNombre.js`: vacío invita a escribir, se guarda al salir o con Intro, sin
+  botón). Ni el nombre de la tienda ni «premios canjeados»: quien atiende trabaja allí.
+- **La ficha de la caja es un bloque por cartilla** (`w/[serial]/WorkerActions.js`): «−», sumar con su
+  cuenta, el premio listo (Dar ahora / Guardar) y sus guardados («Usar») juntos; aguanta tres cartillas
+  con premios en las tres. «Escanear al siguiente» y lo que acaba de pasar flotan abajo.
 - **Encender/apagar = interruptor** (`app/Interruptor.js`), nunca una casilla: una
   casilla vacía no se lee como "apagado".
 - **Nunca la ventana del navegador** (31-10-2026, lo pidió Víctor): ni `window.confirm`, ni
   `alert`, ni `prompt`. Se ve distinta en cada móvil y parece un error. Para preguntar,
   `await confirmar({ titulo, texto, si, peligro, accent })` de `app/Dialogo.js` (devuelve
   true/false como confirm); para un texto que copiar a mano, `ensenarParaCopiar`.
+- **El editor de la tarjeta es UNO, con cinco pestañas** (18-12-2026, lo pidió Víctor: rehecho
+  parecido a «Diseña tu tarjeta» de la web): Premios, Puntos, Color, Marca y Más, al lado de la
+  tarjeta; tocar un trozo de ella lleva a su pestaña (`PESTANA_DE`). Ya no hay «paso a paso» ni
+  «personalización avanzada». **Pocas opciones y buenas**: no se ofrecen plantillas (en su sitio,
+  las `PALETAS` de la web; los diseños de un kit de marca siguen), ni más casillas que círculo y
+  redondeado, ni más fondos que liso y degradado (`*_OFRECIDAS`). Lo guardado con algo retirado se
+  sigue pintando y sale elegido mientras esté puesto. Antes de añadir una opción, que no sea un adorno.
 - **Lo que se VE en la tarjeta se cambia tocándolo en ella**: Tienda → "Editar tarjeta"
   (`manager/EditorTarjeta.js`). Cada trozo de `PaseVista` abre su panel (`seccionDe`).
   Un dato nuevo del pase = su control en ese panel, no un campo suelto en Tienda. Enseña
@@ -105,7 +123,8 @@ comprobar siempre que de verdad desplegó.
   pone al día la de todos los clientes (en silencio, pero tarda y gasta CPU). Lo hacen el
   editor, «Abierto hasta…» y la ubicación; un sitio nuevo que guarde algo de `PASE`
   (`/api/negocio`) pregunta igual. El
-  manager NO cambia cupón ↔ cartilla (el pase de Apple no puede cambiar de tipo).
+  manager NO cambia cupón ↔ cartilla (un pase de Apple sí cambia de tipo si el cliente lo vuelve a escanear, probado por
+  Víctor el 19-12-2026; si también cambia con una actualización, sin probar).
   Excepción a propósito: «● Abierto hasta…» (`tema.abierto`) tiene su PROPIA FILA en
   **Ajustes** (el botón de arriba a la derecha), con interruptor, junto a «Pedir el nombre
   al escanear» (31-10-2026, lo pidió Víctor: es donde busca los ajustes). En el editor
@@ -279,19 +298,24 @@ si la tienda lo quiere. Un botón nuevo de la caja = una fila en `filasDeCaja`, 
   la caja ni una visita. El teléfono del cliente se pone al día sin `antes` (no suena).
 - **Un premio guardado se enseña con SU dibujo** (la cookie, la taza: `premiosDe` lleva la
   `marca` de su cartilla) y su nombre en grande, no con un icono genérico.
-- **Sin tocarla, la ficha vuelve al escáner** (`volverSinTocar`, Editar vista de caja,
-  encendido de partida desde el 11-12-2026; lo pidió La Delicantería, con un móvil fijo en el
-  mostrador): a los `SEGUNDOS_SIN_TOCAR` (30, fijos) sin toques, scroll ni teclado va a
+- **Sin tocarla, la ficha vuelve al escáner** (lo pidió La Delicantería, con un móvil fijo en el
+  mostrador). Desde el 15-12-2026 es de cada MÓVIL, no de la tienda: «Volver solo» en los ajustes
+  rápidos de la caja (`caja/AjustesRapidos.js`, `lib/volverSolo.js`, encendido de partida): a los `SEGUNDOS_SIN_TOCAR` (30, fijos) sin toques, scroll ni teclado va a
   `/<slug>/caja`, con una pastilla arriba los últimos 10 s y los segundos en un círculo que se
   vacía (`lib/sinTocar.js`, `VueltaSinTocar`). Antes de irse,
   lo pendiente sale por la fila con `vaciar` y se espera la respuesta, nunca con
   `sendBeacon` (desde el panel del ordenador no llega). Si alguien toca mientras, o algo
   no se guardó, se queda.
-- **Debajo del escáner, «Hoy en la caja»** (`atendidosHoy` en `lib/actividad.js`,
-  `/api/clientes?hoy=1`): los que ha atendido el personal hoy (hora de la tienda), el
-  último arriba, con lo último que se les hizo. Para volver a abrir al que se acaba de ir.
-  Antes eran las últimas tarjetas CREADAS y no se entendía. Con el móvil fijo, esa lista
-  la ve cualquiera: solo código, nombre y lo de hoy, nada más de la ficha.
+- **La pantalla de la caja es corta** (15-12-2026, lo pidió Diego): el botón de escanear
+  enorme, el código de 3 caracteres en una fila con «Abrir» y los ajustes rápidos de ese
+  móvil (como el centro de control del iPhone: «Volver solo» y el modo oscuro). Nada más
+  arriba que la marca, quién atiende (con plantilla) y «Salir». Se quitó «Hoy en la caja»
+  (`atendidosHoy` sigue en `lib/actividad.js`, sin pantalla). Algo que sea de UN móvil va
+  a esos ajustes; lo de todos, a Editar vista de caja.
+- **Editar vista de caja no lleva «+2», «Confirmar visita» ni «Volver al escáner al
+  sumar»** (15-12-2026): `normalizarCaja` tira las claves viejas y `filasDeCaja` no pinta
+  `confirmar` aunque esté en `acciones`. La actividad de la ficha (`historial`) va apagada
+  de partida y, encendida, sale plegada con fecha y hora en cada línea.
 - **La ficha dice cuándo fue el último sello** («Último punto hace 12 min»,
   `ultimoSelloTexto`), discreto, bajo las visitas: zanja el «no me has sellado» sin
   depender del historial (que la tienda puede apagar). Solo el cuándo (la cuenta la enseña
@@ -367,6 +391,10 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   `/admin/<slug>` → Plan → Regalo. Manda sobre el plan hasta la fecha, pague o no en Stripe, y luego
   vuelve solo (`cortesiaVigente`, al leer: nada se reescribe). `planId` es el que se usa; `planBase`,
   el que se paga: la facturación mira SIEMPRE `planBase`. A quien ya paga, Stripe le sigue cobrando.
+- **Las condiciones de contratación están en `/condiciones`** (18-12-2026): las enlazan el alta, Tu plan, el
+  Checkout (`custom_text`) y el pie de la web. Lo que prometen tiene que ser lo que hace el código. Quién
+  vende sale de `VENDEDOR_NOMBRE`, `VENDEDOR_NIF` y `VENDEDOR_DIRECCION` en Vercel (`vendedor()` en
+  `lib/legal.js`), nunca del repo: es un autónomo. Sin las tres no se enciende `STRIPE_COBROS`.
 - **El plan dice qué PUEDE usarse, no qué está encendido, y nunca borra.** Los avisos automáticos
   y la plantilla siguen con su interruptor del admin; el «Abierto hasta…» con el suyo en Ajustes.
   Lo que el plan no deja no sale ni se manda, y vuelve tal cual con otro plan. Por eso el store
@@ -501,7 +529,8 @@ no es una plantilla cerrada: es `marca` + `texto` + `forma` + `banda` + `modo`,
 y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
 
 - **Añadir una marca** = una entrada en `DIBUJOS` (SVG de un color en un lienzo
-  512x512). Sale sola en el logo, el icono, los sellos, el modo relleno y el
+  512x512), con la tinta CENTRADA en el lienzo (el modo relleno coloca por el centro del cuadrado)
+  y con huecos que separen sus piezas: un bloque macizo no se lee a 30 px. Sale sola en el logo, el icono, los sellos, el modo relleno y el
   selector del admin. Si se usa en modo relleno, añadirla también a `CAJA` con su tinta
   de arriba abajo Y de lado a lado (`[y0, y1, x0, x1]`, rasterizándola): el ancho coloca
   en fila los premios guardados.
@@ -563,9 +592,10 @@ y se combinan libres. Un ESTILO solo es una combinación de partida con nombre.
   son estilos que solo salen en su editor (`estilosDelKit`; a los demás, `ESTILOS_GENERALES`),
   y su logo en vector va en `lib/apple/marcasPropias.js` (fuera de `MARCAS`). La Delicantería
   tiene el suyo: el grano y la D de `docs/marca`, nunca redibujados a ojo.
-- **Predeterminados y Tuyos** (editor de la tarjeta, `lib/propios.js`): en cada sitio
-  donde se elige algo, dos cajones. «Predeterminados» es lo de todos (`MARCAS`,
-  `ESTILOS_GENERALES`, `BANDAS`) y NUNCA lleva nada de un kit. «Tuyos» es su kit y lo
+- **Lo de todos y lo de la tienda, en UNA rejilla** (editor de la tarjeta, `lib/propios.js`;
+  18-12-2026: antes eran dos cajones, «Predeterminados» y «Tuyos», y dos páginas de iconos):
+  donde se elige un dibujo o un fondo, lo suyo va delante, luego lo de todos (`MARCAS`, `BANDAS`)
+  y al final el «+» para subir. Lo de todos NUNCA lleva nada de un kit. Lo suyo es su kit y lo
   que ha subido la tienda (`config.propios`): imágenes de logo, **iconos propios**
   (`tema.marca = "propia:<id>"`, valen de logo y dentro de los sellos) y **fotos de
   banda** (`tema.banda = "foto"` + `tema.fondoFoto`). Que sea solo suyo lo decide el
@@ -710,10 +740,33 @@ nada se mide en días sueltos, sino en `retraso` = días sin venir ÷ su cadenci
 
 Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y [`src/lib/automatizaciones.js`](src/lib/automatizaciones.js).
 
-- **Automáticos y Programados, apagados por tienda salvo que el admin los encienda**
-  (`avisosAvanzados`, interruptor en `/admin/<slug>`). Apagados NO es solo esconder
-  las pestañas: el motor no manda ninguna regla (tampoco «Enviar ahora» de una regla)
-  y `/api/automatizaciones` no deja guardarlas. Las reglas se quedan como estaban.
+- **Avisos → Automáticos son METAS, no reglas** (18-12-2026, lo pidió Víctor: al dueño no
+  le importa configurar disparos, días ni horas). Cuatro, cada una una frase y UN
+  interruptor (`lib/metasAvisos.js`, `config.metasAvisos`): que recojan sus premios, que
+  completen la cartilla, que vuelvan una segunda vez y recuperar a quien deja de venir.
+  **Recuperar no es dramático** (`RECUPERAR`, `recuperable`): 2 visitas o más, más de 2,5
+  veces lo que suele tardar Y nunca antes de 3 semanas, y no pasados 4 meses. Quien viene
+  a diario y falta una semana no se ha ido. Lo demás lo pone fiddle y no se ofrece: a quién (su disparo),
+  cuándo (a cada cliente una hora antes de cuando suele venir, `lib/horaDeAviso.js`: su
+  hora, la de los de su estado del CRM, un rato tranquilo de la tienda o las 11; y uno de
+  sus días si siempre viene los mismos, solo si no puede ser casualidad: `diasHabituales`,
+  binomial por debajo del 1 %), cuánto
+  (una vez por ausencia, la pausa compartida) y el orden (el de `METAS`). Solo se cambia el
+  texto (el lápiz) y se vuelve al nuestro con un toque. Una meta nueva = una entrada en
+  `METAS`, con un disparo de `DISPAROS` (`soloMeta` si no vale para las reglas a medida).
+- **Una tienda que ya avisaba sigue igual** (`metasDeConfig`, `REGLA_DE_ANTES`; Forn
+  Almenar tenía tres reglas de partida encendidas): sin metas guardadas, cada regla de
+  partida encendida (con `avisosActivos`) cuenta como su meta encendida, con su texto, y
+  no sale como regla. La primera vez que se guarda Avisos se fijan y esas reglas se apagan.
+  `saveNegocio` NO escribe las metas sin guardar (si no, quedarían fijadas con las reglas
+  aún encendidas y saldría todo dos veces).
+- **Las reglas a medida están escondidas a propósito**: lo de antes (Automáticas y
+  Programadas, con su interruptor `avisosActivos`) vive tras el enlace discreto «Reglas a
+  medida» al pie de Automáticos, para el dueño que lo busque. No anunciarlo en otras
+  pantallas. Salen después de las metas y con los mismos topes.
+- **Lo que deja usarlas es el PLAN** (`conAvisosAutomaticos`, función `avisosAvanzados`).
+  El interruptor del admin `avisosAvanzados` ya no manda (se quitó del admin el
+  18-12-2026; lo guardado se queda): cada meta y las reglas a medida nacen apagadas.
 - **Enviar** (lo que siempre está): a todos (la promo), a «Todos, solo ese día»
   (`momento`: mensaje que se quita al último cierre) o a un grupo del CRM. Ahora, o
   «Enviar a las…» **solo hoy hasta el último cierre (descanso incluido) o mañana de la
@@ -727,12 +780,14 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   es hoy ni mañana, la pantalla dice cuándo tocaría. Un destino nuevo = una entrada en
   `DESTINOS_ESPECIALES` con su `incluyeDestino`.
 
-### Automáticos (si el admin los enciende)
+### Metas y reglas a medida
 
-- **Todo apagado de partida.** Nada sale solo sin el interruptor de la tienda
-  (`avisosActivos`) Y la regla encendida (`activa`) Y horario. Plantillas y semillas
-  van con `activa: false`, y una regla guardada sin `activa` cuenta como apagada.
-  No cambiar eso: un despliegue no puede empezar a escribir a los clientes de nadie.
+- **Todo apagado de partida.** Una meta sale solo con SU interruptor, horario y la tienda
+  abierta; una regla a medida, con el interruptor de las reglas (`avisosActivos`) Y la
+  regla encendida (`activa`) Y horario. Una tienda sin guardar reglas no tiene ninguna
+  (ya no le llegan las `PLANTILLAS`), las semillas van con `activa: false` y una regla
+  guardada sin `activa` cuenta como apagada. No cambiar eso: un despliegue no puede
+  empezar a escribir a los clientes de nadie.
 
 - **Un tipo de aviso = una entrada en `DISPAROS`.** Sale solo en el selector del
   manager y en el motor. Cualquier grupo del CRM ya vale con el disparo `grupo`.
@@ -763,7 +818,7 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   borra la fila (`tomarPasesPorRefrescar`). Antes de apuntar, decir a cuántas tarjetas llega.
 - **El reloj NO va en `vercel.json`** mientras el plan sea Hobby: un cron de más de
   una vez al día hace fallar el despliegue. Lo llama Supabase (`pg_cron`).
-- **Programados** (Avisos → Programados): reglas con `cada: "vez"` en la misma lista,
+- **Programados** (Reglas a medida → Programadas): reglas con `cada: "vez"` en la misma lista,
   un día (`fecha`) o cada semana, a todos (disparo `todos`, solo programado) o a un grupo.
   Salen una vez por envío (no por ausencia) y pueden saltarse la pausa (`ignorarPausa`),
   pero NUNCA `limiteAvisosDia` (1–3, de partida 1: Google suena como mucho 3 al día).
@@ -780,6 +835,20 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   Un grupo que hoy está vacío sale igual, apagado y explicado; nunca se cambia por otro.
 - Un aviso ocupa `clientes.mensaje`, como una campaña: solo le llega a quien tiene la
   tarjeta en el teléfono, y la caja lo ve arriba de la ficha ("En su tarjeta pone…").
+- **El grupo de comparación** (19-12-2026, lo pidió Víctor; `lib/comparacion.js`): en cada
+  envío una parte al azar se queda SIN el aviso y en Avisos → Enviados se comparan sus visitas
+  (días con un `sellar…`, a 7 y 30 días) con las de quien lo recibió. **Apagado y escondido
+  salvo que el admin lo encienda** en `/admin/<slug>` (`config.comparacion = {activo,
+  porcentaje}`): Víctor se lo explica antes al dueño. Apagado, el envío es el de siempre, la
+  config no llega al navegador (`negocioDelPersonal` la quita) y Enviados enseña en su lugar
+  cuántos de los que lo recibieron volvieron en 48 h (`vueltaDeTienda`), con una (?) que dice
+  que eso no demuestra nada y que pueden pedirnos probar la comparación. **Un envío de menos
+  de `MINIMO_ENVIO` (10) personas no compara** (lo pidió Víctor: ahí es puro azar y solo se
+  pierde un cliente): sale a todos y queda fuera de las cuentas. Los apartados van en
+  `campanas.excluidos`: null = ese envío no comparó. Al
+  apartado se le reserva la pausa como a los demás y para su regla cuenta como «ya se lo
+  dijimos» (`enviosDe` → `porRegla`): si no, la siguiente pasada se lo mandaría. La promo para
+  todos no compara: va en todas las tarjetas a la vez.
 
 ## Imprimibles del mostrador (12-12-2026)
 
@@ -911,6 +980,8 @@ el **PIN por defecto** (la propuesta es "solo para premios") y si se entra con
 ## El alta sola desde la web (/alta, 20-11-2026)
 
 Ver [.claude/rules/alta.md](.claude/rules/alta.md) (se carga sola al tocar sus ficheros).
+Ahí también los primeros pasos de una tienda nueva (18-12-2026): **guían, no bloquean**; su QR da
+tarjetas de verdad desde el primer minuto.
 
 ## La web (/home)
 
@@ -943,6 +1014,14 @@ Ver [.claude/rules/crm-ventas.md](.claude/rules/crm-ventas.md) (se carga sola al
   cobertura: «Entrando…» en gris y quieto parecía la página rota. Si varios botones comparten un
   `ocupado`, gira solo el que se tocó (`ocupado` dice qué espera, no solo que algo espera). Si
   el botón lleva a otra página, sigue girando hasta que llega: no se apaga tras el `router.push`.
+- **«Esta pantalla ha cambiado»** (`lib/novedades.js`, `app/Novedad.js`, 18-12-2026): cuando se rehace
+  una pantalla del personal, una ventana con un dibujo y pocas líneas de qué hay nuevo (cada una se abre
+  para saber más y puede llevar a su sitio). En el panel del dueño sale sola UNA vez a quien ya lo usaba;
+  en la caja no sale sola (hay un cliente delante). Después queda el destello de la cabecera
+  (`BotonNovedad`), que late hasta que alguien la abre y se va a los TRES DÍAS (19-12-2026, lo pidió Víctor: no meses): del
+  dueño, desde que la vio; en la caja, sin verla, desde que cada móvil lo enseñó por primera vez. Se
+  apunta por usuario en `tutoriales`, como el recorrido; quien llega nuevo no la ve sola (cerrar el
+  recorrido la da por vista). Otra tanda de cambios = otra `clave` y otros textos.
 - **Recorrido de bienvenida** (`app/Recorrido.js`): cada paso señala un elemento con
   `data-recorrido="<ancla>"`. Mover o quitar ese atributo no rompe nada visible: el paso
   se salta en silencio. Al tocar manager o caja, mirar que las anclas siguen.

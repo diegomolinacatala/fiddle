@@ -217,7 +217,7 @@ export default function Formulario({ cerca = null }) {
             <input id="acepto" type="checkbox" checked={acepto} aria-invalid={Boolean(errores.acepto)}
               onChange={(e) => { setAcepto(e.target.checked); setErrores((x) => ({ ...x, acepto: undefined })); }} />
             <span>
-              Acepto el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>. fiddle trata los datos
+              Acepto las <a href="/condiciones" target="_blank" rel="noopener">condiciones</a> y el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a>. fiddle trata los datos
               de tus clientes por cuenta de tu tienda, como encargado del tratamiento.
             </span>
           </label>

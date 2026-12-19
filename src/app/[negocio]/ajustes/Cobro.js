@@ -44,6 +44,7 @@ export default function Cobro({ slug, plan }) {
           {p.nombre} · {anual ? p.anual + " €/año" : p.precio + " €/mes"} + IVA
         </button>)}
       <small>Stripe mostrará el total antes de confirmar. La suscripción se renueva hasta que la canceles.
+        {" "}Al contratar aceptas las <a href="/condiciones" target="_blank" rel="noopener">condiciones de fiddle</a>.
         {" "}<a href="https://stripe.com/es/privacy" target="_blank" rel="noopener noreferrer">Privacidad de Stripe</a>
       </small>
     </>}

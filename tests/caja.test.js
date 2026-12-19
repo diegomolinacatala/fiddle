@@ -15,24 +15,25 @@ const dos = {
 describe("la vista de la caja", () => {
   it("de partida, lo de siempre", () => {
     expect(normalizarCaja(undefined)).toEqual(Object.fromEntries(Object.entries(OPCIONES_CAJA).map(([k, o]) => [k, o.def])));
-    expect(normalizarCaja({ sumarDos: true, raro: 1, grande: "si" })).toMatchObject({ sumarDos: true, grande: false });
+    expect(normalizarCaja({ raro: 1, grande: "si", nombre: false })).toEqual({ ...normalizarCaja({}), grande: false, nombre: false });
   });
 
   it("una fila por cartilla, que suma, con el − dentro si se puede quitar", () => {
     expect(filasDeCaja(una)).toEqual([
-      { tipo: "cartilla", key: "sellar", restar: "restar", dos: false, label: "Añadir punto", icon: "mas", cartilla: 0 },
+      { tipo: "cartilla", key: "sellar", restar: "restar", label: "Añadir punto", icon: "mas", cartilla: 0 },
     ]);
-    const filas = filasDeCaja({ ...dos, caja: { sumarDos: true } });
-    expect(filas.map((f) => [f.key, f.restar, f.label, f.dos])).toEqual([
-      ["sellar", "restar", "Añadir cookie", true],
-      ["sellar2", "restar2", "Añadir café", true],
+    const filas = filasDeCaja(dos);
+    expect(filas.map((f) => [f.key, f.restar, f.label])).toEqual([
+      ["sellar", "restar", "Añadir cookie"],
+      ["sellar2", "restar2", "Añadir café"],
     ]);
     expect(filasDeCaja({ ...una, acciones: ["sellar"] })[0].restar).toBeNull();
   });
 
-  it("un cupón no suma: aplica el descuento; confirmar visita va aparte", () => {
+  it("un cupón no suma: aplica el descuento; «Confirmar visita» ya no sale", () => {
     const cupon = { tipo: "descuento", meta: 1, premio: "20%", acciones: ["canjear", "confirmar"] };
-    expect(filasDeCaja(cupon).map((f) => f.key)).toEqual(["canjear", "confirmar"]);
+    expect(filasDeCaja(cupon).map((f) => f.key)).toEqual(["canjear"]);
+    expect(filasDeCaja({ ...una, acciones: ["sellar", "confirmar"] }).map((f) => f.key)).toEqual(["sellar"]);
   });
 
   it("si la tienda no guarda premios, el recuadro solo ofrece darlo", () => {
@@ -41,15 +42,13 @@ describe("la vista de la caja", () => {
     expect(premiosDe(cliente, { ...una, caja: { guardarPremios: false } })[0].acciones.guardar).toBeNull();
   });
 
-  it("el manager la guarda limpia", () => {
-    expect(patchNegocio({ caja: { volverAlEscaner: true, x: 2 } }, []).patch.caja).toEqual({ ...normalizarCaja({}), volverAlEscaner: true });
+  it("el manager la guarda limpia: lo que ya no es una opción se cae", () => {
+    expect(patchNegocio({ caja: { sumarDos: true, volverAlEscaner: true, volverSinTocar: false, x: 2 } }, []).patch.caja).toEqual(normalizarCaja({}));
+    expect(Object.keys(OPCIONES_CAJA)).toEqual(["guardarPremios", "historial", "nombre", "grande"]);
   });
 
-  it("volver al escáner sin tocarla: apagado de partida, y se puede encender", () => {
-    expect(normalizarCaja({}).volverSinTocar).toBe(true);
-    expect(normalizarCaja({ volverSinTocar: false }).volverSinTocar).toBe(false);
-    expect(OPCIONES_CAJA.volverSinTocar.descripcion).toMatch(/30 segundos/);
-    expect(patchNegocio({ caja: { volverSinTocar: true } }, []).patch.caja.volverSinTocar).toBe(true);
-    expect(normalizarCaja({ volverSinTocar: "si" }).volverSinTocar).toBe(true);
+  it("la actividad de la ficha, apagada de partida", () => {
+    expect(normalizarCaja({}).historial).toBe(false);
+    expect(normalizarCaja({ historial: true }).historial).toBe(true);
   });
 });

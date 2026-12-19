@@ -4,8 +4,10 @@ import { EsqueletoGestion, PanelHueso } from "@/app/Esqueleto";
 export default function Cargando() {
   return (
     <EsqueletoGestion>
-      <div style={{ maxWidth: 640 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 20, alignItems: "start" }}>
         <PanelHueso lineas={3} />
+        <PanelHueso lineas={2} />
+        <PanelHueso lineas={4} />
       </div>
     </EsqueletoGestion>
   );

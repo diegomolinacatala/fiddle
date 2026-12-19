@@ -23,7 +23,6 @@ const QUE_HACE = {
   sellar: { label: "Sumar puntos", descripcion: "La fila de cada cartilla: tocarla suma uno." },
   restar: { label: "Quitar uno", descripcion: "El «−» pequeño a la izquierda de la fila, para corregir." },
   canjear: { label: "Dar premios", descripcion: "Con la cartilla llena sale el recuadro del premio. En un cupón, aplicar el descuento." },
-  confirmar: { label: "Confirmar visita", descripcion: "Apunta que vino sin tocar la cartilla (cuenta para los avisos)." },
 };
 
 const EJEMPLOS = [["medias", "A medias"], ["listo", "Con el premio listo"], ["guardado", "Con un premio guardado"]];
@@ -90,8 +89,7 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
 
   const accent = negocio.tema.accent;
   // Las opciones que no tienen sentido en esta tienda no se enseñan.
-  const opcionesVisibles = Object.entries(OPCIONES_CAJA).filter(([k]) =>
-    !(esCupon && ["sumarDos", "guardarPremios"].includes(k)) && !(k === "sumarDos" && !acciones.includes("sellar")));
+  const opcionesVisibles = Object.entries(OPCIONES_CAJA).filter(([k]) => !(esCupon && k === "guardarPremios"));
 
   return (
     <div style={capa} role="dialog" aria-modal="true" aria-label="Editar vista de caja">
@@ -99,7 +97,6 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
       <header style={barra}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ fontSize: 16 }}>Vista de la caja</strong>
-          <div style={{ fontSize: 12, color: C.suave }}>Lo que ve quien atiende al escanear una tarjeta. Pruébala a la derecha.</div>
         </div>
         <button type="button" onClick={salir} style={botonSecundario}>Cancelar</button>
         <button type="button" onClick={guardar} disabled={!cambiado || guardando} aria-busy={guardando || undefined}
@@ -114,13 +111,12 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
           <h2 style={h2}>Qué puede hacer</h2>
           {LISTA_ACCIONES.filter((a) => QUE_HACE[a.key]).filter((a) => !(esCupon && ["sellar", "restar"].includes(a.key))).map((a) => (
             <FilaInterruptor key={a.key} style={{ marginTop: 8 }} on={acciones.includes(a.key)} onClick={() => toggleAccion(a.key)} accent={accent}
-              titulo={esCupon && a.key === "canjear" ? "Aplicar el descuento" : QUE_HACE[a.key].label}
-              texto={QUE_HACE[a.key].descripcion} icono={a.icon} />
+              titulo={esCupon && a.key === "canjear" ? "Aplicar el descuento" : QUE_HACE[a.key].label} icono={a.icon} />
           ))}
 
           <h2 style={{ ...h2, marginTop: 22 }}>Cómo se ve</h2>
           {opcionesVisibles.map(([k, o]) => (
-            <FilaInterruptor key={k} style={{ marginTop: 8 }} on={caja[k]} onClick={() => toggleOpcion(k)} accent={accent} titulo={o.label} texto={o.descripcion} />
+            <FilaInterruptor key={k} style={{ marginTop: 8 }} on={caja[k]} onClick={() => toggleOpcion(k)} accent={accent} titulo={o.label} />
           ))}
         </section>
 
@@ -136,20 +132,18 @@ export default function EditorCaja({ negocio, slug, onCerrar, onGuardado }) {
             </div>
           )}
           <div style={telefono}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 14px" }}>
-              <span style={{ ...chipCodigo(accent), fontSize: 18, padding: "4px 10px" }}>ABC</span>
-              <div>
-                <div style={{ fontSize: 18, fontWeight: 600 }}>Marta</div>
-                <div style={{ fontSize: 13, color: C.suave }}>9 visitas{esCupon ? "" : " · 2 premios canjeados"}</div>
+            {/* Como la cabecera de la ficha (w/[serial]/page.js): con «Apuntar el nombre», el nombre es un campo. */}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "0 0 12px" }}>
+              <span aria-hidden style={{ color: C.suave, display: "inline-flex" }}><Icono nombre="volver" tam={18} /></span>
+              <span style={{ ...chipCodigo(accent), fontSize: 16, padding: "4px 9px" }}>ABC</span>
+              <div style={{ minWidth: 0, flex: 1, lineHeight: 1.25 }}>
+                <div style={{ fontSize: 16, fontWeight: 600, ...(caja.nombre ? { padding: "5px 9px", border: `1px solid ${C.bordeFuerte}`, borderRadius: 9, background: C.panel, color: C.tenue } : null) }}>{caja.nombre ? "Añadir nombre" : "9 visitas"}</div>
+                <div style={{ fontSize: 12, color: C.tenue, paddingLeft: caja.nombre ? 9 : 0 }}>{caja.nombre ? "9 visitas · " : ""}Último punto hace 12 min</div>
               </div>
             </div>
             {/* La caja de verdad, sin guardar: lo que se pulse aquí no le pasa a nadie. */}
             <TarjetaCaja key={`${vuelta}-${ejemplo}`} serial="ejemplo" inicial={cliente} negocio={borrador} demo />
-            <div style={{ ...botonSecundario, marginTop: 10, display: "flex", justifyContent: "center", gap: 8, alignItems: "center", opacity: 0.7 }}>
-              <Icono nombre="camara" tam={18} /> Escanear al siguiente
-            </div>
-            {caja.nombre && <div style={fantasma}>Nombre del cliente · Guardar</div>}
-            {caja.historial && <div style={fantasma}>Actividad reciente: Punto 5/8 · Punto 4/8 · …</div>}
+            {caja.historial && <div style={fantasma}>Actividad (plegada): al abrirla, cada punto con su fecha y hora</div>}
           </div>
         </section>
       </div>

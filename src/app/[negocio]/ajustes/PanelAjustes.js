@@ -7,7 +7,7 @@ import CambiarClave from "./CambiarClave";
 import Cobro from "./Cobro";
 import Bloque from "../Bloque";
 import { avanceDe } from "@/lib/primerosPasos";
-import { C, panel } from "@/app/ui";
+import { C, panel, etiqueta } from "@/app/ui";
 import { MESES_SIN_USO, legalCompleto } from "@/lib/legal";
 import { confirmar } from "@/app/Dialogo";
 import { confirmarTarjetas } from "../manager/confirmarTarjetas";
@@ -118,73 +118,67 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
     try { await navigator.clipboard.writeText(urlCaja); flash("Enlace de la caja copiado"); } catch { flash(urlCaja); }
   }
 
+  const delPlan = plan ? textoDelPlan(plan, slug) : null;
   return (
     <>
-
-        <section style={{ ...panel, maxWidth: 640, marginTop: 20, paddingTop: 6, paddingBottom: 6 }}>
+      {/* Cuatro grupos, cada uno con lo suyo. En cada fila, a la vista, CÓMO ESTÁ; el para
+          qué sirve va tras su (?) (app/Info.js). Antes era una sola columna de párrafos. */}
+      <div style={rejilla}>
+        <Grupo titulo="Tienda">
           {n.primerosPasos && <FilaPrimerosPasos slug={slug} negocio={n} accent={accent} />}
           <Bloque
             primero={!n.primerosPasos} data-recorrido="abierto" accent={accent} icono="reloj" titulo="«● Abierto hasta…» en la tarjeta"
-            resumen={!abiertoEnPlan
-              ? "No va en tu plan: la tarjeta no dice si estás abierto. Mira «Tu plan», más abajo."
-              : !n.horario
-              ? "Pon tu horario en Tienda y la tarjeta dirá si estás abierto."
-              : !enPase
-                ? "Apagado: la tarjeta no dice si estás abierto."
-                : reloj
-                  ? "En el iPhone, sobre los puntos; en Android, en los detalles y en la tarjeta web."
-                  : "En la tarjeta web ya sale. En Wallet, cuando el reloj de los avisos esté en marcha."}
+            ayuda={reloj
+              ? "La tarjeta dice si estás abierto y hasta qué hora. En el iPhone, sobre los puntos; en Android, en los detalles y en la tarjeta web."
+              : "La tarjeta dice si estás abierto y hasta qué hora. En la tarjeta web ya sale; en Wallet, cuando el reloj de los avisos esté en marcha."}
+            resumen={!abiertoEnPlan ? "No va en tu plan" : !n.horario ? "Falta tu horario (en Tienda)" : null}
             interruptor={{ on: abiertoEnPlan && Boolean(n.horario) && enPase, disabled: !abiertoEnPlan || !n.horario || guardandoEnPase, onClick: cambiarEnPase }}
           />
           <Bloque
             data-recorrido="pedir-nombre" accent={accent} icono="clientes" titulo="Pedir el nombre al escanear"
-            resumen="Un paso más antes de la Wallet, pero la caja sabe quién es cada uno. El nombre es para reconocerle en caja: no sale en su tarjeta y se guarda cifrado."
+            ayuda="Un paso más antes de la Wallet, pero la caja sabe quién es cada uno. El nombre no sale en su tarjeta y se guarda cifrado. Apagado, van directos a la Wallet."
             interruptor={{ on: pedirNombre, onClick: cambiarPedirNombre }}
           />
-          {plan && (
+        </Grupo>
+
+        {/* Plan y Privacidad comparten columna: sueltos, Privacidad caía sola a otra fila. */}
+        <div style={{ display: "grid", gap: 22, minWidth: 0 }}>
+        {plan && (
+          <Grupo titulo="Plan">
             <Bloque
-              id="plan" accent={accent} icono="estrella" titulo={plan.regaloHasta
-                ? `Tu plan: ${plan.nombre}, de regalo hasta el ${new Date(plan.regaloHasta).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`
-                : `Tu plan: ${plan.nombre}`}
-              resumen={textoDelPlan(plan, slug)}
+              primero id="plan" accent={accent} icono="estrella" titulo={plan.regaloHasta
+                ? `${plan.nombre}, de regalo hasta el ${new Date(plan.regaloHasta).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}`
+                : plan.nombre}
+              resumen={delPlan.resumen} ayuda={delPlan.ayuda}
               accion={plan.cobro ? null : mejoraDe(plan, n.nombre)}
               abierto={plan.cobro}
               children={plan.cobro && <Cobro slug={slug} plan={plan} />}
             />
-          )}
+          </Grupo>
+        )}
+
+        {/* Privacidad es de la cuenta, no de la tarjeta: por eso aquí y no en Tienda. */}
+        <Grupo titulo="Privacidad">
           <Bloque
-            accent={accent} icono="candado" titulo="Contraseña de la caja"
-            resumen={<>Usuario <strong style={{ color: C.texto }}>{usuarios.caja}</strong>. Si se va alguien o se pierde el móvil, cámbiala: la vieja deja de valer y ese móvil se queda fuera.</>}
-            accion={{ texto: "Cambiar contraseña", icono: "editar", onClick: cambiarClaveCaja }}
-            abierto={Boolean(claveCaja)}
-          >
-            {claveCaja && <ClaveNueva accesos={[claveCaja]} onCerrar={() => setClaveCaja(null)} />}
-          </Bloque>
-          <Bloque
-            accent={accent} icono="movil" titulo="La caja en otro móvil"
-            resumen={<>Ábrelo en el móvil del mostrador y entra con el usuario de la caja: <span style={{ wordBreak: "break-all" }}>{urlCaja}</span></>}
-            accion={{ texto: "Copiar enlace", icono: "copiar", onClick: copiarCaja }}
+            primero accent={accent} icono="candado" titulo="Los datos de tus clientes"
+            falta={!legalCompleto(n.legal)}
+            resumen={legalCompleto(n.legal)
+              ? (n.legal.email ? `Contacto en el aviso: ${n.legal.email}` : "Tus datos legales están en el aviso")
+              : "Faltan tus datos legales (razón social, NIF y email): se ponen con el contrato"}
+            ayuda={`Guardamos sus puntos, premios e historial de visitas${n.pedirNombre ? ", su nombre" : ""} y las notas que apuntes, con el nombre y las notas cifrados. Una tarjeta sin uso en ${MESES_SIN_USO} meses se borra sola. Cada cliente puede dejar las promos, descargar sus datos o borrar su tarjeta desde ella.`}
+            accion={{ texto: "Ver el aviso", icono: "nota", onClick: () => window.open(`/privacidad?b=${slug}`, "_blank", "noopener") }}
           />
-          {/* Privacidad es de la cuenta, no de la tarjeta: por eso aquí y no en Tienda. */}
+        </Grupo>
+        </div>
+
+        <Grupo titulo="Accesos">
           <Bloque
-            accent={accent} icono="candado" titulo="Privacidad de tus clientes"
-            resumen={<>
-              Guardamos sus puntos, premios e historial de visitas{n.pedirNombre ? ", su nombre" : ""} y las notas que apuntes, con el nombre y las notas cifrados.
-              {" "}Una tarjeta sin uso en {MESES_SIN_USO} meses se borra sola. Cada cliente puede dejar las promos, descargar sus datos o borrar su tarjeta desde ella.
-              {" "}{legalCompleto(n.legal)
-                ? <>Tus datos legales están en el aviso{n.legal.email ? <> (contacto: {n.legal.email})</> : null}.</>
-                : <span style={{ color: C.mal }}>Faltan tus datos legales (razón social, NIF y email) en el aviso: se ponen con el contrato.</span>}
-            </>}
-            accion={{ texto: "Ver el aviso de privacidad", icono: "nota", onClick: () => window.open(`/privacidad?b=${slug}`, "_blank", "noopener") }}
-          />
-          <Bloque
-            accent={accent} icono="puerta" titulo="Tu acceso"
-            resumen={esAdmin
-              ? "Has entrado como administrador de fiddle."
-              : <>{usuarios.manager.includes("@") ? "Entras con" : "Usuario"} <strong style={{ color: C.texto }}>{usuarios.manager}</strong>. Si cambias tu contraseña, aquí sigues dentro; en los demás dispositivos habrá que volver a entrar.</>}
+            primero accent={accent} icono="puerta" titulo="Tu contraseña"
+            resumen={esAdmin ? "Has entrado como administrador de fiddle" : <strong style={{ color: C.texto, fontWeight: 600, wordBreak: "break-all" }}>{usuarios.manager}</strong>}
+            ayuda={esAdmin ? null : "Al cambiarla, aquí sigues dentro; en los demás dispositivos habrá que volver a entrar."}
             abierto={cambiandoClave}
             accion={esAdmin ? null : {
-              texto: cambiandoClave ? "Cerrar" : "Cambiar mi contraseña",
+              texto: cambiandoClave ? "Cerrar" : "Cambiar",
               icono: cambiandoClave ? "cerrar" : "editar",
               onClick: () => setCambiandoClave((v) => !v),
             }}
@@ -195,14 +189,40 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             />
           </Bloque>
           <Bloque
-            accent={accent} icono="movil" titulo="Sesiones abiertas"
-            resumen="Si te dejaste la sesión abierta en un ordenador que no es tuyo o se perdió un móvil, ciérralas todas a la vez (la caja también). Las contraseñas no cambian."
-            accion={{ texto: "Cerrar todas las sesiones", icono: "cerrar", onClick: cerrarSesiones }}
+            accent={accent} icono="candado" titulo="Contraseña de la caja"
+            resumen={<strong style={{ color: C.texto, fontWeight: 600 }}>{usuarios.caja}</strong>}
+            ayuda="Si se va alguien o se pierde el móvil, cámbiala: la vieja deja de valer y ese móvil se queda fuera."
+            accion={{ texto: "Cambiar", icono: "editar", onClick: cambiarClaveCaja }}
+            abierto={Boolean(claveCaja)}
+          >
+            {claveCaja && <ClaveNueva accesos={[claveCaja]} onCerrar={() => setClaveCaja(null)} />}
+          </Bloque>
+          <Bloque
+            accent={accent} icono="movil" titulo="La caja en otro móvil"
+            resumen={<span style={{ wordBreak: "break-all" }}>{urlCaja}</span>}
+            ayuda="Abre este enlace en el móvil del mostrador y entra con el usuario de la caja."
+            accion={{ texto: "Copiar enlace", icono: "copiar", onClick: copiarCaja }}
           />
-        </section>
+          <Bloque
+            accent={accent} icono="cerrar" titulo="Cerrar todas las sesiones"
+            ayuda="Para un ordenador ajeno donde se quedó abierta o un móvil perdido: salen todos a la vez, la caja también. Las contraseñas no cambian y aquí sigues dentro."
+            accion={{ texto: "Cerrarlas", icono: "cerrar", onClick: cerrarSesiones }}
+          />
+        </Grupo>
+      </div>
 
-        {msg && <div role="status" style={toast}>{msg}</div>}
+      {msg && <div role="status" style={toast}>{msg}</div>}
     </>
+  );
+}
+
+/** Un grupo de Ajustes: su nombre encima, pequeño, y sus filas en un panel. */
+function Grupo({ titulo, children }) {
+  return (
+    <section style={{ minWidth: 0 }}>
+      <h2 style={{ ...etiqueta, margin: "0 0 8px 4px" }}>{titulo}</h2>
+      <div style={{ ...panel, paddingTop: 6, paddingBottom: 6 }}>{children}</div>
+    </section>
   );
 }
 
@@ -228,19 +248,23 @@ function mejoraDe(plan, tienda) {
 // proveedor de correo lo sabemos nosotros, no el dueño: a él le basta saber que se
 // les escribirá.
 function textoDelPlan({ id, nombre, cupo, esperan, faltan }, slug) {
-  const noLleva = faltan.length ? ` No lleva: ${listaDe(faltan)}${id === "basico" ? "; van en Pro" : ""}.` : "";
-  if (!cupo) return faltan.length ? `Tarjetas sin límite.${noLleva}` : "Tarjetas sin límite y todo incluido.";
+  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "basico" ? " (van en Pro)" : ""}.` : null;
+  if (!cupo) return { resumen: faltan.length ? "Tarjetas sin límite" : "Tarjetas sin límite y todo incluido", ayuda: noLleva };
   // Las que lleva ruedan desde las que vio aquí la última vez (app/useVisto.js).
-  const cuenta = <><NumeroVisto id={`${slug}:emitidas`} valor={cupo.emitidas} /> de {cupo.max.toLocaleString("es")} tarjetas en uso.</>;
-  const nota = " Las que nadie guardó ni usó no cuentan; las que ya tienen siguen funcionando siempre.";
-  const lista = esperan > 0
-    ? ` Hay ${esperan} ${esperan === 1 ? "persona" : "personas"} en la lista de espera: les llega su tarjeta por correo en cuanto pases a un plan de pago.`
-    : "";
-  if (cupo.estado === "cerrado" || cupo.estado === "lleno") {
-    return <><span style={{ color: C.mal }}>{cuenta} Has llegado al límite:</span> quien escanea ahora deja su correo y le mandamos la tarjeta cuando pases a un plan de pago.{lista}{nota}</>;
-  }
-  if (cupo.estado === "cerca") return <><span style={{ color: C.mal }}>{cuenta}</span> Te queda poco para el límite del plan {nombre}.{lista}{nota}</>;
-  return <>{cuenta} {faltan.length ? `El plan ${nombre} llega hasta ese límite.${noLleva}` : `El plan ${nombre} lleva todo, hasta ese límite.`}{lista}{nota}</>;
+  const cuenta = <><NumeroVisto id={`${slug}:emitidas`} valor={cupo.emitidas} /> de {cupo.max.toLocaleString("es")} tarjetas en uso</>;
+  const lista = esperan > 0 ? `${esperan} en lista de espera` : null;
+  const lleno = cupo.estado === "cerrado" || cupo.estado === "lleno";
+  const ayuda = [
+    lleno ? "Has llegado al límite: quien escanea ahora deja su correo y le mandamos la tarjeta cuando pases a un plan de pago." : null,
+    esperan > 0 && !lleno ? "A los de la lista de espera les llega su tarjeta por correo en cuanto pases a un plan de pago." : null,
+    "Las tarjetas que nadie guardó ni usó no cuentan; las que ya tienen siguen funcionando siempre.",
+    noLleva,
+  ].filter(Boolean).join(" ");
+  const rojo = lleno || cupo.estado === "cerca";
+  return {
+    resumen: <><span style={rojo ? { color: C.mal, fontWeight: 600 } : null}>{cuenta}{lleno ? " · límite alcanzado" : cupo.estado === "cerca" ? " · casi en el límite" : ""}</span>{lista ? ` · ${lista}` : ""}</>,
+    ayuda,
+  };
 }
 
 /** «a, b y c», en minúscula salvo lo que va entre comillas. */
@@ -249,6 +273,9 @@ const listaDe = (nombres) => {
   return n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n.at(-1)}` : n[0];
 };
 
+const rejilla = {
+  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: "22px 20px", marginTop: 20, alignItems: "start",
+};
 const toast = {
   position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
   background: C.toastFondo, color: C.toastTexto, padding: "10px 18px", borderRadius: 10,
@@ -258,13 +285,11 @@ const toast = {
 /** Los primeros pasos de una tienda nueva (lib/primerosPasos.js): cuánto lleva y volver a ellos. */
 function FilaPrimerosPasos({ slug, negocio, accent }) {
   const a = avanceDe(negocio);
-  const resumen = a.terminado
-    ? "Hechos los cinco. Puedes repasarlos cuando quieras."
-    : `${a.hechos.length} de ${a.total} hechos.${a.oculto ? " El aviso de Tienda está oculto: siguen aquí." : ""}`;
+  const resumen = a.terminado ? "Hechos" : `${a.hechos.length} de ${a.total} hechos`;
   return (
     <Bloque
       primero accent={accent} icono="brote" titulo="Primeros pasos" resumen={resumen}
-      accion={{ texto: a.terminado ? "Repasarlos" : "Seguir con ellos", icono: "adelante", onClick: () => { window.location.href = `/${slug}/primeros-pasos${a.siguiente ? `#${a.siguiente}` : "#tarjeta"}`; } }}
+      accion={{ texto: a.terminado ? "Repasarlos" : "Seguir", icono: "adelante", onClick: () => { window.location.href = `/${slug}/primeros-pasos${a.siguiente ? `#${a.siguiente}` : "#tarjeta"}`; } }}
     />
   );
 }

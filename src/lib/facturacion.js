@@ -67,6 +67,7 @@ export async function contratar(stripe, slug, cliente, opcion, retorno = origen(
     automatic_tax: { enabled: true }, billing_address_collection: "required",
     customer_update: { address: "auto", name: "auto" }, tax_id_collection: { enabled: true },
     metadata: { tienda: slug, opcion, precio }, subscription_data: { metadata: { tienda: slug } },
+    custom_text: { submit: { message: `Al pagar aceptas las [condiciones de fiddle](${retorno}/condiciones).` } },
     success_url: volver + "?cobro=volver#plan", cancel_url: volver + "#plan",
   }, { idempotencyKey: clave });
   return sesion.url;

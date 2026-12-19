@@ -10,6 +10,8 @@
 
 const TRAZOS = {
   mas: <path d="M12 5v14M5 12h14" />,
+  // «Aquí hay algo nuevo» (app/Novedad.js): dos destellos, el grande y el pequeño.
+  destello: <path d="M10.5 3.5l1.9 4.9 4.9 1.9-4.9 1.9-1.9 4.9-1.9-4.9-4.9-1.9 4.9-1.9zM18 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" />,
   menos: <path d="M5 12h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   regalo: (

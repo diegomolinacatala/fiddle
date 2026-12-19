@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Icono from "@/app/Icono";
 import { C, botonSecundario } from "@/app/ui";
 import { serialDeQr } from "@/lib/url";
+import { crearCamaraCaja } from "@/lib/camaraCaja";
 
 // ============================================================================
 // ESCÁNER DE LA CAJA
@@ -40,15 +41,25 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   const bucleRef = useRef(null);
   const detectorRef = useRef(null);
   const jsQRRef = useRef(null);
+  const aperturaManual = useRef(false);
   const [activo, setActivo] = useState(false);
   const [linterna, setLinterna] = useState(null); // null = la cámara no tiene
   const [error, setError] = useState(null);
   const [ajeno, setAjeno] = useState(false);
 
-  function parar() {
+  const [camara] = useState(() => crearCamaraCaja({
+    pedir: () => navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    }),
+    preparar, limpiar, fallo,
+  }));
+  const { abrir: empezar, parar } = camara;
+
+  function limpiar() {
     cancelAnimationFrame(bucleRef.current);
     bucleRef.current = null;
-    streamRef.current?.getTracks().forEach((t) => t.stop());
+    if (videoRef.current) videoRef.current.srcObject = null;
     streamRef.current = null;
     setActivo(false);
     setLinterna(null);
@@ -86,43 +97,41 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
     return jsQRRef.current(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" })?.data || null;
   }
 
-  function bucle() {
+  function bucle(vigente) {
     bucleRef.current = requestAnimationFrame(async () => {
-      if (!streamRef.current) return;
+      if (!vigente()) return;
       try {
         const texto = await leerFotograma();
-        if (texto && leido(texto)) return;
+        if (vigente() && texto && leido(texto)) return;
       } catch {
         // Un fotograma que no se pudo leer no es un error: se prueba con el siguiente.
       }
-      if (streamRef.current) bucle();
+      if (vigente()) bucle(vigente);
     });
   }
 
-  async function empezar() {
+  async function preparar(stream, vigente) {
     setError(null);
     setAjeno(false);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      detectorRef.current = await crearDetector();
-      const v = videoRef.current;
-      v.srcObject = stream;
-      v.setAttribute("playsinline", "true");
-      await v.play();
-      setActivo(true);
-      const pista = stream.getVideoTracks()[0];
-      if (pista?.getCapabilities?.().torch) setLinterna(false);
-      bucle();
-    } catch (e) {
-      parar();
-      setError(e?.name === "NotAllowedError"
+    const detector = await crearDetector();
+    if (!vigente()) return;
+    streamRef.current = stream;
+    detectorRef.current = detector;
+    const v = videoRef.current;
+    v.srcObject = stream;
+    v.setAttribute("playsinline", "true");
+    await v.play();
+    if (!vigente()) return;
+    setActivo(true);
+    const pista = stream.getVideoTracks()[0];
+    if (pista?.getCapabilities?.().torch) setLinterna(false);
+    bucle(vigente);
+  }
+
+  function fallo(e) {
+    setError(e?.name === "NotAllowedError"
         ? "Sin permiso para la cámara. Dáselo en los ajustes del navegador para esta web."
         : "No se pudo abrir la cámara. Comprueba que ninguna otra app la está usando.");
-    }
   }
 
   async function alternarLinterna() {
@@ -139,16 +148,33 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   // Volviendo de atender a un cliente (?escanear=1): si ya hay permiso, la
   // cámara se abre sola y el siguiente de la cola no espera.
   useEffect(() => {
-    let vivo = true;
+    let autoPendiente = true;
+    function ocultar() {
+      camara.suspender();
+    }
+    function mostrar() {
+      if (document.hidden) return ocultar();
+      camara.volver();
+    }
+    document.addEventListener("visibilitychange", mostrar);
+    window.addEventListener("pagehide", ocultar);
+    window.addEventListener("pageshow", mostrar);
     const auto = autoabrir || new URLSearchParams(window.location.search).get("escanear") === "1";
     if (auto && navigator.permissions?.query) {
       navigator.permissions.query({ name: "camera" })
-        .then((p) => { if (vivo && p.state === "granted") empezar(); })
+        .then((p) => {
+          if (autoPendiente && !aperturaManual.current && !document.hidden && p.state === "granted") empezar();
+        })
         .catch(() => {});
     }
-    return () => { vivo = false; parar(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => {
+      autoPendiente = false;
+      document.removeEventListener("visibilitychange", mostrar);
+      window.removeEventListener("pagehide", ocultar);
+      window.removeEventListener("pageshow", mostrar);
+      parar();
+    };
+  }, [camara, empezar, parar]);
 
   useEffect(() => {
     if (!ajeno) return;
@@ -159,8 +185,8 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   return (
     <div>
       {!activo && (
-        <button onClick={empezar} style={{ ...botonEscanear, background: accent }}>
-          <Icono nombre="camara" tam={22} />
+        <button onClick={() => { aperturaManual.current = true; empezar(); }} style={{ ...botonEscanear, background: accent }}>
+          <span style={circulo}><Icono nombre="camara" tam={44} grosor={1.8} /></span>
           Escanear tarjeta
         </button>
       )}
@@ -192,10 +218,16 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   );
 }
 
+// Lo único que se hace en esta pantalla casi siempre: que se acierte sin mirar.
 const botonEscanear = {
-  width: "100%", minHeight: 58, padding: "0 1rem", borderRadius: 14, border: 0, color: "#fff",
-  fontWeight: 650, fontSize: "1.08rem", cursor: "pointer",
-  display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
+  width: "100%", minHeight: "clamp(240px, calc(100dvh - 380px), 520px)", padding: "1.5rem 1rem", borderRadius: 28, border: 0, color: "#fff",
+  fontWeight: 700, fontSize: "1.35rem", letterSpacing: "-0.01em", cursor: "pointer",
+  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16,
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px rgba(0,0,0,.18)",
+};
+const circulo = {
+  width: 92, height: 92, borderRadius: "50%", background: "rgba(255,255,255,.18)",
+  display: "flex", alignItems: "center", justifyContent: "center",
 };
 const fila = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8 };
 const video = { width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 16, background: "#000", display: "block" };
@@ -204,7 +236,9 @@ const esquina = (donde) => ({
   position: "absolute", width: 34, height: 34, borderColor: "#fff", borderStyle: "solid", borderWidth: 0,
   ...(donde[0] === "t" ? { top: 0, borderTopWidth: 4 } : { bottom: 0, borderBottomWidth: 4 }),
   ...(donde[1] === "l" ? { left: 0, borderLeftWidth: 4 } : { right: 0, borderRightWidth: 4 }),
-  borderRadius: { tl: "14px 0 0 0", tr: "0 14px 0 0", bl: "0 0 0 14px", br: "0 0 14px 0" }[donde],
+  // 16 y no 14: el vidrio (EstiloModerno) vuelve panel todo lo que lleve «border-radius: 14px»,
+  // y la esquina de arriba a la izquierda (la única que EMPIEZA por 14px) salía distinta.
+  borderRadius: { tl: "16px 0 0 0", tr: "0 16px 0 0", bl: "0 0 0 16px", br: "0 0 16px 0" }[donde],
 });
 const pista = {
   position: "absolute", left: 12, right: 12, bottom: 14, textAlign: "center", color: "#fff", fontSize: 14,

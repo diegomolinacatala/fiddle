@@ -22,10 +22,10 @@ import { C, botonSecundario } from "@/app/ui";
 
 export const RECORRIDOS = {
   manager: [
-    { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar tarjeta» tocas cualquier parte de ella (logo, colores, puntos, premio) y la cambias. Al guardar, cambia en todos los teléfonos." },
+    { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar» cambias sus premios, cómo se cuentan los puntos, los colores y el logo. Al guardar, cambia en todos los teléfonos." },
     { ancla: "botones-caja", titulo: "Lo que puede hacer la caja", texto: "Lo que ve quien atiende al escanear una tarjeta. En «Editar vista de caja» eliges sus botones y lo pruebas antes de guardar." },
     { ancla: "ubicacion", titulo: "Dónde está la tienda", texto: "«Elegir en el mapa» y pon el punto en tu puerta. Cuando un cliente pase cerca, el iPhone le saca la tarjeta en la pantalla de bloqueo." },
-    { ancla: "vista-previa", titulo: "Así la ve el cliente", texto: "La tarjeta tal cual sale en el móvil, en Apple y en Google. Escribe el código de un cliente para ver la suya." },
+    { ancla: "vista-previa", titulo: "Así la ve el cliente", texto: "Así queda la tarjeta en Apple y Google. Para ver una tarjeta concreta, busca su código en Clientes y abre «Ver tarjeta» en su ficha." },
     { ancla: "horario", titulo: "Cuándo abres", texto: "Tu horario y los festivos. Los avisos a una hora se eligen dentro de él, y la tarjeta web dice si estás abierto." },
     { ancla: "tag", titulo: "El tag y el QR del mostrador", texto: "Quien lo toque o lo escanee se lleva su tarjeta. Graba el tag desde aquí o imprime el QR." },
     { ancla: "pedir-nombre", titulo: "¿Pedir el nombre?", texto: "Apagado, el cliente va directo a la Wallet. Encendido, escribe su nombre antes: un paso más, pero la caja sabe quién es." },
@@ -37,11 +37,10 @@ export const RECORRIDOS = {
   ],
   caja: [
     { ancla: "escanear", titulo: "Escanea la tarjeta", texto: "El cliente enseña su tarjeta en el móvil y apuntas al QR. Se abre su ficha con los botones para sumar puntos." },
-    { ancla: "codigo", titulo: "Si el QR no se lee", texto: "Debajo del QR hay un código de 3 letras. Escríbelo aquí y abre la misma ficha." },
-    { ancla: "clientes", titulo: "Hoy en la caja", texto: "Los que han pasado hoy, el último arriba. Toca uno para volver a abrir su ficha sin escanear." },
+    { ancla: "codigo", titulo: "Si el QR no se lee", texto: "Debajo del QR hay un código de 3 letras. Escríbelo aquí y toca «Abrir»: es la misma ficha." },
+    { ancla: "ajustes-rapidos", titulo: "Ajustes de este móvil", texto: "«Volver solo» devuelve la ficha al escáner a los 30 segundos sin tocarla, para que nadie sume al cliente anterior. Y el modo oscuro." },
     { ancla: "hoy", titulo: "Lo tuyo de hoy", texto: "Los puntos, clientes y premios que llevas hoy. Solo lo tuyo: cada punto se apunta a quien atiende." },
     { ancla: "cambiar-quien", titulo: "El relevo", texto: "Si coges el móvil de otra persona, toca «Cambiar» y elige tu nombre. Se pregunta solo una vez al día en cada móvil." },
-    { ancla: "ayuda", titulo: "¿Otra vez?", texto: "Este botón vuelve a enseñar el recorrido cuando quieras." },
   ],
 };
 

@@ -118,7 +118,7 @@ describe("la dirección de la web", () => {
   });
 
   it("solo la web pública salta a www: la caja, los pases y las tiendas, no", () => {
-    for (const r of ["/home", "/home/tarjeta", "/home/guia", "/alta", "/privacidad", "/llms.txt", "/sitemap.xml", "/robots.txt"]) expect(esRutaWeb(r), r).toBe(true);
+    for (const r of ["/home", "/home/tarjeta", "/home/guia", "/alta", "/privacidad", "/condiciones", "/llms.txt", "/sitemap.xml", "/robots.txt"]) expect(esRutaWeb(r), r).toBe(true);
     for (const r of ["/", "/login", "/admin", "/p/abc", "/w/abc", "/api/tap", "/api/pase/abc", "/delicanteria", "/delicanteria/caja"]) expect(esRutaWeb(r), r).toBe(false);
   });
 

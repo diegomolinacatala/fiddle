@@ -66,6 +66,7 @@ const PUBLICAS = [
   /^\/alta$/, // el alta sola de una cafetería (lib/alta.js)
   /^\/login$/,
   /^\/privacidad$/,
+  /^\/condiciones$/,
   /^\/invitacion$/,
   /^\/api\/invitacion$/,
   /^\/recuperar$/,

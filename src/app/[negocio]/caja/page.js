@@ -5,7 +5,7 @@ import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
 import { negocioDelPersonal } from "@/lib/tarjeta";
 import { empleadosActivos, plantillaDeCaja } from "@/lib/plantilla";
-import { recorridoVisto } from "@/lib/tutorial";
+import { vistoDe } from "@/lib/tutorial";
 import ErrorDatos from "@/app/ErrorDatos";
 import { contarTarjetas } from "@/lib/store";
 import { cupoDe, cupoALaVista } from "@/lib/planes";
@@ -24,13 +24,13 @@ export default async function Page({ params }) {
   // (cambiaron la contraseña de la caja) vuelve a entrar, como hacía el 401 de antes.
   const sesion = await sesionDePeticion();
   if (!puedeAcceder(sesion, slug, "caja")) redirect(`/login?b=${slug}&next=/${slug}/caja`);
-  // «Hoy en la caja» lleva nombres de clientes: el admin queda apuntado (docs/RGPD.md, 6.9).
+  // La caja abre fichas de clientes: el admin queda apuntado (docs/RGPD.md, 6.9).
   await apuntarEntradaAdmin(sesion, slug, "Caja");
 
   let n;
   let visto;
   try {
-    [n, visto] = await Promise.all([negocioDePeticion(slug), recorridoVisto(sesion, "caja")]);
+    [n, visto] = await Promise.all([negocioDePeticion(slug), vistoDe(sesion, "caja")]);
   } catch (e) {
     console.error(`[caja ${slug}] no se pudo leer la base de datos:`, e);
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "negocios")} />;
@@ -42,5 +42,5 @@ export default async function Page({ params }) {
   // (`cupoALaVista`). Solo se cuenta con límite; si contar falla, no sale.
   const emitidas = n.cupo ? await contarTarjetas(slug).catch(() => null) : null;
   const cupo = emitidas === null ? null : cupoALaVista(cupoDe(n, emitidas));
-  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto} cupo={cupo?.visible ? cupo : null} />;
+  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={visto.novedad} destello={visto.destello} cupo={cupo?.visible ? cupo : null} />;
 }

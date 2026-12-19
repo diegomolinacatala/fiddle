@@ -1,23 +1,63 @@
 # Avisos automáticos
 
-Mensajes que la tienda deja programados y salen solos: *"a quien lleva 21 días sin
-venir, a las 12:00, mándale «…»"*. El manager los ve, enciende, apaga y cambia en
-**Avisos → Automáticos** sin tocar código: a quién, cuántos días, a qué hora, qué
-días y qué dice.
+**Desde el 18-12-2026, Avisos → Automáticos son metas** ([`src/lib/metasAvisos.js`](../src/lib/metasAvisos.js)):
+lo que el dueño quiere conseguir, cada una dicha en una frase y con UN interruptor.
 
-**Desde el 04-10-2026, Automáticos y Programados están apagados por tienda** salvo
-que el admin los encienda (`avisosAvanzados`, en `/admin/<slug>`). Apagados, ni se ven
-sus pestañas ni sale ninguna regla, tampoco a mano; las reglas se guardan tal cual.
-Lo que cubre el día a día es **Avisos → Enviar**: ahora, o «Enviar a las…» hoy (hasta
-el último cierre) o mañana por la mañana (de la apertura al primer cierre). Lo
-programado así lo manda el mismo reloj de abajo ([`src/lib/envios.js`](../src/lib/envios.js),
-[`src/lib/campanas.js`](../src/lib/campanas.js)).
+| Meta | A quién |
+|---|---|
+| Que recojan sus premios | tiene un premio esperando y lleva 3 días sin venir |
+| Que completen la cartilla | le falta un punto y ya tarda lo que suele en volver (al menos 2 días) |
+| Que vuelvan una segunda vez | vino una vez y en una semana no ha vuelto |
+| Recuperar a quien deja de venir | ha venido 2 veces o más y lleva más de 2,5 veces lo que suele tardar, nunca antes de 3 semanas ni pasados 4 meses |
 
-**Todo empieza apagado.** Con el admin dándoles paso, salen solos solo si se cumplen
-las tres: la tienda encendió el interruptor de arriba (`avisosActivos`), ese aviso está
-encendido (`activa`) y la tienda tiene horario. Una tienda que nunca entra no manda
-nada: avisar a sus clientes es algo que elige, no algo que le llega con un despliegue.
-«Enviar ahora» de una regla funciona sin `avisosActivos`, porque lo pide el manager.
+Lo demás lo pone fiddle y no se ofrece en la pantalla:
+
+- **Cuándo**: a cada cliente, una hora antes de la hora a la que suele venir
+  ([`src/lib/horaDeAviso.js`](../src/lib/horaDeAviso.js)). Su hora es la mediana de sus
+  visitas (con 3 o más). Sin costumbre propia, la de los clientes de su mismo estado del
+  CRM (si hay al menos 5 con hora). Sin eso, un rato tranquilo de la tienda (la hora con
+  menos gente de entre las que tienen movimiento: a quien aún no tiene costumbre se le
+  invita cuando hay sitio, no a la hora punta). Sin historial, a las 11. Siempre con la
+  tienda abierta: antes de abrir, al abrir; después del cierre, ese día no.
+- **Qué día**: si alguien viene siempre los mismos días de la semana, uno de esos días
+  (`diasHabituales`). Solo si los números lo sostienen: 6 visitas o más, sus días (los que
+  repite) se llevan al menos el 80 % de las visitas, dejan fuera al menos dos días que la
+  tienda abre, y que cayeran ahí por azar (binomial) es menos de un 1 %. Si no, cualquier
+  día que abra.
+- **Cuánto**: una vez por ausencia (hasta que vuelve a pasar por caja), la pausa de una
+  semana entre avisos (compartida con lo de a mano) y como mucho uno al día.
+- **Orden**: si alguien encaja en dos, le llega la de arriba de la tabla.
+- **Qué dice**: nuestro texto. El dueño puede cambiarlo (el lápiz) y volver al nuestro.
+
+Por dentro, una meta es una regla más (`reglasDeMetas`) con `horaPropia`: va por el mismo
+motor, deja su envío en `campanas` con `grupo = "auto:meta-<clave>"` y pasa por los
+mismos topes. Se guarda en `negocios.config.metasAvisos` (`{clave: {activa, texto}}`).
+Todas apagadas de partida.
+
+**Una tienda que ya avisaba sigue igual** (`metasDeConfig`): mientras no haya guardado sus
+metas, cada regla de partida encendida (`premio-pendiente`, `a-un-paso`, `segunda-visita`,
+`te-echamos-de-menos`, con el interruptor de las reglas encendido) cuenta como su meta
+encendida, con su texto, y no sale además como regla. La primera vez que se guarda algo de
+Avisos, las metas quedan guardadas así y esas reglas, apagadas. Cambia lo que fiddle pone
+(la hora de cada cliente; «a un paso» solo a quien ya tarda; «te echamos de menos» con la
+regla de Recuperar), no qué tiene encendido.
+
+**Las reglas a medida** (lo de antes: Automáticas y Programadas) siguen, escondidas tras el
+enlace «Reglas a medida» al pie de Automáticos, para el dueño que quiera algo muy concreto.
+Llevan su propio interruptor (`avisosActivos`) y salen después de las metas. Lo que sigue
+en este documento («Cómo decide», «Añadir un tipo de aviso», «Programados») es de ellas.
+
+**Lo que deja usar todo esto es el plan** (`conAvisosAutomaticos`, función
+`avisosAvanzados`). Hasta el 18-12-2026 también hacía falta que el admin lo encendiera
+por tienda; ya no. **Enviar** (ahora, o «Enviar a las…» hoy hasta el último cierre o
+mañana por la mañana) va aparte, con las promociones y los grupos de su plan
+([`src/lib/envios.js`](../src/lib/envios.js), [`src/lib/campanas.js`](../src/lib/campanas.js)).
+
+**Todo empieza apagado.** Una meta sale solo con su interruptor, horario y la tienda
+abierta. Una regla a medida, con el interruptor de las reglas (`avisosActivos`), la regla
+encendida (`activa`) y horario. Una tienda que nunca entra no manda nada: avisar a sus
+clientes es algo que elige, no algo que le llega con un despliegue. «Enviar ahora» de una
+regla a medida funciona sin `avisosActivos`, porque lo pide el manager.
 
 Código: [`src/lib/automatizaciones.js`](../src/lib/automatizaciones.js) (las reglas,
 funciones puras), [`src/lib/horario.js`](../src/lib/horario.js) (cuándo abre la
@@ -88,7 +128,8 @@ Devuelve qué mandó cada tienda. En **Avisos → Automáticos** pasa a verde:
 
 ## Cómo decide
 
-Cada 15 minutos, por tienda, el motor:
+Cada 15 minutos, por tienda, el motor (las metas van primero, cada cliente a su hora;
+lo de abajo es de las reglas a medida):
 
 1. **Quita los mensajes de un solo día que ya pasaron** (reglas con *"Quitarlo de la
    tarjeta al cerrar"*, como la promo de la racha): al cerrar, fuera. Solo a quien
@@ -128,16 +169,17 @@ tarjeta pone…"*), y al sumar la visita se quita del pase, como siempre.
 
 | Qué | Dónde |
 |---|---|
-| Las reglas de una tienda | `negocios.config.automatizaciones` (lista) |
+| Las metas de una tienda | `negocios.config.metasAvisos` (`{clave: {activa, texto}}`) |
+| Las reglas a medida | `negocios.config.automatizaciones` (lista) |
 | La pausa entre avisos | `negocios.config.pausaAvisos` (días) |
 | El horario | `negocios.config.horario` = `{ zona, semana[7], cerrados[] }`; cada día, null o uno o dos tramos `{abre, cierra}` (horario partido) |
 | Lo último que el reloj empujó al pase | `negocios.config.estadoPase` ("Abierto hasta las 14:00") |
 | Lo enviado | tabla `campanas`, `grupo = "auto:<id>"` |
 | El latido del reloj | tabla `intentos`, `clave = "reloj:avisos"` |
 
-Una tienda que nunca ha tocado sus avisos usa los de su semilla (La Delicantería,
-en [`negocios.js`](../src/lib/negocios.js)) o, si no tiene, los `PLANTILLAS` de
-`automatizaciones.js`. En cuanto el manager guarda algo, manda lo guardado.
+Una tienda que nunca ha tocado sus reglas a medida usa las de su semilla (La Delicantería,
+en [`negocios.js`](../src/lib/negocios.js)) o, si no tiene, ninguna (desde el 18-12-2026:
+lo de partida son las metas). En cuanto el manager guarda algo, manda lo guardado.
 
 ## Añadir un tipo de aviso nuevo
 
@@ -189,3 +231,11 @@ confirmarlo con ellos** (horario y festivos se cambian en **Tienda → Horario**
 
 **La racha promete una cookie gratis.** Es la única que da algo que no está ya en su
 tarjeta: confirmad con la tienda el regalo (o cambiad el texto) antes de encenderla.
+
+## Objetivos y seguimiento
+
+Antes de desplegar, aplicar en Supabase el bloque de `schema.sql` que añade `campanas.objetivo`, `campanas.hasta`, `clientes.ultima_reserva_promo` y la función `reservar_promociones` con sus permisos. Las filas antiguas y los automáticos sin objetivo usan 14 días. Los envíos programados calculan el final al salir. El plazo no cambia la caducidad del mensaje.
+
+El envío manual, el programado y las reglas reservan las tarjetas antes de avisar. Solo se envía a las que devuelve la base. Si la reserva falla se detiene el envío. Si falla después, se respeta la pausa porque el aviso pudo llegar. La promoción general puede seguir viéndose al actualizar la tarjeta. En la demo con ficheros, la cola solo coordina peticiones del mismo proceso.
+
+Cada visita se asocia al último envío anterior a esa tarjeta, dentro de plazo. La cifra cuenta tarjetas únicas del grupo destinatario, sin confirmar lecturas ni demostrar causalidad.

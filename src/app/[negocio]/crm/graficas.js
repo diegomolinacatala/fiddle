@@ -288,16 +288,19 @@ export function Puente({ p, accent }) {
 }
 
 // --------------------------------------------------------------- la cartilla
-const SIGUEN = ESTADOS.activo.color;
+// Los que siguen, del color de la tienda (como el embudo y los móviles); los que se alejan,
+// en el ámbar de «En riesgo». Antes los que siguen iban en verde y media tarjeta era un
+// bloque verde chillón en una pantalla marrón.
 const ALEJAN = ESTADOS.riesgo.color;
-export const LeyendaCartilla = () => <Leyenda colores={[[SIGUEN, "Siguen viniendo"], [ALEJAN, "Se alejan"]]} />;
+export const LeyendaCartilla = ({ accent }) => <Leyenda colores={[[legible(accent), "Siguen viniendo"], [ALEJAN, "Se alejan"]]} />;
 
 /**
  * Cuántos puntos lleva cada cliente en una cartilla (`repartoCartillas()`):
  * una columna por número de puntos, abajo los que se alejan y encima los que
  * siguen viniendo, separados por un hueco. Sobre la gráfica, su frase.
  */
-export function Cartilla({ c, conNombre }) {
+export function Cartilla({ c, conNombre, accent }) {
+  const SIGUEN = legible(accent);
   const max = Math.max(1, ...c.filas.map((f) => f.siguen + f.alejan));
   const comun = c.filas.reduce((m, f) => (f.siguen + f.alejan > m.siguen + m.alejan ? f : m), c.filas[0]);
   const { i, props } = usePuntero(c.filas.length);

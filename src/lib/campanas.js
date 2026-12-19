@@ -1,7 +1,10 @@
+import { pausaCompartida, sinAvisoReciente } from "./automatizaciones";
 import {
-  saveNegocio, getNegocio, listClientes, serialesRegistrados,
-  guardarMensajes, crearCampana, addEventos,
+  saveNegocio, getNegocio, listClientes, listCampanas, serialesRegistrados,
+  guardarMensajes, crearCampana, addEventos, reservarPromociones,
 } from "./store";
+import { medicionDe } from "./objetivos";
+import { repartirEnvio } from "./comparacion";
 import { perfilesDe } from "./crm";
 import { tiene } from "./planes";
 import { avisarSeriales, notificarNegocio } from "./wallet";
@@ -37,18 +40,34 @@ export function fueraDelPlan(negocio, destino) {
   };
 }
 
-/** Pone (o quita, con texto vacío) la promo de la tienda en todas sus tarjetas. */
-export async function ponerPromo(slug, texto) {
+/** Las campañas manuales y las automáticas comparten la misma pausa. */
+async function disponibles(negocio, seriales) {
+  const ahora = Date.now();
+  const desde = new Date(ahora - pausaCompartida(negocio) * 86400000).toISOString();
+  const campanas = await listCampanas(negocio.slug, { desde, limite: 1000 });
+  // Un historial truncado no permite descartar que ya se les haya avisado.
+  return campanas.length >= 1000 ? [] : sinAvisoReciente(seriales, campanas, negocio, ahora);
+}
+
+export async function ponerPromo(slug, texto, { objetivo } = {}) {
   const promo = textoDeEnvio("todos", texto);
-  if (promo) {
-    const fuera = fueraDelPlan(await getNegocio(slug), "todos");
-    if (fuera) return fuera;
+  const tienda = await getNegocio(slug);
+  if (!tienda) return { error: "Ese negocio no existe", status: 404 };
+  if (!promo) {
+    const negocio = await saveNegocio(slug, { promo });
+    return { promo, ...await notificarNegocio(negocio, { promo: true }) };
   }
+  const fuera = fueraDelPlan(tienda, "todos");
+  if (fuera) return fuera;
+  const [clientes, registros] = await Promise.all([listClientes(slug), serialesRegistrados(slug)]);
+  const posibles = clientes.filter(c => !c.promos_no && registros.has(c.serial)).map(c => c.serial);
+  const candidatos = await disponibles(tienda, posibles);
+  const seriales = await reservarPromociones(slug, candidatos, pausaCompartida(tienda));
+  if (candidatos.length && !seriales.length) return { error: "Ya se está enviando otra promoción a estos clientes.", status: 409 };
   const negocio = await saveNegocio(slug, { promo });
-  if (!negocio) return { error: "Ese negocio no existe", status: 404 };
-  // Solo una promo NUEVA hace sonar Android; retirarla limpia las tarjetas en silencio.
-  const aviso = await notificarNegocio(negocio, { promoNueva: negocio.promo, promo: true });
-  return { promo: negocio.promo, ...aviso };
+  const aviso = await avisarSeriales(seriales, { negocio, texto: promo });
+  if (seriales.length) await crearCampana({ negocio: slug, grupo: "todos", texto: promo, seriales, avisados: aviso.avisados, ...medicionDe(objetivo, negocio.horario) });
+  return { promo, ...aviso, destinatarios: seriales.length };
 }
 
 /**
@@ -57,7 +76,7 @@ export async function ponerPromo(slug, texto) {
  * promos: por si lo tenía de antes).
  * @returns {Promise<object>} lo que cuenta la pantalla, o {error, status}
  */
-export async function mandarMensaje(negocio, destino, texto, { actor = "manager" } = {}) {
+export async function mandarMensaje(negocio, destino, texto, { actor = "manager", objetivo } = {}) {
   if (!esDestino(destino) || esPromo(destino)) return { error: `No existe el grupo "${destino}"`, status: 400 };
   const mensaje = textoDeEnvio(destino, texto);
   // Lo de las reglas automáticas va por mandarRegla (lib/motorAvisos.js), con su propio interruptor.
@@ -74,19 +93,27 @@ export async function mandarMensaje(negocio, destino, texto, { actor = "manager"
   // límite de avisar por Wallet, y la pantalla ya lo cuenta antes de enviar.
   // Y es una promo: a quien dijo que no, tampoco.
   const avisables = delGrupo.filter((c) => registrados.has(c.serial) && (!mensaje || !c.promos_no));
-  const elegidos = avisables.slice(0, MAX_DESTINO);
+  const libres = mensaje ? new Set(await disponibles(negocio, avisables.map(c => c.serial))) : null;
+  const elegidos = avisables.filter(c => !libres || libres.has(c.serial)).slice(0, MAX_DESTINO);
+  if (avisables.length && !elegidos.length) return { error: "Todos han recibido una promoción hace poco. Espera a que termine la pausa.", status: 409 };
   if (!elegidos.length) {
     return { error: `Nadie de "${infoDestino(destino).label}" tiene la tarjeta en el teléfono y acepta promos: no hay a quién avisar.`, status: 409 };
   }
 
-  const seriales = elegidos.map((c) => c.serial);
+  const candidatos = elegidos.map((c) => c.serial);
+  const reservados = mensaje ? await reservarPromociones(negocio.slug, candidatos, pausaCompartida(negocio)) : candidatos;
+  if (!reservados.length) return { error: "Ya se está enviando otra promoción a estos clientes.", status: 409 };
+  // Con la comparación encendida (lib/comparacion.js) y un envío no pequeño, una
+  // parte al azar se queda sin el aviso. Si no, `seriales` son todos y nada cambia.
+  // Quitar no compara.
+  const { reciben: seriales, apartados } = mensaje ? repartirEnvio(negocio, reservados) : { reciben: reservados, apartados: null };
   await guardarMensajes(seriales, mensaje);
   const aviso = await avisarSeriales(seriales, { negocio, texto: mensaje });
 
   // Quitar el mensaje no es una campaña: es recoger la anterior.
   if (!mensaje) return { ok: true, quitado: seriales.length, ...aviso };
 
-  const campana = await crearCampana({ negocio: negocio.slug, grupo: destino, texto: mensaje, seriales, avisados: aviso.avisados });
+  const campana = await crearCampana({ ...medicionDe(objetivo, negocio.horario), negocio: negocio.slug, grupo: destino, texto: mensaje, seriales, avisados: aviso.avisados, excluidos: apartados });
   await addEventos(seriales.map((serial) => ({
     serial, tipo: "campana", mensaje: `Campaña «${mensaje}»`, negocio: negocio.slug, actor,
   })));
@@ -100,13 +127,15 @@ export async function mandarMensaje(negocio, destino, texto, { actor = "manager"
     enGrupo: delGrupo.length,
     destinatarios: seriales.length,
     recortado: avisables.length > MAX_DESTINO,
+    // Solo con la comparación encendida: a cuántos se dejó sin él a propósito.
+    ...(apartados ? { apartados: apartados.length } : {}),
     ...aviso,
   };
 }
 
 /** Manda ya, a todos (la promo) o a un destino. */
 export const mandarAhora = (negocio, destino, texto, opciones) =>
-  esPromo(destino) ? ponerPromo(negocio.slug, texto) : mandarMensaje(negocio, destino, texto, opciones);
+  esPromo(destino) ? ponerPromo(negocio.slug, texto, opciones) : mandarMensaje(negocio, destino, texto, opciones);
 
 // ---------------------------------------------------- envíos a una hora
 /** Añade un envío a la lista de la tienda. Relee antes de escribir: dos pestañas abiertas no se pisan. */
@@ -155,7 +184,7 @@ export async function enviarPendientes(negocio, ahora = Date.now()) {
       if (p.accion === "retirar") {
         hechos.push({ id: p.id, retirados: await retirar(fresco, p) });
       } else {
-        const r = await mandarAhora(fresco, p.destino, p.texto, { actor: "programado" });
+        const r = await mandarAhora(fresco, p.destino, p.texto, { actor: "programado", objetivo: p.objetivo });
         hechos.push({ id: p.id, destino: p.destino, ...(r.error ? { error: r.error } : { destinatarios: r.destinatarios ?? r.total ?? 0 }) });
       }
     } catch (e) {

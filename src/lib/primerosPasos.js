@@ -1,34 +1,29 @@
 // ============================================================================
-// PRIMEROS PASOS (el onboarding del dueño)
+// LOS PRIMEROS PASOS DE UNA TIENDA NUEVA (18-12-2026, lo decidió Víctor)
 // ----------------------------------------------------------------------------
-// Lo que ve una tienda nueva al terminar de elegir sus accesos: cinco pasos, uno
-// por pantalla, en /<slug>/primeros-pasos. Ninguno es obligatorio: se puede dejar
-// para luego («Terminar luego»), saltar uno («Ahora no») u ocultar el aviso de
-// Tienda, que es una barra con lo que lleva y el botón para seguir.
+// Guían, no bloquean: la tienda funciona de verdad desde el primer minuto (su QR
+// da tarjetas reales). Así la demo en el mostrador es la de verdad (escanear,
+// sumar un punto desde la caja, que suene el aviso) y ningún cliente que escanee
+// antes de tiempo se queda sin tarjeta. Hubo un «modo de prueba» que bloqueaba
+// las tarjetas hasta «Activar» (Codex, 15-12-2026): se quitó por eso.
 //
-// Solo lo tienen las tiendas que lo traen en su config (`primerosPasos`): las de
-// /alta y la de dev. Una tienda que ya trabaja (La Delicantería en producción) no
-// tiene la clave y no ve nada: un despliegue no le pone un aviso en su panel.
-//
-// Un paso cuenta como hecho si se terminó aquí (`hechos`) o si lo que pide ya
-// está en la tienda (el horario puesto, una promo escrita): quien lo ha tocado
-// todo por su cuenta no tiene que repetirlo. Puro, sin nada del servidor: lo usan
-// el panel, la página del recorrido y la API.
+// Lo que se exige es poco: el diseño y el QR del mostrador. Hasta tener el QR,
+// el aviso de Tienda no se puede ocultar. Probarla y el horario se pueden saltar.
 // ============================================================================
 
 /**
  * Los pasos, en orden. `id` es también el hash de la página (`#qr`). `corto` es
- * lo que cabe en la barra de Tienda.
+ * lo que cabe en la barra de Tienda. `opcional`: no hace falta para terminar.
  */
 export const PASOS = [
   { id: "tarjeta", nombre: "Tu tarjeta", corto: "Tarjeta" },
   { id: "qr", nombre: "El QR del mostrador", corto: "QR" },
-  { id: "horario", nombre: "Tu horario", corto: "Horario" },
-  { id: "clientes", nombre: "Tus clientes", corto: "Clientes" },
-  { id: "promos", nombre: "Promociones", corto: "Promos" },
+  { id: "prueba", nombre: "Pruébala en tu móvil", corto: "Prueba", opcional: true },
+  { id: "horario", nombre: "Tu horario", corto: "Horario", opcional: true },
 ];
 
 export const IDS = PASOS.map((p) => p.id);
+const OBLIGATORIOS = PASOS.filter((p) => !p.opcional).map((p) => p.id);
 /** La pantalla del final: no es un paso, no se cuenta ni se marca. */
 export const FINAL = "listo";
 /** La bienvenida, antes del primer paso: tampoco se cuenta ni se marca. */
@@ -38,6 +33,8 @@ const fecha = (v) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v 
 
 /**
  * Lo guardado en la config, limpio, o null si la tienda no tiene primeros pasos.
+ * Lo de antes (los pasos «clientes» y «promos», el `enPruebas` del modo de prueba)
+ * se ignora: una tienda que lo tenía funciona igual que las demás.
  * @returns {{ desde: string|null, hechos: string[], oculto: boolean } | null}
  */
 export function normalizarPrimerosPasos(v) {
@@ -46,33 +43,39 @@ export function normalizarPrimerosPasos(v) {
   return { desde: fecha(v.desde), hechos, oculto: v.oculto === true };
 }
 
-/** Lo que pone /api/alta en una tienda nueva. */
+/** Lo que ponen /api/alta y el admin al crear una tienda. */
 export const primerosPasosNuevos = (ahora = new Date()) => ({ desde: ahora.toISOString(), hechos: [], oculto: false });
 
 /** ¿Lo que pide este paso ya está en la tienda, se haya pasado por aquí o no? */
 function hechoFuera(id, n) {
   if (id === "horario") return Boolean(n?.horario);
-  if (id === "promos") return typeof n?.promo === "string" && n.promo.trim() !== "";
   return false;
 }
 
 /**
  * Cómo va una tienda: null si no tiene primeros pasos.
- * @returns {null | { hechos: string[], total: number, siguiente: string|null, terminado: boolean, oculto: boolean }}
- *   `siguiente`: el primer paso sin hacer (null si están todos).
+ * @returns {null | { hechos: string[], total: number, siguiente: string|null, terminado: boolean, oculto: boolean, qr: boolean }}
+ *   `siguiente`: el primer paso sin hacer (null si están todos). `terminado`: los
+ *   obligatorios hechos (lo opcional que falte sale en el final, sin reñir).
  */
 export function avanceDe(n) {
   const pp = normalizarPrimerosPasos(n?.primerosPasos);
   if (!pp) return null;
   const hechos = IDS.filter((id) => pp.hechos.includes(id) || hechoFuera(id, n));
   const siguiente = IDS.find((id) => !hechos.includes(id)) ?? null;
-  return { hechos, total: IDS.length, siguiente, terminado: siguiente === null, oculto: pp.oculto };
+  const terminado = OBLIGATORIOS.every((id) => hechos.includes(id));
+  return { hechos, total: IDS.length, siguiente, terminado, oculto: pp.oculto, qr: hechos.includes("qr") };
 }
 
 /** ¿Sale la barra en Tienda? Con primeros pasos, sin terminar y sin ocultar. */
 export function mostrarAviso(n) {
   const a = avanceDe(n);
   return Boolean(a && !a.terminado && !a.oculto);
+}
+
+/** ¿Puede quitar el aviso de Tienda? Solo con el QR: sin él nadie saca la tarjeta. */
+export function sePuedeOcultar(n) {
+  return Boolean(avanceDe(n)?.qr);
 }
 
 /**
@@ -103,7 +106,9 @@ export function pasoDeHash(hash) {
 }
 
 /** El que sigue a `id` (el final tras el último). */
-export const siguienteDe = (id) => (id === FINAL ? FINAL : id === INICIO ? IDS[0] : IDS[IDS.indexOf(id) + 1] ?? FINAL);
+export function siguienteDe(id) {
+  return id === FINAL ? FINAL : id === INICIO ? IDS[0] : IDS[IDS.indexOf(id) + 1] ?? FINAL;
+}
 
 /** El anterior a `id`, o null en el primero. */
 export function anteriorDe(id) {
@@ -112,7 +117,7 @@ export function anteriorDe(id) {
   return i > 0 ? IDS[i - 1] : null;
 }
 
-/** El cuerpo que acepta POST /api/primeros-pasos: `{hecho}` o `{oculto}`, nada más. */
+/** Lo que pide POST /api/primeros-pasos, o `{ error }`. */
 export function leerCambio(body) {
   const b = body && typeof body === "object" ? body : {};
   if (typeof b.hecho === "string") return IDS.includes(b.hecho) ? { hecho: b.hecho } : { error: "Paso desconocido" };

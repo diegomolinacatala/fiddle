@@ -16,8 +16,7 @@ import { cssPrimerosPasos } from "./estilo";
 import { cssTarjeta } from "./estiloTarjeta";
 import { cssQr } from "./estiloQr";
 import { cssHorario } from "./estiloHorario";
-import { cssClientes } from "./estiloClientes";
-import { cssPromos } from "./estiloPromos";
+import { cssPrueba } from "./PasoPrueba";
 import { cssCristal } from "./estiloCristal";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +55,7 @@ export default async function Page({ params }) {
 
   return (
     <div className="home claro">
-      <style>{css + cssPiezas + cssPagina + cssExperiencia + cssPrimerosPasos + cssTarjeta + cssQr + cssHorario + cssClientes + cssPromos + cssCristal}</style>
+      <style>{css + cssPiezas + cssPagina + cssExperiencia + cssPrimerosPasos + cssTarjeta + cssQr + cssHorario + cssPrueba + cssCristal}</style>
       <main id="contenido">
         <PrimerosPasos slug={slug} inicial={negocioDelPersonal(n)} tapUrl={tapUrl} qr={qr} />
       </main>

@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { TAM, svgIcono, svgLogo, stripDelPase, temaDelPase } from "./dibujo";
+import { TAM, svgIcono, svgLogo, stripDelPase, temaDelPase, svgBandaOpaca } from "./dibujo";
 import { versionDe } from "../rutasImagen";
 import { bufferDeLogo, bufferDeLogoAncho, componerLogo, componerLogoAncho } from "../logoImagen";
 import { logoImagenDe, logoAnchoDe } from "../logo";
@@ -117,7 +117,11 @@ function strip(negocio, cliente, estado) {
     const [w, h] = esCupon ? TAM.strip.coupon : TAM.strip.storeCard;
     // La foto de la banda, si la lleva, leída del almacén (la clave ya lleva su huella).
     const conFoto = await conFotoBanda(negocio);
-    return escalas("strip", stripDelPase(conFoto, cliente, { estado }).svg, w, h);
+    // Opaca, sobre el mismo color de la tarjeta: las bandas «clara», «degradado» y «rayas»
+    // son translúcidas y hasta iOS 17 Wallet las pintaba sobre `backgroundColor`, pero
+    // iOS 27 pone debajo una capa clara y salían blanquecinas (14-12-2026). Con el fondo
+    // dentro del PNG se ve igual en todos.
+    return escalas("strip", svgBandaOpaca(stripDelPase(conFoto, cliente, { estado }).svg, negocio.tema?.cardBg), w, h);
   });
 }
 

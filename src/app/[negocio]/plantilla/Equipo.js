@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Info from "@/app/Info";
 import Icono from "@/app/Icono";
 import { MAX_NOMBRE, MAX_EMPLEADOS } from "@/lib/plantilla";
 import { C, panel, campo, h2, botonPrimario, botonPequeno, RADIO } from "@/app/ui";
@@ -56,11 +57,12 @@ export default function Equipo({ plantilla, cuentas, dias, accent, colorDe, zona
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 18 }}>
       <section style={{ ...panel, maxWidth: 680 }}>
-        <h2 style={h2}>Quién atiende la caja</h2>
-        <p style={parrafo}>
-          Añade a cada persona con su nombre o apodo. Desde ese momento, la primera vez que alguien abra la caja cada día
-          en su móvil se le preguntará quién es, y cada punto quedará apuntado a quien lo dio. Tú, desde tu cuenta, no eliges: sales como «Dueño».
-        </p>
+        <h2 style={{ ...h2, display: "flex", alignItems: "center", gap: 8 }}>
+          Quién atiende la caja
+          <Info etiqueta="Cómo funciona">
+            Añade a cada persona con su nombre o apodo. Desde entonces, la caja pregunta quién es en cada móvil y cada punto queda apuntado a quien lo dio. Tú, desde tu cuenta, sales como «Dueño».
+          </Info>
+        </h2>
         <form onSubmit={alta} style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
           <input
             value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={MAX_NOMBRE}

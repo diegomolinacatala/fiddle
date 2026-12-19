@@ -1,3 +1,4 @@
+import { primerosPasosNuevos } from "@/lib/primerosPasos";
 import { NextResponse } from "next/server";
 import {
   listNegocios, getNegocio, crearNegocio, saveNegocio, archivarNegocio, borrarNegocio, listClientes, registrarBorrado,
@@ -10,6 +11,7 @@ import { nuevaClave, ROLES_TIENDA, slugChocaConLogin } from "@/lib/accesos";
 import { auditar } from "@/lib/auditoria";
 import { borrarClientesDeTienda } from "@/lib/derechos";
 import { normalizarLegal } from "@/lib/legal";
+import { normalizarComparacion } from "@/lib/comparacion";
 import { prepararPropios } from "@/lib/propiosServidor";
 import { jsonError, errorInterno, exigirAdmin } from "@/lib/http";
 import { IDS_PLAN } from "@/lib/planes";
@@ -39,9 +41,10 @@ export const dynamic = "force-dynamic";
 // Lo que el admin enciende o apaga para una tienda (app/admin/InterruptorTienda.js).
 // Ninguno sale en el pase: se guardan solos, sin mover ningún teléfono, y
 // apagarlos no borra nada.
-//   avisosAvanzados  automáticos y programados (lib/motorAvisos.js): las reglas se quedan
 //   plantillaActiva  quién atiende la caja y su PIN (lib/plantilla.js): la lista se queda
-const INTERRUPTORES = ["avisosAvanzados", "plantillaActiva"];
+// (`avisosAvanzados` ya no: desde el 18-12-2026 los avisos que salen solos los
+// enciende la tienda, meta a meta, y su plan dice si puede. Lo guardado se queda.)
+const INTERRUPTORES = ["plantillaActiva"];
 
 // `tarjetaDueno` lleva el token del pase del dueño: no sale del servidor ni al admin
 // (ninguna pantalla del admin lo usa; se enciende y se baja desde Ajustes del dueño).
@@ -76,7 +79,9 @@ export async function POST(request) {
     // Sus usuarios de siempre (`pan`, `pan-caja`) no pueden ser el que eligió la caja de otra.
     if (await slugChocaConLogin(r.datos.slug)) return jsonError("Ese identificador ya lo usa alguien para entrar. Elige otro.", 409);
 
-    const creado = await crearNegocio(r.datos);
+    // Con primeros pasos, como las del alta: al aceptar la invitación el dueño entra en
+    // ellos (lib/primerosPasos.js). Guían, no bloquean: su QR funciona desde ya.
+    const creado = await crearNegocio(r.datos, { primerosPasos: primerosPasosNuevos() });
     if (creado.error) return jsonError(creado.error, 409);
     // Las contraseñas nacen con la tienda y se enseñan UNA vez: nadie tiene que
     // tocar Vercel para que pueda entrar. Si fallan, la tienda ya existe y se
@@ -155,6 +160,16 @@ export async function PUT(request) {
       const aviso = await notificarNegocio(guardado, { cartilla: true });
       const espera = await atenderEspera(guardado, { max: 10 });
       return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso, espera });
+    }
+
+    // El grupo de comparación de los avisos (lib/comparacion.js): {activo, porcentaje}.
+    // Solo el admin; no sale en el pase. Apagarlo no borra lo ya medido.
+    if ("comparacion" in body && Object.keys(body).every((k) => k === "slug" || k === "comparacion")) {
+      const comparacion = normalizarComparacion(body.comparacion);
+      if (!comparacion) return jsonError("Falta {activo, porcentaje}", 400);
+      const guardado = await saveNegocio(slug, { comparacion });
+      await auditar(sesion, slug, "config", `comparacion=${comparacion.activo ? `${comparacion.porcentaje}%` : "apagada"}`);
+      return NextResponse.json(sinTarjetaDueno(guardado));
     }
 
     // Un interruptor del admin, solo: tampoco sale en el pase.

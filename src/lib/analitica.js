@@ -214,7 +214,8 @@ export function resumenWeb(filas, { dias = 30, ahora = Date.now() } = {}) {
   })).sort((a, b) => b.visitas - a.visitas || b.altas - a.altas);
 
   // La demo, paso a paso: cuántas personas (una por día) llegaron a cada uno. Los
-  // pasos llegan numerados («1. Tu cafetería»), y en ese orden se enseñan.
+  // pasos llegan numerados («1. Plantilla»; hasta el 18-12-2026 eran otros: «1. Tu cafetería»,
+  // «2. Premios»…, y mientras duren en la ventana salen mezclados con los de ahora), y en ese orden se enseñan.
   const llegaron = new Map();
   for (const f of dentro.filter((x) => x.tipo === "paso")) {
     if (!llegaron.has(f.que)) llegaron.set(f.que, new Set());

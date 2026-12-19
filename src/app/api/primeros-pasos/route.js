@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { saveNegocio } from "@/lib/store";
-import { leerCambio, marcarHecho, conOculto, avanceDe } from "@/lib/primerosPasos";
+import { leerCambio, marcarHecho, conOculto, avanceDe, sePuedeOcultar } from "@/lib/primerosPasos";
 import { jsonError, errorInterno, exigirTienda } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -20,6 +20,8 @@ export async function POST(request) {
     const cambio = leerCambio(await request.json().catch(() => ({})));
     if (cambio.error) return jsonError(cambio.error, 400);
     if (!negocio.primerosPasos) return jsonError("Esta tienda no tiene primeros pasos", 409);
+    // Sin el QR del mostrador nadie saca la tarjeta: hasta tenerlo, el aviso no se va.
+    if (cambio.oculto && !sePuedeOcultar(negocio)) return jsonError("Prepara antes el QR del mostrador", 409);
     const primerosPasos = "hecho" in cambio ? marcarHecho(negocio.primerosPasos, cambio.hecho) : conOculto(negocio.primerosPasos, cambio.oculto);
     const nuevo = await saveNegocio(slug, { primerosPasos });
     if (!nuevo) return jsonError("negocio desconocido", 404);

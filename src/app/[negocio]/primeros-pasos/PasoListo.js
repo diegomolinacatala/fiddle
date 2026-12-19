@@ -13,6 +13,8 @@ export default function PasoListo() {
   const { n, qr, slug, hechos, ir } = usePasos();
   const armar = useMemo(() => armarTienda(n), [n]);
   const faltan = PASOS.filter((p) => !hechos.includes(p.id)).length;
+  // Sin el QR nadie saca la tarjeta: es lo único que se dice como pendiente de verdad.
+  const sinQr = !hechos.includes("qr");
 
   return (
     <>
@@ -22,8 +24,10 @@ export default function PasoListo() {
         <Escena eleccion={{}} armar={armar} qr={qr.src} aria-hidden="true" />
       </Escenario>
       <Panel
-        titulo={faltan ? "Tu tarjeta ya funciona" : "Todo listo"}
-        pista={faltan ? "Lo pendiente te espera en Tienda." : "Pon el QR en el mostrador y a sumar puntos."}
+        titulo={sinQr ? "Te falta el QR del mostrador" : "Tu tarjeta ya funciona"}
+        pista={sinQr ? "Sin él tus clientes no pueden sacarse la tarjeta. Te lo recordamos en Tienda."
+          : faltan ? "Pon el QR en el mostrador y a sumar puntos. Lo que te saltaste sigue aquí."
+          : "Pon el QR en el mostrador y a sumar puntos."}
         principal={{ texto: "Ir a mi panel", onClick: () => { window.location.href = `/${slug}/manager`; } }}
         ahoraNo={false}
         className="pp-listo"

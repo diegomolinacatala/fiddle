@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { normalizarCodigo } from "@/lib/codigo";
+import { avanceDe } from "@/lib/primerosPasos";
+import { NumeroVisto } from "@/app/useVisto";
 import { estadoDeTienda, resumenHorario } from "@/lib/horario";
 import QrImagen from "@/app/QrImagen";
 import PaseVista from "@/app/PaseVista";
@@ -19,8 +20,9 @@ import Recorrido from "@/app/Recorrido";
 import Bloque from "../Bloque";
 import { useGestion } from "../MarcoGestion";
 import Icono from "@/app/Icono";
+import Info from "@/app/Info";
 import { conAbierto, tiene } from "@/lib/planes";
-import { C, panel, campo, h2, botonPrimario, botonSecundario, botonPequeno, chipCodigo, RADIO } from "@/app/ui";
+import { C, panel, h2, botonPrimario, botonSecundario, legible, RADIO } from "@/app/ui";
 
 // La pestaña TIENDA: cómo es la tarjeta (cartillas y premios), qué botones
 // tiene la caja, cuándo abre y dónde está la tienda, y el tag/QR del mostrador.
@@ -32,15 +34,13 @@ import { C, panel, campo, h2, botonPrimario, botonSecundario, botonPequeno, chip
 // la cuenta (la contraseña de la caja) vive en Ajustes; lo que se les DICE a los
 // clientes, en Avisos; la lista de clientes, en Clientes. Cada cosa en un solo
 // sitio. Llega con el negocio ya cargado en el servidor (page.js).
-export default function PanelManager({ negocio, inicial, reloj = false, recorridoVisto, tarjetaDueno = null, tapUrl }) {
+export default function PanelManager({ negocio, inicial, reloj = false, recorridoVisto, tarjetaDueno = null, tapUrl, hoy }) {
   const [n, setN] = useState(inicial);
   // Una sola ubicación (la tienda). Se guarda entera para no perder su `texto`.
   const guardada = n.ubicaciones?.[0] || null;
   const [ubicacion, setUbicacion] = useState(guardada);
   const [msg, setMsg] = useState(null);
   const [origin, setOrigin] = useState("");
-  const [real, setReal] = useState(null); // cliente real en la vista previa (null = ejemplo)
-  const [codigo, setCodigo] = useState("");
   const [abierto, setAbierto] = useState(null); // "horario" | "mapa" | null: lo plegado que está abierto
   const [editando, setEditando] = useState(false);
   const [editandoCaja, setEditandoCaja] = useState(false);
@@ -82,7 +82,6 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   // Cliente de ejemplo a medida de la cartilla que se está editando: con dos
   // cartillas, las dos a medias (antes solo se rellenaba la primera).
   const clienteVista = useMemo(() => {
-    if (real) return real;
     const aMedias = (meta) => Math.max(1, Math.round((meta || 1) * 0.6));
     return {
       serial: "ejemplo-0000-0000-0000-000000000000",
@@ -92,16 +91,28 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
       sellos2: n?.cartillas?.[1] ? aMedias(n.cartillas[1].meta) - 1 : 0,
       premios: 0,
     };
-  }, [real, n?.meta, n?.cartillas]);
+  }, [n?.meta, n?.cartillas]);
 
-  async function verCliente(e) {
-    e.preventDefault();
-    const cod = normalizarCodigo(codigo);
-    if (!cod) return flash("Escribe el código de 3 caracteres del cliente");
-    const r = await fetch(`/api/clientes?b=${negocio}&codigo=${cod}`);
-    const data = await r.json();
-    if (!r.ok) return flash(data.error || "No encontrado");
-    setReal(data);
+  const porConfirmar = Boolean(n?.primerosPasos) && !avanceDe(n)?.hechos.includes("tarjeta");
+
+  async function confirmarDiseno(data = n) {
+    setEditando(false);
+    setN(data);
+    // En los primeros pasos, guardar o confirmar el diseño cuenta como el paso «Tu tarjeta».
+    if (porConfirmar) {
+      try {
+        const res = await fetch(`/api/primeros-pasos?b=${negocio}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ hecho: "tarjeta" }),
+        });
+        if (!res.ok) throw new Error();
+        const { primerosPasos } = await res.json();
+        setN((anterior) => ({ ...anterior, primerosPasos }));
+      } catch {
+        console.warn("[manager] no se apuntó el paso de la tarjeta");
+      }
+    }
+    flash(data === n ? "Diseño confirmado" : `Tarjeta guardada${resumenAviso(data.aviso)}`);
   }
 
   /** Guarda una pieza suelta de la tienda (PUT /api/negocio). Devuelve lo guardado o null. */
@@ -145,7 +156,6 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   const accent = n.tema.accent;
   // `tapUrl` llega del servidor (urlTap en lib/url.js): www.fiddle.es, salvo las
   // tiendas con el QR ya impreso con la dirección de antes.
-  const esCupon = n.tipo === "descuento";
   const mapaCambiado = JSON.stringify(ubicacion) !== JSON.stringify(guardada);
 
   return (
@@ -155,26 +165,45 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
           <AvisoPrimerosPasos slug={negocio} negocio={n} accent={accent} onCambio={(pp) => setN((a) => ({ ...a, primerosPasos: pp }))} />
         )}
 
+        {/* Hoy, en UNA línea: lo que se mira de pasada no merece un panel entero encima de la tarjeta. */}
+        {hoy && (
+          <Link href={`/${negocio}/crm#actividad`} style={hoyFila} data-uso="Tienda: hoy">
+            <strong style={{ fontWeight: 650 }}>Hoy</strong>
+            {[["visitas", "visita", "visitas"], ["altas", "alta", "altas"], ["premios", "premio", "premios"]].map(([clave, uno, varios]) => (
+              <span key={clave} style={{ color: C.suave, whiteSpace: "nowrap" }}>
+                <strong style={{ fontSize: 18, fontWeight: 650, color: C.texto }}><NumeroVisto id={`${negocio}:hoy:${clave}`} valor={hoy[clave]} /></strong> {hoy[clave] === 1 ? uno : varios}
+              </span>
+            ))}
+            {hoy.media != null && <span style={{ color: C.tenue, fontSize: 13, whiteSpace: "nowrap" }} title="La media de visitas de este día de la semana a esta hora, en las últimas cuatro semanas">lo normal a esta hora: {hoy.media}</span>}
+            <span style={{ marginLeft: "auto", color: legible(accent), display: "inline-flex" }}><Icono nombre="adelante" tam={16} /></span>
+          </Link>
+        )}
+
         <div style={grid}>
+          {/* ------------------------------------------------ la tarjeta: lo primero, y se edita desde aquí.
+              Todo lo que se VE en ella se cambia tocándolo en el editor. */}
+          <section style={{ ...panel, minWidth: 0 }} data-recorrido="vista-previa">
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+              <h2 style={{ ...h2, margin: 0 }}>Tu tarjeta</h2>
+              <button type="button" onClick={() => setEditando(true)} data-recorrido="cartilla" data-uso="Editar tarjeta"
+                style={{ ...botonPrimario(accent), display: "inline-flex", alignItems: "center", gap: 6, minHeight: 40 }}>
+                <Icono nombre="editar" tam={15} /> Editar
+              </button>
+            </div>
+            <PaseVista negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />
+          </section>
+
           {/* ------------------------------------------------ la tienda */}
-          <section style={{ ...panel, paddingTop: 6, paddingBottom: 6 }}>
-            {/* Sellos, premio, colores, logo… todo lo que se VE en la tarjeta se
-                cambia tocándolo en ella, en el editor. Aquí solo el resumen. */}
-            <Bloque
-              primero data-recorrido="cartilla" accent={accent} icono="cartera" titulo="Tu tarjeta"
-              resumen={esCupon
-                ? `Cupón · ${n.premio}`
-                : (n.cartillas || [{ meta: n.meta, premio: n.premio }]).map((c) => `${c.meta} puntos · ${c.premio}`).join(" — ")}
-              accion={{ texto: "Editar tarjeta", icono: "editar", onClick: () => setEditando(true) }}
-            />
+          <section style={{ ...panel, paddingTop: 6, paddingBottom: 6, minWidth: 0 }}>
             {/* La caja: qué puede hacer y cómo se ve, en su editor con vista previa. */}
             <Bloque
-              data-recorrido="botones-caja" accent={accent} icono="movil" titulo="La caja" resumen={resumenCaja(n)}
+              primero data-recorrido="botones-caja" accent={accent} icono="movil" titulo="La caja" resumen={resumenCaja(n)}
               accion={{ texto: "Editar vista de caja", icono: "editar", onClick: () => setEditandoCaja(true) }}
             />
             <Bloque
               id="horario" data-recorrido="horario" accent={accent} icono="reloj" titulo="Horario"
-              resumen={n.horario ? resumenHorario(n.horario) : "Sin horario: no se pueden enviar avisos a una hora ni decir si estás abierto."}
+              resumen={n.horario ? resumenHorario(n.horario) : "Sin poner"}
+              ayuda="Con el horario, los avisos salen solo con la tienda abierta y la tarjeta puede decir si estás abierto."
               falta={!n.horario} abierto={abierto === "horario"}
               accion={{
                 texto: abierto === "horario" ? "Cerrar" : n.horario ? "Cambiar horario" : "Poner horario",
@@ -189,10 +218,9 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             </Bloque>
             <Bloque
               data-recorrido="ubicacion" accent={accent} icono="ubicacion" titulo="Ubicación"
-              resumen={!tiene(n, "ubicacion")
-                // Se puede poner igual: se guarda y vale en cuanto su plan lo lleve (lib/planes.js).
-                ? "El aviso al pasar cerca no va en tu plan (Ajustes → Tu plan)."
-                : guardada ? "Puesta: el iPhone saca la tarjeta al pasar cerca." : "Sin poner: la tarjeta no aparece sola al acercarse."}
+              // Se puede poner igual: se guarda y vale en cuanto su plan lo lleve (lib/planes.js).
+              resumen={!tiene(n, "ubicacion") ? "No va en tu plan" : guardada ? "Puesta" : "Sin poner"}
+              ayuda="Con la ubicación puesta, el iPhone enseña la tarjeta en la pantalla de bloqueo al pasar cerca de la tienda."
               abierto={abierto === "mapa"}
               accion={{
                 texto: abierto === "mapa" ? (mapaCambiado ? "Descartar" : "Cerrar") : guardada ? "Cambiar" : "Elegir en el mapa",
@@ -208,47 +236,17 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             </Bloque>
           </section>
 
-          {/* ------------------------------------------------ vista previa */}
-          <section style={panel} data-recorrido="vista-previa">
-            <h2 style={h2}>Vista previa del pase</h2>
-            <form onSubmit={verCliente} style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-              <input
-                value={codigo}
-                onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-                placeholder="Código de un cliente"
-                maxLength={3}
-                autoCapitalize="characters"
-                style={codigo ? { ...campo, fontFamily: "ui-monospace, Menlo, monospace", letterSpacing: 2 } : campo}
-              />
-              <button type="submit" style={{ ...botonSecundario, flexShrink: 0 }}>Ver</button>
-            </form>
-            {real && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "-4px 0 12px", fontSize: 13, color: C.suave }}>
-                <span style={chipCodigo(accent)}>{real.codigo}</span>
-                {real.nombre || "Sin nombre"}
-                <button type="button" onClick={() => { setReal(null); setCodigo(""); }} style={{ ...botonPequeno, marginLeft: "auto" }}>
-                  Ver ejemplo
-                </button>
-              </div>
-            )}
-
-            <PaseVista negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />
-            {n.horario && !reloj && conAbierto(n) && (
-              <p style={{ ...texto, margin: "10px 0 0" }}>
-                Con el reloj de los avisos en marcha, el pase dirá también si la tienda está abierta.
-              </p>
-            )}
-          </section>
-
           {/* ------------------------------------------------ el mostrador y, debajo, lo del dueño */}
-          <div style={{ display: "grid", gap: 20, minWidth: 0 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20, minWidth: 0 }}>
           <section style={panel} data-recorrido="tag">
-            <h2 style={h2}>QR y tag del mostrador</h2>
-            <p style={texto}>
-              {n.pedirNombre
-                ? "Quien lo toque o escanee escribe su nombre y se lleva su tarjeta."
-                : "Quien lo toque o escanee se lleva su tarjeta, sin escribir nada."}
-            </p>
+            <h2 style={{ ...h2, display: "flex", alignItems: "center", gap: 8 }}>
+              QR del mostrador
+              <Info etiqueta="Qué es el QR del mostrador">
+                {n.pedirNombre
+                  ? "Quien lo toque o escanee escribe su nombre y se lleva su tarjeta."
+                  : "Quien lo toque o escanee se lleva su tarjeta, sin escribir nada."}
+              </Info>
+            </h2>
             <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
               {origin && <QrImagen texto={tapUrl} lado={104} style={{ border: `1px solid ${C.borde}`, borderRadius: 10, padding: 6 }} />}
               {/* El enlace con su botón de copiar, como un campo: no hace falta otro botón. */}
@@ -280,7 +278,8 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             origin={origin}
             estado={estadoReloj}
             onCerrar={() => setEditando(false)}
-            onGuardado={(data) => { setN(data); setEditando(false); setReal(null); flash(`Tarjeta guardada${resumenAviso(data.aviso)}`); }}
+            onGuardado={confirmarDiseno}
+            onConfirmarDiseno={porConfirmar ? () => confirmarDiseno() : undefined}
           />
         )}
         {editandoCaja && (
@@ -299,7 +298,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   );
 }
 
-/** "Suma y quita · da premios · +2 · vuelve al escáner": lo que hace la caja, en una línea. */
+/** "Suma y quita puntos · da o guarda premios": lo que hace la caja, en una línea. */
 function resumenCaja(n) {
   const caja = normalizarCaja(n.caja);
   const a = n.acciones || [];
@@ -308,22 +307,16 @@ function resumenCaja(n) {
     : [
         a.includes("sellar") && (a.includes("restar") ? "suma y quita puntos" : "suma puntos"),
         a.includes("canjear") && (caja.guardarPremios ? "da o guarda premios" : "da premios"),
-        caja.sumarDos && "botón +2",
       ];
-  partes.push(a.includes("confirmar") && "confirma visitas", vueltaAlEscaner(caja));
   const lista = partes.filter(Boolean);
   return lista.length ? `${lista[0].charAt(0).toUpperCase()}${lista.join(" · ").slice(1)}.` : "No tiene ningún botón activado.";
 }
 
-/** Las dos maneras de volver sola al escáner, en un trozo y sin repetir «vuelve». */
-function vueltaAlEscaner(caja) {
-  if (caja.volverAlEscaner && caja.volverSinTocar) return "vuelve sola al escáner al sumar o si nadie la toca";
-  if (caja.volverAlEscaner) return "vuelve sola al escáner";
-  return caja.volverSinTocar && "vuelve al escáner si nadie la toca";
-}
-
 const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: 20, marginTop: 20, alignItems: "start" };
-const texto = { color: C.suave, fontSize: 13, margin: "-6px 0 10px" };
+const hoyFila = {
+  ...panel, marginTop: 20, padding: "12px 18px", display: "flex", alignItems: "baseline", flexWrap: "wrap",
+  columnGap: 18, rowGap: 4, fontSize: 14, color: C.texto, textDecoration: "none",
+};
 const enlace = {
   flex: "1 1 170px", minWidth: 0, display: "flex", alignItems: "center", gap: 6, padding: "4px 4px 4px 10px",
   border: `1px solid ${C.bordeFuerte}`, borderRadius: RADIO.boton, background: C.panelSuave,

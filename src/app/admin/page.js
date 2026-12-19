@@ -204,8 +204,15 @@ export default function Admin() {
                   <a href={`/admin/${n.slug}`} style={{ ...botonPrimario(AZUL), textDecoration: "none" }}>Editar</a>
                   <a href={`/${n.slug}/manager`} style={{ ...botonSecundario, textDecoration: "none" }}>Manager</a>
                   <a href={`/${n.slug}/caja`} style={{ ...botonSecundario, textDecoration: "none" }}>Caja</a>
-                  <button onClick={() => archivar(n.slug, "archivar")} style={botonSecundario}>Archivar</button>
-                  {n.clientes > 0 && <button onClick={() => confirmar(n, "vaciar")} style={{ ...botonSecundario, color: C.mal }}>Vaciar tarjetas</button>}
+                  {/* Lo que no se hace a diario (y lo que borra) no va al lado de «Caja»: tras «Más». */}
+                  <details style={{ position: "relative" }}>
+                    <summary style={{ ...botonSecundario, listStyle: "none", cursor: "pointer" }} aria-label={`Más acciones de ${n.nombre}`}>Más</summary>
+                    <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 20, display: "grid", gap: 6, padding: 8, minWidth: 170,
+                      background: C.panel, border: `1px solid ${C.borde}`, borderRadius: 12, boxShadow: "0 10px 28px rgba(16,20,28,.18)" }}>
+                      <button onClick={() => archivar(n.slug, "archivar")} style={botonSecundario}>Archivar</button>
+                      {n.clientes > 0 && <button onClick={() => confirmar(n, "vaciar")} style={{ ...botonSecundario, color: C.mal }}>Vaciar tarjetas</button>}
+                    </div>
+                  </details>
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

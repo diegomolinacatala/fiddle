@@ -34,7 +34,9 @@ import { normalizarAlta } from "./alta";
 import { normalizarHorario } from "./horario";
 import { normalizarPendientes } from "./envios";
 import { normalizarPropios } from "./propios";
-import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PLANTILLAS, PAUSA_POR_DEFECTO } from "./automatizaciones";
+import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PAUSA_POR_DEFECTO } from "./automatizaciones";
+import { metasDeConfig } from "./metasAvisos";
+import { normalizarComparacion } from "./comparacion";
 
 // Cada estilo trae un tema completo y coherente. Al crear un negocio se parte
 // de uno de estos y se le cambia el emoji y el color de acento.
@@ -290,7 +292,7 @@ export function temaPorDefecto({ estilo, emoji, accent, marca, forma, banda, mod
 // "crm" está reservado aunque no sea una ruta de primer nivel: /admin/crm es la
 // vista de la plataforma, y una tienda con ese slug la taparía. "home" es la web
 // de fiddle: una tienda que se llamara así no se vería nunca.
-export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta"]);
+export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta"]);
 
 /**
  * ¿Es un slug válido para un negocio? Solo mira la FORMA (minúsculas, guiones,
@@ -403,6 +405,7 @@ export const LISTA_SEMILLAS = Object.values(SEMILLAS);
 export function componerNegocio(slug, guardado) {
   const semilla = SEMILLAS[slug];
   const c = guardado?.config || {};
+  const reglasGuardadas = normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? [];
   const nombre = guardado?.nombre ?? semilla?.nombre ?? slug;
   const tipo = guardado?.tipo ?? semilla?.tipo ?? "sellos";
   const tema = completarTema({ ...temaPorDefecto(c.tema || semilla?.tema), ...(semilla?.tema || {}), ...(c.tema || {}) });
@@ -438,7 +441,14 @@ export function componerNegocio(slug, guardado) {
     // Cuándo abre (lib/horario.js) y qué se avisa solo (lib/automatizaciones.js).
     // Una tienda que nunca los tocó arranca con los de su semilla o los de partida.
     horario: normalizarHorario(guardada(c, "horario", semilla)),
-    automatizaciones: normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? normalizarReglas(PLANTILLAS),
+    // Las reglas A MEDIDA (lo escondido de Avisos). Sin guardar, ninguna: lo de
+    // partida ya son las metas (lib/metasAvisos.js), no seis ideas apagadas.
+    automatizaciones: reglasGuardadas,
+    // Las metas: {clave: {activa, texto}}, todas apagadas salvo que la tienda las
+    // encienda. Sin guardar aún, las que salen de sus reglas de partida encendidas
+    // (metasDeConfig): una tienda que ya avisaba sigue avisando igual.
+    metasAvisos: metasDeConfig({ metasAvisos: c.metasAvisos, automatizaciones: reglasGuardadas, avisosActivos: c.avisosActivos === true }),
+    metasGuardadas: Boolean(c.metasAvisos) && typeof c.metasAvisos === "object" && !Array.isArray(c.metasAvisos),
     pausaAvisos: normalizarPausa(guardada(c, "pausaAvisos", semilla) ?? PAUSA_POR_DEFECTO),
     // Como mucho N avisos al día a la misma persona (Google corta en 3).
     limiteAvisosDia: normalizarLimiteDia(c.limiteAvisosDia),
@@ -457,6 +467,9 @@ export function componerNegocio(slug, guardado) {
     // pedir quién atiende y un PIN es para tiendas donde cada uno usa su móvil.
     // Apagada no se borra nada: la lista y sus PIN vuelven tal cual al encenderla.
     plantillaActiva: c.plantillaActiva === true,
+    // El grupo de comparación de los avisos (lib/comparacion.js): null o apagado en
+    // todas salvo que el admin lo encienda. Nunca llega al navegador del personal.
+    comparacion: normalizarComparacion(c.comparacion),
     // Lo que se lee al dar la vuelta a la tarjeta, además de "Cómo funciona".
     contacto: normalizarContacto(c.contacto).contacto ?? null,
     estadoPase: typeof c.estadoPase === "string" ? c.estadoPase : null,
