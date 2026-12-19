@@ -10,7 +10,7 @@ describe("reglaDeRuta", () => {
   it("rutas públicas", () => {
     for (const r of ["/", "/home", "/home/tarjeta", "/login", "/api/login", "/api/logout", "/api/tap?b=nube", "/p/abc", "/p/abc/listo", "/api/pase/abc",
       "/api/wallet/v1/log", "/api/wallet/v1/devices/d/registrations/pass.x/s", "/api/manifest?b=nube", "/api/negocios",
-      "/api/salud", "/nube"]) {
+      "/api/salud", "/nube", "/9a5f191d544d3e7c8d69a66e420c1bc6.txt"]) {
       expect(regla(r), r).toEqual({ tipo: "publica" });
     }
   });

@@ -67,6 +67,7 @@ const PUBLICAS = [
   /^\/login$/,
   /^\/privacidad$/,
   /^\/condiciones$/,
+  /^\/[0-9a-f]{32}\.txt$/, // la llave de IndexNow (public/), para que Bing nos lea (scripts/indexnow.mjs)
   /^\/invitacion$/,
   /^\/api\/invitacion$/,
   /^\/recuperar$/,
