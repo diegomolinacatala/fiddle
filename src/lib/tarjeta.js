@@ -70,6 +70,6 @@ export const negocioDelPersonal = (n) => {
   // `tarjetaDueno` lleva el token del pase del dueño y la caja es una cuenta compartida.
   // `comparacion` (lib/comparacion.js) es cosa del admin: la tienda no la ve hasta que se le enciende,
   // y entonces lo que ve son sus resultados (Avisos → Enviados), no la config.
-  const { brief: _brief, notas: _notas, plantilla: _plantilla, tarjetaDueno: _tarjetaDueno, alta: _alta, comparacion: _comparacion, ...resto } = n;
+  const { brief: _brief, notas: _notas, plantilla: _plantilla, tarjetaDueno: _tarjetaDueno, alta: _alta, comparacion: _comparacion, correosEnviados: _correosEnviados, ...resto } = n;
   return resto;
 };

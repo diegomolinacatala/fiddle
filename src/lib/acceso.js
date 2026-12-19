@@ -95,6 +95,9 @@ const PUBLICAS = [
   /^\/api\/web$/,
   /^\/api\/abierto\/[^/]+$/,
   /^\/api\/ir\/[^/]+$/,
+  // Dejar los correos al dueño desde el pie del correo: lleva su firma, sin login (lib/correosDueno.js).
+  /^\/correos\/baja$/,
+  /^\/api\/correos\/baja$/,
   /^\/(robots\.txt|sitemap\.xml|llms\.txt)$/,
 ];
 

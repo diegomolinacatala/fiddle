@@ -20,6 +20,7 @@
 // una combinación de partida con nombre; a partir de ahí cada tienda cambia lo
 // que quiera sin tocar código.
 export { MARCAS, FORMAS, BANDAS, MODOS, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia } from "./apple/dibujo";
+import { normalizarEnviados, leerCorreoDueno } from "./correosDuenoDatos";
 import { normalizarRegalos } from "./regalo";
 import { normalizarPrimerosPasos } from "./primerosPasos";
 import { FORMAS, BANDAS, piezasDeTema, resolverMarca, resolverModo } from "./apple/dibujo";
@@ -292,7 +293,7 @@ export function temaPorDefecto({ estilo, emoji, accent, marca, forma, banda, mod
 // "crm" está reservado aunque no sea una ruta de primer nivel: /admin/crm es la
 // vista de la plataforma, y una tienda con ese slug la taparía. "home" es la web
 // de fiddle: una tienda que se llamara así no se vería nunca.
-export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta"]);
+export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta", "correos"]);
 
 /**
  * ¿Es un slug válido para un negocio? Solo mira la FORMA (minúsculas, guiones,
@@ -504,6 +505,11 @@ export function componerNegocio(slug, guardado) {
     sesionesDesde: typeof c.sesionesDesde === "string" ? c.sesionesDesde : null,
     // Si se dio de alta sola desde la web (lib/alta.js): quién y dónde. Solo el admin.
     alta: normalizarAlta(c.alta),
+    // Los correos al dueño (lib/correosDueno.js): apagados por él (Ajustes o el enlace
+    // del pie), a dónde si no entra con un correo (lo pone el admin) y lo ya mandado.
+    correosApagados: c.correosApagados === true,
+    correoDueno: leerCorreoDueno(c.correoDueno),
+    correosEnviados: normalizarEnviados(c.correosEnviados),
   };
 }
 

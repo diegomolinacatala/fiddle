@@ -86,6 +86,8 @@ export function patchNegocio(body, accionesValidas, { cartillasActuales = null, 
     patch.horario = horario;
   }
   if (typeof b.pedirNombre === "boolean") patch.pedirNombre = b.pedirNombre;
+  // Recordatorios y resumen del mes por correo (lib/correosDueno.js): true = no los quiere.
+  if (typeof b.correosApagados === "boolean") patch.correosApagados = b.correosApagados;
   // Puntos de regalo al darse de alta (lib/regalo.js). Llega el número; la ruta lo
   // apunta con su fecha en `regalos`. Nunca llena la cartilla.
   if (b.regalo !== undefined) {

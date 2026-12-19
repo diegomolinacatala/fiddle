@@ -9,6 +9,7 @@ import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
 import Accesos from "@/app/admin/Accesos";
 import DatosLegales from "@/app/admin/DatosLegales";
+import CorreosTienda from "@/app/admin/CorreosTienda";
 import PlantillaTienda from "@/app/admin/PlantillaTienda";
 import ComparacionTienda from "@/app/admin/ComparacionTienda";
 import TarjetaDuenoAdmin from "@/app/admin/TarjetaDuenoAdmin";
@@ -164,6 +165,7 @@ export default function AdminNegocio() {
           <ComparacionTienda slug={n.slug} comparacion={n.comparacion} accent={AZUL} flash={flash} onCambio={(v) => set("comparacion", v)} />
           <TarjetaDuenoAdmin slug={n.slug} accent={AZUL} flash={flash} />
           <DatosLegales slug={n.slug} legal={n.legal} accent={AZUL} flash={flash} onGuardado={(legal) => set("legal", legal)} />
+          <CorreosTienda slug={n.slug} negocio={n} accent={AZUL} flash={flash} onGuardado={(v) => set("correoDueno", v)} />
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20, marginTop: 18, alignItems: "start" }}>
