@@ -41,3 +41,40 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
     }
   });
 });
+
+describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async () => {
+  const { ALTERNATIVAS, PRECIOS, COMPROBADO } = await import("@/app/home/alternativas");
+  const todas = [PRECIOS, ...ALTERNATIVAS];
+
+  it("slugs únicos y que no chocan con las de ciudad y negocio", () => {
+    const slugs = [...PAGINAS, ...todas].map((p) => p.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const s of slugs) expect(["tarjeta", "guia", "blog"]).not.toContain(s);
+  });
+
+  it("cada comparativa dice de dónde salen los datos y cuándo, y Fiddle va primero", () => {
+    for (const p of ALTERNATIVAS) {
+      const fuente = p.bloques.find((b) => b.fuente);
+      expect(fuente?.fuente, p.slug).toContain(COMPROBADO);
+      const tabla = p.bloques.find((b) => b.tabla).tabla;
+      if (p.slug !== "alternativas") expect(tabla.cabecera[1]).toBe("Fiddle");
+      else expect(tabla.filas[0][0]).toBe("Fiddle");
+      for (const fila of tabla.filas) expect(fila.every((c) => typeof c === "string" && c.length > 0), p.slug).toBe(true);
+    }
+  });
+
+  it("sin «sello», con enlaces que existen, públicas, en el sitemap y en llms.txt", () => {
+    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`), ...todas.map((p) => `/home/${p.slug}`)]);
+    const textos = todas.map(texto);
+    expect(new Set(textos).size).toBe(textos.length);
+    todas.forEach((p, i) => {
+      const tablas = p.bloques.filter((b) => b.tabla).flatMap((b) => [...b.tabla.cabecera, ...b.tabla.filas.flat()]).join(" ");
+      expect(`${p.titulo} ${p.descripcion} ${textos[i]} ${tablas}`, p.slug).not.toMatch(/sell(o|os|ar)\b/i);
+      expect(p.descripcion.length).toBeLessThanOrEqual(200);
+      for (const [, r] of textos[i].matchAll(/\]\((\/[^)\s#]*)/g)) expect(rutas.has(r), `${p.slug} → ${r}`).toBe(true);
+      expect(reglaDeRuta(`/home/${p.slug}`, new URLSearchParams()).tipo).toBe("publica");
+      expect(sitemap().some((x) => x.url.endsWith(`/home/${p.slug}`))).toBe(true);
+      expect(textoLlms()).toContain(p.titulo);
+    });
+  });
+});
