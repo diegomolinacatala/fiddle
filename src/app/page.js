@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import { COOKIE } from "@/lib/auth";
 import { sesionDeCookie } from "@/lib/sesionVigente";
 import { sitioDeSesion } from "@/lib/acceso";
@@ -22,5 +22,9 @@ export default async function Home({ searchParams }) {
     if (typeof v === "string") query.set(k, v);
   }
   const resto = query.toString();
-  redirect(resto ? `/home?${resto}` : "/home");
+  // Permanente (308), no temporal: con el 307 Google se quedaba con `www.fiddle.es/`
+  // como la buena y dejaba /home fuera del índice como «duplicada» (Search Console,
+  // 14-12-2026). La página es force-dynamic y sale con no-store: el navegador no
+  // guarda el salto, así que quien entre luego con sesión sigue yendo a lo suyo.
+  permanentRedirect(resto ? `/home?${resto}` : "/home");
 }
