@@ -1,7 +1,7 @@
 // «Esta pantalla ha cambiado» (18-12-2026, lo pidió Víctor al rehacer la ficha de la caja
 // y el editor: quien ya las usaba se las encontraba distintas sin que nadie se lo dijera).
 //
-// Como lo hacen otras apps: una ventana con un dibujo y cuatro líneas de qué hay nuevo,
+// Como lo hacen otras apps: una ventana con un dibujo y unas pocas líneas de qué hay nuevo,
 // que se lee o se cierra sin más. Cada línea se abre para saber más y, si lleva `ir`,
 // lleva a su sitio. Sale UNA vez a quien ya usaba la pantalla; después queda un destello
 // en la cabecera (tres días, `DIAS_DESTELLO`) para volver a verla: el compañero del otro turno, o el
@@ -39,6 +39,16 @@ export const NOVEDADES = {
         ir: "avisos", irTexto: "Ir a Avisos",
       },
       {
+        titulo: "Cada envío, con su objetivo",
+        texto: "Al mandar un aviso eliges para qué es: llenar la tienda hasta el cierre, animar el fin de semana, recuperar clientes o la temporada. En Enviados ves cada uno con el suyo.",
+        ir: "avisos", irTexto: "Ir a Avisos",
+      },
+      {
+        titulo: "Lo de hoy, de un vistazo",
+        texto: "Arriba de Tienda, una línea con las visitas, las altas y los premios de hoy, y lo normal a esta hora. Al tocarla, abre la actividad del día.",
+        ir: "manager", irTexto: "Ir a Tienda",
+      },
+      {
         titulo: "Menos letra en pantalla",
         texto: "Las explicaciones están tras la (?) de cada cosa, y Ajustes va en grupos: Tienda, Plan, Accesos y Privacidad.",
         ir: "ajustes", irTexto: "Ir a Ajustes",
@@ -50,6 +60,10 @@ export const NOVEDADES = {
     dibujo: "ficha",
     titulo: "La caja ha cambiado",
     cambios: [
+      {
+        titulo: "La pantalla de inicio, más corta",
+        texto: "El botón de escanear, grande; debajo, el código de 3 letras con «Abrir». «Hoy en la caja» ya no está aquí: lo ve el dueño en su panel.",
+      },
       {
         titulo: "Un bloque por cada tarjeta de puntos",
         texto: "En la ficha del cliente, cada una lleva lo suyo junto: sumar, el «−» para corregir, el premio listo y los que tiene guardados.",

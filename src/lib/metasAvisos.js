@@ -157,7 +157,11 @@ export function metasDeConfig({ metasAvisos, automatizaciones = [], avisosActivo
   if (avisosActivos) {
     for (const m of METAS) {
       const r = (automatizaciones || []).find((x) => x.id === REGLA_DE_ANTES[m.clave] && x.activa === true);
-      if (r) deAntes[m.clave] = { activa: true, texto: r.texto };
+      // El texto solo pasa si lo escribió la tienda. Si es el nuestro de antes (la `sugerencia`
+      // de su disparo, que es lo que traía Forn Almenar, 19-12-2026), sale el de la meta, que
+      // es el nuevo: si no, se quedaría para siempre con la frase vieja sin haberla elegido.
+      const propio = r && r.texto !== DISPAROS[r.disparo]?.sugerencia ? r.texto : undefined;
+      if (r) deAntes[m.clave] = { activa: true, texto: propio };
     }
   }
   return normalizarMetas(deAntes);

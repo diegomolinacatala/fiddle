@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { METAS, normalizarMetas, validarCambioDeMetas, reglasDeMetas, idDeMeta } from "@/lib/metasAvisos";
+import { METAS, normalizarMetas, validarCambioDeMetas, reglasDeMetas, idDeMeta, metasDeConfig } from "@/lib/metasAvisos";
 import { horaHabitual, horaTranquila, horasDeAviso, minutosDeEnvio, minutosDeVisita, diasHabituales, diasQueAbre, colaBinomial, AZAR_MAX, ANTES, HORA_DE_PARTIDA } from "@/lib/horaDeAviso";
 import { DISPAROS, LISTA_DISPAROS, validarReglas, tocaAhoraA } from "@/lib/automatizaciones";
 
@@ -143,5 +143,36 @@ describe("qué días, solo si no es casualidad", () => {
   it("los días que abre salen del horario", () => {
     expect(diasQueAbre({ semana: [[{ abre: "08:00", cierra: "14:00" }], null, null, null, null, null, null] })).toEqual([0]);
     expect(diasQueAbre(null)).toHaveLength(7);
+  });
+});
+
+describe("una tienda que ya avisaba (Forn Almenar)", () => {
+  // Sus reglas de partida, tal cual están en producción el 19-12-2026: encendidas y con
+  // nuestros textos de antes, que nunca cambió.
+  const automatizaciones = [
+    { id: "premio-pendiente", disparo: "premio_listo", activa: false, texto: DISPAROS.premio_listo.sugerencia },
+    { id: "a-un-paso", disparo: "cerca_premio", activa: true, texto: DISPAROS.cerca_premio.sugerencia },
+    { id: "te-echamos-de-menos", disparo: "sin_venir", activa: true, texto: DISPAROS.sin_venir.sugerencia },
+    { id: "segunda-visita", disparo: "segunda_visita", activa: true, texto: DISPAROS.segunda_visita.sugerencia },
+  ];
+
+  it("sus tres reglas pasan a metas, con los textos nuevos y no los de antes", () => {
+    const m = metasDeConfig({ metasAvisos: null, automatizaciones, avisosActivos: true });
+    expect(m.premio).toEqual({ activa: false, texto: null });
+    expect(m.a_punto).toEqual({ activa: true, texto: null });
+    expect(m.recuperar).toEqual({ activa: true, texto: null });
+    expect(m.segunda).toEqual({ activa: true, texto: null });
+    const textos = Object.fromEntries(reglasDeMetas(m).map((r) => [r.meta, r.texto]));
+    expect(textos.recuperar).toBe(METAS.find((x) => x.clave === "recuperar").texto);
+  });
+
+  it("un texto que escribió la tienda se queda", () => {
+    const propio = automatizaciones.map((r) => (r.id === "a-un-paso" ? { ...r, texto: "Un punto y es tuyo, {nombre}." } : r));
+    expect(metasDeConfig({ metasAvisos: null, automatizaciones: propio, avisosActivos: true }).a_punto.texto).toBe("Un punto y es tuyo, {nombre}.");
+  });
+
+  it("sin el interruptor de antes, nada se enciende (La Delicantería)", () => {
+    const m = metasDeConfig({ metasAvisos: null, automatizaciones, avisosActivos: false });
+    expect(Object.values(m).every((x) => !x.activa)).toBe(true);
   });
 });
