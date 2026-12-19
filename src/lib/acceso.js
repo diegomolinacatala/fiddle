@@ -51,6 +51,8 @@ import { RESERVADOS } from "./negocios";
 //   /api/abierto/<id>                      el píxel de un correo que mandamos a mano
 //                                          (/admin → Correos); /api/ir/<id>, su enlace
 //   /robots.txt  /sitemap.xml  /llms.txt   para buscadores y asistentes (app/robots.js…)
+//   /indexnow.txt                          la llave de IndexNow (public/): con ella avisamos a
+//                                          Bing de las páginas nuevas sin entrar en su panel
 //   /api/cron/avisos                       el reloj de los avisos automáticos: no
 //                                          hay sesión, lo protege CRON_SECRET en
 //                                          su handler (sin él, no hace nada)
@@ -94,7 +96,7 @@ const PUBLICAS = [
   /^\/api\/web$/,
   /^\/api\/abierto\/[^/]+$/,
   /^\/api\/ir\/[^/]+$/,
-  /^\/(robots\.txt|sitemap\.xml|llms\.txt)$/,
+  /^\/(robots\.txt|sitemap\.xml|llms\.txt|indexnow\.txt)$/,
 ];
 
 // Qué primeros segmentos NO son un negocio: RESERVADOS vive en negocios.js para
