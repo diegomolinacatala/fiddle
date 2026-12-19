@@ -82,13 +82,13 @@ contacto (`app/home/`). Estática: no lee la base ni la sesión.
 - **«Diseña tu tarjeta» se contesta de un toque** (`home/tarjeta`, 09-11-2026): elegir pasa solo
   al siguiente paso; con botón, solo el color (se desliza) y el nombre (se escribe). El orden es
   `SECCIONES`. El premio sale del icono (`ICONOS`), no se elige.
-- **Se empieza por el color y una plantilla, y el nombre va al final** (18-12-2026, lo pidió
-  Víctor: las opciones eran pocas y empezar escribiendo frenaba). Una plantilla es SOLO cuántos
-  premios y cómo se cuentan los puntos (`PLANTILLAS`, nueve, tres filas de tres: se saltan esos
-  dos pasos de un toque). **No lleva color ni icono**: nadie debe saltarse «dos premios» porque
-  salga en blanco. El color se desliza en esa misma pantalla y las nueve se pintan con él y con
-  los iconos puestos (`conPlantilla`). Después: icono (16; con dos premios, dos veces), detalles
-  (fondo y números), regalo y el nombre, que se puede saltar. Las `PALETAS` son colores con fuerza (19-12-2026, lo pidió Víctor:
+- **Se empieza por lo que regala, y el nombre va al final** (19-12-2026, lo pidió Víctor: con las
+  nueve plantillas delante parecía que solo se elegía eso). Cuatro pasos: **premio** (uno o dos,
+  y su icono de los 16; con dos, dos veces), **color** (se desliza), **cómo se llena** (las cuatro
+  de `formasDe`: se llena, casillas, aro y barra, cada una con SU banda de verdad,
+  `stripDelPase`) y el **nombre**, que se puede saltar. Ni plantillas, ni fondo y números (van
+  los de `INICIAL`), ni puntos de regalo: no se ofrecen; `limpiar` sigue leyendo lo guardado
+  antes con ellos. Las `PALETAS` son colores con fuerza (19-12-2026, lo pidió Víctor:
   nada de pasteles ni de un punto dentro de la muestra) y se parte del verde. `PALETAS` e `ICONOS` los usan también
   los primeros pasos, el alta y el editor del dueño: lo que se añada sale en los tres.
 - **La tarjeta del probador se pinta al doble y la cámara la encoge** (`RESOLUCION`, el `zoom` de

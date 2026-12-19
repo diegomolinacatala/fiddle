@@ -4,7 +4,7 @@ import {
   PASOS, PASOS_DEL_PANEL, pasoDeHash, siguienteDe, anteriorDe, avanceDe, hashDe,
 } from "@/app/home/experiencia/logica";
 import { stripDelPase } from "@/lib/apple/dibujo";
-import { INICIAL, META_WEB, SECCIONES, PLANTILLAS, PALETAS, MODOS_DOS, tarjetaDe, limpiar, conPlantilla, plantillaDe } from "@/app/home/tarjeta/opciones";
+import { INICIAL, META_WEB, SECCIONES, PALETAS, MODOS_DOS, tarjetaDe, limpiar, formasDe } from "@/app/home/tarjeta/opciones";
 import { avisoDePromo } from "@/app/home/demo";
 import { camposDelPase } from "@/lib/apple/pase";
 
@@ -34,12 +34,12 @@ describe("la prueba de la web: sumar puntos", () => {
 
 describe("el recorrido: los pasos y la URL", () => {
   it("los pasos van en este orden y no repiten id", () => {
-    expect(PASOS.map((p) => p.id)).toEqual(["plantilla", "icono", "detalles", "regalo", "nombre", "prueba", "guarda", "precios"]);
+    expect(PASOS.map((p) => p.id)).toEqual(["icono", "color", "puntos", "nombre", "prueba", "guarda", "precios"]);
     expect(new Set(PASOS.map((p) => p.id)).size).toBe(PASOS.length);
   });
 
-  it("el panel cuenta siete pasos: los precios son otra pantalla", () => {
-    expect(PASOS_DEL_PANEL).toHaveLength(7);
+  it("el panel cuenta seis pasos: los precios son otra pantalla", () => {
+    expect(PASOS_DEL_PANEL).toHaveLength(6);
     expect(PASOS_DEL_PANEL.some((p) => p.id === "precios")).toBe(false);
   });
 
@@ -52,17 +52,18 @@ describe("el recorrido: los pasos y la URL", () => {
   });
 
   it("un hash conocido lleva a su paso, con o sin la almohadilla", () => {
-    expect(pasoDeHash("#detalles")).toBe("detalles");
+    expect(pasoDeHash("#puntos")).toBe("puntos");
     expect(pasoDeHash("prueba")).toBe("prueba");
   });
 
-  it("sin hash, o con uno desconocido o de antes, se empieza por la plantilla", () => {
-    expect(pasoDeHash("")).toBe("plantilla");
-    expect(pasoDeHash(undefined)).toBe("plantilla");
-    expect(pasoDeHash("#nada")).toBe("plantilla");
-    expect(pasoDeHash("#premios")).toBe("plantilla");
-    expect(pasoDeHash("#color")).toBe("plantilla");
-    expect(pasoDeHash("#hola")).toBe("plantilla");
+  it("sin hash, o con uno desconocido o de antes, se empieza por el premio", () => {
+    expect(pasoDeHash("")).toBe("icono");
+    expect(pasoDeHash(undefined)).toBe("icono");
+    expect(pasoDeHash("#nada")).toBe("icono");
+    expect(pasoDeHash("#premios")).toBe("icono");
+    expect(pasoDeHash("#plantilla")).toBe("icono");
+    expect(pasoDeHash("#regalo")).toBe("icono");
+    expect(pasoDeHash("#hola")).toBe("icono");
   });
 
   it("a los precios no se llega por URL sin haber pasado por guardar", () => {
@@ -71,18 +72,18 @@ describe("el recorrido: los pasos y la URL", () => {
   });
 
   it("el primero va sin hash y el resto con el suyo", () => {
-    expect(hashDe("plantilla")).toBe("");
-    expect(hashDe("icono")).toBe("#icono");
+    expect(hashDe("icono")).toBe("");
+    expect(hashDe("color")).toBe("#color");
   });
 
   it("siguiente y anterior recorren la lista y se acaban en sus extremos", () => {
-    expect(siguienteDe("plantilla")).toBe("icono");
+    expect(siguienteDe("icono")).toBe("color");
     expect(siguienteDe("nombre")).toBe("prueba");
     expect(siguienteDe("guarda")).toBe("precios");
     expect(siguienteDe("precios")).toBeNull();
-    expect(anteriorDe("icono")).toBe("plantilla");
+    expect(anteriorDe("color")).toBe("icono");
     expect(anteriorDe("precios")).toBe("guarda");
-    expect(anteriorDe("plantilla")).toBeNull();
+    expect(anteriorDe("icono")).toBeNull();
   });
 
   it("el avance crece paso a paso, nunca sale de 0 a 1 y los precios lo llenan", () => {
@@ -95,58 +96,47 @@ describe("el recorrido: los pasos y la URL", () => {
   });
 });
 
-describe("las plantillas de las que se parte", () => {
-  it("cada una dice cuántos premios y cómo se cuentan, y nada más", () => {
-    expect(new Set(PLANTILLAS.map((p) => p.id)).size).toBe(PLANTILLAS.length);
-    expect(new Set(PLANTILLAS.map((p) => JSON.stringify(p.eleccion))).size).toBe(PLANTILLAS.length);
-    for (const p of PLANTILLAS) {
-      // Ni color ni icono: se pintan con los que se lleven puestos.
-      expect(Object.keys(p.eleccion).sort(), p.id).toEqual(["cartillas", "modo"]);
-      // limpiar() no le cambia nada: con dos premios, el modo cabe dos veces en la banda.
-      expect(limpiar(p.eleccion), p.id).toMatchObject(p.eleccion);
-      if (p.eleccion.cartillas === 2) expect(MODOS_DOS.some((m) => m.id === p.eleccion.modo), p.id).toBe(true);
-      expect(p.nombre, p.id).toBeTruthy();
+describe("cómo se llena: las formas que se ofrecen", () => {
+  it("son cuatro, las mismas con uno o dos premios, y caben en la banda", () => {
+    for (const n of [1, 2]) {
+      const formas = formasDe(n);
+      expect(formas.map((f) => f.id), String(n)).toEqual(["relleno", "casillas", "anillos", "barra"]);
+      for (const f of formas) expect(limpiar({ ...INICIAL, cartillas: n, modo: f.id }).modo, `${n} ${f.id}`).toBe(f.id);
     }
+    expect(formasDe(2).every((f) => MODOS_DOS.includes(f))).toBe(true);
   });
 
-  it("son filas enteras de tres", () => {
-    expect(PLANTILLAS.length % 3).toBe(0);
+  it("la de partida es una de ellas", () => {
+    expect(formasDe(INICIAL.cartillas).some((f) => f.id === INICIAL.modo)).toBe(true);
   });
 
-  it("se empieza con la primera puesta", () => {
-    expect(plantillaDe(INICIAL)).toBe(PLANTILLAS[0].id);
-  });
-
-  it("poner una deja el color, los iconos, el nombre y el regalo", () => {
-    const antes = { ...INICIAL, paleta: "rosa", icono: "donut", icono2: "helado", nombre: "Café Ruzafa", regalo: 2 };
-    for (const p of PLANTILLAS) {
-      const tras = conPlantilla(antes, p.id);
-      expect(tras).toMatchObject({ ...p.eleccion, paleta: "rosa", icono: "donut", icono2: "helado", nombre: "Café Ruzafa", regalo: 2 });
-      expect(plantillaDe(tras), p.id).toBe(p.id);
-    }
-  });
-
-  it("cada plantilla se pinta en cualquier color", () => {
+  it("cada forma se pinta en cualquier color, con uno o dos premios", () => {
     for (const paleta of PALETAS) {
-      for (const p of PLANTILLAS) {
-        const { negocio, cliente } = tarjetaDe(conPlantilla({ ...INICIAL, paleta: paleta.id }, p.id));
-        expect(negocio.tema.cardBg, `${p.id} en ${paleta.id}`).toBe(paleta.cardBg);
-        expect(stripDelPase(negocio, cliente).svg.length).toBeGreaterThan(100);
+      for (const n of [1, 2]) {
+        for (const f of formasDe(n)) {
+          const { negocio, cliente } = tarjetaDe({ ...INICIAL, paleta: paleta.id, cartillas: n, modo: f.id });
+          expect(negocio.tema.cardBg, `${f.id} en ${paleta.id}`).toBe(paleta.cardBg);
+          expect(stripDelPase(negocio, cliente).svg.length).toBeGreaterThan(100);
+        }
       }
     }
   });
 
   it("con dos premios lado a lado, la taza va a la derecha", () => {
-    for (const p of PLANTILLAS.filter((x) => x.eleccion.cartillas === 2)) {
-      const { negocio } = tarjetaDe(conPlantilla({ ...INICIAL, icono: "taza", icono2: "galleta" }, p.id));
+    for (const f of formasDe(2)) {
+      const { negocio } = tarjetaDe({ ...INICIAL, cartillas: 2, modo: f.id, icono: "taza", icono2: "galleta" });
       expect(negocio.cartillas).toHaveLength(2);
-      if (negocio.tema.doble === "lados") expect(negocio.cartillas[0].marca, p.id).not.toBe("taza");
+      if (negocio.tema.doble === "lados") expect(negocio.cartillas[0].marca, f.id).not.toBe("taza");
     }
   });
 });
 
-describe("la tarjeta del visitante: el regalo", () => {
-  it("con regalo, la tarjeta nueva lo marca; tras el primer premio ya no", () => {
+describe("la tarjeta de la demo empieza sin regalo", () => {
+  it("de partida no hay puntos de regalo", () => {
+    expect(limpiar(INICIAL).regalo).toBe(0);
+  });
+
+  it("lo guardado antes con regalo se sigue pintando: lo marca hasta el primer premio", () => {
     const nueva = tarjetaDe({ ...INICIAL, regalo: 2 }, { puntos: 2 });
     expect(nueva.cliente.sellos).toBe(2);
     const dado = tarjetaDe({ ...INICIAL, regalo: 2 }, { puntos: 2, premios: 1 });

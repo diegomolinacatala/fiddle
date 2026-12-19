@@ -463,7 +463,7 @@ cuenta; los demás los dice su campo. Por eso la clave de la banda en caché
 
 Ver [`src/lib/regalo.js`](src/lib/regalo.js). La tarjeta nueva no empieza en 0/6 sino en
 2/8: las mismas visitas, pero con camino hecho el cliente vuelve más (13-12-2026). Se elige
-en la demo de la web, en los primeros pasos y en el editor (Tienda → Editar tarjeta → la
+en los primeros pasos y en el editor (la demo de la web ya no lo ofrece, 19-12-2026) (Tienda → Editar tarjeta → la
 primera cartilla). Nunca llena la cartilla (`regaloValido`) y solo vale en la primera.
 
 - **Sin columna en `clientes`**: la tienda guarda cuántos regala y desde cuándo
