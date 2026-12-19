@@ -10,19 +10,17 @@ import { META_WEB, PUNTOS_WEB } from "../tarjeta/opciones";
 // ============================================================================
 
 /**
- * Los pasos, en el orden en que se recorren: se parte de un color y una plantilla
- * (cuántos premios y cómo se cuentan), se le cambia el icono, los detalles y el regalo,
- * y el nombre va al final, justo antes de
- * probarla. `id` es también el hash de la URL (`#icono`; el primero va sin hash).
+ * Los pasos, en el orden en que se recorren: se parte de lo que regala (uno o dos
+ * premios, cada uno su icono), luego el color y cómo se llena, y el nombre va al final,
+ * justo antes de probarla. `id` es también el hash de la URL (`#icono`; el primero va sin hash).
  * `parte` es lo que encuadra la cámara de la tarjeta; `seccion` es el paso de diseño
  * de tarjeta/opciones.js que lo pinta. `precios` no es un paso del panel: es otra
  * pantalla, con scroll.
  */
 export const PASOS = [
-  { id: "plantilla", nombre: "Plantilla", parte: "todo", seccion: "plantilla" },
-  { id: "icono", nombre: "Icono", parte: "cabecera banda", seccion: "icono" },
-  { id: "detalles", nombre: "Detalles", parte: "banda", seccion: "detalles" },
-  { id: "regalo", nombre: "Regalo", parte: "banda", seccion: "regalo" },
+  { id: "icono", nombre: "Premio", parte: "cabecera banda", seccion: "icono" },
+  { id: "color", nombre: "Color", parte: "todo", seccion: "color" },
+  { id: "puntos", nombre: "Puntos", parte: "banda", seccion: "puntos" },
   { id: "nombre", nombre: "Nombre", parte: "cabecera", seccion: "nombre" },
   { id: "prueba", nombre: "Pruébala", parte: "todo" },
   { id: "guarda", nombre: "Guárdala", parte: "todo" },

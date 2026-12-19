@@ -4,10 +4,10 @@ import { regaloValido } from "@/lib/regalo";
 // ============================================================================
 // LO QUE SE PUEDE ELEGIR EN «DISEÑA TU TARJETA» (/home/tarjeta)
 // ----------------------------------------------------------------------------
-// Un probador para quien aún no es cliente: se empieza por una PLANTILLA (cuántos
-// premios y cómo se cuentan los puntos, de un toque) con el color al lado, y luego se
-// le cambia el icono y lo demás.
-// El nombre de la cafetería va al final: primero se juega. No es el editor del manager.
+// Un probador para quien aún no es cliente: se empieza por lo que regala (el icono, y
+// con él el premio; uno o dos), luego el color y luego cómo se llena (cuatro formas,
+// vistas en la banda). El nombre de la cafetería va al final: primero se juega. No es
+// el editor del manager.
 //
 // La tarjeta se arma con `ejemplo()` de demo.js, que compone una tienda como una
 // de verdad y la pinta con las funciones del pase: lo que se ve aquí es lo que
@@ -81,6 +81,14 @@ export const MODOS = [
   { id: "cifra", nombre: "La cifra" },
 ];
 
+/**
+ * Las formas que se ofrecen en «¿Cómo se llena?» (19-12-2026, lo pidió Víctor: pocas y
+ * buenas). Las mismas cuatro con uno o dos premios; con dos, con sus nombres de MODOS_DOS.
+ * MODOS sigue entero: lo usan los primeros pasos del dueño.
+ */
+const FORMAS = ["relleno", "casillas", "anillos", "barra"];
+export const formasDe = (cartillas) => (cartillas === 2 ? MODOS_DOS : MODOS).filter((m) => FORMAS.includes(m.id));
+
 /** Con dos premios: los que caben dos veces en la banda, y cómo se colocan. */
 export const MODOS_DOS = [
   { id: "relleno", nombre: "Se llenan", doble: "lados" },
@@ -115,46 +123,19 @@ export const MAX_NOMBRE = 24;
  * Los pasos, en orden. `parte` es lo que la cámara encuadra (el `data-parte` de
  * CaraDelPase); `todo` es la tarjeta entera. Elegir avanza solo; `boton` son los
  * dos que no se contestan de un toque (deslizar colores, escribir el nombre).
+ * Sin plantillas, sin detalles (fondo y números) y sin puntos de regalo (19-12-2026,
+ * lo pidió Víctor: con las nueve plantillas delante parecía que solo se elegía eso).
  */
 export const SECCIONES = [
-  { id: "plantilla", nombre: "Plantilla", titulo: "Elige color y plantilla", parte: "todo", pista: "Luego le cambias el icono y lo demás." },
-  { id: "icono", nombre: "Icono", titulo: "El icono", parte: "cabecera banda", pista: "Y con él, el premio que das" },
-  { id: "detalles", nombre: "Detalles", titulo: "Los detalles", parte: "banda", pista: "El fondo y los números", boton: true },
-  { id: "regalo", nombre: "Regalo", titulo: "¿Les regalas puntos?", parte: "banda", pista: "Empezar con camino hecho hace que vuelvan" },
+  { id: "icono", nombre: "Premio", titulo: "¿Qué regalas?", parte: "cabecera banda", pista: "El icono es el premio de la tarjeta" },
+  { id: "color", nombre: "Color", titulo: "El color", parte: "todo", pista: "Desliza para cambiarlo", boton: true },
+  { id: "puntos", nombre: "Puntos", titulo: "¿Cómo se llena?", parte: "banda", pista: "Así ven los puntos que llevan" },
   { id: "nombre", nombre: "Nombre", titulo: "¿Cómo se llama?", parte: "cabecera", pista: "Así sale arriba, junto al icono. Si quieres, lo pones luego.", boton: true },
   { id: "guardar", nombre: "Guardar", titulo: "Guárdala", parte: "todo", pista: "Empieza gratis con ella, o déjanos un email o un teléfono y te llamamos." },
 ];
 
 /** Los pasos que solo diseñan (todos menos el de guardar): lo que pinta PasoDiseno. */
 export const PASOS_DISENO = SECCIONES.filter((s) => s.id !== "guardar");
-
-/**
- * Las plantillas: de un toque, cuántos premios y cómo se cuentan los puntos (lo que
- * antes eran dos pasos). NO llevan color ni icono (18-12-2026, lo pidió Víctor: nadie
- * debe saltarse «cookies y café» porque salga en blanco): se pintan con el color que
- * esté puesto, que se elige en esa misma pantalla, y con los iconos que se lleven.
- * Nueve: tres filas de tres. Cada modo con dos premios tiene que estar en MODOS_DOS.
- */
-export const PLANTILLAS = [
-  { id: "llena", nombre: "Se llena", eleccion: { cartillas: 1, modo: "relleno" } },
-  { id: "llenan", nombre: "Dos premios", eleccion: { cartillas: 2, modo: "relleno" } },
-  { id: "casillas", nombre: "Casillas", eleccion: { cartillas: 1, modo: "casillas" } },
-  { id: "casillas-2", nombre: "Dos casillas", eleccion: { cartillas: 2, modo: "casillas" } },
-  { id: "aro", nombre: "Un aro", eleccion: { cartillas: 1, modo: "anillos" } },
-  { id: "aros", nombre: "Dos aros", eleccion: { cartillas: 2, modo: "anillos" } },
-  { id: "barra", nombre: "Una barra", eleccion: { cartillas: 1, modo: "barra" } },
-  { id: "barras", nombre: "Dos barras", eleccion: { cartillas: 2, modo: "barra" } },
-  { id: "porciones", nombre: "Porciones", eleccion: { cartillas: 1, modo: "porciones" } },
-];
-
-/** La elección con una plantilla puesta: cambia premios y puntos; color, iconos, nombre y regalo se quedan. */
-export const conPlantilla = (eleccion, id) => ({ ...eleccion, ...(PLANTILLAS.find((p) => p.id === id) || PLANTILLAS[0]).eleccion });
-
-/** El id de la plantilla que lleva la elección, o null si cuenta de una forma que no es plantilla. */
-export function plantillaDe(eleccion) {
-  const e = limpiar(eleccion);
-  return PLANTILLAS.find((p) => p.eleccion.cartillas === e.cartillas && p.eleccion.modo === e.modo)?.id ?? null;
-}
 
 export const INICIAL = {
   cartillas: 1,
@@ -165,7 +146,8 @@ export const INICIAL = {
   modo: "relleno",
   fondo: "liso",
   cifras: "gruesas",
-  // Puntos de regalo con que empieza cada tarjeta (lib/regalo.js): se elige en la demo.
+  // Los puntos de regalo (lib/regalo.js) ya no se eligen aquí (19-12-2026): la tarjeta
+  // de la demo empieza sin ellos. `limpiar` los sigue leyendo por lo guardado antes.
   regalo: 0,
 };
 

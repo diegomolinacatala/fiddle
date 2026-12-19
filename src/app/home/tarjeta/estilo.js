@@ -100,14 +100,27 @@ export const cssPiezas = `
 .prob-colores-marco{position:absolute;top:-5px;bottom:-5px;left:calc(50% - 39px);width:78px;border-radius:16px;border:3px solid #fff;pointer-events:none;
   box-shadow:0 0 0 1px ${alfa(P.espresso, 0.3)},0 10px 22px -10px ${alfa(P.espresso, 0.6)}}
 
-/* con las plantillas debajo, la fila de colores va más baja: mandan las nueve */
-.prob-colores-bajo .prob-colores-fila{height:60px}
-/* las plantillas: la tarjeta de verdad, en pequeño (sin el QR) */
-.prob-plantillas{grid-template-columns:repeat(3,1fr)}
-.prob-plantillas .prob-opcion{min-width:0;padding:6px 6px 8px;gap:6px}
-/* La tarjeta encoge sola con su ancho (CaraDelPase mide en puntos): llena su botón. */
-.prob-foto{display:block;width:100%;pointer-events:none;text-align:left}
-.prob-foto article{box-shadow:0 0 0 1px rgba(0,0,0,.06)!important;border-radius:9px!important}
+/* cómo se llena: la banda de verdad de cada forma, dos por fila */
+.prob-formas{grid-template-columns:repeat(2,1fr)}
+.prob-formas .prob-opcion{min-width:0;padding:6px 6px 8px;gap:6px}
+.prob-banda{display:block;width:100%;aspect-ratio:375/123;border-radius:9px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+/* lo de un paso corto va en medio del hueco que deja el título, un poco por encima */
+.exp-cuerpo:has(> .prob-centro){grid-template-rows:auto 1fr}
+.prob-centro{align-self:center;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:8%}
+.prob-centro .prob-colores{min-width:0}
+
+/* el color: el nombre entre dos flechas, bajo la fila */
+.prob-color{gap:22px}
+.prob-color-pie{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}
+.prob-color-nombre{text-align:center;font-size:24px;font-weight:650;letter-spacing:-.03em;color:var(--tinta);animation:prob-nombre-entra .35s var(--curva) both}
+@keyframes prob-nombre-entra{from{opacity:0;transform:translateY(6px)}}
+.prob-color-flecha{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:99px;background:#fff;color:var(--tinta);cursor:pointer;
+  box-shadow:inset 0 0 0 1px var(--linea);transition:transform .35s var(--muelle),box-shadow .25s}
+@media (hover:hover){.prob-color-flecha:hover{box-shadow:inset 0 0 0 1px var(--tinta-3);transform:scale(1.06)}}
+.prob-color-flecha:active{transform:scale(.92)}
+
+/* uno o dos premios, encima de los iconos */
+.prob .prob-segmentos + .prob-iconos{margin-top:12px}
 
 /* segmentos con píldora que se desliza */
 .prob-segmentos{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);padding:4px;border-radius:14px;
@@ -140,13 +153,20 @@ export const cssPiezas = `
   background:${alfa(P.espresso, 0.07)}}
 
 .prob-nombre{position:relative;display:block}
-.prob-nombre input{width:100%;height:60px;padding:0 64px 0 18px;border:0;border-radius:18px;background:#fff;color:var(--tinta);
-  font:inherit;font-size:20px;font-weight:600;letter-spacing:-.02em;box-shadow:inset 0 0 0 1px var(--linea);
+.prob-nombre input{width:100%;height:72px;padding:0 70px 0 22px;border:0;border-radius:18px;background:#fff;color:var(--tinta);
+  font:inherit;font-size:24px;font-weight:650;letter-spacing:-.03em;box-shadow:inset 0 0 0 1px var(--linea);
   transition:box-shadow .25s;outline:none}
 .prob-nombre input::placeholder{color:var(--tinta-3);opacity:.7}
 .prob-nombre input:focus{box-shadow:inset 0 0 0 2px var(--tinta)}
 .prob .prob-nombre input:focus-visible{outline:none}
 .prob-cuenta{position:absolute;right:18px;top:50%;translate:0 -50%;font-size:13px;color:var(--tinta-3);font-variant-numeric:tabular-nums}
+
+/* en la demo, el nombre se escribe como un titular: grande, centrado y sobre una raya */
+.prob-centro .prob-nombre{display:grid;gap:10px;justify-items:center}
+.prob-centro .prob-nombre input{height:64px;padding:0 4px;border-radius:0;background:none;text-align:center;font-size:34px;font-weight:680;letter-spacing:-.04em;
+  box-shadow:inset 0 -2px 0 var(--linea)}
+.prob-centro .prob-nombre input:focus{box-shadow:inset 0 -2px 0 var(--tinta)}
+.prob-centro .prob-cuenta{position:static;translate:none}
 
 /* el último paso: email y teléfono, uno debajo del otro (con uno basta) */
 .prob-guardar{display:grid;gap:10px}
@@ -174,14 +194,23 @@ export const cssPiezas = `
   .prob-colores-marco{left:calc(50% - 34px);width:68px}
   .prob-cabeza h1{font-size:22px}
   .prob-iconos{grid-template-columns:repeat(4,1fr);gap:8px}
-  .prob-plantillas{gap:8px}
-  .prob-colores-bajo .prob-colores-fila{height:50px}
-  .prob-plantillas .prob-opcion{padding:5px 5px 7px;gap:5px}
+  .prob-formas{gap:8px}
   .prob-modos{grid-template-columns:repeat(2,1fr);gap:8px}
   .prob-opcion{padding:8px 6px;border-radius:14px}
   .prob-icono{width:44px;height:44px}
   .prob-contacto input{height:50px;font-size:17px}
   .prob-guardar{gap:8px}
+}
+
+/* pantalla ancha: el color se ve grande y cada forma es una fila (su banda y su nombre) */
+@media (min-width:900px){
+  .prob-color .prob-colores-fila{height:150px;border-radius:22px}
+  .prob-color .prob-muestra{width:84px}
+  .prob-color .prob-colores-marco{left:calc(50% - 46px);width:92px;border-radius:20px}
+  .prob-formas{grid-template-columns:minmax(0,1fr);gap:10px}
+  .prob-formas .prob-opcion{grid-template-columns:200px 1fr;justify-items:start;align-items:center;gap:18px;padding:8px 18px 8px 8px;border-radius:20px}
+  .prob-formas .prob-opcion-texto{font-size:17px;font-weight:620;letter-spacing:-.02em;color:var(--tinta)}
+  .prob-formas .prob-banda{border-radius:13px}
 }
 
 /* ---------- reducir movimiento ---------- */

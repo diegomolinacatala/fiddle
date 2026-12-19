@@ -16,11 +16,11 @@ import { cssFinal } from "../experiencia/estiloFinal";
 // una app, sin scroll, con UNA protagonista (la tarjeta de quien entra) y una
 // sola pregunta cada vez:
 //
-//   color y plantilla (cuántos premios y cómo se cuentan) → icono → detalles →
-//   regalo → el nombre → la prueba → la guarda
+//   qué regala (uno o dos premios) → el color → cómo se llena → el nombre →
+//   la prueba → la guarda
 //
-// Se empieza por el color y la forma y el nombre se deja para el final
-// (18-12-2026, lo pidió Víctor): primero se juega, luego se escribe.
+// Se empieza por lo que regala y el nombre se deja para el final (19-12-2026, lo
+// pidió Víctor): primero se juega, luego se escribe.
 //
 // y, al guardarla (un email o un teléfono, a /api/interesados), los precios.
 // /home cuenta qué hacemos; aquí se prueba. Lo elegido vive en ProveedorTarjeta
@@ -29,7 +29,7 @@ import { cssFinal } from "../experiencia/estiloFinal";
 
 export const metadata = {
   title: "Prueba la demo de fiddle",
-  description: "Prueba cómo quedaría la tarjeta de fidelización de tu cafetería: elige el color y una plantilla y cámbiale el icono. Y mira cómo les llega a tus clientes.",
+  description: "Prueba cómo quedaría la tarjeta de fidelización de tu cafetería: elige qué regalas, el color y cómo se llena. Y mira cómo les llega a tus clientes.",
   alternates: { canonical: "/home/tarjeta" },
 };
 
