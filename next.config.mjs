@@ -41,8 +41,6 @@ const nextConfig = {
   // también: lib/apple/firmaNativa.js retoca el MISMO forge que usa passkit.
   serverExternalPackages: ["passkit-generator", "node-forge", "sharp", "web-push"],
   poweredByHeader: false,
-  // El arte del laboratorio del póster (solo dev) se lee del disco: que viaje con su función.
-  outputFileTracingIncludes: { "/prueba-poster-fiddle": ["./src/app/prueba-poster-fiddle/arte/*"] },
   async headers() {
     return [{ source: "/:path*", headers: cabeceras }];
   },
