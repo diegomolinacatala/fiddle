@@ -75,7 +75,7 @@ export default function WorkerActions({
           style={{ marginTop: 12 }}
         />
       )}
-      <Muelle demo={demo} toast={toast} onDeshacer={onDeshacer} siguiente={siguiente} />
+      <Muelle demo={demo} toast={toast} onDeshacer={onDeshacer} siguiente={siguiente} tema={tema} accent={accent} />
     </div>
   );
 }
@@ -140,18 +140,46 @@ function Bloque({ c, fila, premio, tema, accent, ejecutar, alto, grande, unica }
         </div>
       )}
 
-      {premio?.guardados > 0 && (
-        <button type="button" onClick={() => ejecutar(premio.acciones.usar)} style={guardado(accent)}
-          aria-label={`Usar un premio guardado: ${c.premio}. Tiene ${premio.guardados}`}>
-          <span style={insignia(accent)}><Dibujo tema={tema} marca={c.marca} tam={26} /></span>
+      <Guardados n={premio?.guardados || 0} c={c} tema={tema} accent={accent} onUsar={() => ejecutar(premio.acciones.usar)} />
+    </section>
+  );
+}
+
+/**
+ * La fila de los premios guardados de una cartilla. Al usar el último NO desaparece
+ * de golpe: se apaga y se pliega en `MS_SALIDA`. De golpe, la fila de la cartilla de
+ * abajo subía justo bajo el dedo (un segundo toque daba lo que no era) y no se veía
+ * de dónde había salido el premio. Mientras se va, no se puede tocar.
+ */
+const MS_SALIDA = 420;
+function Guardados({ n, c, tema, accent, onUsar }) {
+  const [saliendo, setSaliendo] = useState(0);
+  const [antes, setAntes] = useState(n);
+  if (n !== antes) {
+    setAntes(n);
+    setSaliendo(n === 0 && antes > 0 ? antes : 0);
+  }
+  useEffect(() => {
+    if (!saliendo) return undefined;
+    const t = setTimeout(() => setSaliendo(0), MS_SALIDA);
+    return () => clearTimeout(t);
+  }, [saliendo]);
+  const visto = n || saliendo;
+  if (!visto) return null;
+  return (
+    <div className={n ? undefined : "caja-sale"} style={{ display: "grid", animationDuration: `${MS_SALIDA}ms` }}>
+      <div style={{ overflow: "hidden", minHeight: 0 }}>
+        <button type="button" onClick={n ? onUsar : undefined} disabled={!n} style={guardado(accent)}
+          aria-label={`Usar un premio guardado: ${c.premio}. Tiene ${n}`}>
+          <span key={n} className="caja-tic" style={insignia(accent)}><Dibujo tema={tema} marca={c.marca} tam={26} /></span>
           <span style={{ flex: 1, minWidth: 0, textAlign: "left" }}>
             <span style={{ display: "block", fontSize: 15.5, fontWeight: 700, color: C.texto, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{mayuscula(c.premio)}</span>
-            <span style={{ display: "block", fontSize: 13, color: C.suave }}>{premio.guardados === 1 ? "1 guardado" : `${premio.guardados} guardados`}</span>
+            <span style={{ display: "block", fontSize: 13, color: C.suave }}>{visto === 1 ? "1 guardado" : `${visto} guardados`}</span>
           </span>
           <span style={usar(accent)}>Usar</span>
         </button>
-      )}
-    </section>
+      </div>
+    </div>
   );
 }
 
@@ -166,7 +194,7 @@ function Cuenta({ c, grande }) {
 
 // EL MUELLE: lo que acaba de pasar y a por el siguiente. En la ficha de verdad,
 // pegado abajo y por encima de todo; en la vista previa del manager, en su sitio.
-function Muelle({ demo, toast, onDeshacer, siguiente }) {
+function Muelle({ demo, toast, onDeshacer, siguiente, tema, accent }) {
   const [listo, setListo] = useState(false);
   const [visto, setVisto] = useState(null);
   useEffect(() => { setListo(true); }, []);
@@ -181,7 +209,7 @@ function Muelle({ demo, toast, onDeshacer, siguiente }) {
   const avisoCaja = aLaVista && (
     <div role="status" className="caja-aviso" onClick={aLaVista.deshacer ? undefined : () => setVisto(aLaVista)}
       style={{ ...aviso(aLaVista.ok), position: "relative", overflow: "hidden", fontWeight: 600, ...(demo ? null : flotante) }}>
-      {aLaVista.msg}
+      {aLaVista.premio ? <PremioDado key={`premio-${aLaVista.id}`} premio={aLaVista.premio} msg={aLaVista.msg} tema={tema} accent={accent} /> : aLaVista.msg}
       {aLaVista.detalle && <div style={{ fontSize: 13, opacity: 0.8, marginTop: 2, fontWeight: 500 }}>{aLaVista.detalle}</div>}
       {aLaVista.deshacer && <Deshacer key={aLaVista.id} segundos={aLaVista.deshacer} onDeshacer={onDeshacer} />}
     </div>
@@ -218,6 +246,28 @@ function Muelle({ demo, toast, onDeshacer, siguiente }) {
   );
 }
 
+// EL PREMIO QUE ACABA DE SALIR, con su dibujo, que entra con un brinco (una vez,
+// sin sonido). Lo de debajo dice qué se hizo; `msg` entero va para el lector de
+// pantalla. Va con `key` del aviso: dos premios seguidos, dos brincos.
+function PremioDado({ premio, msg, tema, accent }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <span className="caja-premio" style={{ ...insignia(accent), width: 46, height: 46, borderRadius: 14 }}>
+        <Dibujo tema={tema} marca={premio.marca} tam={30} />
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: "block", fontSize: 11, fontWeight: 650, letterSpacing: 0.7, textTransform: "uppercase", opacity: 0.8 }}>
+          {premio.guardado ? "Guardado para otro día" : "Entregado"}
+        </span>
+        <span style={{ display: "block", fontSize: 18, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {mayuscula(premio.nombre)}
+        </span>
+      </span>
+      <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{msg}</span>
+    </div>
+  );
+}
+
 // DESHACER, dentro del mismo aviso que confirma el premio: donde ya está mirando
 // quien lo dio. Un botón de verdad (no un enlace) y, bajo el aviso, una barra que
 // se vacía en `segundos`: se ve que el plazo corre sin una cuenta atrás que meta
@@ -231,7 +281,11 @@ const CSS = `
 .caja-tic { display: inline-block; animation: caja-tic .32s cubic-bezier(.2,.8,.2,1); }
 @keyframes caja-aviso { from { transform: translateY(10px); opacity: 0 } to { transform: none; opacity: 1 } }
 .caja-aviso { animation: caja-aviso .2s cubic-bezier(.2,.8,.2,1); }
-@media (prefers-reduced-motion: reduce) { .caja-deshacer, .caja-tic, .caja-aviso { animation: none } }
+@keyframes caja-premio { 0% { transform: scale(.3) rotate(-14deg); opacity: 0 } 60% { transform: scale(1.14) rotate(4deg); opacity: 1 } 100% { transform: none } }
+.caja-premio { animation: caja-premio .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes caja-sale { from { grid-template-rows: 1fr; opacity: 1 } 35% { opacity: .35 } to { grid-template-rows: 0fr; opacity: 0 } }
+.caja-sale { animation: caja-sale ease-in forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .caja-deshacer, .caja-tic, .caja-aviso, .caja-premio, .caja-sale { animation: none } }
 `;
 function Deshacer({ segundos, onDeshacer }) {
   return (
