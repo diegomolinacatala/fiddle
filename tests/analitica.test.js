@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb, leerRefRecordado, textoRefRecordado, DIAS_REF, lugarDe } from "@/lib/analitica";
+import { leerRef, refDeParametros, origenDe, esRobot, leerEvento, leerRuta, resumenWeb, leerRefRecordado, textoRefRecordado, DIAS_REF, lugarDe, canalDe } from "@/lib/analitica";
 import { reglaDeRuta } from "@/lib/acceso";
 import { urlWeb, esRutaWeb, WEB_PRODUCCION } from "@/lib/url";
 import { PREGUNTAS } from "@/app/home/seo";
@@ -67,38 +67,89 @@ describe("la cuenta de la web (lib/analitica.js)", () => {
     expect(leerEvento(null)).toBe(null);
   });
 
-  it("el resumen: personas por día, y cada ref con sus visitas y sus altas", () => {
+  it("el resumen: visitas (persona y día) con su canal, su camino y su alta", () => {
     const ahora = Date.parse("2026-12-01T12:00:00Z");
     const f = (creado, visitante, tipo, extra = {}) => ({ creado, visitante, tipo, ruta: "/home", movil: false, ...extra });
     const filas = [
       f("2026-12-01T09:00:00Z", "a", "vista", { ref: "ig" }),
-      f("2026-12-01T09:01:00Z", "a", "vista", { ref: "ig" }),
+      f("2026-12-01T09:01:00Z", "a", "vista", { ref: "ig", ruta: "/alta" }),
       f("2026-12-01T09:02:00Z", "a", "clic", { que: "Prueba la demo", ref: "ig" }),
       f("2026-12-01T09:05:00Z", "a", "meta", { que: "alta", ruta: "/alta", ref: "ig" }),
       f("2026-12-01T10:00:00Z", "b", "vista", { movil: true, origen: "google.com" }),
+      f("2026-12-01T10:00:00Z", "c", "vista", { origen: "l.instagram.com" }),
+      f("2026-12-01T10:01:00Z", "c", "vista", { ruta: "/home/tarjeta", origen: "fiddle.es" }),
       f("2026-11-30T10:00:00Z", "a2", "vista", { ref: "ig" }),
       f("2026-10-01T10:00:00Z", "viejo", "vista"),
     ];
     const r = resumenWeb(filas, { dias: 7, ahora });
-    expect(r.visitas).toBe(3); // a y b hoy, a2 ayer
-    expect(r.vistas).toBe(4);
-    expect(r.altas).toBe(1);
-    expect(r.porDia.at(-1)).toEqual({ dia: "2026-12-01", vistas: 3, visitantes: 2 });
-    expect(r.refs).toEqual([{ ref: "ig", visitas: 2, altas: 1, interesados: 0 }]);
+    expect(r.visitas).toBe(4); // a, b y c hoy; a2 ayer
+    expect(r.vistas).toBe(6);
+    expect(r).toMatchObject({ altas: 1, prueban: 1, abrenAlta: 1, convierten: 1, enMovil: 25 });
+    expect(r.porDia.at(-1)).toEqual({ dia: "2026-12-01", visitantes: 3, convierten: 1 });
+    expect(r.canales[0]).toMatchObject({ canal: "ig", visitas: 2, altas: 1, convierten: 1 });
+    expect(r.canales.map((c) => c.canal)).toEqual(expect.arrayContaining(["Google", "Instagram (sin ref)"]));
     expect(r.clics).toEqual([{ nombre: "Prueba la demo", n: 1 }]);
-    expect(r.origenes).toEqual([{ nombre: "google.com", n: 1 }]);
-    expect(r.pasos).toEqual([]);
+    expect(r.entradas[0]).toEqual({ nombre: "/home", n: 4 });
+    expect(r.anterior).toMatchObject({ visitas: 0 }); // «viejo» dice que la cuenta ya existía entonces
   });
 
-  it("la demo, paso a paso: una persona por día y en el orden de los pasos", () => {
+  it("compara con el periodo anterior solo si los datos lo cubren", () => {
+    const ahora = Date.parse("2026-12-20T12:00:00Z");
+    const v = (creado, visitante) => ({ creado, visitante, tipo: "vista", ruta: "/home" });
+    const filas = [v("2026-12-05T10:00:00Z", "x"), v("2026-12-08T10:00:00Z", "y"), v("2026-12-18T10:00:00Z", "z")];
+    expect(resumenWeb(filas, { dias: 7, ahora }).anterior).toMatchObject({ visitas: 1 });
+    expect(resumenWeb(filas, { dias: 30, ahora }).anterior).toBe(null);
+  });
+
+  it("la demo, paso a paso: solo la versión de ahora, y nunca sube de un paso al siguiente", () => {
     const ahora = Date.parse("2026-12-01T12:00:00Z");
     const p = (visitante, que) => ({ creado: "2026-12-01T10:00:00Z", visitante, tipo: "paso", ruta: "/home/tarjeta", que });
+    const pasosDemo = ["1. Premio", "2. Color", "3. Puntos"];
     const r = resumenWeb([
-      p("a", "1. Tu cafetería"), p("a", "1. Tu cafetería"), p("b", "1. Tu cafetería"), p("c", "1. Tu cafetería"),
-      p("a", "10. Precios"), p("a", "2. Premios"), p("b", "2. Premios"),
-    ], { dias: 7, ahora });
-    expect(r.pasos).toEqual([{ nombre: "1. Tu cafetería", n: 3 }, { nombre: "2. Premios", n: 2 }, { nombre: "10. Precios", n: 1 }]);
+      p("a", "1. Premio"), p("a", "1. Premio"), p("b", "1. Premio"), p("c", "1. Premio"),
+      p("a", "2. Color"), p("a", "3. Puntos"), p("b", "3. Puntos"), // b se saltó un paso
+      // Una versión anterior con «3. Puntos» también: no se mezcla (antes daba 1500 %).
+      p("viejo", "1. Tu cafetería"), p("viejo", "3. Puntos"), p("viejo2", "1. Tu cafetería"),
+    ], { dias: 7, ahora, pasosDemo });
+    expect(r.demo.pasos).toEqual([{ nombre: "1. Premio", n: 3 }, { nombre: "2. Color", n: 2 }, { nombre: "3. Puntos", n: 2 }]);
+    expect(r.demo.otras).toBe(2);
+    expect(r.demo.desde).toBe("2026-12-01");
+    expect(r.demo).toEqual(expect.objectContaining({ convierten: 0 }));
     expect(leerEvento({ tipo: "paso", ruta: "/home/tarjeta" })).toBe(null);
+  });
+
+  it("el alta: quién la abre, quién la termina y dónde la dejan", () => {
+    const ahora = Date.parse("2026-12-01T12:00:00Z");
+    const c = (visitante, tipo, que) => ({ creado: "2026-12-01T10:00:00Z", visitante, tipo, ruta: "/alta", que });
+    const r = resumenWeb([
+      c("a", "vista"), c("a", "clic", "Alta escribe: tienda"), c("a", "meta", "alta"),
+      c("b", "vista"), c("b", "clic", "Alta escribe: tienda"), c("b", "clic", "Alta dejada tras: tienda (1 campos)"),
+      c("d", "vista"), c("d", "clic", "Alta fallida: 500"),
+    ], { dias: 7, ahora });
+    expect(r.formulario).toMatchObject({ abren: 3, escriben: 2, terminan: 1, fallos: 1, dejan: [{ nombre: "tienda", n: 1 }] });
+    expect(r.clics).toEqual([]); // lo del formulario va en su sitio, no en «Qué tocan»
+  });
+
+  it("canalDe: el ref manda; si no, la web con nombre; lo nuestro y lo vacío, «Sin saber»", () => {
+    expect(canalDe("ig-reel-barra", "l.instagram.com")).toBe("ig-reel-barra");
+    expect(canalDe(null, "l.instagram.com")).toBe("Instagram (sin ref)");
+    expect(canalDe(null, "m.facebook.com")).toBe("Facebook (sin ref)");
+    expect(canalDe(null, "google.es")).toBe("Google");
+    expect(canalDe(null, "fiddle.es")).toBe("Sin saber");
+    expect(canalDe(null, null)).toBe("Sin saber");
+    expect(canalDe(null, "blog.ejemplo.com")).toBe("blog.ejemplo.com");
+  });
+
+  it("lo que dicen los números: cada frase con su cifra y solo con datos", () => {
+    const ahora = Date.parse("2026-12-20T12:00:00Z");
+    const filas = [];
+    for (let i = 0; i < 30; i++) filas.push({ creado: "2026-12-19T10:00:00Z", visitante: `l${i}`, tipo: "vista", ruta: "/home", ref: "linkedin" });
+    for (let i = 0; i < 10; i++) filas.push({ creado: "2026-12-19T10:00:00Z", visitante: `i${i}`, tipo: "vista", ruta: "/home", ref: "instagram" });
+    for (let i = 0; i < 3; i++) filas.push({ creado: "2026-12-19T10:05:00Z", visitante: `i${i}`, tipo: "meta", ruta: "/alta", que: "alta", ref: "instagram" });
+    const textos = resumenWeb(filas, { dias: 7, ahora }).lecturas.map((l) => l.texto);
+    expect(textos).toContain("«instagram» es el que mejor convierte: 3 de 10 visitas (30 %).");
+    expect(textos).toContain("De «linkedin» llegaron 30 y nadie se dio de alta.");
+    expect(resumenWeb(filas.slice(0, 3), { dias: 7, ahora }).lecturas).toEqual([]);
   });
 });
 
