@@ -22,6 +22,8 @@ import { vistaMarca, vistaForma, vistaBanda, vistaModo, vistaPlantilla, ROTULO, 
 import { C, pagina, panel, campo, etiqueta, h2, titulo, botonPrimario, botonSecundario, botonPequeno, aviso, solapa } from "@/app/ui";
 import { NumeroVisto } from "@/app/useVisto";
 import EstiloModerno from "@/app/EstiloModerno";
+import MenuMas from "@/app/admin/MenuMas";
+import { confirmar as preguntar } from "@/app/Dialogo";
 
 // ============================================================================
 // ADMIN DE LA PLATAFORMA — lista de tiendas
@@ -92,6 +94,17 @@ export default function Admin() {
     if (!r.ok) return flash(d.error || "Error");
     flash(modo === "archivar" ? "Tienda archivada" : "Tienda recuperada");
     cargar();
+  }
+
+  // Archivar saca la tienda de todas partes (ni caja ni tarjetas nuevas): con un toque
+  // sin querer en «Más» se cerraba una tienda que paga. Se pregunta antes.
+  async function pedirArchivar(n) {
+    const si = await preguntar({
+      titulo: `¿Archivar ${n.nombre}?`,
+      texto: `Deja de salir en todas partes y su caja no podrá entrar. Se borra sola, con sus clientes, a los ${DIAS_BAJA_TIENDA} días; hasta entonces se recupera desde Archivadas.`,
+      si: "Archivar", peligro: true, accent: AZUL,
+    });
+    if (si) archivar(n.slug, "archivar");
   }
 
   async function confirmado(n, modo, escrito) {
@@ -205,14 +218,10 @@ export default function Admin() {
                   <a href={`/${n.slug}/manager`} style={{ ...botonSecundario, textDecoration: "none" }}>Manager</a>
                   <a href={`/${n.slug}/caja`} style={{ ...botonSecundario, textDecoration: "none" }}>Caja</a>
                   {/* Lo que no se hace a diario (y lo que borra) no va al lado de «Caja»: tras «Más». */}
-                  <details style={{ position: "relative" }}>
-                    <summary style={{ ...botonSecundario, listStyle: "none", cursor: "pointer" }} aria-label={`Más acciones de ${n.nombre}`}>Más</summary>
-                    <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 20, display: "grid", gap: 6, padding: 8, minWidth: 170,
-                      background: C.panel, border: `1px solid ${C.borde}`, borderRadius: 12, boxShadow: "0 10px 28px rgba(16,20,28,.18)" }}>
-                      <button onClick={() => archivar(n.slug, "archivar")} style={botonSecundario}>Archivar</button>
-                      {n.clientes > 0 && <button onClick={() => confirmar(n, "vaciar")} style={{ ...botonSecundario, color: C.mal }}>Vaciar tarjetas</button>}
-                    </div>
-                  </details>
+                  <MenuMas etiqueta={`Más acciones de ${n.nombre}`} opciones={[
+                    { texto: "Archivar", accion: () => pedirArchivar(n) },
+                    n.clientes > 0 && { texto: "Vaciar tarjetas", peligro: true, accion: () => confirmar(n, "vaciar") },
+                  ]} />
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
