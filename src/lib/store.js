@@ -60,13 +60,28 @@ function sinError({ data, error, count }, contexto) {
 // empates, dos páginas podrían repetir o saltarse filas.
 const PAGINA = 1000;
 
-async function porPaginas(pedir, contexto, limite = Infinity) {
+//
+// `aLaVez` páginas se piden juntas tras la primera: el historial de una tienda con
+// movimiento son decenas de páginas y, una detrás de otra, el panel tardaba
+// segundos en abrir. Las de más que salgan vacías no cuestan nada.
+async function porPaginas(pedir, contexto, limite = Infinity, { aLaVez = 1 } = {}) {
   const filas = [];
-  while (filas.length < limite) {
-    const cuantas = Math.min(PAGINA, limite - filas.length);
-    const pagina = sinError(await pedir().range(filas.length, filas.length + cuantas - 1), contexto) || [];
-    filas.push(...pagina);
-    if (pagina.length < cuantas) break;
+  const pagina = async (desde) => {
+    const cuantas = Math.min(PAGINA, limite - desde);
+    return { cuantas, filas: sinError(await pedir().range(desde, desde + cuantas - 1), contexto) || [] };
+  };
+  const primera = await pagina(0);
+  filas.push(...primera.filas);
+  let sigue = primera.filas.length === primera.cuantas;
+  while (sigue && filas.length < limite) {
+    const inicio = filas.length;
+    const desdes = [];
+    for (let k = 0; k < aLaVez && inicio + k * PAGINA < limite; k += 1) desdes.push(inicio + k * PAGINA);
+    const tanda = await Promise.all(desdes.map(pagina));
+    for (const p of tanda) {
+      filas.push(...p.filas);
+      if (p.filas.length < p.cuantas) { sigue = false; break; }
+    }
   }
   return filas;
 }
@@ -1533,11 +1548,17 @@ export async function ultimoEvento(serial, tipos) {
  *
  * Va con tope a propósito: el panel mira una ventana de tiempo, no la historia
  * entera. Un negocio que roce el tope necesita cuentas en SQL, no más filas aquí.
+ * `VENTANA_HISTORIAL` es la de TODO lo que mira el pasado (Resumen, Actividad,
+ * Plantilla, avisos): con 5000 filas, La Delicantería (unas 4000 al mes) solo
+ * llegaba a las últimas cinco semanas y el Resumen se quedaba sin curva de
+ * vuelta, sin puente y sin flecha en las visitas (20-12-2026).
  *
  * @param {string} negocio
  * @param {{dias?:number, limite?:number}} [opciones]
  */
-export async function listEventosDeNegocio(negocio, { dias = 120, limite = 5000 } = {}) {
+export const VENTANA_HISTORIAL = { dias: 120, limite: 40000 };
+
+export async function listEventosDeNegocio(negocio, { dias = VENTANA_HISTORIAL.dias, limite = VENTANA_HISTORIAL.limite } = {}) {
   const desde = new Date(Date.now() - dias * 24 * 60 * 60 * 1000).toISOString();
   if (hasSupabase()) {
     const db = supa();
@@ -1548,6 +1569,7 @@ export async function listEventosDeNegocio(negocio, { dias = 120, limite = 5000 
         .order("ts", { ascending: false }).order("id", { ascending: false }),
       "listar eventos del negocio",
       limite,
+      { aLaVez: 6 },
     );
     return sinRepetir(filas, "id").map(({ id, ...e }) => e);
   }

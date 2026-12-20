@@ -20,6 +20,7 @@ import { atenderEspera } from "@/lib/listaDeEspera";
 import { listo } from "@/lib/catalogoStripe";
 import { leerVinculo } from "@/lib/vinculoStripe";
 import { cortarSuscripcion } from "@/lib/facturacion";
+import { resumenDeTienda } from "@/lib/importanciaTiendas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,10 +52,16 @@ const INTERRUPTORES = ["plantillaActiva"];
 // (ninguna pantalla del admin lo usa; se enciende y se baja desde Ajustes del dueño).
 const sinTarjetaDueno = ({ tarjetaDueno: _tarjetaDueno, ...resto }) => resto;
 
-// Cuántos clientes tiene cada negocio: el admin necesita saberlo antes de borrar.
+// Cuántos clientes tiene cada negocio (el admin necesita saberlo antes de borrar) y, de
+// los mismos clientes, cómo va: lo que ordena y filtra la lista (lib/importanciaTiendas.js).
+// Solo cuentas y fechas: ningún nombre sale de aquí.
 async function conClientes(negocios) {
+  const ahora = Date.now();
   return Promise.all(
-    negocios.map(async (n) => ({ ...sinTarjetaDueno(n), clientes: (await listClientes(n.slug)).length })),
+    negocios.map(async (n) => {
+      const clientes = await listClientes(n.slug);
+      return { ...sinTarjetaDueno(n), clientes: clientes.length, ...resumenDeTienda(clientes, ahora) };
+    }),
   );
 }
 

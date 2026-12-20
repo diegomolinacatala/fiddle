@@ -1079,6 +1079,10 @@ Ver [.claude/rules/crm-ventas.md](.claude/rules/crm-ventas.md) (se carga sola al
   `.limit(5000)` (26-10-2026: el Resumen perdía los días más viejos).
   Una lectura que pueda pasar de mil va por `porPaginas` en `store.js`, con un orden
   que desempate por una clave única. Los ficheros no tienen tope: ahí no se nota.
+- **Lo que mira el pasado de una tienda lee `VENTANA_HISTORIAL`** (`store.js`, 120 días y
+  40 000 filas, por páginas de seis en seis): Resumen, Actividad, Plantilla, admin y avisos.
+  Con un tope de 5000, La Delicantería (unas 4000 al mes) solo llegaba a cinco semanas y el
+  Resumen perdía la curva de vuelta, el puente y la flecha de las visitas sin avisar (20-12-2026).
 - **Nombre y nota del cliente van cifrados** (`lib/cifrado.js`, ver
   [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md)). Se cifran al guardar y se descifran
   en `normalizarCliente`: leer y escribir `clientes` siempre por esas funciones

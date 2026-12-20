@@ -40,21 +40,18 @@ const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 export function Embudo({ pasos, accent }) {
   const primero = pasos[0]?.n || 0;
   return (
-    <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 12 }}>
+    <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 14 }}>
       {pasos.map((p, i) => (
         <li key={p.key}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, fontSize: 14 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 14 }}>
             <span>{p.label}</span>
-            <strong style={{ fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{numero(p.n)}</strong>
+            <strong style={{ marginLeft: "auto", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{numero(p.n)}</strong>
+            {/* El % es del escalón de arriba; qué es, en la (?) de la tarjeta. */}
+            <span style={{ width: 42, textAlign: "right", fontSize: 12.5, color: C.tenue, fontVariantNumeric: "tabular-nums" }}>{i > 0 ? `${p.paso}%` : ""}</span>
           </div>
           <div style={{ height: 10, background: C.panelSuave, borderRadius: 4, marginTop: 5, overflow: "hidden" }}>
             <div style={{ width: `${primero ? (p.n / primero) * 100 : 0}%`, minWidth: p.n ? 4 : 0, height: "100%", background: legible(accent), borderRadius: 4 }} />
           </div>
-          {i > 0 && (
-            <div style={{ fontSize: 12.5, color: C.suave, marginTop: 4 }}>
-              {p.paso}% de los que {pasos[i - 1].de}
-            </div>
-          )}
         </li>
       ))}
     </ol>
@@ -84,8 +81,7 @@ export function CurvaVuelta({ v, accent: tienda, dias = 28 }) {
     // Crece con la tarjeta (al lado del camino de la tarjeta, que es más alto) sin pasar de un tope.
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
       <Lectura>
-        {cuando(p.dia)} ha vuelto el <strong style={{ color: C.texto }}>{p.pct}%</strong>
-        {" "}(de {p.seguidos} que la estrenaron hace {p.dia === 0 ? "un día" : `${p.dia} días`} o más)
+        {cuando(p.dia)}, <strong style={{ color: C.texto }}>{p.pct}%</strong>
       </Lectura>
       <div style={{ display: "grid", gridTemplateColumns: "36px minmax(0, 1fr)", gridTemplateRows: "minmax(150px, 1fr) auto", gap: 6, marginTop: 18, flex: 1, maxHeight: 360 }}>
         <div style={{ position: "relative" }} aria-hidden>
@@ -240,7 +236,6 @@ export function Estados({ porEstado, total }) {
                   <span style={{ marginLeft: "auto", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>{numero(n)}</span>
                   <span style={{ width: 42, textAlign: "right", fontSize: 12.5, color: C.tenue, fontVariantNumeric: "tabular-nums" }}>{total ? Math.round((n / total) * 100) : 0}%</span>
                 </div>
-                <div style={{ fontSize: 12.5, color: C.suave, margin: "2px 0 0 18px" }}>{e.quienes}</div>
                 <div style={{ height: 6, marginLeft: 18, marginTop: 5, background: C.panelSuave, borderRadius: 3, overflow: "hidden" }}>
                   <div style={{ width: `${total ? (n / total) * 100 : 0}%`, minWidth: n ? 3 : 0, height: "100%", background: e.color, borderRadius: 3 }} />
                 </div>
@@ -280,7 +275,6 @@ export function Puente({ p, accent }) {
               background: color(x),
             }} />
           </div>
-          <div style={{ fontSize: 12.5, color: C.suave, marginTop: 4 }}>{x.descripcion}</div>
         </li>
       ))}
     </ol>
@@ -348,11 +342,6 @@ export function Cartilla({ c, conNombre, accent }) {
           </div>
         </>
       )}
-      {c.enCero > 0 && (
-        <p style={{ fontSize: 12.5, color: C.tenue, margin: "8px 0 0" }}>
-          Y {c.enCero} con la cartilla a cero: empiezan o acaban de canjear.
-        </p>
-      )}
     </div>
   );
 }
@@ -362,16 +351,15 @@ export function Cartilla({ c, conNombre, accent }) {
  * En qué teléfonos la llevan (`telefonosDe()` de lib/crm.js): una fila por sitio
  * con su barra medida contra los que la guardaron alguna vez, como los estados.
  * Las que siguen en un móvil, del color de la tienda; las que se quitaron,
- * apagadas. «En los dos» solo sale si hay alguno.
+ * apagadas. Qué cuenta en cada fila, en la (?) de la tarjeta.
  */
 export function Telefonos({ t, accent }) {
   const color = legible(accent);
   const filas = [
-    { key: "iphone", label: "iPhone", quienes: "En la Cartera de Apple", n: t.iphone, color },
-    { key: "android", label: "Android", quienes: "En Google Wallet o en la tarjeta web, con sus avisos", n: t.android, color },
-    t.ambos > 0 && { key: "ambos", label: "En los dos", quienes: "La misma tarjeta en un iPhone y en un Android", n: t.ambos, color },
-    { key: "quitaron", label: "La quitaron", quienes: "La guardaron y ya no está en su móvil", n: t.quitaron, color: C.tenue },
-  ].filter(Boolean);
+    { key: "iphone", label: "iPhone", n: t.iphone, color },
+    { key: "android", label: "Android", n: t.android, color },
+    { key: "quitaron", label: "La quitaron", n: t.quitaron, color: C.tenue },
+  ];
   return (
     <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 12, maxWidth: 520 }}>
       {filas.map((f) => (
@@ -383,7 +371,6 @@ export function Telefonos({ t, accent }) {
               {t.guardaron ? Math.round((f.n / t.guardaron) * 100) : 0}%
             </span>
           </div>
-          <div style={{ fontSize: 12.5, color: C.suave, marginTop: 2 }}>{f.quienes}</div>
           <div style={{ height: 6, marginTop: 5, background: C.panelSuave, borderRadius: 3, overflow: "hidden" }}>
             <div style={{ width: `${t.guardaron ? (f.n / t.guardaron) * 100 : 0}%`, minWidth: f.n ? 3 : 0, height: "100%", background: f.color, borderRadius: 3 }} />
           </div>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Icono from "@/app/Icono";
+import Info from "@/app/Info";
 import { C, panel, legible, tinte } from "@/app/ui";
 
 // ============================================================================
@@ -65,13 +66,20 @@ function Cambio({ pct, unidades }) {
  * Un bloque del Resumen: la pregunta pequeña, la respuesta grande (el titular,
  * una frase con su cifra) y debajo la gráfica que lo demuestra. Así la gráfica
  * no necesita explicación: ya se ha dicho qué hay que ver en ella.
+ *
+ * `detalle` y `ayuda` van tras la (?) de la pregunta, no a la vista (20-12-2026,
+ * lo pidió Víctor: «hay texto POR TODAS PARTES»): de qué son los porcentajes,
+ * qué es cada fila. A la vista, la pregunta, una frase y la gráfica.
  */
-export function Tarjeta({ id, pregunta, titular, detalle, children, pie }) {
+export function Tarjeta({ id, pregunta, titular, detalle, ayuda, children, pie }) {
+  const explica = [detalle, ayuda].filter(Boolean);
   return (
     <section aria-labelledby={id} style={{ ...panel, minWidth: 0, display: "flex", flexDirection: "column" }}>
-      <h2 id={id} style={{ fontSize: 13, fontWeight: 600, color: C.suave, margin: 0 }}>{pregunta}</h2>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <h2 id={id} style={{ fontSize: 13, fontWeight: 600, color: C.suave, margin: 0 }}>{pregunta}</h2>
+        {explica.length > 0 && <Info tam={18}>{explica.map((x, i) => <span key={i} style={{ display: "block", marginTop: i ? 8 : 0 }}>{x}</span>)}</Info>}
+      </div>
       {titular && <p style={{ fontSize: 17, fontWeight: 650, lineHeight: 1.35, margin: "6px 0 0", letterSpacing: "-0.005em" }}>{titular}</p>}
-      {detalle && <p style={{ fontSize: 13.5, color: C.suave, lineHeight: 1.45, margin: "4px 0 0" }}>{detalle}</p>}
       <div style={{ marginTop: 16, flex: 1 }}>{children}</div>
       {pie}
     </section>

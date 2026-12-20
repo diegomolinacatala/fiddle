@@ -85,6 +85,28 @@
         "DATA_DIR": ".data/cobros"
       },
       "port": 3400
+    },
+    {
+      "name": "verificar-temporal",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/Víctor/AppData/Local/Temp/claude/s/616207143352/scratchpad/verificar",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3500"
+      ],
+      "env": {
+        "SUPABASE_URL": "",
+        "SUPABASE_SERVICE_KEY": "",
+        "AUTH_SECRET": "",
+        "APP_URL": "http://localhost:3500",
+        "DATA_DIR": ".data/verificar",
+        "DATOS_DE_PRUEBA": "1"
+      },
+      "port": 3500
     }
   ]
 }
