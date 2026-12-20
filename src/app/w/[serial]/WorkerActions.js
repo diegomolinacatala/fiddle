@@ -208,7 +208,7 @@ function Muelle({ demo, toast, onDeshacer, siguiente, tema, accent }) {
 
   const avisoCaja = aLaVista && (
     <div role="status" className="caja-aviso" onClick={aLaVista.deshacer ? undefined : () => setVisto(aLaVista)}
-      style={{ ...aviso(aLaVista.ok), position: "relative", overflow: "hidden", fontWeight: 600, ...(demo ? null : flotante) }}>
+      style={{ ...(aLaVista.premio ? avisoPremio(accent) : aviso(aLaVista.ok)), position: "relative", overflow: "hidden", fontWeight: 600, ...(demo ? null : flotante) }}>
       {aLaVista.premio ? <PremioDado key={`premio-${aLaVista.id}`} premio={aLaVista.premio} msg={aLaVista.msg} tema={tema} accent={accent} /> : aLaVista.msg}
       {aLaVista.detalle && <div style={{ fontSize: 13, opacity: 0.8, marginTop: 2, fontWeight: 500 }}>{aLaVista.detalle}</div>}
       {aLaVista.deshacer && <Deshacer key={aLaVista.id} segundos={aLaVista.deshacer} onDeshacer={onDeshacer} />}
@@ -259,7 +259,7 @@ function PremioDado({ premio, msg, tema, accent }) {
         <span style={{ display: "block", fontSize: 11, fontWeight: 650, letterSpacing: 0.7, textTransform: "uppercase", opacity: 0.8 }}>
           {premio.guardado ? "Guardado para otro día" : "Entregado"}
         </span>
-        <span style={{ display: "block", fontSize: 18, fontWeight: 750, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span style={{ display: "block", fontSize: 18, fontWeight: 750, color: C.texto, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {mayuscula(premio.nombre)}
         </span>
       </span>
@@ -356,6 +356,12 @@ const insignia = (accent) => ({
 });
 const usar = (accent) => ({
   flexShrink: 0, padding: "9px 18px", borderRadius: 12, background: accent, color: "#fff", fontSize: 15, fontWeight: 700,
+});
+// El aviso de un premio va con los colores de la tienda, como la fila de guardados
+// de la que sale, no con el verde de «hecho»: el verde se comía el dibujo.
+const avisoPremio = (accent) => ({
+  padding: "10px 12px", borderRadius: 16, fontSize: 14,
+  background: C.panel, color: legible(accent), border: `1.5px solid ${tinte(accent, 40)}`,
 });
 const botonDeshacer = {
   display: "block", width: "100%", marginTop: 8, minHeight: 44, borderRadius: 10, cursor: "pointer",
