@@ -23,8 +23,6 @@ import { C, pagina, panel, campo, etiqueta, h2, titulo, botonPrimario, botonSecu
 import { NumeroVisto } from "@/app/useVisto";
 import EstiloModerno from "@/app/EstiloModerno";
 import MenuMas from "@/app/admin/MenuMas";
-import { ORDENES, FILTROS, ordenarTiendas, diasSinVisitas, DIAS_PARADA } from "@/lib/importanciaTiendas";
-import { haceTexto } from "@/lib/crm";
 import { confirmar as preguntar } from "@/app/Dialogo";
 
 // ============================================================================
@@ -61,11 +59,6 @@ export default function Admin() {
   const [error, setError] = useState(null);
   const [borrando, setBorrando] = useState(null); // {slug, modo} que se está confirmando
   const [creada, setCreada] = useState(null); // tienda recién creada: sus contraseñas, una vez
-  // Cómo se ve la lista: con muchas tiendas, las que importan arriba (lib/importanciaTiendas.js).
-  const [orden, setOrden] = useState("importancia");
-  const [filtro, setFiltro] = useState("todas");
-  const [buscar, setBuscar] = useState("");
-  const vistas = negocios ? ordenarTiendas(negocios, { orden, filtro, buscar }) : null;
 
   // «Plataforma → Planes» desde la ficha de una tienda llega con #planes. El tablero
   // de tareas tiene su página (/admin/tareas); #tareas es el marcador de antes.
@@ -196,34 +189,8 @@ export default function Admin() {
           </p>
         )}
 
-        {deTiendas && negocios?.length > 1 && (
-          <div style={{ display: "grid", gap: 10, marginBottom: 12 }}>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <input type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar tienda"
-                aria-label="Buscar tienda" style={{ ...campo, flex: "1 1 200px", width: "auto" }} />
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, color: C.suave }}>
-                Ordenar por
-                <select value={orden} onChange={(e) => setOrden(e.target.value)} style={{ ...campo, width: "auto" }}>
-                  {ORDENES.map(([id, texto]) => <option key={id} value={id}>{texto}</option>)}
-                </select>
-              </label>
-            </div>
-            <div role="group" aria-label="Filtrar tiendas" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {FILTROS.map(([id, texto]) => (
-                <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id}
-                  style={{ ...solapa(filtro === id), fontSize: 13, padding: "0.35rem 0.75rem" }}>
-                  {texto}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {deTiendas && negocios?.length > 0 && vistas?.length === 0 && (
-          <p style={{ color: C.suave }}>Ninguna tienda con ese filtro.</p>
-        )}
-
         <div style={{ display: "grid", gap: 12 }}>
-          {deTiendas && vistas?.map((n) => (
+          {deTiendas && negocios?.map((n) => (
             <div key={n.slug} style={{ ...panel, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <MarcaTienda tema={n.tema} tam={40} icono />
               <div style={{ flex: 1, minWidth: 180 }}>
@@ -234,13 +201,9 @@ export default function Admin() {
                 <div style={{ fontSize: 12, color: C.tenue, marginTop: 2 }}>
                   Plan {PLANES_DE_PARTIDA[n.planId || PLAN_POR_DEFECTO].nombre}{n.plan ? "" : " (sin elegir)"}
                   {" · "}<NumeroVisto id={`admin:${n.slug}:clientes`} valor={n.clientes} /> cliente{n.clientes === 1 ? "" : "s"}{n.cupo ? ` de ${n.cupo.max}` : ""}
-                  {` · ${n.activos30 ?? 0} con visita en 30 días`}
-                  {n.nuevos30 ? ` · ${n.nuevos30} nueva${n.nuevos30 === 1 ? "" : "s"}` : ""}
-                  {n.enMovil ? ` · ${n.enMovil} en el móvil` : ""}
                   {n.brief ? " · con brief" : " · sin brief"}
                   {Object.keys(n.notas || {}).length ? ` · ${Object.keys(n.notas).length} comentario(s)` : ""}
                 </div>
-                <UltimaVisita n={n} />
                 {pestana === "archivadas" && (
                   <div style={{ fontSize: 12, color: C.mal, marginTop: 2 }}>
                     {n.archivadoEn
@@ -342,18 +305,6 @@ const CONFIRMAR = {
     boton: "Vaciar tarjetas",
   },
 };
-
-// Lo primero que se mira para saber si una tienda está viva: cuándo vino alguien.
-// En rojo si lleva más de DIAS_PARADA sin nadie (o nunca ha venido nadie).
-function UltimaVisita({ n }) {
-  const dias = diasSinVisitas(n);
-  const parada = dias === null || dias > DIAS_PARADA;
-  return (
-    <div style={{ fontSize: 12, marginTop: 2, color: parada ? C.mal : C.suave }}>
-      {dias === null ? "Sin visitas todavía" : `Última visita ${haceTexto(dias)}`}
-    </div>
-  );
-}
 
 function Confirmar({ negocio, modo, onCancelar, onConfirmar }) {
   const [escrito, setEscrito] = useState("");
