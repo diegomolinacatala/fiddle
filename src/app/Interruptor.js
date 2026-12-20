@@ -7,8 +7,9 @@ import { C, RADIO, legible } from "@/app/ui";
 // ENCENDIDO / APAGADO — el mismo en todas las pantallas
 // ----------------------------------------------------------------------------
 // Para lo que se enciende y se apaga, un interruptor, nunca una casilla: una
-// casilla vacía no dice "apagado", parece un formulario a medias. Rectángulo
-// redondeado, no píldora, como el resto de lo que se pulsa (ui.js, RADIO).
+// casilla vacía no dice "apagado", parece un formulario a medias. Píldora, como
+// la barra de pestañas y las solapas del vidrio (20-12-2026, lo pidió Víctor: el
+// rectángulo de antes era lo único cuadrado entre píldoras).
 //
 //   <Interruptor>       solo el interruptor (al lado del nombre de una regla)
 //   <FilaInterruptor>   una fila entera que se pulsa: título, explicación y el
@@ -48,12 +49,18 @@ export function FilaInterruptor({ on, onClick, accent, titulo, texto = null, ico
 }
 
 function Palanca({ on, accent }) {
+  // La bola va con transform y no con justify-content: así se desliza, y queda
+  // centrada en el carril pase lo que pase con la fila de alrededor.
   return (
     <span aria-hidden style={{
-      width: 42, height: 24, borderRadius: 8, padding: 3, flexShrink: 0, boxSizing: "border-box", display: "flex",
-      justifyContent: on ? "flex-end" : "flex-start", background: on ? accent : C.bordeFuerte, transition: "background .15s",
+      position: "relative", width: 51, height: 31, borderRadius: 99, flexShrink: 0, display: "block",
+      background: on ? accent : C.bordeFuerte, transition: "background .25s",
     }}>
-      <span style={{ width: 18, height: 18, borderRadius: 6, background: "#fff", boxShadow: "0 1px 2px rgba(0,0,0,.25)" }} />
+      <span style={{
+        position: "absolute", top: 2, left: 2, width: 27, height: 27, borderRadius: 99, background: "#fff",
+        boxShadow: "0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16)",
+        transform: on ? "translateX(20px)" : "none", transition: "transform .28s cubic-bezier(.3,1.4,.5,1)",
+      }} />
     </span>
   );
 }

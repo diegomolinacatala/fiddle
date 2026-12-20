@@ -36,7 +36,9 @@ export default function Bloque({ icono, titulo, resumen = null, ayuda = null, ac
     <div {...resto} style={{ padding: "14px 0", borderTop: primero ? "none" : `1px solid ${C.borde}`, scrollMarginTop: 20 }}>
       {/* El botón siempre debajo del resumen, alineado con el texto: al lado
           cabía en unas filas y en otras no, y cada una acababa con su forma. */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+      {/* Con interruptor no hay botón debajo: va centrado con el icono y el texto
+          (arriba del todo quedaba más alto que el icono). */}
+      <div style={{ display: "flex", alignItems: interruptor ? "center" : "flex-start", gap: 12 }}>
         <span aria-hidden style={{ width: 40, height: 40, borderRadius: RADIO.boton, background: `${accent}14`, color: legible(accent), display: "grid", placeItems: "center", flexShrink: 0 }}>
           <Icono nombre={icono} tam={20} />
         </span>
