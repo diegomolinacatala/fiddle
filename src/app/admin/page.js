@@ -23,6 +23,7 @@ import { C, pagina, panel, campo, etiqueta, h2, titulo, botonPrimario, botonSecu
 import { NumeroVisto } from "@/app/useVisto";
 import EstiloModerno from "@/app/EstiloModerno";
 import MenuMas from "@/app/admin/MenuMas";
+import Capsula from "@/app/Capsula";
 import { ORDENES, FILTROS, ordenarTiendas, diasSinVisitas, DIAS_PARADA } from "@/lib/importanciaTiendas";
 import { haceTexto } from "@/lib/crm";
 import { confirmar as preguntar } from "@/app/Dialogo";
@@ -43,14 +44,13 @@ const fechaBorrado = (archivadoEn) =>
 
 const AZUL = "#2563eb";
 
-// Con icono, como las del dueño (CabeceraGestion). «activas» es Tiendas; las archivadas
-// se abren desde dentro de Tiendas.
+// «activas» es Tiendas; las archivadas se abren desde dentro de Tiendas.
 const PESTANAS = [
-  ["activas", "Tiendas", "puerta"],
-  ["planes", "Planes", "cartera"],
-  ["interesados", "Interesados", "correo"],
-  ["web", "Web", "diana"],
-  ["correos", "Correos", "nota"],
+  ["activas", "Tiendas"],
+  ["planes", "Planes"],
+  ["interesados", "Interesados"],
+  ["web", "Web"],
+  ["correos", "Correos"],
 ];
 
 export default function Admin() {
@@ -146,20 +146,19 @@ export default function Admin() {
           </div>
         </header>
 
-        {/* Solo navegación, como las pestañas del dueño: crear y ver las archivadas viven
-            dentro de Tiendas, que es donde se buscan. */}
-        <nav style={{ display: "flex", gap: 8, margin: "18px 0 16px", flexWrap: "wrap" }}>
-          {PESTANAS.map(([id, texto, icono]) => {
-            const activa = id === "activas" ? deTiendas : pestana === id;
-            return (
-              <button key={id} type="button" onClick={() => setPestana(id)} aria-current={activa ? "page" : undefined} style={solapa(activa)}>
-                <Icono nombre={icono} tam={16} /> {texto}
-              </button>
-            );
-          })}
-          <a href="/admin/tareas" style={solapa(false)}><Icono nombre="check" tam={16} /> Tareas</a>
-          <a href="/admin/crm" style={solapa(false)}><Icono nombre="clientes" tam={16} /> CRM</a>
-        </nav>
+        {/* Solo navegación: la cápsula de arriba (app/Capsula.js). Crear y ver las archivadas
+            viven dentro de Tiendas, que es donde se buscan. */}
+        <Capsula
+          etiqueta="Plataforma"
+          activa={deTiendas ? "activas" : pestana}
+          onCambiar={setPestana}
+          style={{ margin: "18px 0 16px" }}
+          pestanas={[
+            ...PESTANAS.map(([id, texto]) => ({ id, texto })),
+            { id: "tareas", texto: "Tareas", href: "/admin/tareas" },
+            { id: "crm", texto: "CRM", href: "/admin/crm" },
+          ]}
+        />
 
         {pestana === "archivadas" && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>

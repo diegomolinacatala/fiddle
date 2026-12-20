@@ -2,10 +2,10 @@ import Link from "next/link";
 import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
 import MarcaTienda from "@/app/MarcaTienda";
-import Icono from "@/app/Icono";
+import Capsula from "@/app/Capsula";
 import { BotonAyuda } from "@/app/Recorrido";
 import { BotonNovedad } from "@/app/Novedad";
-import { titulo, solapa, C, tinte } from "@/app/ui";
+import { titulo, C, tinte } from "@/app/ui";
 
 // Cuatro pestañas, una por pregunta, y cada cosa en UNA de ellas:
 //   Tienda     cómo es la tarjeta, qué hace la caja, cuándo abre, el QR
@@ -15,12 +15,12 @@ import { titulo, solapa, C, tinte } from "@/app/ui";
 //              encendió para la tienda: `plantillaActiva`, lib/plantilla.js)
 // Y Ajustes, aparte y al final: lo de la cuenta (contraseñas), que se toca casi nunca.
 const SECCIONES = [
-  ["manager", "Tienda", "puerta"],
-  ["crm", "Clientes", "clientes"],
-  ["avisos", "Avisos", "megafono"],
-  ["plantilla", "Plantilla", "credencial"],
+  ["manager", "Tienda"],
+  ["crm", "Clientes"],
+  ["avisos", "Avisos"],
+  ["plantilla", "Plantilla"],
 ];
-const AJUSTES = ["ajustes", "Ajustes", "ajustes"];
+const AJUSTES = ["ajustes", "Ajustes"];
 
 // Cabecera de las pantallas del dueño: marca, nombre y las mismas pestañas en
 // todas, para que se muevan entre ellas sin buscar.
@@ -52,16 +52,15 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
           <LogoutButton negocio={slug} />
         </div>
       </div>
-      {/* En el móvil esta fila es la barra que flota abajo (estiloModerno.js). */}
-      <nav className="gestion-pestanas" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {[...secciones, AJUSTES].map(([ruta, texto, icono]) => (
-          <Link key={ruta} href={`/${slug}/${ruta}`} aria-current={ruta === activa ? "page" : undefined}
-            style={{ ...solapa(ruta === activa, accent), ...(ruta === "ajustes" ? { marginLeft: "auto" } : {}) }}
-            data-recorrido={`pestana-${ruta === "crm" ? "clientes" : ruta}`}>
-            <Icono nombre={icono} tam={16} /> {texto}
-          </Link>
-        ))}
-      </nav>
+      {/* La cápsula de arriba, como en el admin (app/Capsula.js), también en el móvil. */}
+      <Capsula
+        etiqueta="Panel"
+        activa={activa}
+        pestanas={[...secciones, AJUSTES].map(([ruta, texto]) => ({
+          id: ruta, texto, href: `/${slug}/${ruta}`,
+          datos: { "data-recorrido": `pestana-${ruta === "crm" ? "clientes" : ruta}` },
+        }))}
+      />
     </header>
   );
 }
