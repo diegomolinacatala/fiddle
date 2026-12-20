@@ -205,6 +205,7 @@ export default async function Home() {
             <a href="/home/blog">Blog</a>
             <a href="/home/guia">Guía</a>
             <a href="/home/precios">Precios</a>
+            <a href="/home/ayuda">Ayuda</a>
             <a href="/home/alternativas">Alternativas</a>
             <a data-clic="Pie: demo" href={DISENA}>La demo</a>
             <a data-clic="Pie: entrar" href={ENTRAR}>Entrar</a>

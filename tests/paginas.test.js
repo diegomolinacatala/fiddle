@@ -14,7 +14,7 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
     expect(new Set(slugs).size).toBe(slugs.length);
     for (const s of slugs) {
       expect(s).toMatch(/^[a-z0-9-]+$/);
-      expect(["tarjeta", "guia", "blog"]).not.toContain(s);
+      expect(["tarjeta", "guia", "blog", "ayuda"]).not.toContain(s);
     }
     expect(paginaPorSlug("no-existe")).toBe(null);
     expect(nombreCorto(paginaPorSlug("tarjeta-fidelizacion-cafeterias-valencia"))).toBe("Valencia");
@@ -49,7 +49,7 @@ describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async
   it("slugs únicos y que no chocan con las de ciudad y negocio", () => {
     const slugs = [...PAGINAS, ...todas].map((p) => p.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    for (const s of slugs) expect(["tarjeta", "guia", "blog"]).not.toContain(s);
+    for (const s of slugs) expect(["tarjeta", "guia", "blog", "ayuda"]).not.toContain(s);
   });
 
   it("cada comparativa dice de dónde salen los datos y cuándo, y Fiddle va primero", () => {
@@ -76,5 +76,39 @@ describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async
       expect(sitemap().some((x) => x.url.endsWith(`/home/${p.slug}`))).toBe(true);
       expect(textoLlms()).toContain(p.titulo);
     });
+  });
+});
+
+describe("centro de ayuda (/home/ayuda, ayuda.js)", async () => {
+  const { AYUDA, GRUPOS_AYUDA, HUB_AYUDA } = await import("@/app/home/ayuda");
+  const { ALTERNATIVAS, PRECIOS } = await import("@/app/home/alternativas");
+
+  it("slugs únicos, cada página en un grupo y todas en el índice", () => {
+    const slugs = AYUDA.map((p) => p.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const s of slugs) expect(s).toMatch(/^[a-z0-9-]+$/);
+    expect(GRUPOS_AYUDA.flatMap((g) => g.paginas)).toHaveLength(AYUDA.length);
+  });
+
+  it("sin «sello», con enlaces que existen, públicas, en el sitemap y en llms.txt", () => {
+    const rutas = new Set([
+      "/home", "/home/tarjeta", "/home/guia", "/home/blog", "/home/ayuda", "/alta", "/privacidad", "/condiciones",
+      ...[PRECIOS, ...ALTERNATIVAS].map((p) => `/home/${p.slug}`),
+      ...AYUDA.map((p) => `/home/ayuda/${p.slug}`),
+    ]);
+    const llms = textoLlms();
+    expect(llms).toContain(HUB_AYUDA.titulo);
+    expect(reglaDeRuta("/home/ayuda", new URLSearchParams()).tipo).toBe("publica");
+    for (const p of AYUDA) {
+      const tablas = p.bloques.filter((b) => b.tabla).flatMap((b) => [...b.tabla.cabecera, ...b.tabla.filas.flat()]).join(" ");
+      const todo = `${p.titulo} ${p.descripcion} ${texto(p)} ${p.bloques.map((b) => [b.aviso, b.h3].join(" ")).join(" ")} ${tablas}`;
+      expect(todo, p.slug).not.toMatch(/sell(o|os|ar)\b/i);
+      expect(p.descripcion.length).toBeLessThanOrEqual(200);
+      for (const [, r] of texto(p).matchAll(/\]\((\/[^)\s#]*)/g)) expect(rutas.has(r), `${p.slug} → ${r}`).toBe(true);
+      expect(reglaDeRuta(`/home/ayuda/${p.slug}`, new URLSearchParams()).tipo).toBe("publica");
+      expect(esRutaWeb(`/home/ayuda/${p.slug}`)).toBe(true);
+      expect(sitemap().some((x) => x.url.endsWith(`/home/ayuda/${p.slug}`))).toBe(true);
+      expect(llms).toContain(p.titulo);
+    }
   });
 });
