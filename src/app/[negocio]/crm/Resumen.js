@@ -162,7 +162,7 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
           <Visto id={`${slug}:moviles`} valor={d.telefonos}>
             {(t, fin) => (
               <Tarjeta id="r-moviles" pregunta="¿En qué móviles la llevan?" {...titularTelefonos(fin)}
-                ayuda="iPhone: en la Cartera de Apple. Android: en Google Wallet o en la tarjeta web, con sus avisos. La quitaron: la guardaron y ya no está en su móvil.">
+                ayuda="iPhone: en la Cartera de Apple. Android: en Google Wallet. La quitaron: la guardaron y ya no está en su móvil.">
                 <Telefonos t={t} accent={accent} />
               </Tarjeta>
             )}

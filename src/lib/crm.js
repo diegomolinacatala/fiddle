@@ -671,9 +671,9 @@ export function repartoCartillas(clientes, perfiles, negocio) {
  * vez: las tres suman los que la guardaron, y las dos primeras son los que la
  * tienen en el móvil HOY (`enMovil`, la cifra de «Clientes»).
  *
- * Con registro en los dos canales cuenta como iPhone: es quien tiene el pase de
- * Apple y además abrió la tarjeta web (en otro móvil o en el mismo), no alguien
- * con dos teléfonos. «En los dos» salía con 1 de 951 y no decía nada (20-12-2026).
+ * Con registro en los dos canales cuenta como iPhone: «En los dos» salía con 1
+ * de 951 (una tarjeta guardada en Apple Wallet y en Google Wallet) y no decía
+ * nada (20-12-2026).
  *
  * Manda el registro vivo de cada canal, no la fecha de instalación: quien la
  * quitó conserva `instalado`, pero ya no tiene registro.
