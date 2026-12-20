@@ -141,5 +141,13 @@ de dónde llega la gente y si abren los correos que mandamos.
   La Delicantería). Las dos direcciones sirven la misma app; un enlace del mostrador nuevo pasa por `urlTap`.
 - **La demo, paso a paso** (tipo `paso`, `Experiencia.js`) y los botones con `data-clic` («Portada:
   demo»): cambiar el texto de un botón no parte sus cuentas. Un botón nuevo importante lleva el suyo.
+- **/admin → Web dice conclusiones, no listas** (20-12-2026, lo pidió Víctor): todo sale de VISITAS
+  (persona y día, `visitasDe`) con su canal (`canalDe`: el ref, o la web con nombre, o «Sin saber»),
+  si probó la demo, abrió el alta y acabó en alta o contacto. Arriba las cuatro cifras del camino con
+  el periodo anterior (si los datos lo cubren), luego «Lo que dicen los números» (`lecturasWeb`:
+  reglas fijas, cada frase con su cifra y un mínimo de datos), qué canal convierte, la demo y el alta
+  paso a paso; páginas, toques y países, plegados. **El embudo de la demo cuenta solo la versión de
+  ahora** (los nombres de `PASOS`, que pasa la ruta): las versiones de antes repetían números de paso
+  («3. Puntos») y mezcladas pasaban del 100 %. Cambiar los pasos de la demo reinicia su embudo solo.
 - **El enlace de un correo** (`/api/ir/<id>`) cuenta clics y lleva SIEMPRE a /home?ref=correo: el
   destino no sale de la URL (nada de redirigir a donde diga el enlace).
