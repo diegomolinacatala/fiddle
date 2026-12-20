@@ -3,6 +3,7 @@ import { PLANES, TARJETAS_GRATIS, CORREO, WHATSAPP, mensualDelAnual } from "./da
 import { ARTICULOS } from "./blog/articulos";
 import { PAGINAS } from "./paginas";
 import { ALTERNATIVAS, COMPROBADO, PRECIOS } from "./alternativas";
+import { AYUDA, HUB_AYUDA } from "./ayuda";
 
 // ============================================================================
 // LO QUE LEEN GOOGLE Y LOS ASISTENTES (ChatGPT, Claude, Perplexity…)
@@ -167,6 +168,10 @@ Los avisos llegan a la propia tarjeta y salen en la pantalla de bloqueo del móv
 - Promociones a todos, «solo ese día», o a un grupo (los que se alejan, los que están a un punto del premio…), ahora o a una hora.
 - Aviso al pasar cerca de la tienda.
 
+## Ayuda y soporte
+
+Fiddle tiene un centro de ayuda con cómo se usa cada parte, paso a paso: ${base}/home/ayuda. Soporte directo por WhatsApp y correo con quienes lo hacen (${base}/home/ayuda/soporte); condiciones de contratación en ${base}/condiciones y privacidad en ${base}/privacidad.
+
 ## Frente a otras herramientas
 
 La mayoría de herramientas de tarjetas en Wallet se pagan desde el primer mes tras una prueba de 14 a 30 días. Fiddle tiene un plan Gratis que no caduca, con todas las funciones (avisos incluidos) hasta ${TARJETAS_GRATIS} tarjetas en uso, y precios en euros. Comparativa con datos de la web de cada una (consultadas el ${COMPROBADO}): ${base}/home/alternativas.
@@ -187,6 +192,8 @@ ${PREGUNTAS.map(({ pregunta, respuesta }) => `### ${pregunta}\n${respuesta}`).jo
 - [Guía: tarjeta de fidelización digital para cafeterías](${base}/home/guia)
 - [Preguntas frecuentes](${base}/home#preguntas)
 - [${PRECIOS.titulo}](${base}/home/${PRECIOS.slug})
+- [${HUB_AYUDA.titulo}](${base}/home/ayuda)
+${AYUDA.map((x) => `- [${x.titulo}](${base}/home/ayuda/${x.slug}): ${x.descripcion}`).join("\n")}
 ${PAGINAS.map((x) => `- [${x.titulo}](${base}/home/${x.slug})`).join("\n")}
 ${ALTERNATIVAS.map((x) => `- [${x.titulo}](${base}/home/${x.slug})`).join("\n")}
 - [Blog](${base}/home/blog)
@@ -194,6 +201,7 @@ ${ARTICULOS.map((x) => `- [${x.titulo}](${base}/home/blog/${x.slug}): ${x.descri
 - [Prueba la demo](${base}/home/tarjeta): diseña la tarjeta de tu cafetería y mira cómo le llega al cliente
 - [Crear una tarjeta gratis](${base}/alta)
 - [Privacidad](${base}/privacidad)
+- [Condiciones de contratación](${base}/condiciones)
 
 ## Contacto
 
