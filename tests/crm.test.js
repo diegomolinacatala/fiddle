@@ -358,7 +358,8 @@ describe("en qué móviles la llevan", () => {
       { serial: "b", telefono: "android" },
       { serial: "c", telefono: "iphone" }, { serial: "c", telefono: "android" },
     ]);
-    expect(t).toEqual({ iphone: 1, android: 1, ambos: 1, quitaron: 1, enMovil: 3, guardaron: 4 });
+    // c, con registro en los dos, cuenta como iPhone: no hay «en los dos».
+    expect(t).toEqual({ iphone: 2, android: 1, quitaron: 1, enMovil: 3, guardaron: 4 });
   });
 
   it("la tarjeta descartada no cuenta, y sin nadie todo a cero", () => {
@@ -416,6 +417,16 @@ describe("el camino de la tarjeta", () => {
     expect(v.listo).toBe(false);
     expect(v.faltanDias).toBe(6); // cuando los de ayer (el 8.º más antiguo) lleven una semana
     expect(v.hacenFalta).toBe(8);
+  });
+
+  it("con muchos estrenos no pide el 40 % de todos: con 30 seguidos la cola ya no salta", () => {
+    // 300 estrenos: 40 de hace 40 días y 260 de esta semana. Con el 40 % pediría 120
+    // seguidos y la curva se quedaba en el día 6; con 40 llega a las cuatro semanas.
+    const { clientes, eventos } = juntar(estrenos("v", 20, 40, 3), estrenos("n", 20, 40), estrenos("j", 260, 6));
+    const v = curvaDeVuelta(clientes, eventos, HISTORIAL);
+    expect(v.hacenFalta).toBe(30);
+    expect(v.puntos.at(-1).dia).toBe(28);
+    expect(v.puntos[7].pct).toBe(7); // 20 de 300 vuelven el día 3: los de esta semana aún se siguen ese día
   });
 
   it("no cuenta a quien se dio de alta antes del historial que llega", () => {

@@ -1,7 +1,7 @@
 import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
-  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar, reservarPromociones,
+  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar, reservarPromociones, VENTANA_HISTORIAL,
 } from "./store";
 import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
@@ -44,8 +44,8 @@ const DIA = 24 * 60 * 60 * 1000;
 export { CLAVE_RELOJ };
 const HISTORIAL_DIAS = 365;   // "¿ya se lo dijimos?" mira un año atrás
 const LIMITE_CAMPANAS = 1000; // lo que devuelve Supabase de una vez
-const EVENTOS_DIAS = 120;     // como el CRM: rachas y "¿volvió?"
-const LIMITE_EVENTOS = 5000;  // el tope de listEventosDeNegocio
+const EVENTOS_DIAS = VENTANA_HISTORIAL.dias;     // como el CRM: rachas y "¿volvió?"
+const LIMITE_EVENTOS = VENTANA_HISTORIAL.limite;  // el tope de listEventosDeNegocio
 
 /** Campañas del último año de una tienda, manuales y automáticas. */
 const historial = (slug, ahora) =>

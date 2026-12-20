@@ -1,8 +1,6 @@
-import { listClientes, listEventosDeNegocio, getNegocio } from "./store";
+import { listClientes, listEventosDeNegocio, getNegocio, VENTANA_HISTORIAL as VENTANA } from "./store";
 import { plantillaPublica } from "./plantilla";
 
-// La misma ventana de historial que el CRM (lib/crmDatos.js). Con tope: ver listEventosDeNegocio.
-const VENTANA = { dias: 120, limite: 5000 };
 
 /**
  * Todo lo que pinta la pestaña Plantilla de una tienda, o null si no existe. Lo

@@ -60,10 +60,14 @@ export const UMBRALES = {
   // «Cuánto tardan en volver» (curvaDeVuelta): hasta cuántos días después de
   // estrenarla se mira, y la curva se corta cuando quedan menos clientes
   // seguidos que `vueltaMinBase` o que esta parte de todos: en la cola, con
-  // seis personas, una que vuelve la llevaba del 78 % al 100 %.
+  // seis personas, una que vuelve la llevaba del 78 % al 100 %. Pero con
+  // `vueltaBaseBastante` seguidos la cola ya no salta, por muchos que sean
+  // todos: con 270 estrenos pedía 109 y la curva de La Delicantería se
+  // cortaba a los 20 días con más de cien clientes detrás (20-12-2026).
   vueltaCurvaDias: 28,
   vueltaMinBase: 5,
   vueltaSeguidos: 0.4,
+  vueltaBaseBastante: 30,
   // El puente de activos: cuántos había hace estos días y cuántos hay hoy.
   puenteDias: 30,
 };
@@ -524,8 +528,8 @@ export function cambio(ahora, antes) {
  * anterior). Solo cuenta quien se dio de alta dentro del historial que llega:
  * de los de antes no se sabe cuándo fue su estreno. La curva se corta el día en
  * que quedan pocos seguidos tanto tiempo (menos de `vueltaMinBase` o de la
- * parte `vueltaSeguidos` de todos): la cola de una curva así salta con una
- * sola persona. `listo` cuando llega a la semana. Si no, `faltanDias`: cuándo
+ * parte `vueltaSeguidos` de todos, sin pedir nunca más de `vueltaBaseBastante`):
+ * la cola de una curva así salta con una sola persona. `listo` cuando llega a la semana. Si no, `faltanDias`: cuándo
  * llegará con los que ya hay (null si aún no hay estrenos bastantes).
  * @returns {{listo:boolean, base:number, faltanDias:number|null, hacenFalta:number, puntos:{dia:number, pct:number, seguidos:number}[]}}
  */
@@ -540,7 +544,7 @@ export function curvaDeVuelta(clientes, eventos, { ahora = Date.now(), historial
     casos.push(visitas.length > 1 ? { t: (visitas[1] - visitas[0]) / DIA, volvio: true, edad } : { t: edad, volvio: false, edad });
   }
 
-  const minimo = Math.max(UMBRALES.vueltaMinBase, Math.ceil(casos.length * UMBRALES.vueltaSeguidos));
+  const minimo = Math.max(UMBRALES.vueltaMinBase, Math.min(UMBRALES.vueltaBaseBastante, Math.ceil(casos.length * UMBRALES.vueltaSeguidos)));
   const vueltas = [...new Set(casos.filter((c) => c.volvio).map((c) => c.t))].sort((a, b) => a - b);
   const puntos = [];
   let sigue = 1; // la parte que aún no ha vuelto
@@ -663,15 +667,19 @@ export function repartoCartillas(clientes, perfiles, negocio) {
 /**
  * En qué teléfonos llevan la tarjeta los que la guardaron alguna vez
  * (`perfil.instalado`): en un iPhone, en un Android (Google Wallet o la tarjeta
- * web con sus avisos), en los dos, o ya en ninguno (la quitaron). Cada cliente
- * cuenta UNA vez: las cuatro suman los que la guardaron, y las tres primeras son
- * los que la tienen en el móvil HOY (`enMovil`, la cifra de «Clientes»).
+ * web con sus avisos) o ya en ninguno (la quitaron). Cada cliente cuenta UNA
+ * vez: las tres suman los que la guardaron, y las dos primeras son los que la
+ * tienen en el móvil HOY (`enMovil`, la cifra de «Clientes»).
+ *
+ * Con registro en los dos canales cuenta como iPhone: «En los dos» salía con 1
+ * de 951 (una tarjeta guardada en Apple Wallet y en Google Wallet) y no decía
+ * nada (20-12-2026).
  *
  * Manda el registro vivo de cada canal, no la fecha de instalación: quien la
  * quitó conserva `instalado`, pero ya no tiene registro.
  * @param {object[]} perfiles de perfilDe
  * @param {{serial:string, telefono:"iphone"|"android"}[]} registros los vivos de la tienda
- * @returns {{iphone:number, android:number, ambos:number, quitaron:number, enMovil:number, guardaron:number}}
+ * @returns {{iphone:number, android:number, quitaron:number, enMovil:number, guardaron:number}}
  */
 export function telefonosDe(perfiles, registros) {
   const donde = new Map();
@@ -679,15 +687,14 @@ export function telefonosDe(perfiles, registros) {
     if (!donde.has(r.serial)) donde.set(r.serial, new Set());
     donde.get(r.serial).add(r.telefono);
   }
-  const t = { iphone: 0, android: 0, ambos: 0, quitaron: 0 };
+  const t = { iphone: 0, android: 0, quitaron: 0 };
   for (const p of perfiles) {
     if (p.descartada || !p.instalado) continue;
     const d = donde.get(p.serial);
     if (!d) t.quitaron += 1;
-    else if (d.size > 1) t.ambos += 1;
     else t[d.has("iphone") ? "iphone" : "android"] += 1;
   }
-  const enMovil = t.iphone + t.android + t.ambos;
+  const enMovil = t.iphone + t.android;
   return { ...t, enMovil, guardaron: enMovil + t.quitaron };
 }
 

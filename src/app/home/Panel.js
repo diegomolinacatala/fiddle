@@ -17,9 +17,9 @@ import { ejemplo, CAFETERIA } from "./demo";
 // ============================================================================
 
 const CIFRAS = [
-  { label: "Clientes", valor: "248", pie: "212 con la tarjeta en el móvil" },
-  { label: "Siguen viniendo", valor: "131", pie: "27 nuevos y 104 a su ritmo" },
-  { label: "Premios por dar", valor: "18", pie: "guardados o con la cartilla llena" },
+  { label: "Clientes", valor: "248", pie: "+41 en 30 días" },
+  { label: "Siguen viniendo", valor: "131", pie: "el 53% de tus clientes" },
+  { label: "Premios por dar", valor: "18", pie: "a 16 clientes" },
 ];
 
 // 30 días de visitas: más el fin de semana, cerrado el domingo, algo de subida.

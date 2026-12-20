@@ -186,7 +186,10 @@ describe("store con Supabase", () => {
     expect(eventos).toHaveLength(1002);
     expect(eventos[0]).not.toHaveProperty("id");
     expect(new Set(eventos.map((e) => e.serial)).size).toBe(1002);
-    expect(llamadas.map((l) => l.cadena.find((c) => c[0] === "range"))).toEqual([["range", 0, 999], ["range", 1000, 1999]]);
+    // Tras la primera, las páginas van de seis en seis a la vez (las de más llegan vacías).
+    expect(llamadas.map((l) => l.cadena.find((c) => c[0] === "range"))).toEqual(
+      [0, 1000, 2000, 3000, 4000, 5000, 6000].map((d) => ["range", d, d + 999]),
+    );
     // Orden total: por hora y, a la misma hora, por id.
     expect(llamadas[0].cadena.filter((c) => c[0] === "order")).toEqual([["order", "ts", { ascending: false }], ["order", "id", { ascending: false }]]);
   });

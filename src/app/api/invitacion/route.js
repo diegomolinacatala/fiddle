@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { mandarBienvenida } from "@/lib/correosDueno";
 import { leerInvitacion, aceptarInvitacion, codigoDeInvitacion, verificarCodigoDeInvitacion, sugerenciasDe } from "@/lib/invitaciones";
 import { firmarSesion, cookieSesion, secretoSesion, COOKIE } from "@/lib/auth";
 import { usoExcedido, limiteEnMemoria, ipDe } from "@/lib/limitador";
@@ -71,6 +72,12 @@ export async function POST(request) {
     if (!r.ok) return r.campo ? fallo(r) : rechazada(r);
     // Quien acepta es el dueño: desde ahora, el manager de esa tienda. Queda con qué alcance.
     await auditar({ negocio: r.negocio, rol: "manager" }, r.negocio, "invitacion", `aceptada ${r.alcance}`);
+    // La bienvenida, solo a una tienda nueva y tras contestar: no frena la entrada (lib/correosDueno.js).
+    // (Fuera de una petición de Next, en los tests, `after` lanza: entonces, sin esperar.)
+    if (r.alcance !== "manager") {
+      const bienvenida = () => mandarBienvenida(r.negocio, { cajaLogin: r.cajaLogin });
+      try { after(bienvenida); } catch { void bienvenida(); }
+    }
 
     // Entra ya como manager: acaba de elegir la contraseña, pedírsela otra vez sobra.
     // Una tienda recién dada de alta empieza por sus primeros pasos (lib/primerosPasos.js);

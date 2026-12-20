@@ -6,8 +6,8 @@
 //   - Paneles translúcidos sobre un fondo de color y ventanas que entran
 //     deslizándose, en el ordenador y en el móvil (desde el 11-12-2026 es el único
 //     aspecto: `data-estilo="moderno"` lo pone siempre temprano.js).
-//   - En el móvil, además, las pestañas del panel del dueño en una barra que flota
-//     abajo, al alcance del pulgar.
+//   - Arriba, la cápsula (app/Capsula.js), la única a la vista. En el móvil, las
+//     pestañas de dentro (Resumen / Grupos…) en una fila que se desliza.
 // Con VIDRIO = false (temprano.js) no se pinta nada y vuelve el aspecto de antes.
 // Lo pone `<EstiloModerno acento=… />` en cada pantalla del personal (panel del
 // dueño, caja, ficha /w, admin, login, invitación, recuperar). NO en /home, /alta,
@@ -98,41 +98,12 @@ ${S} button:not(.claro *), ${S} a:not(.claro *) { transition: transform .16s cub
 ${S} button:not(:disabled):not(.claro *):active, ${S} a:not(.claro *):active { transform: scale(.97); filter: brightness(.97); }
 `;
 
-// En el móvil: la barra de pestañas flota abajo con los iconos encima del nombre.
-const barraMovil = `
-.gestion { padding-bottom: calc(110px + env(safe-area-inset-bottom)) !important; }
-.gestion-pestanas {
-  position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 40;
-  flex-wrap: nowrap !important; gap: 2px !important; padding: 5px; border-radius: 32px;
-  background: var(--vidrio-barra); border: 1px solid var(--vidrio-filo);
-  box-shadow: var(--vidrio-sombra), 0 14px 34px rgba(0,0,0,.16);
-  -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
-}
-.gestion-pestanas a {
-  flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px !important;
-  padding: 7px 0 6px !important; margin: 0 !important; border: 0 !important; border-radius: 26px !important;
-  background: transparent !important; color: var(--c-suave) !important; font-size: 11px !important; font-weight: 500 !important;
-}
-.gestion-pestanas a[aria-current="page"] {
-  background: color-mix(in srgb, var(--acento) 15%, transparent) !important;
-  color: color-mix(in srgb, var(--acento), #fff var(--c-aclarar)) !important; font-weight: 650 !important;
-}
-.gestion-pestanas a svg { width: 22px; height: 22px; }
-/* Las pestañas de dentro (Resumen / Grupos…): una píldora de vidrio que se desliza, no dos filas de botones. */
-.gestion-solapas {
-  flex-wrap: nowrap !important; gap: 2px !important; padding: 4px; border-radius: 99px; overflow-x: auto; scrollbar-width: none; max-width: 100%;
-  background: var(--c-panel); border: 1px solid var(--vidrio-filo); box-shadow: var(--vidrio-sombra);
-  -webkit-backdrop-filter: blur(26px) saturate(190%); backdrop-filter: blur(26px) saturate(190%);
-}
-.gestion-solapas > button {
-  flex: 1 0 auto; border: 0 !important; border-radius: 99px !important; background: transparent !important;
-  color: var(--c-suave) !important; padding: 9px 14px !important; font-weight: 500 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-}
-.gestion-solapas > button[aria-selected="true"] {
-  background: var(--vidrio-elegido) !important; color: color-mix(in srgb, var(--acento), #fff var(--c-aclarar)) !important;
-  font-weight: 650 !important; box-shadow: 0 2px 8px rgba(0,0,0,.10);
-}
-[style*="bottom:24px"][style*="position:fixed"], [style*="bottom: 24px"][style*="position: fixed"] { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+// En el móvil, las pestañas de dentro (Resumen / Grupos…) van en UNA fila que se desliza, con
+// el mismo aspecto que en el ordenador. Nada de cápsula: a la vista solo hay una, la de arriba
+// (app/Capsula.js, la navegación principal; 20-12-2026, lo pidió Víctor).
+const solapasMovil = `
+.gestion-solapas { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; max-width: 100%; padding-bottom: 2px; }
+.gestion-solapas > button { flex: 0 0 auto; }
 `;
 
 const movimiento = `
@@ -145,7 +116,7 @@ const movimiento = `
 
 const HOJA = `
 ${movimiento}
-@media ${MOVIL} { ${vidrio("body", ':root[data-tema="oscuro"] body')} ${barraMovil} }
+@media ${MOVIL} { ${vidrio("body", ':root[data-tema="oscuro"] body')} ${solapasMovil} }
 ${vidrio(':root[data-estilo="moderno"] body', ':root[data-estilo="moderno"][data-tema="oscuro"] body')}
 `;
 

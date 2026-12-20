@@ -22,6 +22,11 @@ import { vistaMarca, vistaForma, vistaBanda, vistaModo, vistaPlantilla, ROTULO, 
 import { C, pagina, panel, campo, etiqueta, h2, titulo, botonPrimario, botonSecundario, botonPequeno, aviso, solapa } from "@/app/ui";
 import { NumeroVisto } from "@/app/useVisto";
 import EstiloModerno from "@/app/EstiloModerno";
+import MenuMas from "@/app/admin/MenuMas";
+import Capsula from "@/app/Capsula";
+import { ORDENES, FILTROS, ordenarTiendas, diasSinVisitas, DIAS_PARADA } from "@/lib/importanciaTiendas";
+import { haceTexto } from "@/lib/crm";
+import { confirmar as preguntar } from "@/app/Dialogo";
 
 // ============================================================================
 // ADMIN DE LA PLATAFORMA — lista de tiendas
@@ -39,14 +44,13 @@ const fechaBorrado = (archivadoEn) =>
 
 const AZUL = "#2563eb";
 
-// Con icono, como las del dueño (CabeceraGestion). «activas» es Tiendas; las archivadas
-// se abren desde dentro de Tiendas.
+// «activas» es Tiendas; las archivadas se abren desde dentro de Tiendas.
 const PESTANAS = [
-  ["activas", "Tiendas", "puerta"],
-  ["planes", "Planes", "cartera"],
-  ["interesados", "Interesados", "correo"],
-  ["web", "Web", "diana"],
-  ["correos", "Correos", "nota"],
+  ["activas", "Tiendas"],
+  ["planes", "Planes"],
+  ["interesados", "Interesados"],
+  ["web", "Web"],
+  ["correos", "Correos"],
 ];
 
 export default function Admin() {
@@ -57,6 +61,11 @@ export default function Admin() {
   const [error, setError] = useState(null);
   const [borrando, setBorrando] = useState(null); // {slug, modo} que se está confirmando
   const [creada, setCreada] = useState(null); // tienda recién creada: sus contraseñas, una vez
+  // Cómo se ve la lista: con muchas tiendas, las que importan arriba (lib/importanciaTiendas.js).
+  const [orden, setOrden] = useState("importancia");
+  const [filtro, setFiltro] = useState("todas");
+  const [buscar, setBuscar] = useState("");
+  const vistas = negocios ? ordenarTiendas(negocios, { orden, filtro, buscar }) : null;
 
   // «Plataforma → Planes» desde la ficha de una tienda llega con #planes. El tablero
   // de tareas tiene su página (/admin/tareas); #tareas es el marcador de antes.
@@ -94,6 +103,17 @@ export default function Admin() {
     cargar();
   }
 
+  // Archivar saca la tienda de todas partes (ni caja ni tarjetas nuevas): con un toque
+  // sin querer en «Más» se cerraba una tienda que paga. Se pregunta antes.
+  async function pedirArchivar(n) {
+    const si = await preguntar({
+      titulo: `¿Archivar ${n.nombre}?`,
+      texto: `Deja de salir en todas partes y su caja no podrá entrar. Se borra sola, con sus clientes, a los ${DIAS_BAJA_TIENDA} días; hasta entonces se recupera desde Archivadas.`,
+      si: "Archivar", peligro: true, accent: AZUL,
+    });
+    if (si) archivar(n.slug, "archivar");
+  }
+
   async function confirmado(n, modo, escrito) {
     const r = await fetch(
       `/api/admin/negocios?slug=${n.slug}&modo=${modo}&confirmar=${encodeURIComponent(escrito)}`,
@@ -126,20 +146,19 @@ export default function Admin() {
           </div>
         </header>
 
-        {/* Solo navegación, como las pestañas del dueño: crear y ver las archivadas viven
-            dentro de Tiendas, que es donde se buscan. */}
-        <nav style={{ display: "flex", gap: 8, margin: "18px 0 16px", flexWrap: "wrap" }}>
-          {PESTANAS.map(([id, texto, icono]) => {
-            const activa = id === "activas" ? deTiendas : pestana === id;
-            return (
-              <button key={id} type="button" onClick={() => setPestana(id)} aria-current={activa ? "page" : undefined} style={solapa(activa)}>
-                <Icono nombre={icono} tam={16} /> {texto}
-              </button>
-            );
-          })}
-          <a href="/admin/tareas" style={solapa(false)}><Icono nombre="check" tam={16} /> Tareas</a>
-          <a href="/admin/crm" style={solapa(false)}><Icono nombre="clientes" tam={16} /> CRM</a>
-        </nav>
+        {/* Solo navegación: la cápsula de arriba (app/Capsula.js). Crear y ver las archivadas
+            viven dentro de Tiendas, que es donde se buscan. */}
+        <Capsula
+          etiqueta="Plataforma"
+          activa={deTiendas ? "activas" : pestana}
+          onCambiar={setPestana}
+          style={{ margin: "18px 0 16px" }}
+          pestanas={[
+            ...PESTANAS.map(([id, texto]) => ({ id, texto })),
+            { id: "tareas", texto: "Tareas", href: "/admin/tareas" },
+            { id: "crm", texto: "CRM", href: "/admin/crm" },
+          ]}
+        />
 
         {pestana === "archivadas" && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
@@ -176,8 +195,34 @@ export default function Admin() {
           </p>
         )}
 
+        {deTiendas && negocios?.length > 1 && (
+          <div style={{ display: "grid", gap: 10, marginBottom: 12 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <input type="search" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar tienda"
+                aria-label="Buscar tienda" style={{ ...campo, flex: "1 1 200px", width: "auto" }} />
+              <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 14, color: C.suave }}>
+                Ordenar por
+                <select value={orden} onChange={(e) => setOrden(e.target.value)} style={{ ...campo, width: "auto" }}>
+                  {ORDENES.map(([id, texto]) => <option key={id} value={id}>{texto}</option>)}
+                </select>
+              </label>
+            </div>
+            <div role="group" aria-label="Filtrar tiendas" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {FILTROS.map(([id, texto]) => (
+                <button key={id} type="button" onClick={() => setFiltro(id)} aria-pressed={filtro === id}
+                  style={{ ...solapa(filtro === id), fontSize: 13, padding: "0.35rem 0.75rem" }}>
+                  {texto}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {deTiendas && negocios?.length > 0 && vistas?.length === 0 && (
+          <p style={{ color: C.suave }}>Ninguna tienda con ese filtro.</p>
+        )}
+
         <div style={{ display: "grid", gap: 12 }}>
-          {deTiendas && negocios?.map((n) => (
+          {deTiendas && vistas?.map((n) => (
             <div key={n.slug} style={{ ...panel, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
               <MarcaTienda tema={n.tema} tam={40} icono />
               <div style={{ flex: 1, minWidth: 180 }}>
@@ -188,9 +233,13 @@ export default function Admin() {
                 <div style={{ fontSize: 12, color: C.tenue, marginTop: 2 }}>
                   Plan {PLANES_DE_PARTIDA[n.planId || PLAN_POR_DEFECTO].nombre}{n.plan ? "" : " (sin elegir)"}
                   {" · "}<NumeroVisto id={`admin:${n.slug}:clientes`} valor={n.clientes} /> cliente{n.clientes === 1 ? "" : "s"}{n.cupo ? ` de ${n.cupo.max}` : ""}
+                  {` · ${n.activos30 ?? 0} con visita en 30 días`}
+                  {n.nuevos30 ? ` · ${n.nuevos30} nueva${n.nuevos30 === 1 ? "" : "s"}` : ""}
+                  {n.enMovil ? ` · ${n.enMovil} en el móvil` : ""}
                   {n.brief ? " · con brief" : " · sin brief"}
                   {Object.keys(n.notas || {}).length ? ` · ${Object.keys(n.notas).length} comentario(s)` : ""}
                 </div>
+                <UltimaVisita n={n} />
                 {pestana === "archivadas" && (
                   <div style={{ fontSize: 12, color: C.mal, marginTop: 2 }}>
                     {n.archivadoEn
@@ -205,14 +254,10 @@ export default function Admin() {
                   <a href={`/${n.slug}/manager`} style={{ ...botonSecundario, textDecoration: "none" }}>Manager</a>
                   <a href={`/${n.slug}/caja`} style={{ ...botonSecundario, textDecoration: "none" }}>Caja</a>
                   {/* Lo que no se hace a diario (y lo que borra) no va al lado de «Caja»: tras «Más». */}
-                  <details style={{ position: "relative" }}>
-                    <summary style={{ ...botonSecundario, listStyle: "none", cursor: "pointer" }} aria-label={`Más acciones de ${n.nombre}`}>Más</summary>
-                    <div style={{ position: "absolute", right: 0, top: "calc(100% + 6px)", zIndex: 20, display: "grid", gap: 6, padding: 8, minWidth: 170,
-                      background: C.panel, border: `1px solid ${C.borde}`, borderRadius: 12, boxShadow: "0 10px 28px rgba(16,20,28,.18)" }}>
-                      <button onClick={() => archivar(n.slug, "archivar")} style={botonSecundario}>Archivar</button>
-                      {n.clientes > 0 && <button onClick={() => confirmar(n, "vaciar")} style={{ ...botonSecundario, color: C.mal }}>Vaciar tarjetas</button>}
-                    </div>
-                  </details>
+                  <MenuMas etiqueta={`Más acciones de ${n.nombre}`} opciones={[
+                    { texto: "Archivar", accion: () => pedirArchivar(n) },
+                    n.clientes > 0 && { texto: "Vaciar tarjetas", peligro: true, accion: () => confirmar(n, "vaciar") },
+                  ]} />
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -296,6 +341,18 @@ const CONFIRMAR = {
     boton: "Vaciar tarjetas",
   },
 };
+
+// Lo primero que se mira para saber si una tienda está viva: cuándo vino alguien.
+// En rojo si lleva más de DIAS_PARADA sin nadie (o nunca ha venido nadie).
+function UltimaVisita({ n }) {
+  const dias = diasSinVisitas(n);
+  const parada = dias === null || dias > DIAS_PARADA;
+  return (
+    <div style={{ fontSize: 12, marginTop: 2, color: parada ? C.mal : C.suave }}>
+      {dias === null ? "Sin visitas todavía" : `Última visita ${haceTexto(dias)}`}
+    </div>
+  );
+}
 
 function Confirmar({ negocio, modo, onCancelar, onConfirmar }) {
   const [escrito, setEscrito] = useState("");

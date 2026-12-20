@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { listNegocios, listClientes, listEventosDeNegocio, serialesRegistrados, ultimoUso } from "@/lib/store";
+import { listNegocios, listClientes, listEventosDeNegocio, serialesRegistrados, ultimoUso, VENTANA_HISTORIAL } from "@/lib/store";
 import { perfilesDe, metricas } from "@/lib/crm";
 import { errorInterno, exigirAdmin } from "@/lib/http";
 
 export const runtime = "nodejs";
 
 // Dos meses: lo justo para comparar estos 30 días con los anteriores.
-const VENTANA = { dias: 60, limite: 5000 };
+const VENTANA = { dias: 60, limite: VENTANA_HISTORIAL.limite };
 export const dynamic = "force-dynamic";
 
 // Las mismas cuentas del CRM, pero de TODAS las tiendas a la vez. Para poder

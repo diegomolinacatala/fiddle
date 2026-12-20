@@ -1,4 +1,4 @@
-import { listClientes, listEventosDeNegocio, listCampanas, registrosDeTienda, getNegocio, huellaDeTienda } from "./store";
+import { listClientes, listEventosDeNegocio, listCampanas, registrosDeTienda, getNegocio, huellaDeTienda, VENTANA_HISTORIAL as VENTANA } from "./store";
 import { perfilesDe, metricas, conteoGrupos, curvaDeVuelta, puenteActivos, repartoCartillas, efectoCampana, telefonosDe, LISTA_GRUPOS, LISTA_ESTADOS } from "./crm";
 import { plantillaPublica } from "./plantilla";
 import { tiene } from "./planes";
@@ -17,8 +17,6 @@ const telefonoDe = (passType) => (passType === TIPO_WEB || passType === TIPO_GOO
  * hora local —a qué hora viene la gente— hay que hacerlas en el navegador: el
  * servidor vive en UTC y sacaría el café de las 9 a las 7.
  */
-// La ventana de historial que ve el panel. Con tope: ver listEventosDeNegocio.
-const VENTANA = { dias: 120, limite: 5000 };
 
 export async function datosCrm(slug) {
   // La huella ANTES de leer: si algo cambia mientras se lee, la siguiente

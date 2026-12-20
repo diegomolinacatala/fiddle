@@ -438,6 +438,29 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   no empuja los pases de nadie (serían miles de firmas): lo recogen al ponerse al día. Cambiar el
   plan de UNA tienda sí la pone al día en silencio.
 
+## Los correos al dueño (19-12-2026, lo pidió Víctor)
+
+Ver [`src/lib/correosDueno.js`](src/lib/correosDueno.js). Tres correos de fiddle al DUEÑO (nunca a sus clientes):
+
+- **A quién**: al correo con el que entra (el verificado con el código de la invitación, `accesos.login`)
+  o, si no entra con uno (La Delicantería), al que pone el admin en `/admin/<slug>` → Correos al dueño
+  (`correoDueno`). Nunca al `alta.email`: nadie lo ha verificado. **El teléfono del alta no se
+  verifica** (solo su forma): verificarlo pide un proveedor de SMS.
+- **Bienvenida** al aceptar la invitación de una tienda nueva (`alta` o `montada`, tras contestar).
+- **Recordatorios a quien no la usa**, tres como mucho en su vida (`RECORDATORIOS`): día 2 sin QR,
+  día 7 sin clientes que vuelvan, día 21 sin nadie en dos semanas; cada uno solo si su motivo sigue en
+  pie, con `DIAS_ENTRE` días entre dos y hasta el día `DIAS_RECORDAR`. **Solo a tiendas creadas desde
+  `DESDE`**: un despliegue no empieza a escribir a las de antes.
+- **Resumen del mes** el día 1 (hasta el 3), con la hora de la tienda: visitas (`soloVisitas`), clientes
+  nuevos (con alguna visita o instalada), premios dados y «siguen viniendo» (`esActivo`). Sin visitas
+  ese mes, no sale.
+- Lo manda el reloj (`repasarCorreos`), de `HORA_DESDE` a `HORA_HASTA` en la tienda y `MAX_POR_PASADA`
+  cada vez. Lo mandado se apunta en `correosEnviados` ANTES de mandarlo: mejor uno perdido que uno doble.
+- **Se apagan** en Ajustes → «Correos de fiddle» (`correosApagados`) o con el enlace del pie
+  (`/correos/baja`, firmado, sin login; abrirlo no cambia nada, el botón hace el POST: los antivirus abren
+  los enlaces). Lleva también la baja de un toque de Gmail (`List-Unsubscribe-Post`). La bienvenida sale
+  siempre. Responder va a `CORREO` de `home/datos.js`.
+
 ## El premio: dar o guardar
 
 Con la cartilla llena la caja pregunta "¿lo quiere ahora o se lo guardas?"
@@ -505,14 +528,17 @@ Ver [docs/ANDROID.md](docs/ANDROID.md) y [docs/GOOGLE-WALLET.md](docs/GOOGLE-WAL
 - **Claro u oscuro, de cada dispositivo** (`app/BotonTema.js`, al lado de «Salir» en manager, caja
   y admin; claro de partida; un toque cambia). **El aspecto es siempre el vidrio** (`app/EstiloModerno.js`,
   11-12-2026, lo pidió Víctor tras la maqueta del móvil) en las pantallas del personal: panel del dueño,
-  caja, ficha `/w`, admin, login, invitación y recuperar; en el móvil, el panel lleva además las
-  pestañas en una barra que flota abajo. El aspecto de antes NO se ofrece pero no se borra: vuelve
+  caja, ficha `/w`, admin, login, invitación y recuperar. El aspecto de antes NO se ofrece pero no se borra: vuelve
   con `VIDRIO = false` en `app/temprano.js`. Es CSS que da otro valor a las variables de `C`, pone el
   vidrio a lo que pinta su fondo con `C.panel` y hace entrar las capas y ventanas: una pantalla nueva
   que use `C` y `panel` sale bien sola, pero una PÁGINA nueva del personal pone `<EstiloModerno />`.
   Nunca en /home, /alta, primeros pasos ni lo del cliente. Un padre con vidrio atrapa a los
-  `position: fixed`: lo que flote sobre todo va con `createPortal`. Lo que flota abajo a 24 px sube
-  sobre la barra.
+  `position: fixed`: lo que flote sobre todo va con `createPortal`.
+- **La navegación de arriba es la cápsula** (`app/Capsula.js`, 20-12-2026, lo pidió Víctor: como
+  Safari o el iPad): una cápsula flotante, solo texto, la activa en oscuro. La llevan el panel del
+  dueño (también en el móvil: ya no hay barra que flota abajo) y el admin. **Solo una cápsula a la
+  vista, la navegación principal**: las pestañas de dentro siguen siendo `Solapas` (botones con borde,
+  en el móvil en una fila que se desliza), nunca otra cápsula.
 - **Los colores se eligen con `app/SelectorColor.js`**, nunca con `<input type="color">` (la
   ventana de Windows; 11-12-2026, lo pidió Víctor).
 - **Los colores de `C` son variables CSS con su valor claro y oscuro
@@ -1056,6 +1082,10 @@ Ver [.claude/rules/crm-ventas.md](.claude/rules/crm-ventas.md) (se carga sola al
   `.limit(5000)` (26-10-2026: el Resumen perdía los días más viejos).
   Una lectura que pueda pasar de mil va por `porPaginas` en `store.js`, con un orden
   que desempate por una clave única. Los ficheros no tienen tope: ahí no se nota.
+- **Lo que mira el pasado de una tienda lee `VENTANA_HISTORIAL`** (`store.js`, 120 días y
+  40 000 filas, por páginas de seis en seis): Resumen, Actividad, Plantilla, admin y avisos.
+  Con un tope de 5000, La Delicantería (unas 4000 al mes) solo llegaba a cinco semanas y el
+  Resumen perdía la curva de vuelta, el puente y la flecha de las visitas sin avisar (20-12-2026).
 - **Nombre y nota del cliente van cifrados** (`lib/cifrado.js`, ver
   [docs/PRIVACIDAD.md](docs/PRIVACIDAD.md)). Se cifran al guardar y se descifran
   en `normalizarCliente`: leer y escribir `clientes` siempre por esas funciones

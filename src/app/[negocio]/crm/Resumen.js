@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Icono from "@/app/Icono";
-import { serieVisitas, resumenSerie, rejillaHoraria, horarioDeRejilla, cambio, cadenciaTexto } from "@/lib/crm";
+import { serieVisitas, resumenSerie, rejillaHoraria, horarioDeRejilla, cambio, cadenciaTexto, ESTADOS } from "@/lib/crm";
 import { ZONA_POR_DEFECTO } from "@/lib/horario";
 import { observaciones, enlaceDeAccion, suficiencia, textoFalta } from "@/lib/observaciones";
 import { tiene } from "@/lib/planes";
@@ -81,8 +81,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
   return (
     <div className="resumen" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 18 }}>
       <style>{CSS}</style>
-      <Visto id={`${slug}:cifras`} valor={{ m, enMovil: d.telefonos?.enMovil ?? m.instalados }}>
-        {(v, fin, gira) => <Cifras m={fin.m} fin={fin.m} gira={gira} enMovil={fin.enMovil} esCupon={esCupon} accent={accent} dia={dia} zona={zona} />}
+      <Visto id={`${slug}:cifras`} valor={{ m }}>
+        {(v, fin, gira) => <Cifras m={fin.m} fin={fin.m} gira={gira} esCupon={esCupon} accent={accent} zona={zona} />}
       </Visto>
 
       {quehacer.length > 0 && <LoQueDicen ideas={quehacer} slug={slug} accent={accent} d={d} />}
@@ -90,7 +90,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
       <Fila>
         <Visto id={`${slug}:camino`} valor={m.embudo}>
           {(embudo, fin) => (
-            <Tarjeta id="r-camino" pregunta="¿Vuelven?" titular={titularCamino(fin, esCupon)}
+            <Tarjeta id="r-camino" pregunta="¿Vuelven?" titular={titularCamino(fin, esCupon, d.vuelta?.listo)}
+              ayuda="Cada barra es un paso de la tarjeta. El % de la derecha es la parte del paso de arriba que llegó a este."
               pie={m.descartadas > 0 && (
                 <button type="button" className="enlace" onClick={onVerDescartadas} style={enlaceSuave}>
                   {m.descartadas === 1 ? "Ver la tarjeta que nadie guardó ni usó" : `Ver las ${m.descartadas} tarjetas que nadie guardó ni usó`}
@@ -103,7 +104,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
         {d.vuelta?.listo && (
           <Visto id={`${slug}:curva`} valor={d.vuelta}>
             {(vuelta, fin) => (
-              <Tarjeta id="r-curva" pregunta="¿Cuánto tardan en volver?" {...titularCurva(fin)}>
+              <Tarjeta id="r-curva" pregunta="¿Cuánto tardan en volver?" {...titularCurva(fin)}
+                ayuda={`Cada punto es la parte que ha vuelto a los días de estrenar la tarjeta. Solo cuenta a cada cliente mientras se le ha podido seguir: quien la estrenó ayer no baja la curva. La línea llega hasta donde quedan al menos ${fin.hacenFalta} clientes seguidos.`}>
                 <CurvaVuelta v={vuelta} accent={accent} />
               </Tarjeta>
             )}
@@ -124,7 +126,7 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
             {(media) => (
               <Tarjeta id="r-horas" pregunta="¿A qué hora viene la gente?"
                 titular={fuerte?.texto || "Así es una semana normal, hora a hora."}
-                detalle="Cada casilla es lo que viene un día normal a esa hora.">
+                ayuda="Cada casilla es lo que viene un día normal a esa hora.">
                 <Rejilla rejilla={media} media accent={accent} {...horarioDeRejilla(n.horario)} />
               </Tarjeta>
             )}
@@ -137,7 +139,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
           {(v, fin) => (
             <Tarjeta id="r-quien" pregunta="¿Quién sigue viniendo?"
               titular={`${numero(fin.activos)} de tus ${contar(fin.total, ["cliente", "clientes"])} siguen viniendo.`}
-              detalle={m.cadenciaHabitual ? `El cliente típico vuelve ${cadenciaTexto(m.cadenciaHabitual)}.` : null}>
+              detalle={m.cadenciaHabitual ? `El cliente típico vuelve ${cadenciaTexto(m.cadenciaHabitual)}.` : null}
+              ayuda={<AyudaEstados />}>
               <Estados porEstado={v.porEstado} total={v.total} />
             </Tarjeta>
           )}
@@ -145,7 +148,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
         {d.puente?.listo && (
           <Visto id={`${slug}:puente`} valor={d.puente}>
             {(p, fin) => (
-              <Tarjeta id="r-puente" pregunta="¿Ganas o pierdes clientes?" {...titularPuente(fin)}>
+              <Tarjeta id="r-puente" pregunta="¿Ganas o pierdes clientes?" {...titularPuente(fin)}
+                ayuda={`Nuevos: empezaron a venir en estos ${fin.dias} días. Recuperados: habían dejado de venir y han vuelto. Se alejaron: ya no vienen a su ritmo.`}>
                 <Puente p={p} accent={accent} />
               </Tarjeta>
             )}
@@ -157,7 +161,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
         <Fila>
           <Visto id={`${slug}:moviles`} valor={d.telefonos}>
             {(t, fin) => (
-              <Tarjeta id="r-moviles" pregunta="¿En qué móviles la llevan?" {...titularTelefonos(fin)}>
+              <Tarjeta id="r-moviles" pregunta="¿En qué móviles la llevan?" {...titularTelefonos(fin)}
+                ayuda="iPhone: en la Cartera de Apple. Android: en Google Wallet. La quitaron: la guardaron y ya no está en su móvil.">
                 <Telefonos t={t} accent={accent} />
               </Tarjeta>
             )}
@@ -168,7 +173,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
       {!esCupon && conPuntos.length > 0 && (
         <Visto id={`${slug}:puntos`} valor={conPuntos}>
           {(lista) => (
-            <Tarjeta id="r-puntos" pregunta="¿Cuántos puntos llevan?" pie={<LeyendaCartilla accent={accent} />}>
+            <Tarjeta id="r-puntos" pregunta="¿Cuántos puntos llevan?" pie={<LeyendaCartilla accent={accent} />}
+              ayuda="Cada columna son los clientes con ese número de puntos. No salen los que tienen la cartilla a cero: empiezan o acaban de canjear.">
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(260px, 100%), 1fr))", gap: 24 }}>
                 {lista.map((c) => <Cartilla key={c.indice} c={c} conNombre={d.cartillas.length > 1} accent={accent} />)}
               </div>
@@ -190,8 +196,13 @@ const Fila = ({ children }) => (
 // --------------------------------------------------------------- titulares
 // La frase de cada bloque: lo que hay que ver en la gráfica, con su cifra.
 
-function titularCamino(pasos, esCupon) {
+function titularCamino(pasos, esCupon, conCurva) {
   const de = (k) => pasos.find((p) => p.key === k)?.n || 0;
+  // Con la curva al lado, el «cuántos vuelven» es suyo: contado a secas, aquí salía
+  // otra cifra de lo mismo (y más baja, con los que la estrenaron ayer).
+  if (conCurva && !esCupon && de("canjearon")) {
+    return `${contar(de("canjearon"), ["cliente ya ha canjeado", "clientes ya han canjeado"])} un premio.`;
+  }
   const base = esCupon ? de("canjearon") : de("estrenaron");
   if (base < 5) return `Tienes ${contar(de("quedaron"), ["cliente", "clientes"])} y ${numero(de("estrenaron"))} ya la ${de("estrenaron") === 1 ? "ha" : "han"} usado en caja.`;
   const deCada10 = Math.round((de("volvieron") / base) * 10);
@@ -225,11 +236,7 @@ function titularDias(dia, serie) {
 function titularTelefonos(t) {
   const detalle = `Los porcentajes son de los ${numero(t.guardaron)} que la han guardado alguna vez.`;
   if (!t.enMovil) return { titular: `Ahora no la tiene nadie en el móvil: ${contar(t.quitaron, ["la quitó", "la quitaron"])}.` };
-  const donde = [`${numero(t.iphone)} en iPhone`, `${numero(t.android)} en Android`, t.ambos > 0 && `${numero(t.ambos)} en los dos`].filter(Boolean);
-  return {
-    titular: `${contar(t.enMovil, ["cliente la lleva", "clientes la llevan"])} en el móvil: ${donde.slice(0, -1).join(", ")} y ${donde.at(-1)}.`,
-    detalle,
-  };
+  return { titular: `${contar(t.enMovil, ["cliente la lleva", "clientes la llevan"])} en el móvil.`, detalle };
 }
 
 function titularPuente(p) {
@@ -242,30 +249,36 @@ function titularPuente(p) {
   };
 }
 
+/** Qué es cada estado, para la (?) de «¿Quién sigue viniendo?». */
+const AyudaEstados = () => (
+  <>
+    {["activo", "nuevo", "riesgo", "dormido", "perdido", "fantasma"].map((k) => (
+      <span key={k} style={{ display: "block", marginTop: 4 }}><strong>{ESTADOS[k].plural}:</strong> {ESTADOS[k].quienes.charAt(0).toLowerCase() + ESTADOS[k].quienes.slice(1)}.</span>
+    ))}
+  </>
+);
+
 // --------------------------------------------------------------- cifras
 /**
  * Las cuatro cifras de cabecera. Con menos de un mes de fiddle, «los últimos 30
  * días» son en realidad «desde el primer día», y la etiqueta lo dice.
  */
-function Cifras({ m, fin, gira, enMovil, esCupon, accent, dia, zona }) {
+function Cifras({ m, fin, gira, esCupon, accent, zona }) {
   const joven = m.inicio && Date.now() - m.inicio < 30 * DIA;
   const desde = m.inicio ? `desde el ${fecha(m.inicio, zona)}` : null;
   const enPct = m.total ? Math.round((m.activos / m.total) * 100) : 0;
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(160px, 100%), 1fr))", gap: 12 }}>
       <Cifra label="Clientes" valor={<Rueda valor={fin.total} gira={gira} />} accent={accent}
-        pie={[joven ? desde : `${m.nuevos30 ? "+" : ""}${numero(m.nuevos30)} en 30 días`, `${numero(enMovil)} con la tarjeta en el móvil`]} />
+        pie={joven ? desde : `${m.nuevos30 ? "+" : ""}${numero(m.nuevos30)} en 30 días`} />
       <Cifra label="Siguen viniendo" valor={<Rueda valor={fin.activos} gira={gira} />} accent={C.ok}
-        pie={[`el ${enPct}% de tus clientes`, `${contar(m.porEstado.nuevo, ["nuevo", "nuevos"])} y ${numero(m.porEstado.activo)} a su ritmo`]} />
+        pie={`el ${enPct}% de tus clientes`} />
       <Cifra label="Visitas" valor={<Rueda valor={fin.visitas30} gira={gira} />} cambio={cambio(m.visitas30, m.visitas30Previas)}
-        pie={[
-          joven ? desde : "en los últimos 30 días",
-          m.visitas30Previas !== null ? "frente a los 30 anteriores" : dia.dias ? `en ${contar(dia.dias, ["día abierto", "días abiertos"])}` : null,
-        ]} />
+        pie={joven ? desde : "en los últimos 30 días"} />
       {esCupon
         ? <Cifra label="Cupones usados" valor={<Rueda valor={fin.premios} gira={gira} />} pie="desde el primer día" />
         : <Cifra label="Premios por dar" valor={<Rueda valor={fin.porDar} gira={gira} />}
-          pie={m.porDar ? [`a ${contar(m.conPremio, ["cliente", "clientes"])}`, "guardados o con la cartilla llena"] : "ninguno pendiente"} />}
+          pie={m.porDar ? `a ${contar(m.conPremio, ["cliente", "clientes"])}` : "ninguno pendiente"} />}
     </div>
   );
 }

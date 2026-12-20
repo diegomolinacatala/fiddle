@@ -25,10 +25,11 @@ export const hayCorreo = () => Boolean(process.env.RESEND_API_KEY && process.env
  * dentro con `<img src="cid:…">` (Gmail no pinta imágenes en `data:`).
  * `permanente`: Resend lo rechazó por la dirección en sí: reintentarlo no
  * servirá. Un 429, un 5xx o un fallo de red, sí.
- * @param {{para:string, asunto:string, texto:string, html?:string, adjuntos?:{nombre:string, contenido:Buffer, cid?:string}[]}} correo
+ * `responderA`: a dónde va la respuesta. `cabeceras`: las de más (la baja de un toque).
+ * @param {{para:string, asunto:string, texto:string, html?:string, adjuntos?:{nombre:string, contenido:Buffer, cid?:string}[], responderA?:string, cabeceras?:Record<string,string>}} correo
  * @returns {Promise<{ok:boolean, permanente?:boolean}>}
  */
-export async function mandarCorreo({ para, asunto, texto, html, adjuntos }) {
+export async function mandarCorreo({ para, asunto, texto, html, adjuntos, responderA, cabeceras }) {
   if (!hayCorreo()) return { ok: false };
   if (!para) return { ok: false, permanente: true };
   try {
@@ -38,6 +39,8 @@ export async function mandarCorreo({ para, asunto, texto, html, adjuntos }) {
       body: JSON.stringify({
         from: process.env.CORREO_DESDE, to: [para], subject: asunto, text: texto,
         ...(html ? { html } : {}),
+        ...(responderA ? { reply_to: responderA } : {}),
+        ...(cabeceras ? { headers: cabeceras } : {}),
         ...(adjuntos?.length ? { attachments: adjuntos.map((a) => ({ filename: a.nombre, content: a.contenido.toString("base64"), ...(a.cid ? { content_id: a.cid } : {}) })) } : {}),
       }),
       signal: AbortSignal.timeout(ESPERA_MS),
