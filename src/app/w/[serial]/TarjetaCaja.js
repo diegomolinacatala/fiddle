@@ -210,7 +210,12 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
       // A la fila antes que el aviso: si algo esperaba, al soltarse no le quita el «Deshacer» a este.
       const id = Date.now();
       fila.esperar(key, SEGUNDOS_DESHACER * 1000, { id, antes: cliente });
-      setToast({ ok: true, msg, deshacer: SEGUNDOS_DESHACER, id });
+      // Con el DIBUJO del premio (la cookie, la taza): el texto no se lee con cola, el
+      // dibujo sí. Así se ve a tiempo de deshacer que se dio la cookie y no el café
+      // (10-11-2026, La Delicantería: un café gratis se cobró de una cookie guardada).
+      const c = cartillasDe(actual, negocio)[ACCIONES[key].cartilla ?? 0];
+      const premio = c ? { marca: c.marca, nombre: c.premio, guardado: key.startsWith("guardar") } : null;
+      setToast({ ok: true, msg, deshacer: SEGUNDOS_DESHACER, id, premio });
       return;
     }
     setToast({ ok: true, msg });
