@@ -36,6 +36,13 @@ describe("leerAlta", () => {
     expect(Object.keys(errores).sort()).toEqual(["acepto", "email", "lugar", "nombre", "telefono", "tienda"]);
   });
 
+  it("sin email también vale: lo pide la invitación (21-12-2026)", () => {
+    const { datos, errores } = leerAlta({ ...bueno, email: undefined });
+    expect(errores).toBeNull();
+    expect(datos.email).toBeNull();
+    expect(leerAlta({ ...bueno, email: "  " }).errores).toBeNull();
+  });
+
   it("sin aceptar no pasa, aunque lo demás esté bien", () => {
     expect(leerAlta({ ...bueno, acepto: "true" }).errores).toHaveProperty("acepto");
   });

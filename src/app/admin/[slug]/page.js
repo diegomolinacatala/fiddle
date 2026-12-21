@@ -156,7 +156,7 @@ export default function AdminNegocio() {
         </header>
 
         <div style={{ marginTop: 18 }}><Accesos slug={n.slug} /></div>
-        {n.alta && <div style={{ marginTop: 18 }}><AltaSola alta={n.alta} ubicaciones={n.ubicaciones} otras={otras} /></div>}
+        {n.alta && <div style={{ marginTop: 18 }}><AltaSola negocio={n} alta={n.alta} ubicaciones={n.ubicaciones} otras={otras} /></div>}
         <div style={{ marginTop: 18 }}><UsoTienda slug={n.slug} /></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20, marginTop: 18, alignItems: "start" }}>
           {/* Su plan primero: dice qué se puede encender en los dos de al lado (lib/planes.js). */}
