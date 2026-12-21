@@ -127,6 +127,19 @@ describe("POST /api/alta", () => {
     expect(buzon).toHaveLength(0);
   });
 
+  it("la zona horaria sale del punto del mapa, también al guardar el horario", async () => {
+    const r = await llamar({ ...bueno, tienda: "Café Bogotá", lugar: { lat: 5.06184, lng: -75.470129, direccion: "Manizales" } });
+    const { slug } = await r.json();
+    expect((await store.getNegocio(slug)).zona).toBe("America/Bogota");
+    // El horario llega con la de partida (Madrid) desde el navegador: se guarda con la suya.
+    await store.saveNegocio(slug, { horario: { zona: "Europe/Madrid", semana: Array(7).fill([{ abre: "08:00", cierra: "20:00" }]), cerrados: [] } });
+    expect((await store.getNegocio(slug)).horario.zona).toBe("America/Bogota");
+    // Si mueve el local en Tienda, la zona va con él.
+    await store.saveNegocio(slug, { ubicaciones: [{ lat: 23.128, lng: -82.335 }] });
+    const t = await store.getNegocio(slug);
+    expect([t.zona, t.horario.zona]).toEqual(["America/Havana", "America/Havana"]);
+  });
+
   it("el ?ref= con que llegó sigue ahí después de que el dueño guarde algo", async () => {
     const r = await llamar({ ...bueno, ref: "IG-Reel-Cafe" });
     const { slug } = await r.json();

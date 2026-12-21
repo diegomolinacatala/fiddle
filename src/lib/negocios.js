@@ -32,7 +32,7 @@ import { normalizarCaja } from "./caja";
 import { normalizarPlantilla } from "./plantilla";
 import { IDS_PLAN } from "./planes";
 import { normalizarAlta } from "./alta";
-import { normalizarHorario } from "./horario";
+import { esZona, normalizarHorario } from "./horario";
 import { normalizarPendientes } from "./envios";
 import { normalizarPropios } from "./propios";
 import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PAUSA_POR_DEFECTO } from "./automatizaciones";
@@ -442,6 +442,8 @@ export function componerNegocio(slug, guardado) {
     // Cuándo abre (lib/horario.js) y qué se avisa solo (lib/automatizaciones.js).
     // Una tienda que nunca los tocó arranca con los de su semilla o los de partida.
     horario: normalizarHorario(guardada(c, "horario", semilla)),
+    // La zona de su sitio (lib/zonaDelLugar.js), para lo que mira la hora sin horario aún.
+    zona: esZona(c.zona) ? c.zona : null,
     // Las reglas A MEDIDA (lo escondido de Avisos). Sin guardar, ninguna: lo de
     // partida ya son las metas (lib/metasAvisos.js), no seis ideas apagadas.
     automatizaciones: reglasGuardadas,

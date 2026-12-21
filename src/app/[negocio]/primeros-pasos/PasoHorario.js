@@ -54,7 +54,7 @@ export default function PasoHorario() {
     return () => setAtras(null);
   }, [tuvoHorario, editando, setSub, setAtras]);
 
-  const extras = useMemo(() => ({ zona: n.horario?.zona, cerrados: n.horario?.cerrados }), [n.horario]);
+  const extras = useMemo(() => ({ zona: n.horario?.zona || n.zona || undefined, cerrados: n.horario?.cerrados }), [n.horario]);
   const horario = useMemo(
     () => (editando ? horarioDe(rapido, extras) : normalizarHorario(n.horario)),
     [editando, rapido, extras, n.horario],

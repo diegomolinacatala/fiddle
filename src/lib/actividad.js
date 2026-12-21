@@ -18,7 +18,8 @@
 import { ZONA_POR_DEFECTO, relojLocal, fechaLocal, sumarDias, aHora, tramosDe, inicioDelDia, diaDeFecha, abreEl } from "./horario";
 import { haceTexto } from "./crm";
 
-export const zonaDe = (negocio) => negocio?.horario?.zona || ZONA_POR_DEFECTO;
+// Con horario, la suya; sin él, la de su sitio (lib/zonaDelLugar.js).
+export const zonaDe = (negocio) => negocio?.horario?.zona || negocio?.zona || ZONA_POR_DEFECTO;
 
 /** Días de calendario entre dos fechas "aaaa-mm-dd". */
 const diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 864e5);

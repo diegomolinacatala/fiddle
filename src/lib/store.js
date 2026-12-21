@@ -11,6 +11,7 @@ import { UMBRALES } from "./crm";
 import { semillaDe } from "./datosDePrueba";
 import { conPlan, normalizarPlanes } from "./planes";
 import { ETIQUETAS_DE_PARTIDA, HECHA } from "./tareas";
+import { conZonaDelLugar } from "./zonaDelLugar";
 
 // ============================================================================
 // ALMACENAMIENTO
@@ -802,7 +803,7 @@ export async function crearNegocio({ slug, nombre, tipo, meta, premio, acciones,
   if (!esSlug(slug)) return { error: "El identificador solo admite minúsculas, números y guiones" };
   if (await getNegocio(slug, { incluirArchivados: true })) return { error: `Ya existe un negocio con el identificador "${slug}"` };
 
-  const config = { ...configInicial({ meta, premio, acciones, tema, brief }), ...extra };
+  const config = conZonaDelLugar({ ...configInicial({ meta, premio, acciones, tema, brief }), ...extra });
   const fila = { slug, nombre, tipo, config, creado: ahoraISO() };
   if (hasSupabase()) {
     sinError(await supa().from("negocios").insert(fila), "crear negocio");
@@ -886,8 +887,10 @@ function fusionarConfig(actual, patch) {
     correosApagados: patch.correosApagados ?? actual.correosApagados,
     correoDueno: patch.correoDueno !== undefined ? patch.correoDueno : actual.correoDueno,
     correosEnviados: patch.correosEnviados ?? actual.correosEnviados,
+    zona: actual.zona,
   };
-  return config;
+  // La zona sale de dónde está el local, no de lo que mande el navegador.
+  return conZonaDelLugar(config);
 }
 
 /**
