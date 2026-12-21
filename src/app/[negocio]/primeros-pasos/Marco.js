@@ -81,6 +81,7 @@ export function Panel({ llave, titulo, pista, principal, ahoraNo = true, error =
             {boton && (
               <button
                 type="button" className="prob-siguiente prob-ancho exp-principal"
+                data-uso={`Primeros pasos: ${paso} seguir`}
                 onClick={boton.onClick} disabled={boton.ocupado || boton.deshabilitado} aria-busy={boton.ocupado || undefined}
               >
                 {boton.texto} {!boton.ocupado && <Flecha />}
@@ -88,7 +89,7 @@ export function Panel({ llave, titulo, pista, principal, ahoraNo = true, error =
             )}
             <div className="pp-pie">
               {ahoraNo && paso !== FINAL && (
-                <button type="button" className="pp-ahora-no" onClick={saltar}>Ahora no</button>
+                <button type="button" className="pp-ahora-no" data-uso={`Primeros pasos: ${paso} ahora no`} onClick={saltar}>Ahora no</button>
               )}
               <Ayuda />
             </div>
