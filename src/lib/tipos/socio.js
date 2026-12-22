@@ -27,8 +27,10 @@ const limpio = (e) => {
     meses: hasta ? entero(e?.meses, 1, 0) : 0,
     total: entero(e?.total, 0, 0),
     desde: esDia(e?.desde) ? e.desde : null,
-    // Lo que se le cobró la última vez: si la cuota sube, se devuelve lo que pagó.
+    // Lo que se le cobró la última vez, y por cada mes pagado: si la cuota sube, al quitar un mes se
+    // devuelve lo que costó ESE.
     cuota: entero(e?.cuota, 0, 0),
+    cuotas: hasta && Array.isArray(e?.cuotas) ? e.cuotas.map((n) => entero(n, 0, 0)).slice(-24) : [],
     usadosMes: entero(e?.usadosMes, 0, 0),
     // Lo de HOY: el día, cuántos y a qué hora fue el último (minutos), que zanja el «hoy no he venido».
     dia: esDia(e?.dia) ? e.dia : null,
@@ -154,7 +156,7 @@ export default {
         if (activo(e, ctx)) return no("Ya es socio: usa «Renovar un mes»");
         const hoy = hoyDe(ctx), hasta = sumarMeses(hoy, 1);
         return {
-          estado: { ...e, hasta, ancla: Number(hoy.slice(8)), ciclo: hasta, meses: 1, total: e.total + 1, desde: e.desde ?? hoy, cuota: c.cuota, usadosMes: 0 },
+          estado: { ...e, hasta, ancla: Number(hoy.slice(8)), ciclo: hasta, meses: 1, total: e.total + 1, desde: e.desde ?? hoy, cuota: c.cuota, cuotas: [c.cuota], usadosMes: 0 },
           mensaje: `Cobra ${euros(c.cuota)}. Es socio hasta el ${fechaCorta(hasta)}: ya puede usar su ${c.cosa}.`,
           evento: `${e.total ? "Vuelve a ser socio" : "Se hace socio"}: ${euros(c.cuota)}, hasta el ${fechaCorta(hasta, { ano: true })}`,
           movimiento: movimiento("cuota", { cobrado: c.cuota, unidades: 1 }),
@@ -175,7 +177,7 @@ export default {
         const hasta = mover(e.hasta, e.ancla, 1);
         if (hasta > sumarMeses(hoyDe(ctx), MAX_MESES)) return no("Ya tiene un año pagado");
         return {
-          estado: { ...e, hasta, meses: e.meses + 1, total: e.total + 1, cuota: c.cuota },
+          estado: { ...e, hasta, meses: e.meses + 1, total: e.total + 1, cuota: c.cuota, cuotas: [...e.cuotas, c.cuota].slice(-24) },
           mensaje: `Cobra ${euros(c.cuota)}. Es socio hasta el ${fechaCorta(hasta)}.`,
           evento: `Cuota de socio: ${euros(c.cuota)}, hasta el ${fechaCorta(hasta, { ano: true })}`,
           movimiento: movimiento("cuota", { cobrado: c.cuota, unidades: 1 }),
@@ -207,13 +209,13 @@ export default {
       aplicar(e, _c, _v, ctx) {
         if (!activo(e, ctx) || !e.meses) return no("No tiene ningún mes que quitar");
         const total = Math.max(0, e.total - 1), hasta = e.meses > 1 ? mover(e.hasta, e.ancla, -1) : null;
-        const sigue = hasta && hasta >= hoyDe(ctx);
+        const sigue = hasta && hasta >= hoyDe(ctx), pagada = e.cuotas.at(-1) ?? e.cuota;
         return {
           // Lo que haya usado hoy se queda: quitar el mes y volver a cobrarlo no da otro café.
-          estado: limpio({ ...e, hasta, meses: e.meses - 1, total, desde: total ? e.desde : null }),
-          mensaje: `Quitado un mes: devuelve ${euros(e.cuota)} si se los cobraste. ${sigue ? `Es socio hasta el ${fechaCorta(hasta)}` : "Ahora no es socio"}.`,
-          evento: `Corrección: un mes de socio menos (${euros(e.cuota)})`,
-          movimiento: movimiento("ajuste", { cobrado: -e.cuota, unidades: -1 }),
+          estado: limpio({ ...e, hasta, meses: e.meses - 1, cuotas: e.cuotas.slice(0, -1), total, desde: total ? e.desde : null }),
+          mensaje: `Quitado un mes: devuelve ${euros(pagada)} si se los cobraste. ${sigue ? `Es socio hasta el ${fechaCorta(hasta)}` : "Ahora no es socio"}.`,
+          evento: `Corrección: un mes de socio menos (${euros(pagada)})`,
+          movimiento: movimiento("ajuste", { cobrado: -pagada, unidades: -1 }),
         };
       },
     },
@@ -239,6 +241,7 @@ export default {
     return {
       ...(dos ? alargar(vale, dias(otra, ctx)) : vale),
       meses: vale.meses + (dos ? otra.meses : 0),
+      cuotas: dos ? [...otra.cuotas, ...vale.cuotas].slice(-24) : vale.cuotas,
       usadosMes: vale.usadosMes + (dos ? otra.usadosMes : 0),
       total: a.total + b.total, desde: [a.desde, b.desde].filter(Boolean).sort()[0] ?? null,
       // Lo usado hoy con cualquiera de las dos cuenta: cambiar de móvil no da otro café.
@@ -276,7 +279,9 @@ export default {
     const es = activo(e, ctx), n = quedan(e, c), d = es ? dias(e, ctx) : 0;
     const nada = { meta: null, marcas: null, nivel: null, ocasion: null };
     if (!e.hasta) {
-      return { ...nada, etiqueta: "HAZTE SOCIO", titular: cifraEuros(c.cuota), unidad: "€ al mes", detalle: `Incluye ${incluye(c)}`, progreso: 0, piezas: null, estado: "nueva" };
+      return { ...nada, etiqueta: "HAZTE SOCIO", titular: cifraEuros(c.cuota), unidad: "€ al mes", detalle: `Incluye ${incluye(c)}`, progreso: 0, estado: "nueva",
+        // Vacías, no null: con null, un diseño que las dibuja no valía y la tarjeta nueva salía con otro.
+        piezas: { llenas: 0, total: c.cada === "mes" ? c.porMes : 24, dibujos: null, nombres: null, hechas: null } };
     }
     const largo = `${cap(c.cosa)}: te quedan ${n} este mes`;
     const detalle = !es ? "Renueva y sigue donde estabas"

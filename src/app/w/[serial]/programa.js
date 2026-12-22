@@ -102,7 +102,8 @@ export function valorPara(a, casilla) {
   }
   const dinero = e.tipo === "euros";
   const v = dinero ? aCentimos(casilla.texto || "") : casilla.cantidad ?? cantidadInicial(e);
-  if (!v) return { valor: null, motivo: "" };
+  // Cero euros es que aún no se ha tecleado; cero puntos es una corrección que vale.
+  if (v === null || (dinero && !v)) return { valor: null, motivo: "" };
   const min = e.min ?? 1, max = e.max ?? (dinero ? MAX_IMPORTE : 999), decir = dinero ? euros : String;
   if (v < min) return { valor: null, motivo: `Desde ${decir(min)}` };
   if (v > max) return { valor: null, motivo: `Como mucho ${decir(max)}` };

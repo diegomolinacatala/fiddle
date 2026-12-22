@@ -23,7 +23,7 @@ import { useGestion } from "../MarcoGestion";
 import Icono from "@/app/Icono";
 import Info from "@/app/Info";
 import { conAbierto, tiene } from "@/lib/planes";
-import { conPrograma, tipoDe } from "@/lib/tipos/motor";
+import { conPrograma, daPremios, tipoDe } from "@/lib/tipos/motor";
 import { C, panel, h2, botonPrimario, botonSecundario, legible, RADIO } from "@/app/ui";
 
 // Los tipos de tarjeta nuevos (lib/tipos) tienen su vista previa y su editor. Aparte: una tienda
@@ -178,7 +178,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
         {hoy && (
           <Link href={`/${negocio}/crm#actividad`} style={hoyFila} data-uso="Tienda: hoy">
             <strong style={{ fontWeight: 650 }}>Hoy</strong>
-            {[["visitas", "visita", "visitas"], ["altas", "alta", "altas"], ["premios", "premio", "premios"]].map(([clave, uno, varios]) => (
+            {[["visitas", "visita", "visitas"], ["altas", "alta", "altas"], ...(!esPrograma ? [["premios", "premio", "premios"]] : daPremios(n) ? [["premios", "canje", "canjes"]] : [])].map(([clave, uno, varios]) => (
               <span key={clave} style={{ color: C.suave, whiteSpace: "nowrap" }}>
                 <strong style={{ fontSize: 18, fontWeight: 650, color: C.texto }}><NumeroVisto id={`${negocio}:hoy:${clave}`} valor={hoy[clave]} /></strong> {hoy[clave] === 1 ? uno : varios}
               </span>

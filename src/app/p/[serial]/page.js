@@ -36,7 +36,7 @@ const cargar = cache(async (serial) => {
 // y al preguntar si ha cambiado.
 async function conDiseno(negocio, serial, searchParams) {
   const q = new URLSearchParams(Object.entries((await searchParams) || {}).filter(([, v]) => typeof v === "string"));
-  const con = q.get("diseno") ? conDisenoPedido(negocio, q) : conDisenoInstalado(negocio, serial);
+  const con = q.get("diseno") ? conDisenoPedido(negocio, q) : await conDisenoInstalado(negocio, serial);
   const pedido = con === negocio ? "" : String(new URLSearchParams(Object.entries(con.poster).filter(([, v]) => v)));
   return { negocio: con, pedido };
 }

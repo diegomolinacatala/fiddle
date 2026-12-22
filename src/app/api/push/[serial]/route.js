@@ -7,6 +7,7 @@ import { validarSuscripcion, endpointValido, idDeSuscripcion, TIPO_WEB } from "@
 import { hayPush } from "@/lib/push/vapid";
 import { enviarPush } from "@/lib/push/enviar";
 import { avisoPush } from "@/lib/avisos";
+import { conPrograma } from "@/lib/tipos/motor";
 import { jsonError, errorInterno } from "@/lib/http";
 import { usoExcedido, ipDe } from "@/lib/limitador";
 
@@ -59,7 +60,7 @@ export async function POST(request, { params }) {
     // borra y el CRM no apunta nada.
     const r = await enviarPush([{
       token,
-      payload: avisoPush({ titulo: negocio.nombre, cuerpo: "Avisos activados. Te diremos cada punto y cada promo.", tipo: "bienvenida" }, negocio, cliente.serial),
+      payload: avisoPush({ titulo: negocio.nombre, cuerpo: conPrograma(negocio) ? "Avisos activados. Te diremos cada cambio de tu tarjeta y cada promo." : "Avisos activados. Te diremos cada punto y cada promo.", tipo: "bienvenida" }, negocio, cliente.serial),
     }]);
     if (r.caducados.length) {
       await borrarDispositivos([dispositivo]);

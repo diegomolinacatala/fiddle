@@ -120,8 +120,8 @@ async function moverPrograma(request, { cliente, negocio, accion, valor, idem, p
     }
   }
 
-  const movimiento = r.movimiento && { ...r.movimiento, tipo: negocio.tipo, actor: sesion.rol, empleado };
-  if (!(await guardarPrograma(r.cliente, { revision: cliente.programa_v, movimiento }))) {
+  const movimientos = r.movimientos.map((m) => ({ ...m, tipo: negocio.tipo, actor: sesion.rol, empleado }));
+  if (!(await guardarPrograma(r.cliente, { revision: cliente.programa_v, movimientos }))) {
     const ahora = await getCliente(serial);
     // El mismo toque dos veces A LA VEZ (el reintento llegó con el primero aún en marcha): el que
     // pierde no es «otra caja». Decirle que lo repita sería cobrar dos veces.

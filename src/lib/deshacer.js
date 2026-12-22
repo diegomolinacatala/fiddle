@@ -1,5 +1,5 @@
 import { firmarTexto, verificarTexto } from "./auth";
-import { SALDO, restaurarCliente, guardarPrograma, movimientosDeCliente, quitarEventosDesde, addEvento } from "./store";
+import { SALDO, restaurarCliente, guardarPrograma, movimientosDeCliente, listEventos, quitarEventosDesde, addEvento } from "./store";
 import { ACCIONES } from "./acciones";
 import { EVENTOS_DE_TIPOS } from "./tipos/motor";
 
@@ -62,13 +62,14 @@ const igual = (a, b) => CAMPOS.every((k) => (a[k] ?? null) === (b[k] ?? null));
  * se hace nada y se avisa) y después el historial.
  * @param {object} cliente la fila de ahora (getCliente)
  * @param {object} antes   de leerInstantanea
- * @param {{actor: string, empleado?: string|null}} quien
+ * @param {{actor: string, empleado?: string|null, toques?: number}} quien  `toques`: cuántas veces ha
+ *   movido la tarjeta ESTA ficha (solo cuenta en los tipos de lib/tipos)
  * @returns {Promise<{ok:false, conflicto:true} | {ok:true, cliente:object, cambiado:boolean, quitados:number}>}
  */
-export async function deshacerCambios(cliente, antes, { actor, empleado = null }) {
+export async function deshacerCambios(cliente, antes, { actor, empleado = null, toques = 0 }) {
   const restaurado = { ...cliente };
   for (const k of CAMPOS) restaurado[k] = antes[k];
-  const programa = await deshacerPrograma(cliente, antes, { actor, empleado });
+  const programa = await deshacerPrograma(cliente, antes, { actor, empleado, toques });
   if (programa === false) return { ok: false, conflicto: true };
   if (programa) Object.assign(restaurado, programa);
   const cambiado = !igual(cliente, antes) || Boolean(programa);
@@ -84,6 +85,8 @@ export async function deshacerCambios(cliente, antes, { actor, empleado = null }
   return { ok: true, cliente: restaurado, cambiado, quitados };
 }
 
+const sinToques = (p) => { const { _i, ...resto } = p || {}; void _i; return JSON.stringify(resto); };
+
 /**
  * Lo de los tipos nuevos (lib/tipos). El estado vuelve a como estaba con una revisión NUEVA
  * (la revisión nunca retrocede: es lo que impide guardar dos veces sobre lo mismo) y, si hubo
@@ -91,17 +94,28 @@ export async function deshacerCambios(cliente, antes, { actor, empleado = null }
  * @returns {Promise<null|false|{programa:object|null, programa_v:number}>} null: no había nada
  *   que deshacer; false: otra caja la tocó entre medias
  */
-async function deshacerPrograma(cliente, antes, { actor, empleado }) {
+async function deshacerPrograma(cliente, antes, { actor, empleado, toques }) {
   const revision = cliente.programa_v || 0;
   if (revision === (antes.programa_v || 0)) return null;
+  // Aquí hay dinero: solo se deshace lo de ESTA ficha. Si entre medias la movió otra caja, el
+  // dueño (un reembolso que ya ha salido del cajón) o se juntó con su tarjeta de antes, volver
+  // a la foto se lo llevaría por delante. Igual que la foto: ya se deshizo y se perdió la respuesta.
+  if (revision !== (antes.programa_v || 0) + toques) return sinToques(cliente.programa) === sinToques(antes.programa) ? null : false;
   // Los toques ya aplicados siguen contando como hechos: un reintento tardío no los repite.
   const programa = { ...(antes.programa || {}), ...(cliente.programa?._i ? { _i: cliente.programa._i } : {}) };
   const hechos = await movimientosDeCliente(cliente.serial, { desde: antes.desde });
+  // `toques` lo dice el navegador. Lo que hizo el dueño no lo deshace la caja, diga lo que diga; y en
+  // el historial, porque cambiar de nivel o regalar días no dejan línea en el libro.
+  if (actor === "caja") {
+    const desde = Date.parse(antes.desde);
+    const suyos = (await listEventos(cliente.serial, 200)).filter((e) => Date.parse(e.ts) >= desde && EVENTOS_DE_TIPOS.includes(e.tipo));
+    if ([...hechos, ...suyos].some((x) => x.actor !== "caja")) return false;
+  }
   const suma = (k) => hechos.reduce((s, m) => s + m[k], 0);
   const [centimos, cobrado, unidades] = [suma("centimos"), suma("cobrado"), suma("unidades")];
   const movimiento = centimos || cobrado || unidades
     ? { tipo: hechos[0].tipo, concepto: "anulacion", centimos: -centimos || 0, cobrado: -cobrado || 0, unidades: -unidades || 0, actor, empleado }
     : null;
-  if (!(await guardarPrograma({ serial: cliente.serial, programa }, { revision, movimiento }))) return false;
+  if (!(await guardarPrograma({ serial: cliente.serial, programa }, { revision, movimientos: movimiento ? [movimiento] : [] }))) return false;
   return { programa, programa_v: revision + 1 };
 }

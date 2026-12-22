@@ -62,3 +62,7 @@ describe("qué diseños se ofrecen", () => {
     expect(posterValido({})).toBe(true);
   });
 });
+
+it("el diseño elegido no cambia según el estado de la tarjeta: lo que se ofrece vale para todas", () => {
+  for (const tipo of Object.keys(TIPOS)) for (const d of catalogoDeDisenos(tipo, { tema })) for (const v of vistasDe(tipo)) expect(vale(DISENOS[d.id], v), `${tipo}/${d.id}: ${v.titular}`).toBe(true);
+});

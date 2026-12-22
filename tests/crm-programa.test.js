@@ -276,7 +276,7 @@ describe("de verdad: la caja, el panel, las hojas y el borrado", () => {
     await pedir(c.serial, "sumar", 2000);
     const foto = await leerInstantanea(await firmarInstantanea(await store.getCliente(c.serial)), c.serial);
     await pedir(c.serial, "sumar", 9000);
-    expect(await deshacerCambios(await store.getCliente(c.serial), foto, { actor: "manager" })).toMatchObject({ ok: true });
+    expect(await deshacerCambios(await store.getCliente(c.serial), foto, { actor: "manager", toques: 1 })).toMatchObject({ ok: true });
     await pedir(c.serial, "quitar", 30);
     return c;
   }

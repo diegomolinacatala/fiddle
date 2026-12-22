@@ -16,6 +16,8 @@ export const CLAVES_TIPOS = Object.keys(TIPOS);
 /** El tipo de tarjeta de la tienda, o null si es de las de siempre (puntos o cupón). */
 export const tipoDe = (negocio) => (Object.hasOwn(TIPOS, String(negocio?.tipo)) ? TIPOS[negocio.tipo] : null);
 export const conPrograma = (negocio) => Boolean(tipoDe(negocio));
+/** ¿Se da algo ganado en la caja con ese tipo? En un saldo o un bono, contar «canjes» es contar ceros. */
+export const daPremios = (negocio) => Object.values(tipoDe(negocio)?.acciones ?? {}).some((a) => a.papel === "premio");
 
 /** ¿Es un `tipo` que se puede guardar en una tienda? */
 export const esTipo = (clave) => clave === "sellos" || clave === "descuento" || Object.hasOwn(TIPOS, String(clave));
@@ -134,14 +136,15 @@ const MAX_REPETIDOS = 8;
  * `idem`: identificador del toque (lo pone la caja). El mismo dos veces no hace nada la
  * segunda: con mala cobertura el navegador reintenta, y aquí hay dinero.
  * @returns {{ok:false, mensaje:string} | {ok:true, repetido?:boolean, cliente:object, mensaje:string,
- *   evento:string|null, tipoEvento:string, movimiento:object|null, visita:boolean}}
+ *   evento:string|null, tipoEvento:string, movimiento:object|null, movimientos:object[], visita:boolean}}
+ *   `movimientos`: las líneas para el libro; `movimiento`: su suma, lo que cambia la tarjeta
  */
 export function aplicarPrograma(cliente, negocio, accion, { valor = null, idem = null } = {}, ctx = contexto(negocio)) {
   const tipo = tipoDe(negocio);
   const a = tipo && Object.hasOwn(tipo.acciones, accion) ? tipo.acciones[accion] : null;
   if (!a) return { ok: false, mensaje: "Esa acción no es de esta tarjeta" };
   const vistos = Array.isArray(cliente.programa?._i) ? cliente.programa._i : [];
-  if (idem && vistos.includes(idem)) return { ok: true, repetido: true, cliente, mensaje: "Ya estaba apuntado", evento: null, tipoEvento: eventoDe(tipo.clave, accion), movimiento: null, visita: false };
+  if (idem && vistos.includes(idem)) return { ok: true, repetido: true, cliente, mensaje: "Ya estaba apuntado", evento: null, tipoEvento: eventoDe(tipo.clave, accion), movimiento: null, movimientos: [], visita: false };
 
   const config = configDe(negocio), estado = estadoDePrograma(cliente, negocio, ctx);
   const puede = a.cuando ? a.cuando(estado, config, ctx) : true;
@@ -153,12 +156,18 @@ export function aplicarPrograma(cliente, negocio, accion, { valor = null, idem =
   if (r.ok === false) return r;
   const programa = { ...(cliente.programa || {}), [tipo.clave]: r.estado };
   if (idem) programa._i = [...vistos, idem].slice(-MAX_REPETIDOS);
+  const movimientos = [r.movimiento ?? []].flat().filter((m) => Object.hasOwn(CONCEPTOS, m.concepto));
   return {
     ok: true, mensaje: r.mensaje, evento: r.evento || null, tipoEvento: eventoDe(tipo.clave, accion), visita: a.visita === true,
-    movimiento: r.movimiento && Object.hasOwn(CONCEPTOS, r.movimiento.concepto) ? r.movimiento : null,
+    movimientos, movimiento: sumaDe(movimientos),
     cliente: { ...cliente, programa, programa_v: (cliente.programa_v || 0) + 1 },
   };
 }
+
+/** Varias líneas del libro, sumadas en una (con el concepto de la primera). null si no hay. */
+export const sumaDe = (movimientos) => (!movimientos.length ? null : movimientos.reduce((a, m) => ({
+  ...a, centimos: a.centimos + m.centimos, cobrado: a.cobrado + m.cobrado, unidades: a.unidades + m.unidades,
+})));
 
 /** Dos tarjetas del mismo cliente en una: lo de TODOS los tipos que lleven. */
 export function fusionarProgramas(viejo, nuevo, negocio, ctx = contexto(negocio)) {
@@ -167,7 +176,7 @@ export function fusionarProgramas(viejo, nuevo, negocio, ctx = contexto(negocio)
   const junto = { ...(b || {}) };
   for (const clave of CLAVES_TIPOS) {
     if (!a[clave]) continue;
-    const tipo = TIPOS[clave], config = negocio.tipo === clave ? configDe(negocio) : normalizarPrograma(clave, null);
+    const tipo = TIPOS[clave], config = negocio.tipo === clave ? configDe(negocio) : normalizarPrograma(clave, negocio.programas?.[clave]);
     junto[clave] = b?.[clave] ? tipo.fusionar(tipo.alDia(a[clave], config, ctx), tipo.alDia(b[clave], config, ctx), config, ctx) : a[clave];
   }
   return junto;

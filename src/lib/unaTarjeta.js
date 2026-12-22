@@ -26,7 +26,7 @@
 // Solo iPhone. En Android no hay identificador del teléfono: ahí queda la cookie.
 // ============================================================================
 
-import { cartillasDe } from "./cartillas";
+import { cartillasDe, CONTADORES, GUARDADOS } from "./cartillas";
 import { regaloRepetido } from "./regalo";
 import { conPrograma, fusionarProgramas, tipoDe } from "./tipos/motor";
 
@@ -54,6 +54,10 @@ export function fusionar(viejo, nuevo, negocio) {
       r[c.clave] = total - deSobra * c.meta;
       r[c.claveGuardados] = (viejo[c.claveGuardados] || 0) + (nuevo[c.claveGuardados] || 0) + deSobra;
     }
+  } else {
+    // La tienda lleva ahora uno de los tipos nuevos: sus puntos y premios de antes no se ven,
+    // pero vuelven si la tienda vuelve a la cartilla. Se suman tal cual, sin su meta.
+    for (const k of [...CONTADORES, ...GUARDADOS, "premios"]) r[k] = (viejo[k] || 0) + (nuevo[k] || 0);
   }
   // Lo de los tipos nuevos (lib/tipos), aunque la tienda ya lleve otro: nadie pierde un saldo.
   const programa = fusionarProgramas(viejo, nuevo, negocio);
@@ -95,7 +99,7 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
       return { fusionada: null };
     }
 
-    const [viejo, nuevo, n] = await Promise.all([
+    let [viejo, nuevo, n] = await Promise.all([
       deps.getCliente(anterior), deps.getCliente(serial), deps.getNegocio(negocio),
     ]);
     // Volver a añadir una tarjeta que ya se fusionó (la vieja, anulada) no
@@ -124,8 +128,15 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
       return { fusionada: null };
     }
 
-    const campos = fusionar(viejo, nuevo, n);
-    if (!(await deps.fusionarClientes(viejo, nuevo, campos))) return { fusionada: null };
+    let campos = fusionar(viejo, nuevo, n);
+    if (!(await deps.fusionarClientes(viejo, nuevo, campos))) {
+      // La caja movió una de las dos justo ahora. El iPhone solo registra la tarjeta una vez: sin
+      // volver a intentarlo, lo de la vieja se quedaría en una tarjeta que ya nadie tiene.
+      [viejo, nuevo] = await Promise.all([deps.getCliente(anterior), deps.getCliente(serial)]);
+      if (!viejo || !nuevo || [viejo, nuevo].some((c) => c.fusionado_en || c.borrado_en)) return { fusionada: null };
+      campos = fusionar(viejo, nuevo, n);
+      if (!(await deps.fusionarClientes(viejo, nuevo, campos))) return { fusionada: null };
+    }
     await apuntar();
     await deps.addEvento(serial, "fusion", "Volvió a añadir su tarjeta: se recuperaron sus puntos", { negocio, actor: "apple" });
 

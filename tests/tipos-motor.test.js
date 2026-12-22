@@ -7,6 +7,8 @@ import { TIPOS, accionesDePrograma, aplicarPrograma, camposDePrograma, contexto,
 import { CONCEPTOS, aCentimos, euros, sumarMeses } from "@/lib/tipos/contrato";
 import { deshacerCambios, firmarInstantanea, leerInstantanea } from "@/lib/deshacer";
 import { emitirPase } from "@/lib/wallet";
+import { unificarTarjeta } from "@/lib/unaTarjeta";
+import { refrescarLoDelDia } from "@/lib/motorAvisos";
 import { POST as accionar } from "@/app/api/accion/route";
 import { firmarSesion } from "@/lib/auth";
 import { NextRequest } from "next/server";
@@ -64,7 +66,7 @@ describe.each(Object.keys(TIPOS))("contrato del tipo %s", (clave) => {
       expect(r.cliente.programa_v).toBe(4);
       expect(c.programa[clave]).toEqual(estado); // pura: no toca lo que recibe
       expect(tipo.alDia(r.cliente.programa[clave], negocio.programa, ctx)).toEqual(r.cliente.programa[clave]);
-      if (r.movimiento) expect(CONCEPTOS).toHaveProperty(r.movimiento.concepto);
+      for (const m of r.movimientos) expect(CONCEPTOS).toHaveProperty(m.concepto);
       const antes = tipo.debe(estadoDePrograma(c, negocio, ctx), ctx), despues = tipo.debe(r.cliente.programa[clave], ctx);
       if (tipo.dinero) expect(despues.centimos - antes.centimos, a.clave).toBe(r.movimiento?.centimos ?? 0);
       // El mismo toque otra vez no hace nada.
@@ -128,13 +130,76 @@ describe("la tarjeta de verdad: guardar, repetir y deshacer", () => {
     const foto = await leerInstantanea(await firmarInstantanea(c), c.serial);
     await pedir({ serial: c.serial, accion: "sumar", valor: 2000 });
     await pedir({ serial: c.serial, accion: "sumar", valor: 1000 });
-    const r = await deshacerCambios(await store.getCliente(c.serial), foto, { actor: "manager" });
+    const r = await deshacerCambios(await store.getCliente(c.serial), foto, { actor: "manager", toques: 2 });
     expect(r).toMatchObject({ ok: true, cambiado: true, quitados: 2 });
     const queda = await store.getCliente(c.serial);
     expect(queda).toMatchObject({ programa: { cashback: { saldo: 100 } }, programa_v: 3, visitas: 0 });
     const libro = await store.movimientosDeCliente(c.serial);
     expect(libro.map((m) => m.concepto)).toEqual(["anulacion", "cashback", "cashback"]);
     expect(libro.reduce((s, m) => s + m.centimos, 0)).toBe(0);
+  });
+
+  it("deshacer no pisa lo que hizo otro: otra caja, el dueño o una tarjeta que se juntó", async () => {
+    const c = await crear("saldo");
+    await pedir({ serial: c.serial, accion: "recargar", valor: 5000 });
+    const foto = await leerInstantanea(await firmarInstantanea(await store.getCliente(c.serial)), c.serial);
+    await pedir({ serial: c.serial, accion: "cobrar", valor: 200 }, "caja");
+    const intento = async (toques, actor = "caja") => deshacerCambios(await store.getCliente(c.serial), foto, { actor, toques });
+    // Otra caja cobra 9 € entre medias: deshacer los devolvería.
+    await pedir({ serial: c.serial, accion: "cobrar", valor: 900 }, "caja");
+    expect(await intento(1)).toEqual({ ok: false, conflicto: true });
+    // El dueño le devuelve el dinero: aunque la caja diga que los toques son suyos, no.
+    await pedir({ serial: c.serial, accion: "reembolsar" }, "manager");
+    expect(await intento(3)).toEqual({ ok: false, conflicto: true });
+    expect(TIPOS.saldo.debe((await store.getCliente(c.serial)).programa.saldo).centimos).toBe(0);
+    // El dueño sí puede con todo lo de su ficha.
+    expect(await intento(3, "manager")).toMatchObject({ ok: true });
+    // Se perdió la respuesta y vuelve a deslizar: ya está como en la foto, no es un conflicto.
+    expect(await intento(3, "manager")).toMatchObject({ ok: true, cambiado: false });
+  });
+
+  it("lo que hace el dueño y no va al libro tampoco lo deshace la caja", async () => {
+    const c = await crear("niveles"), foto = await leerInstantanea(await firmarInstantanea(c), c.serial);
+    const oro = accionesDePrograma(c, await store.getNegocio("prueba")).find((a) => a.clave === "cambiar").entrada.opciones.at(-1).valor;
+    expect(await pedir({ serial: c.serial, accion: "cambiar", valor: oro }, "manager")).toMatchObject({ ok: true });
+    expect(await deshacerCambios(await store.getCliente(c.serial), foto, { actor: "caja", toques: 1 })).toEqual({ ok: false, conflicto: true });
+  });
+
+  it("usar cashback deja dos líneas en el libro: lo gastado y lo que vuelve", async () => {
+    const c = await crear("cashback");
+    await pedir({ serial: c.serial, accion: "sumar", valor: 20000 });
+    await pedir({ serial: c.serial, accion: "usar", valor: 30000 });
+    const libro = (await store.movimientosDeCliente(c.serial)).map((m) => [m.concepto, m.centimos]).reverse();
+    expect(libro).toEqual([["cashback", 1000], ["pago", -1100], ["cashback", 1445]]);
+  });
+
+  it("juntar dos tarjetas no pisa una recarga hecha justo entonces, ni pierde los puntos de cuando era cartilla", async () => {
+    const [vieja, nueva] = [await crear("saldo"), (await emitirPase("prueba", { origen: "tap" })).cliente];
+    await pedir({ serial: vieja.serial, accion: "recargar", valor: 1000 });
+    await store.saveCliente({ ...(await store.getCliente(vieja.serial)), sellos: 5, guardados: 2 });
+    let recargada = false;
+    const deps = {
+      ...store, notificarCliente: async () => null,
+      // La caja recarga la nueva entre que se lee y se junta.
+      fusionarClientes: async (...a) => { if (!recargada) { recargada = true; await pedir({ serial: nueva.serial, accion: "recargar", valor: 2000 }); } return store.fusionarClientes(...a); },
+    };
+    await store.apuntarTarjetaDeDispositivo({ dispositivo: "iphone-1", negocio: "prueba", serial: vieja.serial });
+    expect(await unificarTarjeta(deps, { serial: nueva.serial, dispositivo: "iphone-1", negocio: "prueba" })).toEqual({ fusionada: vieja.serial });
+    const queda = await store.getCliente(nueva.serial);
+    expect(queda.programa.saldo).toMatchObject({ pagado: 3000 });
+    expect(queda).toMatchObject({ sellos: 5, guardados: 2 });
+    const libro = await store.movimientosDeCliente(nueva.serial);
+    expect(libro.reduce((s, m) => s + m.centimos, 0)).toBe(TIPOS.saldo.debe(queda.programa.saldo).centimos);
+  });
+
+  it("al pasar el día, el reloj pone al día solo las tarjetas que cambian, y una vez", async () => {
+    const c = await crear("socio");
+    await pedir({ serial: c.serial, accion: "activar" });
+    const manana = Date.now() + 86_400_000, tienda = () => store.getNegocio("prueba");
+    const sinSocio = (await emitirPase("prueba", { origen: "tap" })).cliente;
+    expect(await refrescarLoDelDia(await tienda(), manana)).toBe(1);
+    expect(await refrescarLoDelDia(await tienda(), manana)).toBe(0);
+    expect((await store.getCliente(sinSocio.serial)).actualizado).toBe(sinSocio.actualizado);
   });
 
   it("dos cajas a la vez: solo una guarda", async () => {

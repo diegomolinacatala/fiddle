@@ -99,7 +99,10 @@ export default function AdminNegocio() {
         tema: {
           // Todos los colores: el servidor re-siembra la plantilla y lo que no venga
           // pisaría el fondo y el texto que el manager eligió en su editor.
-          estilo: n.tema.estilo, emoji: n.tema.emoji, accent: n.tema.accent, atras: n.tema.atras,
+          estilo: n.tema.estilo, emoji: n.tema.emoji, accent: n.tema.accent,
+          // En los tipos nuevos ese texto lo escribe el tipo (con sus condiciones de hoy) mientras nadie
+          // ponga el suyo. Mandarlo desde aquí lo dejaría fijo; no mandarlo re-siembra el de la plantilla.
+          atras: conPrograma(n) && n.tema.atrasDe !== n.tipo ? null : n.tema.atras,
           cardBg: n.tema.cardBg, ink: n.tema.ink, pageInk: n.tema.pageInk, detalle: n.tema.detalle || null,
           marca: n.tema.marca, texto: n.tema.texto || "", forma: n.tema.forma,
           banda: n.tema.banda, modo: n.tema.modo, doble: n.tema.doble, cifras: n.tema.cifras, barras: n.tema.barras, google: n.tema.google,
@@ -319,7 +322,7 @@ export default function AdminNegocio() {
             )}
 
             <label style={etiqueta}>Texto del reverso</label>
-            <input value={n.tema.atras} onChange={(e) => setTema("atras", e.target.value)} style={campo} />
+            <input value={n.tema.atras} onChange={(e) => setN((p) => ({ ...p, tema: { ...p.tema, atras: e.target.value, ...(conPrograma(p) ? { atrasDe: p.tipo } : {}) } }))} style={campo} />
 
             <label style={etiqueta}>Brief para Claude</label>
             <textarea

@@ -30,7 +30,7 @@ export function depsServicio() {
       getCliente, getNegocio, tarjetaDeDispositivo, apuntarTarjetaDeDispositivo,
       dispositivosDeTarjeta, fusionarClientes, addEvento, notificarCliente,
     }, datos),
-    generarPkpass: (cliente, negocio, ...resto) => generarPkpass(cliente, conDisenoInstalado(negocio, cliente.serial), ...resto),
+    generarPkpass: async (cliente, negocio, ...resto) => generarPkpass(cliente, await conDisenoInstalado(negocio, cliente.serial), ...resto),
     log: (mensaje) => console.warn(mensaje),
   };
 }

@@ -386,7 +386,7 @@ export default function Invitacion() {
         {paso === 3 && !montada && (
           <form onSubmit={terminar} style={panel}>
             <p style={texto}>
-              La usará el <strong style={{ color: C.texto }}>móvil de la caja</strong> para sumar puntos. Solo sirve para eso:
+              La usará el <strong style={{ color: C.texto }}>móvil de la caja</strong> para atender a tus clientes. Solo sirve para eso:
               quien la sepa no ve tus clientes ni cambia la tarjeta. Apúntala: la vas a escribir allí.
             </p>
             <label style={etiqueta} htmlFor="usuario-caja">Usuario de la caja</label>

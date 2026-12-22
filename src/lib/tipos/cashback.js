@@ -10,6 +10,8 @@ import { euros, cifraEuros, porcentajeDe, entero, decimal, numero, no, movimient
 
 const limpio = (e) => ({
   saldo: entero(e?.saldo, 0, 0),
+  // Lo que se le regaló al empezar: al juntar dos tarjetas suyas cuenta una vez.
+  regalo: entero(e?.regalo, 0, 0),
   ganado: entero(e?.ganado, 0, 0),
   ultimo: Number.isFinite(e?.ultimo) ? Math.round(e.ultimo) : 0,
   visto: esDia(e?.visto) ? e.visto : null,
@@ -43,11 +45,11 @@ export default {
   ],
   frase: (c) => `El ${numero(c.porcentaje)} % de cada compra vuelve a tu tarjeta para gastarlo aquí${c.minimo > 1 ? ` a partir de ${euros(c.minimo)}` : ""}. No se cambia por dinero${c.meses ? ` y caduca si no vienes en ${c.meses} meses` : ""}.`,
 
-  inicial: (c, ctx) => ({ saldo: c.bienvenida, ganado: 0, ultimo: 0, visto: hoyDe(ctx) }),
+  inicial: (c, ctx) => ({ saldo: c.bienvenida, regalo: c.bienvenida, ganado: 0, ultimo: 0, visto: hoyDe(ctx) }),
   alDia(e, c, ctx) {
     const s = limpio(e);
     const caduca = c.meses && s.visto ? sumarMeses(s.visto, c.meses) : null;
-    return caduca && s.saldo > 0 && hoyDe(ctx) > caduca ? { ...s, saldo: 0, ultimo: 0 } : s;
+    return caduca && s.saldo > 0 && hoyDe(ctx) > caduca ? { ...s, saldo: 0, regalo: 0, ultimo: 0 } : s;
   },
 
   acciones: {
@@ -82,7 +84,7 @@ export default {
           estado: { ...e, saldo, ganado: e.ganado + gana, ultimo: gana - usa, visto: hoyDe(ctx) },
           mensaje: paga ? `Cobra ${euros(paga)}. Ha usado ${euros(usa)} y le quedan ${euros(saldo)}.` : `Pagado con su saldo. Le quedan ${euros(saldo)}.`,
           evento: `Usó ${euros(usa)} de cashback en una compra de ${euros(v)}`,
-          movimiento: movimiento("cashback", { centimos: gana - usa }),
+          movimiento: [movimiento("pago", { centimos: -usa }), ...(gana ? [movimiento("cashback", { centimos: gana })] : [])],
         };
       },
     },
@@ -102,9 +104,9 @@ export default {
     },
   },
 
-  fusionar: (a, b, c) => ({
-    // El saldo de bienvenida de la tarjeta nueva no cuenta dos veces.
-    saldo: a.saldo + (b.ganado ? b.saldo : Math.max(0, b.saldo - c.bienvenida)),
+  fusionar: (a, b) => ({
+    saldo: a.saldo + b.saldo - Math.min(a.regalo, b.regalo, b.saldo),
+    regalo: Math.max(a.regalo, b.regalo),
     ganado: a.ganado + b.ganado, ultimo: b.ganado ? b.ultimo : a.ultimo,
     visto: [a.visto, b.visto].filter(Boolean).sort().at(-1) ?? null,
   }),
@@ -147,7 +149,8 @@ export default {
   crm: (e, c) => ({ listo: usable(e, c) && e.saldo > c.bienvenida, cerca: false, frase: e.saldo ? `${euros(e.saldo)} para gastar` : "Sin saldo" }),
   cifras(estados, c, ctx, movimientos) {
     const de = movimientos.filter((m) => m.tipo === "cashback");
-    const dado = de.reduce((s, m) => s + Math.max(0, m.centimos), 0), usado = de.reduce((s, m) => s + Math.max(0, -m.centimos), 0);
+    // Las correcciones no son ni dado ni usado.
+    const suma = (concepto) => de.reduce((s, m) => s + (m.concepto === concepto ? m.centimos : 0), 0), dado = suma("cashback"), usado = -suma("pago");
     return [
       { titulo: "Por gastar", valor: euros(estados.reduce((s, e) => s + e.saldo, 0)), detalle: "lo que tus clientes tienen ahora en la tarjeta" },
       { titulo: "Devuelto", valor: euros(dado), detalle: "en los últimos 120 días" },
@@ -157,7 +160,7 @@ export default {
 
   ejemplos: (c, ctx) => [
     { nombre: "Con saldo", estado: { saldo: 1285, ganado: 2140, ultimo: 85, visto: hoyDe(ctx) } },
-    { nombre: "Recién sacada", estado: { saldo: c.bienvenida, ganado: 0, ultimo: 0, visto: hoyDe(ctx) } },
+    { nombre: "Recién sacada", estado: { saldo: c.bienvenida, regalo: c.bienvenida, ganado: 0, ultimo: 0, visto: hoyDe(ctx) } },
     { nombre: "Mucho saldo", estado: { saldo: 4710, ganado: 12300, ultimo: 240, visto: hoyDe(ctx) } },
   ],
 };

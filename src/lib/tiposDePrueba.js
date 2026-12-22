@@ -137,7 +137,7 @@ function atender(cliente, negocio, ts, r, gasto) {
     // usado lo del mes pagaba otra cuota en cada visita y acababa con un año por delante.
     if (hecho.movimiento?.cobrado > 0 && lleva(c, negocio, ctx)) break;
     c = hecho.cliente;
-    pasos.push({ ts: cuando, actor: accion.soloDueno ? "manager" : "caja", tipo: hecho.tipoEvento, mensaje: hecho.evento || hecho.mensaje, movimiento: hecho.movimiento, visita: hecho.visita });
+    pasos.push({ ts: cuando, actor: accion.soloDueno ? "manager" : "caja", tipo: hecho.tipoEvento, mensaje: hecho.evento || hecho.mensaje, movimiento: hecho.movimiento, lineas: hecho.movimientos, visita: hecho.visita });
     if (hecho.visita) break;
   }
   return { c, pasos };
@@ -269,7 +269,7 @@ function generarMuestra(tipo, ahora) {
     const apunte = (ts, resto) => ({ serial, negocio: slug, empleado: null, ts: new Date(ts).toISOString(), ...resto });
     eventos.push(apunte(alta, { tipo: "alta", mensaje: "Pase emitido", actor: "tap" }));
     for (const p of pasos) eventos.push(apunte(p.ts, { tipo: p.tipo, mensaje: p.mensaje, actor: p.actor }));
-    for (const p of [...cuadrar(def, falta, dinero, { alta, ahora }), ...pasos]) if (p.movimiento) movimientos.push(apunte(p.ts, { tipo, actor: p.actor || "caja", ...p.movimiento }));
+    for (const p of [...cuadrar(def, falta, dinero, { alta, ahora }), ...pasos]) for (const m of p.lineas ?? [p.movimiento].filter(Boolean)) movimientos.push(apunte(p.ts, { tipo, actor: p.actor || "caja", ...m }));
 
     const visitas = pasos.filter((p) => p.visita), ultima = visitas.length ? new Date(visitas.at(-1).ts).toISOString() : null;
     clientes[serial] = {

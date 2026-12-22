@@ -19,8 +19,8 @@ export default function DosCuentas({ montada }) {
       icono: "movil",
       titulo: "La cuenta de la caja",
       texto: montada
-        ? "Para el móvil o la tablet del mostrador. Entra con un usuario que ya te damos y un PIN de 6 cifras. Solo escanea la tarjeta del cliente y suma puntos: quien lo sepa no ve tus clientes ni cambia nada."
-        : "Para el móvil o la tablet del mostrador. Solo escanea la tarjeta del cliente y suma puntos: quien la sepa no ve tus clientes ni cambia nada.",
+        ? "Para el móvil o la tablet del mostrador. Entra con un usuario que ya te damos y un PIN de 6 cifras. Solo sirve para atender: quien lo sepa no ve tus clientes ni cambia nada."
+        : "Para el móvil o la tablet del mostrador. Solo sirve para atender: quien la sepa no ve tus clientes ni cambia nada.",
     },
   ];
   return (

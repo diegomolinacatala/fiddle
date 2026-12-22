@@ -130,7 +130,7 @@ export default async function Page({ params }) {
           serial={serial}
           inicial={clientePublico(cliente)}
           instantanea={instantanea}
-          negocio={{ ...negocioDeTarjeta(n), acciones: n.acciones, caja: n.caja }}
+          negocio={{ ...negocioDeTarjeta(n), programa: n.programa, acciones: n.acciones, caja: n.caja }}
           volver={`/${n.slug}/caja?escanear=1`}
           rol={sesion.rol}
         />

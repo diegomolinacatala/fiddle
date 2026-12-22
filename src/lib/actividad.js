@@ -22,7 +22,7 @@
 
 import { ZONA_POR_DEFECTO, relojLocal, fechaLocal, sumarDias, aHora, tramosDe, inicioDelDia, diaDeFecha, abreEl } from "./horario";
 import { haceTexto } from "./crm";
-import { TIPOS, eventoDe } from "./tipos/motor";
+import { TIPOS, eventoDe, sumaDe } from "./tipos/motor";
 import { CONCEPTOS } from "./tipos/contrato";
 
 // Con horario, la suya; sin él, la de su sitio (lib/zonaDelLugar.js).
@@ -354,13 +354,16 @@ function cruzarLibro(todos, eventos) {
   const porTarjeta = new Map();
   for (const e of eventos || []) if (DE_TIPOS.has(e.tipo)) apilar(porTarjeta, e.serial, e);
   // Lo deshecho ya no tiene evento: si buscara uno se quedaría con el de la vez buena.
-  const parejas = todos.filter((m) => !m.deshecho && m.serial).flatMap((m) => (porTarjeta.get(m.serial) || [])
-    .filter((e) => e.tipo.startsWith(`${m.tipo}.`) && lejania(m, e) <= MARGEN_CRUCE_MS).map((e) => ({ m, e, d: lejania(m, e) })));
+  // Un toque puede dejar varias líneas (usar cashback gasta y da): se escriben a la vez, con la misma hora.
+  const toques = new Map();
+  for (const m of todos) if (!m.deshecho && m.serial) apilar(toques, `${m.serial}|${m.tipo}|${m.ts}`, m);
+  const parejas = [...toques.values()].flatMap((lineas) => (porTarjeta.get(lineas[0].serial) || [])
+    .filter((e) => e.tipo.startsWith(`${lineas[0].tipo}.`) && lejania(lineas[0], e) <= MARGEN_CRUCE_MS).map((e) => ({ lineas, e, d: lejania(lineas[0], e) })));
   const juntos = new Set();
-  for (const { m, e } of parejas.sort((a, b) => a.d - b.d)) {
-    if (juntos.has(m) || deEvento.has(e)) continue;
-    juntos.add(m);
-    deEvento.set(e, m);
+  for (const { lineas, e } of parejas.sort((a, b) => a.d - b.d)) {
+    if (juntos.has(lineas[0]) || deEvento.has(e)) continue;
+    lineas.forEach((m) => juntos.add(m));
+    deEvento.set(e, sumaDe(lineas));
   }
   return { todos, deEvento, sueltos: todos.filter((m) => !juntos.has(m)) };
 }

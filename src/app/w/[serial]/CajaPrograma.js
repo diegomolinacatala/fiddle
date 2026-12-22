@@ -60,6 +60,8 @@ export default function CajaPrograma({ serial, inicial, negocio, demo = false, v
   // Un segundo toque puede llegar antes de que React apague el botón: esto lo para en el acto.
   const enMarcha = useRef(false);
   const seVa = useRef(false);
+  // Cuántas veces ha movido la tarjeta ESTA ficha: deshacer solo echa atrás lo suyo (lib/deshacer.js).
+  const toques = useRef(0);
   const botonPrincipal = useRef(null);
 
   // «Deshacer cambios» es volver a como estaba al ABRIR la ficha, aunque la página se refresque.
@@ -154,6 +156,7 @@ export default function CajaPrograma({ serial, inicial, negocio, demo = false, v
 
   /** Está guardado: la tarjeta como la dice el servidor, y en grande lo que hay que hacer. */
   function acabar(toque, data) {
+    toques.current += 1;
     setCliente(data.cliente);
     setTocada(true);
     setCasilla(VACIA);
@@ -186,7 +189,7 @@ export default function CajaPrograma({ serial, inicial, negocio, demo = false, v
     enMarcha.current = true;
     setOcupado("deshacer");
     setToast(null);
-    const r = await pedir("/api/accion/deshacer", { serial, instantanea: firmada });
+    const r = await pedir("/api/accion/deshacer", { serial, instantanea: firmada, toques: toques.current });
     enMarcha.current = false;
     setOcupado(null);
     // Deshacer dos veces es lo mismo que una: aquí basta con volver a deslizar.
@@ -204,6 +207,7 @@ export default function CajaPrograma({ serial, inicial, negocio, demo = false, v
     return undefined;
   }
   function listo(como) {
+    toques.current += 1; // deshacer también es un movimiento
     setCliente(como);
     setDesde(como.programa_v || 0);
     setResultado(null);

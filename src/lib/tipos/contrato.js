@@ -68,7 +68,8 @@
 //                              o { ok:false, mensaje }. No confía en `cuando`: vuelve a mirar.
 //       mensaje     lo que ve quien atiende: qué ha pasado y qué tiene que hacer
 //       evento      la línea del historial
-//       movimiento  { concepto, centimos, cobrado, unidades }  solo si hay dinero o bonos:
+//       movimiento  { concepto, centimos, cobrado, unidades }  solo si hay dinero o bonos, o una
+//                   lista (usar cashback gasta saldo Y da más: en una sola línea no se sabría cuánto):
 //                   centimos = lo que cambia el saldo; cobrado = lo que entra en caja
 // } }
 //

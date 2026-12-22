@@ -174,8 +174,9 @@ create table if not exists movimientos (
 create index if not exists movimientos_negocio_ts on movimientos (negocio, ts desc);
 create index if not exists movimientos_serial_ts on movimientos (serial, ts desc);
 
--- Guarda el estado nuevo de la tarjeta Y su línea en el libro, o ninguna de las dos. Solo si
--- nadie la tocó desde que se leyó (`revision`): dos cajas a la vez no cobran dos veces.
+-- Guarda el estado nuevo de la tarjeta Y sus líneas en el libro, o nada. Solo si nadie la tocó
+-- desde que se leyó (`revision`): dos cajas a la vez no cobran dos veces. `movimiento`: una línea
+-- o una lista (usar cashback gasta y da en el mismo toque).
 create or replace function public.mover_programa(tarjeta text, revision int, estado jsonb, movimiento jsonb default null)
 returns boolean language plpgsql volatile security invoker set search_path = '' as $$
 declare tienda text;
@@ -184,11 +185,11 @@ begin
    where c.serial = tarjeta and c.programa_v = revision and c.fusionado_en is null and c.borrado_en is null
   returning c.negocio into tienda;
   if not found then return false; end if;
-  if movimiento is not null then
+  if jsonb_typeof(movimiento) in ('object', 'array') then
     insert into public.movimientos (negocio, serial, tipo, concepto, centimos, cobrado, unidades, actor, empleado)
-    values (tienda, tarjeta, movimiento->>'tipo', movimiento->>'concepto', coalesce((movimiento->>'centimos')::int, 0),
-            coalesce((movimiento->>'cobrado')::int, 0), coalesce((movimiento->>'unidades')::int, 0),
-            movimiento->>'actor', movimiento->>'empleado');
+    select tienda, tarjeta, m->>'tipo', m->>'concepto', coalesce((m->>'centimos')::int, 0),
+           coalesce((m->>'cobrado')::int, 0), coalesce((m->>'unidades')::int, 0), m->>'actor', m->>'empleado'
+      from jsonb_array_elements(case jsonb_typeof(movimiento) when 'array' then movimiento else jsonb_build_array(movimiento) end) as m;
   end if;
   return true;
 end $$;

@@ -221,3 +221,13 @@ describe("la config", () => {
     expect(cifras.map((c) => c.valor)).toEqual(["3", "25 €", "9,7 veces", "1"]);
   });
 });
+
+describe("cada mes, lo que costó", () => {
+  it("si la cuota sube entre dos meses, al quitar uno se devuelve lo que se pagó por ese", () => {
+    const antes = socio.normalizar({ ...socio.partida, cuota: 2500 }), ahora = { ...antes, cuota: 3000 }, momento = { ahora: Date.parse("2026-12-21T11:00:00Z"), zona: "Europe/Madrid" };
+    const uno = socio.acciones.activar.aplicar(socio.inicial(antes, momento), antes, null, momento);
+    const dos = socio.acciones.renovar.aplicar(uno.estado, ahora, null, momento);
+    const sin2 = socio.acciones.quitar.aplicar(dos.estado, ahora, null, momento), sin1 = socio.acciones.quitar.aplicar(sin2.estado, ahora, null, momento);
+    expect([uno, dos, sin2, sin1].map((r) => r.movimiento.cobrado)).toEqual([2500, 3000, -3000, -2500]);
+  });
+});

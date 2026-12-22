@@ -861,6 +861,8 @@ function fusionarConfig(actual, patch) {
     contacto: patch.contacto !== undefined ? patch.contacto : actual.contacto,
     // El último "ABIERTO hasta 14:00" que el reloj empujó a los pases (lib/motorAvisos.js).
     estadoPase: patch.estadoPase !== undefined ? patch.estadoPase : actual.estadoPase,
+    // El último día que el reloj puso al día las tarjetas de los tipos nuevos (lib/motorAvisos.js).
+    pasesDelDia: patch.pasesDelDia !== undefined ? patch.pasesDelDia : actual.pasesDelDia,
     // La tarjeta del dueño (lib/dueno/tarjeta.js): el objeto entero cada vez, lo escribe el servidor.
     tarjetaDueno: patch.tarjetaDueno !== undefined ? patch.tarjetaDueno : actual.tarjetaDueno,
     // Quién es la tienda ante la ley (lib/legal.js): lo pone el admin, lo lee /privacidad.
@@ -1286,13 +1288,13 @@ export async function saveCliente(cliente, { esperado } = {}) {
  * dinero y bonos, las DOS cosas o ninguna (`mover_programa` en schema.sql). Optimista:
  * solo si la tarjeta sigue en `revision` (el `programa_v` que se leyó).
  * @param {{serial:string, programa:object}} cliente  con el estado nuevo
- * @param {{revision:number, movimiento?:{tipo:string, concepto:string, centimos?:number, cobrado?:number, unidades?:number, actor?:string|null, empleado?:string|null}|null}} o
+ * @param {{revision:number, movimientos?:{tipo:string, concepto:string, centimos?:number, cobrado?:number, unidades?:number, actor?:string|null, empleado?:string|null}[]}} o
  * @returns {Promise<boolean>} true si se guardó
  */
-export async function guardarPrograma(cliente, { revision, movimiento = null }) {
+export async function guardarPrograma(cliente, { revision, movimientos = [] }) {
   if (hasSupabase()) {
     return sinError(
-      await supa().rpc("mover_programa", { tarjeta: cliente.serial, revision, estado: cliente.programa, movimiento }),
+      await supa().rpc("mover_programa", { tarjeta: cliente.serial, revision, estado: cliente.programa, movimiento: movimientos.length ? movimientos : null }),
       "guardar programa",
     ) === true;
   }
@@ -1301,10 +1303,10 @@ export async function guardarPrograma(cliente, { revision, movimiento = null }) 
     const actual = all[cliente.serial];
     if (!actual || actual.fusionado_en || actual.borrado_en || (actual.programa_v || 0) !== revision) return false;
     await escribir("clientes", { ...all, [cliente.serial]: { ...actual, programa: cliente.programa, programa_v: revision + 1, actualizado: ahoraISO() } });
-    if (movimiento) {
-      const libro = await leer("movimientos", []);
-      const { tipo, concepto, centimos = 0, cobrado = 0, unidades = 0, actor = null, empleado = null } = movimiento;
-      await escribir("movimientos", [...libro, { id: (libro.at(-1)?.id ?? 0) + 1, negocio: actual.negocio, serial: cliente.serial, tipo, concepto, centimos, cobrado, unidades, actor, empleado, ts: ahoraISO() }]);
+    if (movimientos.length) {
+      const libro = await leer("movimientos", []), ts = ahoraISO(), ultimo = libro.at(-1)?.id ?? 0;
+      await escribir("movimientos", [...libro, ...movimientos.map(({ tipo, concepto, centimos = 0, cobrado = 0, unidades = 0, actor = null, empleado = null }, i) => (
+        { id: ultimo + 1 + i, negocio: actual.negocio, serial: cliente.serial, tipo, concepto, centimos, cobrado, unidades, actor, empleado, ts }))]);
     }
     return true;
   });
@@ -1422,6 +1424,20 @@ export async function tocarClientesDeNegocio(slug) {
       Object.entries(all).map(([k, c]) => [k, c.negocio === slug ? { ...c, actualizado: ts } : c]),
     );
     await escribir("clientes", nuevos);
+  });
+}
+
+/** Marca como actualizadas SOLO esas tarjetas: sin esto, al preguntar, al iPhone se le dice que no hay nada nuevo. */
+export async function tocarClientes(seriales) {
+  if (!seriales.length) return;
+  const ts = ahoraISO();
+  if (hasSupabase()) {
+    for (const lote of enLotes(seriales)) sinError(await supa().from("clientes").update({ actualizado: ts }).in("serial", lote), "tocar clientes");
+    return;
+  }
+  return enFila(async () => {
+    const all = await leer("clientes", {}), cuales = new Set(seriales);
+    await escribir("clientes", Object.fromEntries(Object.entries(all).map(([k, c]) => [k, cuales.has(k) ? { ...c, actualizado: ts } : c])));
   });
 }
 
@@ -2644,16 +2660,20 @@ export async function fusionarClientes(viejo, nuevo, campos) {
     for (const k of SALDO) q = q.eq(k, viejo[k] || 0);
     const reclamada = sinError(await q.select("serial"), "anular tarjeta fusionada");
     if (!reclamada?.length) return false;
-    try {
-      sinError(await db.from("clientes").update(patch).eq("serial", nuevo.serial), "fusionar tarjeta");
-    } catch (e) {
-      // La vieja ya está a cero: sin esto sus sellos se perderían. Se deja como estaba.
+    // La vieja ya está a cero: si la nueva no se puede guardar, sus sellos se perderían. Se deja como estaba.
+    const devolverVieja = async () => {
       const deshacer = { fusionado_en: null, codigo: viejo.codigo, actualizado: ts, mensaje: viejo.mensaje ?? null, programa: viejo.programa ?? null };
       for (const k of SALDO) deshacer[k] = viejo[k] || 0;
       for (const k of PERSONALES) deshacer[k] = cifrarCampo(viejo.serial, k, viejo[k] ?? null);
       await db.from("clientes").update(deshacer).eq("serial", viejo.serial);
-      throw e;
-    }
+    };
+    let puesta;
+    try {
+      // Solo si nadie le ha movido el saldo a la nueva desde que se leyó: una recarga hecha justo
+      // ahora se perdería debajo (quien llama vuelve a leer y lo intenta otra vez).
+      puesta = sinError(await db.from("clientes").update(patch).eq("serial", nuevo.serial).eq("programa_v", nuevo.programa_v || 0).select("serial"), "fusionar tarjeta");
+    } catch (e) { await devolverVieja(); throw e; }
+    if (!puesta?.length) { await devolverVieja(); return false; }
     sinError(await db.from("eventos").update({ serial: nuevo.serial }).eq("serial", viejo.serial), "mover historial");
     sinError(await db.from("movimientos").update({ serial: nuevo.serial }).eq("serial", viejo.serial), "mover el libro");
     return true;
@@ -2661,7 +2681,7 @@ export async function fusionarClientes(viejo, nuevo, campos) {
   return enFila(async () => {
     const all = await leer("clientes", {});
     const v = all[viejo.serial];
-    if (!v || v.fusionado_en || !all[nuevo.serial] || (v.programa_v || 0) !== (viejo.programa_v || 0) || SALDO.some((k) => (v[k] || 0) !== (viejo[k] || 0))) return false;
+    if (!v || v.fusionado_en || !all[nuevo.serial] || (v.programa_v || 0) !== (viejo.programa_v || 0) || (all[nuevo.serial].programa_v || 0) !== (nuevo.programa_v || 0) || SALDO.some((k) => (v[k] || 0) !== (viejo[k] || 0))) return false;
     await escribir("clientes", {
       ...all,
       [viejo.serial]: { ...v, ...anulada },

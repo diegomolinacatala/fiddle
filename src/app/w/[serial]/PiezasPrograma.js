@@ -128,6 +128,7 @@ export function Importe({ entrada, texto, onTecla, onPoner, accent, alto, quieto
 }
 
 // ------------------------------------------------------------------ cuántos
+const cifra = { fontSize: 34, fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" };
 export function Cantidad({ entrada, valor, onPoner, alto, quieto }) {
   const min = entrada.min ?? 1, max = entrada.max ?? 999;
   const boton = (icono, etiqueta, nuevo) => (
@@ -140,7 +141,11 @@ export function Cantidad({ entrada, valor, onPoner, alto, quieto }) {
     <div style={{ ...panel, padding: 10, display: "flex", alignItems: "center", gap: 10 }}>
       {boton("menos", "Uno menos", valor - 1)}
       <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
-        <output aria-live="polite" style={{ display: "block", fontSize: 34, fontWeight: 700, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{valor}</output>
+        {/* De uno en uno no se llega de 340 a 0: con un rango grande, el número se escribe. */}
+        {max - min > 99
+          ? <input type="text" inputMode="numeric" value={valor} aria-label={entrada.etiqueta} disabled={quieto} onFocus={(e) => e.target.select()}
+              onChange={(e) => onPoner(Math.min(max, Number(e.target.value.replace(/\D/g, "")) || 0))} style={{ ...cifra, width: "100%", textAlign: "center", border: 0, background: "transparent", color: "inherit", fontFamily: "inherit", padding: 0 }} />
+          : <output aria-live="polite" style={{ ...cifra, display: "block" }}>{valor}</output>}
         <span style={{ fontSize: 13, color: C.suave }}>{entrada.etiqueta}</span>
       </div>
       {boton("mas", "Uno más", valor + 1)}

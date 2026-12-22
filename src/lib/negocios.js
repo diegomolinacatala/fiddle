@@ -482,6 +482,7 @@ export function componerNegocio(slug, guardado) {
     // Lo que se lee al dar la vuelta a la tarjeta, además de "Cómo funciona".
     contacto: normalizarContacto(c.contacto).contacto ?? null,
     estadoPase: typeof c.estadoPase === "string" ? c.estadoPase : null,
+    pasesDelDia: typeof c.pasesDelDia === "string" ? c.pasesDelDia : null,
     // La tarjeta del dueño (lib/dueno/tarjeta.js). Solo lo guardado: apagada de partida
     // en todas las tiendas. Lleva el token del pase: nunca sale del servidor.
     tarjetaDueno: c.tarjetaDueno && typeof c.tarjetaDueno === "object" ? c.tarjetaDueno : null,

@@ -1,7 +1,6 @@
 import { activos } from "../datosDePrueba";
 import { disenoDeMuestra } from "../tiposDePrueba";
 import { normalizarPoster } from "../negocios";
-import { catalogoDeDisenos } from "./catalogo";
 
 /**
  * Para probar en el iPhone todos los diseños de una tienda de muestra: `?diseno=…&paleta=…`
@@ -19,7 +18,10 @@ export function conDisenoPedido(negocio, q) {
  * El iPhone vuelve a pedir un pase de muestra sin decir con qué diseño lo bajó: sin esto, al
  * sumarle algo en la caja cambiaría al de la tienda. También solo con datos inventados.
  */
-export function conDisenoInstalado(negocio, serial) {
-  const d = activos() ? disenoDeMuestra(serial, catalogoDeDisenos) : null;
+export async function conDisenoInstalado(negocio, serial) {
+  if (!activos()) return negocio;
+  // Aquí dentro: arrastra las letras de todos los diseños, y esto lo cargan rutas de cualquier tienda.
+  const { catalogoDeDisenos } = await import("./catalogo");
+  const d = disenoDeMuestra(serial, catalogoDeDisenos);
   return d ? { ...negocio, poster: normalizarPoster(d) } : negocio;
 }

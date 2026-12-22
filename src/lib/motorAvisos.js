@@ -1,7 +1,7 @@
 import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
-  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tomarPasesPorRefrescar, reservarPromociones, VENTANA_HISTORIAL,
+  guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tocarClientes, tomarPasesPorRefrescar, reservarPromociones, VENTANA_HISTORIAL,
 } from "./store";
 import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
@@ -12,7 +12,7 @@ import { enviosVisibles } from "./envios";
 import { perfilesDe, conteoGrupos, efectoCampana, TIPOS_VISITA, LISTA_GRUPOS } from "./crm";
 import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn, ZONA_POR_DEFECTO } from "./horario";
 import { conAvisosAutomaticos } from "./planes";
-import { conPrograma } from "./tipos/motor";
+import { camposDePrograma, conPrograma, contexto, vistaDePrograma } from "./tipos/motor";
 import { repartirEnvio, conComparacion, comparacionDeTienda, vueltaDeTienda } from "./comparacion";
 import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
 import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
@@ -244,6 +244,32 @@ export async function refrescarEstadoDelPase(negocio, ahora = Date.now()) {
  * sabe que el reloj anda aunque hoy no toque nada (y el pase, al firmarse
  * justo después, ya puede llevar su estado).
  */
+/**
+ * Lo que en un tipo nuevo cambia SOLO al pasar el día: el café de hoy de un socio, los días que
+ * le quedan, la semana de una racha. La tarjeta web y la caja lo calculan al momento, pero el
+ * teléfono se queda con lo que ponía el día que se firmó («Activo» un mes después de acabar).
+ * Una vez al día por tienda, en silencio y solo a quien le cambia algo.
+ * @returns {Promise<number>} cuántas tarjetas se pusieron al día
+ */
+export async function refrescarLoDelDia(negocio, ahora = Date.now()) {
+  if (!conPrograma(negocio)) return 0;
+  const ctx = contexto(negocio, ahora), { fecha } = relojLocal(ahora, ctx.zona);
+  if (negocio.pasesDelDia === fecha) return 0;
+  // Apuntado ANTES: si esto falla a medias, mejor un día sin poner al día que repetirlo cada pasada.
+  await saveNegocio(negocio.slug, { pasesDelDia: fecha });
+  const como = (c, momento) => JSON.stringify([camposDePrograma(c, negocio, momento), vistaDePrograma(c, negocio, momento)]);
+  const seriales = (await listClientes(negocio.slug)).filter((c) => {
+    if (c.borrado_en) return false;
+    // Su pase dice lo de la última vez que se tocó la tarjeta.
+    const firmada = Date.parse(c.actualizado || c.creado) || ahora;
+    return como(c, contexto(negocio, Math.min(firmada, ahora))) !== como(c, ctx);
+  }).map((c) => c.serial);
+  if (!seriales.length) return 0;
+  await tocarClientes(seriales);
+  await avisarSeriales(seriales, { negocio, texto: null });
+  return seriales.length;
+}
+
 export async function repasarTodas({ ahora = Date.now() } = {}) {
   await registrarIntento(CLAVE_RELOJ).catch((e) => console.error("[avisos] no se pudo apuntar el latido:", e));
   const resultados = [];
@@ -272,6 +298,10 @@ export async function repasarTodas({ ahora = Date.now() } = {}) {
       r.estadoPase = await refrescarEstadoDelPase(negocio, ahora).catch((e) => {
         console.error(`[avisos] ${negocio.slug}: no se pudo poner al día el estado del pase:`, e);
         return null;
+      });
+      r.delDia = await refrescarLoDelDia(negocio, ahora).catch((e) => {
+        console.error(`[avisos] ${negocio.slug}: no se pudieron poner al día las tarjetas de hoy:`, e);
+        return 0;
       });
       // La tarjeta del dueño: si falla, no para lo demás.
       r.tarjetaDueno = await repasarTarjetaDueno(negocio, ahora).catch((e) => {
