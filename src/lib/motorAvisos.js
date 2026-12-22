@@ -12,6 +12,7 @@ import { enviosVisibles } from "./envios";
 import { perfilesDe, conteoGrupos, efectoCampana, TIPOS_VISITA, LISTA_GRUPOS } from "./crm";
 import { relojLocal, estadoDeTienda, inicioDelDia, tramoEn, ZONA_POR_DEFECTO } from "./horario";
 import { conAvisosAutomaticos } from "./planes";
+import { conPrograma } from "./tipos/motor";
 import { repartirEnvio, conComparacion, comparacionDeTienda, vueltaDeTienda } from "./comparacion";
 import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
 import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
@@ -182,7 +183,7 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
   // interruptor de la tienda: lo pide el dueño.
   const puede = conAvisosAutomaticos(negocio);
   const metas = puede && negocio.horario && !soloRegla && tramoEn(negocio.horario, reloj.fecha, reloj.minutos)
-    ? reglasDeMetas(negocio.metasAvisos).filter((r) => r.activa) : [];
+    ? reglasDeMetas(negocio.metasAvisos, negocio).filter((r) => r.activa) : [];
   const propias = !puede ? []
     : soloRegla ? reglas.filter((r) => r.id === soloRegla)
     : negocio.avisosActivos && negocio.horario ? reglas.filter((r) => r.activa && tocaAhora(r, negocio.horario, reloj)) : [];
@@ -231,7 +232,9 @@ export async function refrescarEstadoDelPase(negocio, ahora = Date.now()) {
   await saveNegocio(negocio.slug, { estadoPase: clave });
   // Sin texto ni sonido: el pase se pone al día en silencio. En Google la línea
   // vive en la CLASE (una para toda la tienda), así que es una sola llamada.
-  await refrescarPasesApple(negocio);
+  // Los tipos nuevos (lib/tipos) no llevan esa línea en Apple: empujarlos sería volver a
+  // dibujar y firmar la tarjeta de todos dos veces al día para nada. En Google sí va.
+  if (!conPrograma(negocio)) await refrescarPasesApple(negocio);
   await tiendaEnGoogle({ ...negocio, estadoPase: clave });
   return clave;
 }
@@ -305,7 +308,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
   // Las que ya hacen de meta (metasDeConfig) se enseñan apagadas: es lo que pasa.
   const absorbidas = reglasAbsorbidas(negocio);
   const reglas = negocio.automatizaciones.map((r) => (absorbidas.has(r.id) ? { ...r, activa: false } : r));
-  const metas = reglasDeMetas(negocio.metasAvisos);
+  const metas = reglasDeMetas(negocio.metasAvisos, negocio);
   // Las metas, para nombrar lo enviado («Que recojan sus premios»), con las reglas.
   const todas = [...metas, ...reglas];
   const topes = topesDe(negocio, ahora);
@@ -313,6 +316,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     negocio: {
       slug: negocio.slug, nombre: negocio.nombre, tipo: negocio.tipo, meta: negocio.meta, premio: negocio.premio,
       cartillas: negocio.cartillas ?? null, tema: negocio.tema, promo: negocio.promo,
+      ...(conPrograma(negocio) ? { programa: negocio.programa, poster: negocio.poster ?? null, zona: negocio.zona } : {}),
       horario: negocio.horario, automatizaciones: reglas, pausaAvisos: pausaCompartida(negocio),
       avisosActivos: negocio.avisosActivos, limiteAvisosDia: negocio.limiteAvisosDia,
       // Lo que deja su plan (lib/planes.js): sin esto, ni metas ni reglas a medida.
@@ -330,7 +334,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
       encajan: candidatos(r, contextos).length,
       llegaria: elegibles(r, contextos, envios, topes).length,
     }])),
-    grupos: conteoGrupos(contextos.map((x) => x.perfil)),
+    grupos: conteoGrupos(contextos.map((x) => x.perfil), negocio),
     catalogoGrupos: LISTA_GRUPOS,
     total: contextos.length,
     // A quién le llegaría algo: con la tarjeta en el teléfono y sin decir que no a las promos.
@@ -338,7 +342,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     // Con la comparación encendida, un envío automático puede quedarse sin nadie que
     // lo reciba (todos apartados): no es un envío que enseñar, solo cuenta para comparar.
     historial: campanas.filter((c) => c.seriales?.length).slice(0, 40).map((c) => ({
-      id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, todas), automatico: c.grupo.startsWith("auto:"),
+      id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, todas, negocio), automatico: c.grupo.startsWith("auto:"),
       texto: c.texto, creado: c.creado, destinatarios: c.destinatarios, avisados: c.avisados,
       objetivo: c.objetivo, hasta: c.hasta, ...efectoCampana(c, eventos, campanas, ahora),
     })),
@@ -352,7 +356,7 @@ export async function datosAvisos(slug, ahora = Date.now()) {
 
 function cifrasDeEnviados(negocio, campanas, eventos, clientes, reglas, ahora) {
   const opciones = {
-    etiqueta: (grupo) => etiquetaEnvio(grupo, reglas),
+    etiqueta: (grupo) => etiquetaEnvio(grupo, reglas, negocio),
     vigentes: new Set(clientes.map((c) => c.serial)),
     ahora,
     // Si el historial llegó al tope, lo de antes del evento más viejo está a medias.

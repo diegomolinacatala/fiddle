@@ -8,6 +8,8 @@ import { conPlantilla } from "@/lib/plantilla";
 import { conAvisosAutomaticos, cupoDe, cupoALaVista, PLANES_DE_PARTIDA } from "@/lib/planes";
 import { contarTarjetas } from "@/lib/store";
 import { vistoDe } from "@/lib/tutorial";
+import { novedadPara } from "@/lib/novedades";
+import { conPrograma } from "@/lib/tipos/motor";
 
 const leerNegocio = (slug) => negocioDePeticion(slug).catch(() => null);
 import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
@@ -41,7 +43,7 @@ export default async function NegocioLayout({ children, params }) {
   const cabecera = dueno
     ? { nombre: n.nombre, tema: n.tema, avisosAutomaticos: conAvisosAutomaticos(n), plantillaActiva: conPlantilla(n), funciones: n.funciones ?? null, plan: await planDeCabecera(n, slug),
         // «Tu panel tiene cosas nuevas» (lib/novedades.js): si ya la vio. En sus primeros pasos, ni se pregunta.
-        ...(n.primerosPasos ? { novedadVista: true, destello: false } : await novedadDeCabecera(sesion)) }
+        ...(n.primerosPasos ? { novedadVista: true, destello: false } : await novedadDeCabecera(sesion, n)) }
     : null;
   return (
     <>
@@ -56,8 +58,8 @@ export default async function NegocioLayout({ children, params }) {
 }
 
 /** La ventana de novedades del panel: si ya la vio y si su destello sigue en la cabecera (tres días). */
-async function novedadDeCabecera(sesion) {
-  const { novedad, destello } = await vistoDe(sesion, "manager");
+async function novedadDeCabecera(sesion, n) {
+  const { novedad, destello } = novedadPara(await vistoDe(sesion, "manager"), "manager", conPrograma(n));
   return { novedadVista: novedad, destello };
 }
 

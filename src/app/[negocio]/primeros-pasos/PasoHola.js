@@ -1,11 +1,16 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import Escena from "@/app/home/tarjeta/Escena";
 import Icono from "@/app/Icono";
 import { PASOS } from "@/lib/primerosPasos";
+import { conPrograma } from "@/lib/tipos/motor";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";
+
+// Los tipos de tarjeta nuevos no son una cartilla de puntos: llevan su propia cara.
+const EscenaPoster = dynamic(() => import("./EscenaPoster"));
 
 // ============================================================================
 // LA BIENVENIDA (antes del primer paso)
@@ -23,7 +28,7 @@ export default function PasoHola() {
   return (
     <>
       <Escenario etiqueta="Tu tarjeta">
-        <Escena eleccion={{}} armar={armar} qr={qr.src} aria-hidden="true" />
+        {conPrograma(n) ? <EscenaPoster n={n} qr={qr} /> : <Escena eleccion={{}} armar={armar} qr={qr.src} aria-hidden="true" />}
       </Escenario>
       <Panel
         titulo="Vamos a dejarla lista"

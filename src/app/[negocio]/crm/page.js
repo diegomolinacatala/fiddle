@@ -1,11 +1,11 @@
 import { notFound, redirect } from "next/navigation";
-import { datosCrm } from "@/lib/crmDatos";
 import { sesionDePeticion } from "../negocioDePeticion";
 import { puedeAcceder } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
 import ErrorDatos from "@/app/ErrorDatos";
 import PanelCrm from "./PanelCrm";
+import { datosDelPanel } from "./datosPrograma";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,7 @@ export default async function Page({ params }) {
 
   let datos;
   try {
-    datos = await datosCrm(slug);
+    datos = await datosDelPanel(slug);
   } catch (e) {
     console.error(`[crm ${slug}] no se pudo leer la base de datos:`, e);
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "clientes")} />;

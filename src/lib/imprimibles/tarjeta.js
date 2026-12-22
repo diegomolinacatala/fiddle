@@ -1,6 +1,7 @@
 import { camposDelPase } from "../apple/pase";
 import { stripDelPase, svgLogo, colorDelPase, temaDelPase } from "../apple/dibujo";
 import { WALLET as W, colocarFila } from "../vistaWallet";
+import { conPrograma } from "../tipos/motor";
 import { ancho, linea } from "./texto";
 
 // ============================================================================
@@ -10,6 +11,10 @@ import { ancho, linea } from "./texto";
 // SVG para el imprimible: camposDelPase(), stripDelPase() y svgLogo(), las mismas
 // funciones que el pase de verdad (nada de maquetas paralelas). Sin el QR: en el
 // mostrador el QR es el del tap, no el de un cliente.
+//
+// En una tienda con uno de los tipos de lib/tipos, su tarjeta es una imagen a pantalla
+// completa que dibuja el servidor (lib/poster, 600 KB de letras): aquí llega ya hecha en
+// `recursos.arte` y solo se recorta.
 // ============================================================================
 
 const n = (v) => +Number(v).toFixed(3);
@@ -43,12 +48,40 @@ export function clienteDeEjemplo(negocio) {
 }
 
 /**
+ * El arte de una tarjeta a pantalla completa y el trozo que se enseña, en sus puntos: lo que
+ * Wallet deja ver a lo ancho y, de alto, la marca y la escena. Lo de debajo es el sitio que
+ * Wallet tapa con el QR del cliente y sus campos: aquí sería un hueco, y un segundo código en
+ * el mostrador se escanearía por error.
+ * Las medidas son las de lib/poster/medidas.js, que no se importa porque esto va al navegador
+ * (tests/imprimibles.test.js comprueba que casan).
+ */
+export const ARTE = { ancho: 358, alto: 448, x0: 20, x1: 338, corte: 224 };
+
+function arteSvg(arte, { anchoMm, prefijo }) {
+  const w = ARTE.x1 - ARTE.x0, h = ARTE.corte;
+  const s = anchoMm / w; // mm por punto del arte
+  const radio = n((w * W.radio) / W.ancho); // el de la tarjeta de siempre, a su escala
+  const clip = `${prefijo}c`;
+  const svg = `<g transform="scale(${+s.toPrecision(5)})">
+    <defs><clipPath id="${clip}"><rect width="${w}" height="${h}" rx="${radio}"/></clipPath></defs>
+    <g clip-path="url(#${clip})"><image href="${arte.href}" x="${-ARTE.x0}" y="0" width="${ARTE.ancho}" height="${ARTE.alto}" preserveAspectRatio="none"/></g>
+    <rect x=".6" y=".6" width="${w - 1.2}" height="${h - 1.2}" rx="${radio}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+  </g>`;
+  return { svg, alto: n(h * s) };
+}
+
+/** ¿Se puede dibujar su tarjeta en pequeño? La de un tipo nuevo, solo con su arte: sin él saldría una cartilla que no es la suya. */
+export const conTarjetaPequena = (negocio, recursos = {}) => !conPrograma(negocio) || Boolean(recursos?.arte);
+
+/**
  * La tarjeta, `anchoMm` de ancho, con la esquina de arriba a la izquierda en (0, 0).
  * `recursos.logoAncho` / `recursos.logoImagen`: { href, ancho? , opaco? } para las
  * imágenes que sube la tienda (data URI en el servidor, /api/logo en el navegador).
+ * `recursos.arte`: { href }, la tarjeta de ejemplo de una tienda con un tipo nuevo.
  * Devuelve { svg, alto }.
  */
 export function tarjetaSvg(negocio, { anchoMm, recursos = {}, prefijo = "t" }) {
+  if (conPrograma(negocio)) return arteSvg(recursos.arte, { anchoMm, prefijo });
   const t = negocio.tema || {};
   const s = anchoMm / W.ancho; // mm por punto de Wallet
   const p = (v) => n(v * s);

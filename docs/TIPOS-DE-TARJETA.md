@@ -1,0 +1,69 @@
+# Los tipos de tarjeta y la tarjeta a pantalla completa
+
+Desde el 22-12-2026 una tienda puede llevar, en vez de la cartilla de puntos, uno de estos nueve tipos.
+Una tienda, un tipo.
+
+| Tipo | Clave | En una línea | De partida | Diseños |
+| --- | --- | --- | --- | --- |
+| Puntos por euro | `puntos` | Cada euro suma y el cliente elige el premio | 10 por euro; café a 250, café y bollo a 500, desayuno a 1.000; 50 de bienvenida | Cumbre, Órbita, Cartel |
+| Cashback | `cashback` | Una parte de cada compra vuelve para la siguiente | 5 %, 1 € de bienvenida, se usa desde 1 € | Moneda, Marea, Recibo |
+| Saldo | `saldo` | Recargan y pagan con la tarjeta | Recargas de 10, 20 y 50 €; 10 % de regalo desde 20 €; tope 100 € | Metal, Aurora, Billete |
+| Niveles | `niveles` | Más visitas, mejor trato | Plata a las 12 visitas, Oro a las 50, un año | Gema, Lingote, Emblema |
+| Tarjeta regalo | `regalo` | Se compra en la caja y la gasta otra persona | 10, 20, 30 y 50 €; no caduca | Lazo, Fiesta, Carta |
+| Bono | `bono` | Pagan diez y los van gastando | 10 cafés por 15,30 €; no caduca | Ticket, Bombones, Troquel |
+| Socio | `socio` | Una cuota al mes y algo cada día | Un café al día por 25 € al mes, sin cobro automático | Credencial, Neón, Esfera |
+| Racha | `racha` | Una visita por semana, varias seguidas: premio | 4 semanas, con una perdonada | Fuego, Cadena, Bloques |
+| Colección | `coleccion` | Prueba cada cosa de la carta | 8 cosas y una merienda | Pasaporte, Vitrina, Álbum |
+
+Dos diseños más, Tinta y Ondas, valen para casi todos.
+
+## Cómo está hecho
+
+```
+lib/tipos/contrato.js   qué es un tipo (leer su cabecera) y las cuentas de dinero y fechas
+lib/tipos/<tipo>.js     uno por tipo: su config, su estado, lo que hace la caja, sus textos
+lib/tipos/motor.js      lo único que ve el resto del código
+lib/poster/lienzo.js    con qué dibuja un diseño (letras, luces, marcas, curvas)
+lib/poster/disenos/     uno por diseño
+lib/poster/render.js    de SVG a PNG, con el fondo guardado en memoria
+lib/poster/simular.js   cómo queda en el iPhone, para mirarlo sin móvil
+```
+
+Un tipo devuelve una `vista` (la cifra, el progreso, las piezas…) y un diseño dibuja una vista. Por eso
+son piezas sueltas: cualquier diseño que tenga lo que necesita vale para cualquier tipo.
+
+**Añadir un tipo**: su fichero y su línea al final de `indice.js`. Sale solo en la caja, los dos pases, la
+tarjeta web, el editor del dueño, el CRM, los avisos, la galería y los tests.
+
+**Añadir un diseño**: su fichero, su línea en `disenos/index.js` y mirarlo:
+
+```powershell
+node scripts/ver-poster.mjs --diseno gema
+node scripts/ver-poster.mjs --tipo saldo --banda
+```
+
+## Dónde vive el dinero
+
+- `clientes.programa` es `{ "<tipo>": estado }` y `programa_v` su revisión: cambiar el tipo de una tienda no
+  borra lo del otro, y dos cajas a la vez no cobran dos veces.
+- `movimientos` es el libro: cada recarga, pago, bono vendido o cuota, con lo que cambió el saldo y lo que
+  entró en la caja. Se escribe en la misma operación que el estado (`mover_programa` en `schema.sql`). Una línea
+  no se borra ni se cambia nunca: deshacer apunta una `anulacion`. Si el cliente borra su tarjeta, el
+  movimiento se queda sin serial.
+- Una tarjeta con algo pagado sin gastar no se borra por vieja (`debeAlgo`).
+- **Fiddle no toca el dinero**: se cobra en la caja de la tienda, y el saldo solo vale allí.
+
+## Probarlos
+
+En la web de dev, `/muestras`: una tienda inventada por tipo, todos los diseños con sus colores y el botón de
+Apple Wallet. Ver [ENTORNOS.md](ENTORNOS.md). En producción esa página no existe.
+
+## Antes de abrirlo a una tienda de verdad
+
+1. **Probar los pases en un iPhone con iOS 27**: que suene al cambiar, y que un pase ya instalado se actualice.
+2. **Preguntar a un abogado y a la gestoría** lo del dinero por adelantado (saldo, tarjeta regalo, bono y
+   socio): qué se declara y cuándo, si puede caducar y cómo se devuelve.
+3. **Actualizar `/privacidad`** con el libro de movimientos y subir `VERSION_AVISO` (docs/RGPD.md).
+4. **El PIN frena, no blinda**: son cuatro cifras que salen en la información del pase, y el pase se puede
+   bajar con el código del QR. Para importes grandes, que lo haga el dueño.
+5. Poner `TIPOS_NUEVOS=1` en Vercel y volver a desplegar.

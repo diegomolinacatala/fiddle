@@ -619,6 +619,14 @@ function colocar(tema, color, cx, cy, lado) {
   return `<g transform="translate(${cx - lado / 2} ${cy - lado / 2}) scale(${lado / 512})">${cuerpo}</g>`;
 }
 
+/**
+ * La marca suelta, sin <svg> alrededor: para meterla dentro de otro dibujo (las
+ * tarjetas a pantalla completa, lib/poster). Con `marca` se dibuja otra que no es
+ * la de la tienda (el café de un catálogo de premios).
+ */
+export const piezaMarca = (tema, color, cx, cy, lado, marca = null) =>
+  colocar(marca && TODAS[marca] ? { ...tema, marca } : tema, color, cx, cy, lado);
+
 const svg = (w, h, cuerpo) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${cuerpo}</svg>`;
 

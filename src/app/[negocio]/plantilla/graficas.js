@@ -31,8 +31,8 @@ export function BarrasPorPersona({ filas, valor = (f) => f.sellos, colorDe, form
 
 const dia = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
 
-/** Sellos por día, apilados por persona: quién selló cada día. */
-export function SerieApilada({ serie, claves, colorDe, nombreDe, alto = 120 }) {
+/** Sellos por día, apilados por persona: quién selló cada día. `unidad`: qué se cuenta, uno y varios. */
+export function SerieApilada({ serie, claves, colorDe, nombreDe, alto = 120, unidad = ["punto", "puntos"] }) {
   const max = Math.max(1, ...serie.map((d) => d.total));
   const ancho = 100 / Math.max(1, serie.length);
   return (
@@ -47,7 +47,7 @@ export function SerieApilada({ serie, claves, colorDe, nombreDe, alto = 120 }) {
             y -= h;
             return (
               <rect key={k} x={i * ancho + ancho * 0.15} y={y} width={ancho * 0.7} height={h} fill={colorDe(k)} opacity={0.9}>
-                <title>{`${dia(d.dia)}: ${nombreDe(k)}, ${n} ${n === 1 ? "punto" : "puntos"}`}</title>
+                <title>{`${dia(d.dia)}: ${nombreDe(k)}, ${n} ${unidad[n === 1 ? 0 : 1]}`}</title>
               </rect>
             );
           });

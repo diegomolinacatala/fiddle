@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useConFotoBanda } from "@/app/fotoBanda";
 import { ACCIONES, premiosDe, tieneDeshacer, SEGUNDOS_DESHACER } from "@/lib/acciones";
@@ -11,9 +12,13 @@ import { cartillasDe, cuentaCorta, describirBanda, CONTADORES, GUARDADOS } from 
 import { crearFila } from "@/lib/filaCaja";
 import WorkerActions from "./WorkerActions";
 import VueltaSinTocar from "./VueltaSinTocar";
+import { EnSuTarjeta, resumenAviso } from "./EnSuTarjeta";
 import { leerVolverSolo } from "@/lib/volverSolo";
-import Icono from "@/app/Icono";
-import { C, panel, RADIO, legible } from "@/app/ui";
+import { C, panel, legible } from "@/app/ui";
+
+// Los tipos de tarjeta nuevos (lib/tipos) tienen su ficha. Aparte: la caja de una tienda de
+// puntos no se la baja.
+const CajaPrograma = dynamic(() => import("./CajaPrograma"));
 
 // ============================================================================
 // LA TARJETA EN LA CAJA, AL INSTANTE
@@ -53,7 +58,12 @@ const SALDO = [...CONTADORES, ...GUARDADOS, "premios"];
 // pasar, pero no se guarda nada ni se navega.
 // `volver`: a dónde ir al pasar el rato sin tocarla.
 // `instantanea`: la tarjeta al abrir la ficha, firmada por el servidor, para «Deshacer cambios».
-export default function TarjetaCaja({ serial, inicial, negocio, demo = false, volver = null, instantanea = null }) {
+// `negocio.programa` es la config de su tipo de tarjeta: null en las de puntos y los cupones.
+export default function TarjetaCaja(props) {
+  return props.negocio.programa ? <CajaPrograma {...props} /> : <TarjetaDePuntos {...props} />;
+}
+
+function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null, instantanea = null }) {
   const router = useRouter();
   const opciones = normalizarCaja(negocio.caja);
   const [cliente, setCliente] = useState(inicial);
@@ -272,15 +282,7 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
 
   return (
     <>
-      {alLlegar && (
-        <div role="note" style={{ ...avisoTarjeta, borderColor: `${accent}66`, background: `${accent}0d` }}>
-          <span style={{ color: accent, display: "inline-flex", marginTop: 2 }}><Icono nombre="megafono" tam={18} /></span>
-          <div>
-            <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: 0.6, textTransform: "uppercase", color: legible(accent) }}>En su tarjeta pone</div>
-            <div style={{ fontSize: 15, fontWeight: 500, marginTop: 2 }}>{alLlegar}</div>
-          </div>
-        </div>
-      )}
+      {alLlegar && <EnSuTarjeta mensaje={alLlegar} accent={accent} />}
       <div style={{ ...panel, padding: 0, overflow: "hidden", borderColor: `${accent}66` }}>
         <img
           src={comoDataUri(svgBandaOpaca(banda.svg, negocio.tema.cardBg))}
@@ -319,15 +321,4 @@ export default function TarjetaCaja({ serial, inicial, negocio, demo = false, vo
   );
 }
 
-// "Le ha llegado al iPhone" / "…al Android": que la caja sepa que el cliente se ha enterado.
-function resumenAviso(a) {
-  if (!a) return null;
-  const donde = [
-    a.avisados > 0 && "iPhone",
-    (a.web > 0 || a.google > 0) && "Android",
-  ].filter(Boolean);
-  return donde.length ? `Aviso enviado a su ${donde.join(" y su ")}.` : null;
-}
-
 const cuentaFila = { padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12 };
-const avisoTarjeta = { display: "flex", gap: 10, alignItems: "flex-start", padding: "12px 14px", marginBottom: 12, border: "1px solid", borderRadius: RADIO.fila };

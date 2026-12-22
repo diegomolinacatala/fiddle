@@ -58,6 +58,29 @@ vuelve) para que Clientes → Resumen enseñe el puente de activos y la curva de
   un enlace para un dueño de verdad se crea desde producción.
 - En local, lo mismo con `preview_start como-dev` (`.claude/launch.json`).
 
+## Las muestras: `/muestras`
+
+Para probar en un iPhone los tipos de tarjeta (`lib/tipos`) y los diseños a pantalla completa
+(`lib/poster`). Abrir <https://fiddle-dev.vercel.app/muestras>, elegir un tipo y añadir a la
+Cartera los diseños que se quieran. En producción da 404: solo existe con `DATOS_DE_PRUEBA=1`.
+
+- Hay **una tienda inventada por tipo**, `muestra-<tipo>`, en Pro (`lib/tiposDePrueba.js`), con sus
+  clientes, su caja de los últimos dos meses y su libro de dinero, que cuadra. Un tipo nuevo sale
+  solo, sin tocar ese fichero.
+- **Los seriales son fijos**, `00000000-0000-4000-8000-` y doce cifras: (posición del tipo + 1) ×
+  1000 + k. Con k de 1 a 9, un cliente por estado; de 11 a 40, uno por diseño; desde 41, clientes
+  con historia. Cambiar el ORDEN de los tipos cambia los seriales: un pase ya instalado pasaría a
+  ser de otra tienda.
+- **Dos diseños de la misma tienda no se juntan en el iPhone** aunque la regla sea una tarjeta por
+  iPhone y tienda: cada una nace registrada en un teléfono de mentira, y nunca se fusiona una que
+  sigue en otro teléfono.
+- **Para entrar en sus tiendas** (caja, panel, clientes), la cuenta de admin, que abre todas. En
+  local sin `AUTH_SECRET`, el usuario es la contraseña: `muestra-<tipo>` el dueño y
+  `muestra-<tipo>-caja` la caja. Para entrar en dev como una de ellas, su variable de siempre
+  (`CLAVE_MUESTRA_<TIPO>_MANAGER` o `_CAJA`).
+- Lo que se toca no dura, como todo en dev: al rato la tarjeta vuelve a lo de partida.
+- Los enlaces para un informe o un QR: `enlacesDeMuestras(catalogoDeDisenos)`.
+
 ## Lo que NUNCA se le da a dev
 
 - **`SUPABASE_URL` / `SUPABASE_SERVICE_KEY`**: con ellas, dev escribe en los clientes

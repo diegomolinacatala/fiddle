@@ -12,6 +12,7 @@ import Novedad, { BotonNovedad } from "@/app/Novedad";
 import AjustesRapidos from "./AjustesRapidos";
 import { useInstalar } from "@/app/instalable";
 import { normalizarCodigo } from "@/lib/codigo";
+import { conPrograma } from "@/lib/tipos/motor";
 import { C, pagina, panel, titulo, subtitulo, botonSecundario, aviso, legible } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
 
@@ -217,7 +218,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
           </>
         )}
         {/* El recorrido espera a que se elija quién atiende: sin escáner no hay nada que señalar. */}
-        {!eligiendo && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} />}
+        {!eligiendo && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} programa={conPrograma(inicial)} />}
         {/* No sale sola: en el mostrador hay un cliente delante. La abre el destello de arriba. */}
         <Novedad pantalla="caja" accent={accent} vista={novedadVista} />
       </div>

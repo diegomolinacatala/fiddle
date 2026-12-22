@@ -21,6 +21,10 @@ import { listo } from "@/lib/catalogoStripe";
 import { leerVinculo } from "@/lib/vinculoStripe";
 import { cortarSuscripcion } from "@/lib/facturacion";
 import { resumenDeTienda } from "@/lib/importanciaTiendas";
+import { posterValido } from "@/lib/poster/catalogo";
+import { esTipo, tipoDe } from "@/lib/tipos/motor";
+import { conTiposNuevos, tiposNuevosActivos } from "@/lib/tipos/disponibles";
+import { avisosDelCambio, avisoDelBorrado, patchDeTipo } from "./cambioDeTipo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,9 +39,11 @@ export const dynamic = "force-dynamic";
 //
 //   GET    ?archivados=1        lista (activos, o los archivados)
 //   POST                        crea un negocio
-//   PUT                         edita uno; con `nota` guarda un comentario de campo
+//   PUT                         edita uno; con `nota` guarda un comentario de campo; con
+//                               `tipo` (y nada más) le cambia el tipo de tarjeta
 //   DELETE ?slug=&modo=         archivar (por defecto), borrar para siempre o
-//                               vaciar (borrar todas sus tarjetas; la tienda sigue)
+//                               vaciar (borrar todas sus tarjetas; la tienda sigue). Con
+//                               algo pagado sin gastar, 409 hasta que llegue `perder=1`
 // ============================================================================
 
 // Lo que el admin enciende o apaga para una tienda (app/admin/InterruptorTienda.js).
@@ -71,7 +77,11 @@ export async function GET(request) {
   try {
     const archivados = new URL(request.url).searchParams.get("archivados") === "1";
     const todos = await listNegocios({ incluirArchivados: true });
-    return NextResponse.json(await conClientes(todos.filter((n) => n.archivado === archivados)));
+    // En la cabecera, si se pueden elegir los tipos de tarjeta nuevos (lib/tipos/disponibles.js):
+    // lo sabe el servidor, y la respuesta es la lista de tiendas.
+    return NextResponse.json(await conClientes(todos.filter((n) => n.archivado === archivados)), {
+      headers: { "x-tipos-nuevos": tiposNuevosActivos() ? "1" : "0" },
+    });
   } catch (e) {
     return errorInterno("admin negocios GET", e);
   }
@@ -82,14 +92,14 @@ export async function POST(request) {
   if (respuesta) return respuesta;
   try {
     const body = await request.json().catch(() => ({}));
-    const r = datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto });
+    const r = datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto, tiposNuevos: tiposNuevosActivos() });
     if (r.error) return jsonError(r.error, 400);
     // Sus usuarios de siempre (`pan`, `pan-caja`) no pueden ser el que eligió la caja de otra.
     if (await slugChocaConLogin(r.datos.slug)) return jsonError("Ese identificador ya lo usa alguien para entrar. Elige otro.", 409);
 
     // Con primeros pasos, como las del alta: al aceptar la invitación el dueño entra en
     // ellos (lib/primerosPasos.js). Guían, no bloquean: su QR funciona desde ya.
-    const creado = await crearNegocio(r.datos, { primerosPasos: primerosPasosNuevos() });
+    const creado = await crearNegocio(r.datos, { primerosPasos: primerosPasosNuevos(), ...(r.programas ? { programas: r.programas } : {}) });
     if (creado.error) return jsonError(creado.error, 409);
     // Las contraseñas nacen con la tienda y se enseñan UNA vez: nadie tiene que
     // tocar Vercel para que pueda entrar. Si fallan, la tienda ya existe y se
@@ -190,6 +200,24 @@ export async function PUT(request) {
       return NextResponse.json(sinTarjetaDueno(guardado));
     }
 
+    // El tipo de tarjeta, solo (cambioDeTipo.js). Lo que lleva cada cliente se queda guardado,
+    // pero deja de verse y de poder gastarse: si ha pagado algo por adelantado (saldo, un bono),
+    // sin `confirmar` no se cambia y se dice a cuántos y cuánto.
+    if ("tipo" in body && Object.keys(body).every((k) => ["slug", "tipo", "sector", "confirmar"].includes(k))) {
+      const { tipo } = body;
+      if (!esTipo(tipo)) return jsonError("Ese tipo de tarjeta no existe", 400);
+      if (!conTiposNuevos(actual) || (tipoDe({ tipo }) && !tiposNuevosActivos())) return jsonError("Ese tipo de tarjeta aún no se puede elegir", 403);
+      if (tipo === actual.tipo) return NextResponse.json(sinTarjetaDueno(actual));
+      const avisos = avisosDelCambio(actual, tipo, await listClientes(slug));
+      if (avisos.textos.length && body.confirmar !== true) {
+        return NextResponse.json({ error: avisos.textos.join(" "), confirmar: true, debe: avisos.debe }, { status: 409 });
+      }
+      const guardado = await saveNegocio(slug, patchDeTipo(actual, tipo, { sector: body.sector }));
+      await auditar(sesion, slug, "config", `tipo=${actual.tipo}→${tipo}`);
+      const aviso = guardado.archivado ? null : await notificarNegocio(guardado, { cartilla: true });
+      return NextResponse.json({ ...sinTarjetaDueno(guardado), aviso });
+    }
+
     // Un interruptor del admin, solo: tampoco sale en el pase.
     const interruptor = INTERRUPTORES.find((k) => typeof body[k] === "boolean");
     if (interruptor && Object.keys(body).every((k) => k === "slug" || k === interruptor)) {
@@ -200,6 +228,7 @@ export async function PUT(request) {
 
     const r = patchNegocioAdmin(body, Object.keys(ACCIONES), {
       ESTILOS, temaPorDefecto, cartillasActuales: actual.cartillas, cartillasAparcadas: actual.cartillasAparcadas,
+      tipo: actual.tipo, programa: actual.programa, posterValido,
     });
     if (r.error) return jsonError(r.error, 400);
     // Tampoco el admin le pone a una tienda lo de otra (lib/propiosServidor.js).
@@ -227,6 +256,20 @@ export async function DELETE(request) {
     const negocio = await getNegocio(slug, { incluirArchivados: true });
     if (!negocio) return jsonError("Ese negocio no existe", 404);
 
+    // Borrado definitivo y vaciar: hay que escribir el slug para confirmarlo. Lo primero: si no,
+    // un identificador mal escrito cancelaba su suscripción en Stripe y luego no borraba nada.
+    if ((modo === "borrar" || modo === "vaciar") && searchParams.get("confirmar") !== slug) {
+      return jsonError("Para esto hay que escribir el identificador exacto", 400);
+    }
+
+    // Con saldo o usos pagados sin gastar, borrar sus tarjetas es quedarse con dinero de alguien:
+    // como al cambiar el tipo, se dice a cuántos y cuánto y no se sigue sin un segundo sí. Va
+    // antes que nada, también antes de tocar Stripe.
+    if ((modo === "borrar" || modo === "vaciar") && searchParams.get("perder") !== "1") {
+      const { debe, texto } = avisoDelBorrado(negocio, await listClientes(slug));
+      if (texto) return NextResponse.json({ error: texto, confirmar: true, debe }, { status: 409 });
+    }
+
     // Antes de archivar o borrar, que Stripe deje de cobrarle. Si no se puede, no se toca.
     if (modo === "archivar" || modo === "borrar") {
       try {
@@ -243,10 +286,6 @@ export async function DELETE(request) {
       return NextResponse.json({ ok: true, archivado: guardado.archivado });
     }
 
-    // Borrado definitivo y vaciar: hay que escribir el slug para confirmarlo.
-    if ((modo === "borrar" || modo === "vaciar") && searchParams.get("confirmar") !== slug) {
-      return jsonError("Para esto hay que escribir el identificador exacto", 400);
-    }
     // Como borrar a cada cliente: anuladas ya en los teléfonos, la fila cae mañana.
     if (modo === "vaciar") {
       const cuantos = await borrarClientesDeTienda(negocio);

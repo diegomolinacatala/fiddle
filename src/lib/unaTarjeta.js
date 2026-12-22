@@ -28,6 +28,7 @@
 
 import { cartillasDe } from "./cartillas";
 import { regaloRepetido } from "./regalo";
+import { conPrograma, fusionarProgramas, tipoDe } from "./tipos/motor";
 
 /**
  * Lo que queda en la tarjeta nueva al fusionar la vieja en ella. PURA.
@@ -42,7 +43,7 @@ export function fusionar(viejo, nuevo, negocio) {
   if (negocio.tipo === "descuento") {
     // Un cupón es de un uso: si se usó en cualquiera de las dos, está usado.
     r.premios = Math.max(viejo.premios || 0, nuevo.premios || 0);
-  } else {
+  } else if (!conPrograma(negocio)) {
     r.premios = (viejo.premios || 0) + (nuevo.premios || 0);
     // Los puntos de regalo, una vez: si la vieja ya los tuvo, los de la nueva sobran.
     const repetido = regaloRepetido(negocio, viejo, nuevo);
@@ -54,6 +55,9 @@ export function fusionar(viejo, nuevo, negocio) {
       r[c.claveGuardados] = (viejo[c.claveGuardados] || 0) + (nuevo[c.claveGuardados] || 0) + deSobra;
     }
   }
+  // Lo de los tipos nuevos (lib/tipos), aunque la tienda ya lleve otro: nadie pierde un saldo.
+  const programa = fusionarProgramas(viejo, nuevo, negocio);
+  if (programa) r.programa = programa;
   const primera = (a, b) => (a && b ? (a < b ? a : b) : a || b || null);
   const ultima = (a, b) => (a && b ? (a > b ? a : b) : a || b || null);
   return {
@@ -97,6 +101,9 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
     // Volver a añadir una tarjeta que ya se fusionó (la vieja, anulada) no
     // cambia nada: la buena sigue siendo la apuntada.
     if (!nuevo || nuevo.fusionado_en || nuevo.borrado_en || !n) return { fusionada: null };
+    // Cada tarjeta regalo es una cosa, como un billete: quien compra dos para regalar las
+    // guarda las dos en su iPhone, y juntarlas dejaría a uno sin regalo.
+    if (tipoDe(n)?.suelta) return { fusionada: null };
     // Una tarjeta borrada no vuelve: lo que tenía ya no existe.
     if (!viejo || viejo.fusionado_en || viejo.borrado_en || viejo.negocio !== negocio) {
       await apuntar();

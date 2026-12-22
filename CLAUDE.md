@@ -876,6 +876,12 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   dijimos» (`enviosDe` → `porRegla`): si no, la siguiente pasada se lo mandaría. La promo para
   todos no compara: va en todas las tarjetas a la vez.
 
+## Los tipos de tarjeta nuevos y la pantalla completa (22-12-2026)
+
+Ver [.claude/rules/tipos-de-tarjeta.md](.claude/rules/tipos-de-tarjeta.md) (se carga sola al tocar sus ficheros) y
+[docs/TIPOS-DE-TARJETA.md](docs/TIPOS-DE-TARJETA.md). `negocio.tipo` ya no es solo `sellos` o `descuento`: lo que mire los
+puntos, la meta o las cartillas pregunta antes `conPrograma(negocio)` (`lib/tipos/motor.js`).
+
 ## Imprimibles del mostrador (12-12-2026)
 
 Ver [.claude/rules/imprimibles.md](.claude/rules/imprimibles.md) (se carga sola al tocar sus ficheros).

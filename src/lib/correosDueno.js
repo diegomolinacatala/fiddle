@@ -4,6 +4,7 @@ import { firmarTexto, verificarTexto } from "./auth";
 import { avanceDe } from "./primerosPasos";
 import { soloVisitas, perfilesDe, esActivo } from "./crm";
 import { zonaDe } from "./actividad";
+import { TIPOS, eventoDe, tipoDe } from "./tipos/motor";
 import { normalizarEnviados, leerCorreoDueno } from "./correosDuenoDatos";
 import { CORREO, WHATSAPP, TELEFONO_VISIBLE } from "@/app/home/datos";
 import { PALETA as P } from "@/app/home/paleta";
@@ -116,7 +117,12 @@ export function resumenQueToca(n, ahora = Date.now()) {
 
 // --------------------------------------------------------------- las cifras del mes
 
-const PREMIOS_DADOS = ["canjear", "canjear2", "canjear3", "usarGuardado", "usarGuardado2", "usarGuardado3"];
+/** Las acciones de un tipo nuevo (lib/tipos) que dan algo ganado: usar el saldo, un premio, el regalo del mes. */
+const canjesDe = (tipo) => Object.entries(tipo.acciones).filter(([, a]) => a.papel === "premio").map(([k]) => eventoDe(tipo.clave, k));
+const PREMIOS_DADOS = [
+  "canjear", "canjear2", "canjear3", "usarGuardado", "usarGuardado2", "usarGuardado3",
+  ...Object.values(TIPOS).flatMap(canjesDe),
+];
 
 /**
  * El mes `mes` («AAAA-MM») y el de antes, con la hora de la tienda. Puro.
@@ -140,6 +146,9 @@ export function cifrasDelMes(n, clientes, eventos, mes, ahora = Date.now()) {
 
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/** Cómo se llama su tarjeta al hablar de ella: en los tipos nuevos (lib/tipos) no todas suman puntos. */
+const suTarjeta = (n) => (tipoDe(n) ? "tarjeta de fidelización" : "tarjeta de puntos");
 
 /** Los enlaces de la tienda. */
 export function enlacesDe(slug, base = appUrl()) {
@@ -206,14 +215,14 @@ export function correoDeBienvenida(n, { baja, cajaLogin = null, base = appUrl() 
   const e = enlacesDe(n.slug, base);
   return armar({
     asunto: `Te damos la bienvenida a fiddle, ${n.nombre}`,
-    previa: "Tu tarjeta de puntos ya funciona. Esto es lo que queda.",
-    titulo: `${n.nombre} ya tiene tarjeta de puntos`,
+    previa: `Tu ${suTarjeta(n)} ya funciona. Esto es lo que queda.`,
+    titulo: `${n.nombre} ya tiene ${suTarjeta(n)}`,
     parrafos: [
       saludo(n),
       "Tu tarjeta ya funciona: quien escanee tu QR se la guarda en el móvil, en Apple Wallet o Google Wallet.",
       ["1. ", { texto: "Imprime el QR", url: e.imprimir }, " y ponlo junto a la caja, a la vista."],
-      ["2. ", { texto: "Abre la caja", url: e.caja }, ` en el móvil del mostrador${cajaLogin ? ` (usuario: ${cajaLogin})` : ""}: ahí se suman los puntos.`],
-      "3. Pregunta al cobrar «¿quieres la tarjeta de puntos?». Ese mismo café ya cuenta.",
+      ["2. ", { texto: "Abre la caja", url: e.caja }, ` en el móvil del mostrador${cajaLogin ? ` (usuario: ${cajaLogin})` : ""}: ahí se ${tipoDe(n) ? "usa la tarjeta de cada cliente" : "suman los puntos"}.`],
+      tipoDe(n) ? "3. Pregunta al cobrar «¿quieres nuestra tarjeta?». Escanean y la tienen." : "3. Pregunta al cobrar «¿quieres la tarjeta de puntos?». Ese mismo café ya cuenta.",
       "Tus clientes, los avisos y la tarjeta están en tu panel.",
     ],
     boton: { texto: "Abrir mi panel", url: e.panel },
@@ -241,7 +250,7 @@ export function correoDeRecordatorio(id, n, { baja, base = appUrl() } = {}) {
       titulo: "Lo que mejor funciona en el mostrador",
       parrafos: [
         saludo(n),
-        `Aún no vemos clientes de ${n.nombre} volviendo con la tarjeta. Lo que mejor funciona: el QR a la vista junto a la caja y preguntar al cobrar «¿quieres la tarjeta de puntos?». Escanean, la guardan y ese mismo café ya cuenta.`,
+        `Aún no vemos clientes de ${n.nombre} volviendo con la tarjeta. Lo que mejor funciona: el QR a la vista junto a la caja y preguntar al cobrar ${tipoDe(n) ? "«¿quieres nuestra tarjeta?». Escanean y la guardan en el móvil" : "«¿quieres la tarjeta de puntos?». Escanean, la guardan y ese mismo café ya cuenta"}.`,
         "Si tienes el QR guardado, se imprime en un momento.",
       ],
       boton: { texto: "Imprimir el QR", url: e.imprimir },
@@ -254,7 +263,7 @@ export function correoDeRecordatorio(id, n, { baja, base = appUrl() } = {}) {
     titulo: "¿Te echamos una mano?",
     parrafos: [
       saludo(n),
-      `Hace un par de semanas que ${n.nombre} no suma puntos. Si algo no ha ido bien o no sabes por dónde seguir, respóndenos y lo vemos contigo. Tardamos diez minutos.`,
+      `Hace un par de semanas que ${n.nombre} no ${tipoDe(n) ? "usa la tarjeta" : "suma puntos"}. Si algo no ha ido bien o no sabes por dónde seguir, respóndenos y lo vemos contigo. Tardamos diez minutos.`,
     ],
     boton: { texto: "Abrir mi panel", url: e.panel },
     baja,
@@ -285,7 +294,9 @@ export function correoDeResumen(n, cifras, { baja, base = appUrl() } = {}) {
     cifras: [
       { etiqueta: "Visitas", valor: a.visitas, nota: comparado(a.visitas, b.visitas, mesAntes) },
       { etiqueta: "Clientes nuevos", valor: a.nuevos, nota: comparado(a.nuevos, b.nuevos, mesAntes) },
-      { etiqueta: "Premios dados", valor: a.premios, nota: comparado(a.premios, b.premios, mesAntes) },
+      // En un tipo sin nada que canjear (un bono: se gasta y ya), sería siempre cero.
+      ...(tipoDe(n) && !canjesDe(tipoDe(n)).length ? []
+        : [{ etiqueta: tipoDe(n) ? "Canjes" : "Premios dados", valor: a.premios, nota: comparado(a.premios, b.premios, mesAntes) }]),
       { etiqueta: "Siguen viniendo", valor: cifras.siguenViniendo, nota: "a su ritmo, hoy" },
     ],
     boton: { texto: "Ver tus clientes", url: e.clientes },

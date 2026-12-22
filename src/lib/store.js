@@ -12,6 +12,7 @@ import { semillaDe } from "./datosDePrueba";
 import { conPlan, normalizarPlanes } from "./planes";
 import { ETIQUETAS_DE_PARTIDA, HECHA } from "./tareas";
 import { conZonaDelLugar } from "./zonaDelLugar";
+import { debeAlgo } from "./tipos/motor";
 
 // ============================================================================
 // ALMACENAMIENTO
@@ -31,7 +32,7 @@ function supa() {
 }
 
 // Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager).
-export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso", "cartera", "cartera_actividad"];
+export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso", "cartera", "cartera_actividad", "movimientos"];
 
 /**
  * ¿Supabase responde y existen todas las tablas? Consulta barata (solo cuenta).
@@ -887,6 +888,10 @@ function fusionarConfig(actual, patch) {
     correosApagados: patch.correosApagados ?? actual.correosApagados,
     correoDueno: patch.correoDueno !== undefined ? patch.correoDueno : actual.correoDueno,
     correosEnviados: patch.correosEnviados ?? actual.correosEnviados,
+    // Los tipos de tarjeta nuevos (lib/tipos): la config de cada tipo por su clave (cambiar
+    // de tipo no pierde la del otro) y el diseño a pantalla completa elegido.
+    programas: patch.programas !== undefined ? { ...actual.programas, ...patch.programas } : actual.programas,
+    poster: patch.poster !== undefined ? patch.poster : actual.poster,
     zona: actual.zona,
   };
   // La zona sale de dónde está el local, no de lo que mande el navegador.
@@ -1012,6 +1017,7 @@ export async function borrarNegocio(slug) {
     sinError(await db.from("tutoriales").delete().eq("negocio", slug), "borrar tutoriales");
     sinError(await db.from("espera").delete().eq("negocio", slug), "borrar la lista de espera");
     sinError(await db.from("clientes").delete().eq("negocio", slug), "borrar clientes");
+    sinError(await db.from("movimientos").delete().eq("negocio", slug), "borrar el libro de dinero");
     // Su vínculo con Stripe (ya cancelado quien llama): con la fila, la FK no deja borrar
     // la tienda. Antes de crear la tabla en la base, no hay nada que quitar.
     const vinculo = await db.from("cobros_stripe").delete().eq("tienda", slug);
@@ -1037,6 +1043,7 @@ export async function borrarNegocio(slug) {
     await escribir("registros", registros.filter((r) => !seriales.includes(r.serial) && r.negocio !== slug));
     await escribir("campanas", (await leer("campanas", [])).filter((c) => c.negocio !== slug));
     await escribir("espera", (await leer("espera", [])).filter((f) => f.negocio !== slug));
+    await escribir("movimientos", (await leer("movimientos", [])).filter((m) => m.negocio !== slug));
     const tarjetas = await leer("tarjetas_de_dispositivo", {});
     await escribir("tarjetas_de_dispositivo", Object.fromEntries(Object.entries(tarjetas).filter(([, t]) => t.negocio !== slug)));
     const accesos = await leer("accesos", {});
@@ -1106,7 +1113,7 @@ async function quitarDispositivosSinRegistros(ids) {
 const CAMPOS_CLIENTE =
   "serial, negocio, codigo, sellos, sellos2, sellos3, premios, nombre, auth_token, actualizado, creado, " +
   "visitas, ultima_visita, instalado, desinstalado, origen, mensaje, nota, guardados, guardados2, guardados3, fusionado_en, " +
-  "promos_no, aviso_version, borrado_en";
+  "promos_no, aviso_version, borrado_en, programa, programa_v";
 
 // Datos personales de un cliente: van cifrados en la base (lib/cifrado.js). Se
 // cifran al guardarlos y se descifran aquí, al leer: lo demás del código los ve
@@ -1153,6 +1160,9 @@ function normalizarCliente(c) {
         promos_no: c.promos_no ?? null,
         aviso_version: c.aviso_version ?? null,
         borrado_en: c.borrado_en ?? null,
+        // Lo que lleva en los tipos de tarjeta nuevos (lib/tipos): { "<tipo>": estado }.
+        programa: c.programa ?? null,
+        programa_v: c.programa_v ?? 0,
       }
     : null;
 }
@@ -1169,6 +1179,7 @@ export const clientePublico = (c) =>
     instalado: c.instalado ?? null, desinstalado: c.desinstalado ?? null,
     origen: c.origen ?? null, mensaje: c.mensaje ?? null, nota: c.nota ?? null,
     promos_no: c.promos_no ?? null, borrado_en: c.borrado_en ?? null,
+    programa: c.programa ?? null, programa_v: c.programa_v ?? 0,
   };
 
 /**
@@ -1178,7 +1189,7 @@ export const clientePublico = (c) =>
  *   `nombre`: el que escribe el cliente al sacarla. Se guarda cifrado, como siempre.
  *   `sellos`: con cuántos puntos nace (los de regalo de la tienda, lib/regalo.js).
  */
-export async function crearCliente({ serial, negocio, authToken, origen = null, nombre = null, avisoVersion = null, sellos = 0 }) {
+export async function crearCliente({ serial, negocio, authToken, origen = null, nombre = null, avisoVersion = null, sellos = 0, programa = null }) {
   const ts = ahoraISO();
   const base = {
     serial, negocio, auth_token: authToken,
@@ -1188,6 +1199,8 @@ export async function crearCliente({ serial, negocio, authToken, origen = null, 
     visitas: 0, ultima_visita: null, instalado: null, desinstalado: null,
     origen, mensaje: null, nota: null,
     promos_no: null, aviso_version: avisoVersion, borrado_en: null,
+    // El estado con que nace en un tipo de tarjeta nuevo (lib/tipos); en los de siempre, null.
+    programa, programa_v: 0,
   };
   // El código corto solo tiene que ser único DENTRO del negocio: se mira qué
   // códigos tiene ya esta tienda, no la plataforma entera.
@@ -1266,6 +1279,63 @@ export async function saveCliente(cliente, { esperado } = {}) {
     await escribir("clientes", { ...all, [cliente.serial]: { ...actual, ...patch } });
     return true;
   });
+}
+
+/**
+ * Guarda el estado de un tipo de tarjeta nuevo (lib/tipos) y su línea en el libro de
+ * dinero y bonos, las DOS cosas o ninguna (`mover_programa` en schema.sql). Optimista:
+ * solo si la tarjeta sigue en `revision` (el `programa_v` que se leyó).
+ * @param {{serial:string, programa:object}} cliente  con el estado nuevo
+ * @param {{revision:number, movimiento?:{tipo:string, concepto:string, centimos?:number, cobrado?:number, unidades?:number, actor?:string|null, empleado?:string|null}|null}} o
+ * @returns {Promise<boolean>} true si se guardó
+ */
+export async function guardarPrograma(cliente, { revision, movimiento = null }) {
+  if (hasSupabase()) {
+    return sinError(
+      await supa().rpc("mover_programa", { tarjeta: cliente.serial, revision, estado: cliente.programa, movimiento }),
+      "guardar programa",
+    ) === true;
+  }
+  return enFila(async () => {
+    const all = await leer("clientes", {});
+    const actual = all[cliente.serial];
+    if (!actual || actual.fusionado_en || actual.borrado_en || (actual.programa_v || 0) !== revision) return false;
+    await escribir("clientes", { ...all, [cliente.serial]: { ...actual, programa: cliente.programa, programa_v: revision + 1, actualizado: ahoraISO() } });
+    if (movimiento) {
+      const libro = await leer("movimientos", []);
+      const { tipo, concepto, centimos = 0, cobrado = 0, unidades = 0, actor = null, empleado = null } = movimiento;
+      await escribir("movimientos", [...libro, { id: (libro.at(-1)?.id ?? 0) + 1, negocio: actual.negocio, serial: cliente.serial, tipo, concepto, centimos, cobrado, unidades, actor, empleado, ts: ahoraISO() }]);
+    }
+    return true;
+  });
+}
+
+const CAMPOS_MOVIMIENTO = "id, serial, tipo, concepto, centimos, cobrado, unidades, actor, empleado, ts";
+
+/** El libro de una tarjeta desde `desde` (ISO), lo último primero. */
+export async function movimientosDeCliente(serial, { desde = null, limite = 200 } = {}) {
+  if (hasSupabase()) {
+    const pedir = () => {
+      const q = supa().from("movimientos").select(CAMPOS_MOVIMIENTO).eq("serial", serial);
+      return (desde ? q.gte("ts", desde) : q).order("ts", { ascending: false }).order("id", { ascending: false });
+    };
+    // La descarga de los datos de un cliente pide todos: Supabase da mil como mucho, y sin error.
+    if (limite > 1000) return porPaginas(pedir, "leer movimientos", limite);
+    return sinError(await pedir().limit(limite), "leer movimientos") || [];
+  }
+  const all = await enFila(() => leer("movimientos", []));
+  return all.filter((m) => m.serial === serial && (!desde || m.ts >= desde)).sort((a, b) => b.id - a.id).slice(0, limite);
+}
+
+/** El libro de una tienda en los últimos `dias` (lo de cuadrar la caja). Por páginas: pasa de mil. */
+export async function movimientosDeNegocio(negocio, { dias = VENTANA_HISTORIAL.dias } = {}) {
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  if (hasSupabase()) {
+    return porPaginas(() => supa().from("movimientos").select(CAMPOS_MOVIMIENTO).eq("negocio", negocio).gte("ts", desde)
+      .order("ts", { ascending: false }).order("id", { ascending: false }), "leer movimientos de la tienda", VENTANA_HISTORIAL.limite);
+  }
+  const all = await enFila(() => leer("movimientos", []));
+  return all.filter((m) => m.negocio === negocio && m.ts >= desde).sort((a, b) => b.id - a.id);
 }
 
 /**
@@ -1394,12 +1464,12 @@ export async function contarTarjetas(negocio, ahora = Date.now()) {
     return sinError(
       await supa().from("clientes").select("serial", { count: "exact", head: true })
         .eq("negocio", negocio).is("fusionado_en", null).is("borrado_en", null)
-        .or(`visitas.gt.0,instalado.not.is.null,creado.gte."${desde}"`),
+        .or(`visitas.gt.0,instalado.not.is.null,programa_v.gt.0,creado.gte."${desde}"`),
       "contar tarjetas",
     ) ?? 0;
   }
   const all = await enFila(() => leer("clientes", {}));
-  const enUso = (c) => (c.visitas || 0) > 0 || Boolean(c.instalado) || !c.creado || c.creado >= desde;
+  const enUso = (c) => (c.visitas || 0) > 0 || Boolean(c.instalado) || (c.programa_v || 0) > 0 || !c.creado || c.creado >= desde;
   return Object.values(all).filter((c) => c.negocio === negocio && !c.fusionado_en && !c.borrado_en && enUso(c)).length;
 }
 
@@ -1789,7 +1859,7 @@ export async function guardarPromos(serial, quiere) {
  */
 export async function marcarBorrado(serial) {
   const ts = ahoraISO();
-  const patch = { borrado_en: ts, actualizado: ts, nombre: null, nota: null, mensaje: null };
+  const patch = { borrado_en: ts, actualizado: ts, nombre: null, nota: null, mensaje: null, programa: null };
   for (const k of SALDO) patch[k] = 0;
   if (hasSupabase()) {
     const filas = sinError(
@@ -1833,6 +1903,8 @@ export async function purgarCliente(serial) {
     const dispositivos = [...new Set((sinError(await db.from("registros").select("dispositivo").in("serial", seriales), "leer registros del cliente") || []).map((r) => r.dispositivo))];
     sinError(await db.from("eventos").delete().in("serial", seriales), "borrar eventos del cliente");
     sinError(await db.from("tarjetas_de_dispositivo").delete().in("serial", seriales), "borrar tarjetas de dispositivo");
+    // El libro de dinero es de la tienda (sus cuentas): se queda, sin decir de quién era.
+    sinError(await db.from("movimientos").update({ serial: null }).in("serial", seriales), "soltar movimientos del cliente");
     const filas = sinError(await db.from("clientes").delete().in("serial", seriales).select("serial"), "borrar fila del cliente");
     await borrarDispositivosSinRegistros(dispositivos);
     return filas?.length ?? 0;
@@ -1843,6 +1915,7 @@ export async function purgarCliente(serial) {
     const quedan = Object.fromEntries(Object.entries(all).filter(([k]) => !seriales.has(k)));
     await escribir("clientes", quedan);
     await escribir("eventos", (await leer("eventos", [])).filter((e) => !seriales.has(e.serial)));
+    await escribir("movimientos", (await leer("movimientos", [])).map((m) => (seriales.has(m.serial) ? { ...m, serial: null } : m)));
     const registros = await leer("registros", []);
     const dispositivos = [...new Set(registros.filter((r) => seriales.has(r.serial)).map((r) => r.dispositivo))];
     await escribir("registros", registros.filter((r) => !seriales.has(r.serial)));
@@ -1855,22 +1928,23 @@ export async function purgarCliente(serial) {
 
 /**
  * Clientes sin ninguna actividad desde `antesDe` (ISO): ni alta, ni visita, ni
- * instalación. El plazo de conservación (lib/limpieza.js) los borra.
+ * instalación. El plazo de conservación (lib/limpieza.js) los borra. Una tarjeta con
+ * algo PAGADO dentro (saldo, regalo, bono) no caduca por no usarse: es dinero de alguien.
  */
 export async function clientesSinUso(antesDe) {
   const viejo = (f) => !f || Date.parse(f) < Date.parse(antesDe);
   if (hasSupabase()) {
     // Lo viejo por alta se filtra en SQL; visita e instalación, aquí (dos `or` no se combinan bien).
     const filas = sinError(
-      await supa().from("clientes").select("serial, negocio, creado, ultima_visita, instalado")
+      await supa().from("clientes").select("serial, negocio, creado, ultima_visita, instalado, programa")
         .is("borrado_en", null).is("fusionado_en", null).lt("creado", antesDe),
       "leer clientes sin uso",
     ) || [];
-    return filas.filter((c) => viejo(c.ultima_visita) && viejo(c.instalado)).map(({ serial, negocio }) => ({ serial, negocio }));
+    return filas.filter((c) => viejo(c.ultima_visita) && viejo(c.instalado) && !debeAlgo(c.programa)).map(({ serial, negocio }) => ({ serial, negocio }));
   }
   const all = await enFila(() => leer("clientes", {}));
   return Object.values(all)
-    .filter((c) => !c.borrado_en && !c.fusionado_en && viejo(c.creado) && viejo(c.ultima_visita) && viejo(c.instalado))
+    .filter((c) => !c.borrado_en && !c.fusionado_en && viejo(c.creado) && viejo(c.ultima_visita) && viejo(c.instalado) && !debeAlgo(c.programa))
     .map(({ serial, negocio }) => ({ serial, negocio }));
 }
 
@@ -2553,17 +2627,20 @@ export async function apuntarTarjetaDeDispositivo({ dispositivo, negocio, serial
 export async function fusionarClientes(viejo, nuevo, campos) {
   const ts = ahoraISO();
   // Los datos personales se van con la tarjeta nueva: en la anulada no queda nada.
-  const anulada = { fusionado_en: nuevo.serial, codigo: nuevo.codigo, actualizado: ts, mensaje: null, nombre: null, nota: null };
+  const anulada = { fusionado_en: nuevo.serial, codigo: nuevo.codigo, actualizado: ts, mensaje: null, nombre: null, nota: null, programa: null };
   for (const k of SALDO) anulada[k] = 0;
   const patch = { actualizado: ts };
   for (const k of [...SALDO, "codigo", "visitas", "ultima_visita", "instalado", "origen", "creado"]) {
     if (k in campos) patch[k] = campos[k];
   }
   for (const k of PERSONALES) patch[k] = cifrarCampo(nuevo.serial, k, campos[k] ?? null);
+  // Los tipos nuevos (lib/tipos): lo que llevaban las dos, junto. La revisión de la nueva
+  // sube, y la vieja solo se reclama si nadie le ha movido el saldo desde que se leyó.
+  if (campos.programa) Object.assign(patch, { programa: campos.programa, programa_v: (nuevo.programa_v || 0) + 1 });
 
   if (hasSupabase()) {
     const db = supa();
-    let q = db.from("clientes").update(anulada).eq("serial", viejo.serial).is("fusionado_en", null);
+    let q = db.from("clientes").update(anulada).eq("serial", viejo.serial).is("fusionado_en", null).eq("programa_v", viejo.programa_v || 0);
     for (const k of SALDO) q = q.eq(k, viejo[k] || 0);
     const reclamada = sinError(await q.select("serial"), "anular tarjeta fusionada");
     if (!reclamada?.length) return false;
@@ -2571,19 +2648,20 @@ export async function fusionarClientes(viejo, nuevo, campos) {
       sinError(await db.from("clientes").update(patch).eq("serial", nuevo.serial), "fusionar tarjeta");
     } catch (e) {
       // La vieja ya está a cero: sin esto sus sellos se perderían. Se deja como estaba.
-      const deshacer = { fusionado_en: null, codigo: viejo.codigo, actualizado: ts, mensaje: viejo.mensaje ?? null };
+      const deshacer = { fusionado_en: null, codigo: viejo.codigo, actualizado: ts, mensaje: viejo.mensaje ?? null, programa: viejo.programa ?? null };
       for (const k of SALDO) deshacer[k] = viejo[k] || 0;
       for (const k of PERSONALES) deshacer[k] = cifrarCampo(viejo.serial, k, viejo[k] ?? null);
       await db.from("clientes").update(deshacer).eq("serial", viejo.serial);
       throw e;
     }
     sinError(await db.from("eventos").update({ serial: nuevo.serial }).eq("serial", viejo.serial), "mover historial");
+    sinError(await db.from("movimientos").update({ serial: nuevo.serial }).eq("serial", viejo.serial), "mover el libro");
     return true;
   }
   return enFila(async () => {
     const all = await leer("clientes", {});
     const v = all[viejo.serial];
-    if (!v || v.fusionado_en || !all[nuevo.serial] || SALDO.some((k) => (v[k] || 0) !== (viejo[k] || 0))) return false;
+    if (!v || v.fusionado_en || !all[nuevo.serial] || (v.programa_v || 0) !== (viejo.programa_v || 0) || SALDO.some((k) => (v[k] || 0) !== (viejo[k] || 0))) return false;
     await escribir("clientes", {
       ...all,
       [viejo.serial]: { ...v, ...anulada },
@@ -2591,6 +2669,8 @@ export async function fusionarClientes(viejo, nuevo, campos) {
     });
     const eventos = await leer("eventos", []);
     await escribir("eventos", eventos.map((e) => (e.serial === viejo.serial ? { ...e, serial: nuevo.serial } : e)));
+    const libro = await leer("movimientos", []);
+    if (libro.some((m) => m.serial === viejo.serial)) await escribir("movimientos", libro.map((m) => (m.serial === viejo.serial ? { ...m, serial: nuevo.serial } : m)));
     return true;
   });
 }

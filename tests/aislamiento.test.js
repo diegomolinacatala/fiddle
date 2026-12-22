@@ -75,6 +75,7 @@ const DEL_PERSONAL = [
   ["propios", "POST", () => "/api/propios?b=nube&tipo=iconos"],
   ["propios", "DELETE", () => "/api/propios?b=nube&tipo=iconos&id=0123456789abcdef0123"],
   ["negocio", "GET", () => "/api/negocio?b=nube"],
+  ["poster/previa", "POST", () => "/api/poster/previa", () => ({ negocio: "nube" })],
   ["negocio", "PUT", () => "/api/negocio?b=nube", () => ({ premio: "nada" })],
   ["plantilla", "GET", () => "/api/plantilla?b=nube"],
   ["plantilla", "POST", () => "/api/plantilla?b=nube", () => ({ nombre: "Sebas" })],
@@ -135,7 +136,7 @@ const DEL_ADMIN = [
 const PUBLICAS = [
   "stripe/webhook",
   "abierto/[id]", "ir/[id]", "correos/baja", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
-  "negocios", "pase/[serial]", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
+  "negocios", "pase/[serial]", "poster/[serial]", "poster/[serial]/google", "poster/muestra", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",
   "wallet/v1/devices/[dispositivo]/registrations/[passType]", "wallet/v1/log", "wallet/v1/passes/[passType]/[serial]",
 ];

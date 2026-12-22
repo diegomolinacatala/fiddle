@@ -11,6 +11,7 @@ import { validarLogoImagen, validarLogoAncho } from "./logo";
 import { validarFondoFoto } from "./propios";
 import { normalizarCaja } from "./caja";
 import { slugDeTiendaLibre } from "./auth";
+import { TIPOS, normalizarPrograma } from "./tipos/motor";
 
 const MAX_UBICACIONES = 10; // límite de Apple Wallet
 const MAX_NOMBRE = 48;
@@ -50,17 +51,38 @@ export function normalizarUbicaciones(lista) {
  * Patch de configuración de negocio a partir del body del manager.
  *
  * El manager edita su tarjeta entera (nombre, colores, dibujo, textos): es su
- * tienda. Lo que NO toca es cupón ↔ cartilla, que cambia lo que ya tienen los
- * clientes en el teléfono (el pase de Apple no cambia de tipo).
+ * tienda. Lo que NO toca es el tipo de tarjeta, que cambia lo que ya tienen los
+ * clientes en el teléfono: solo el admin (api/admin/negocios/cambioDeTipo.js).
  *
  * `cartillasActuales`: lo que llega de cada cartilla se pone encima de las que
  * ya hay (o de las aparcadas); la que sobra se aparca.
  * `ESTILOS` y `temaPorDefecto`: sin ellos un `tema.estilo` no cambia de plantilla.
+ * `tipo` y `programa`: los de la tienda, si lleva uno de los tipos nuevos (lib/tipos).
+ * `posterValido`: el de lib/poster/catalogo.js. Lo pasa la ruta porque arrastra las letras
+ * dibujadas (600 KB) y este fichero también llega al navegador (por lib/negocios.js).
  * @returns {{patch:object} | {error:string}}
  */
-export function patchNegocio(body, accionesValidas, { cartillasActuales = null, cartillasAparcadas = null, ESTILOS = [], temaPorDefecto = null } = {}) {
-  const b = body && typeof body === "object" ? body : {};
+export function patchNegocio(body, accionesValidas, { cartillasActuales = null, cartillasAparcadas = null, ESTILOS = [], temaPorDefecto = null, tipo = null, programa = null, posterValido = null } = {}) {
+  let b = body && typeof body === "object" ? body : {};
   const patch = {};
+  const dePrograma = Object.hasOwn(TIPOS, String(tipo));
+  // Lo de las cartillas de puntos no es de esta tarjeta, pero sigue guardado por si la tienda
+  // vuelve a ellas: un formulario de antes (o el del admin) no lo pisa sin que nadie lo vea.
+  if (dePrograma) {
+    const { meta: _m, premio: _p, acciones: _a, cartillas: _c, cartillasAparcadas: _ca, regalo: _r, ...resto } = b;
+    b = resto;
+  }
+  if (b.programa !== undefined) {
+    if (!dePrograma || !b.programa || typeof b.programa !== "object" || Array.isArray(b.programa)) return { error: "Eso no es de la tarjeta de esta tienda" };
+    // Encima de lo que ya tenía: basta mandar lo que cambia. Lo raro lo arregla el tipo.
+    patch.programas = { [tipo]: normalizarPrograma(tipo, { ...(programa || {}), ...b.programa }) };
+  }
+  if (b.poster === null) patch.poster = null;
+  else if (b.poster !== undefined) {
+    const { diseno, paleta = null } = typeof b.poster === "object" ? b.poster : {};
+    if (!dePrograma || typeof diseno !== "string" || (paleta !== null && typeof paleta !== "string") || !posterValido?.({ diseno, paleta })) return { error: "Ese diseño no existe" };
+    patch.poster = { diseno, paleta };
+  }
   if (b.nombre !== undefined) {
     const nombre = texto(b.nombre, 60);
     if (!nombre) return { error: "El nombre no puede quedar vacío" };
@@ -68,6 +90,13 @@ export function patchNegocio(body, accionesValidas, { cartillasActuales = null, 
   }
   if (b.tema && typeof b.tema === "object") {
     const tema = temaDePatch(b.tema, { ESTILOS, temaPorDefecto });
+    // «Cómo funciona» en un tipo nuevo: la frase sale sola de su config (componerNegocio). Solo
+    // se guarda como suyo lo que de verdad ha escrito; vacío o igual que la frase, la nuestra.
+    if (dePrograma && b.tema.atras !== undefined) {
+      const suyo = texto(b.tema.atras, 200);
+      const frases = [programa, patch.programas?.[tipo]].map((c) => TIPOS[tipo].frase(normalizarPrograma(tipo, c)));
+      tema.atrasDe = suyo && !frases.includes(suyo) && !frases.includes(String(b.tema.atras).trim()) ? tipo : null;
+    }
     if (Object.keys(tema).length) patch.tema = tema;
   }
   if (Number.isFinite(b.meta)) patch.meta = Math.max(1, Math.min(50, Math.round(b.meta)));
@@ -204,9 +233,11 @@ export function piezasDeDibujo(origen) {
 /**
  * Datos de un negocio NUEVO (formulario del admin). Solo pide lo imprescindible:
  * el resto del tema sale del estilo elegido y se puede afinar después.
- * @returns {{datos:object} | {error:string}}
+ * `tiposNuevos`: si se puede elegir uno de lib/tipos (lib/tipos/disponibles.js). Nace con lo
+ * de partida de su `sector`; `programas` va con lo demás de la config (`crearNegocio`).
+ * @returns {{datos:object, programas?:object} | {error:string}}
  */
-export function datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto }) {
+export function datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto, tiposNuevos = false }) {
   const b = body && typeof body === "object" ? body : {};
   const slug = texto(b.slug, 32)?.toLowerCase();
   const nombre = texto(b.nombre, 60);
@@ -216,7 +247,9 @@ export function datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto }) {
   }
   if (!nombre) return { error: "Ponle un nombre al negocio" };
 
-  const tipo = b.tipo === "descuento" ? "descuento" : "sellos";
+  const nuevo = Object.hasOwn(TIPOS, String(b.tipo));
+  if (nuevo && !tiposNuevos) return { error: "Ese tipo de tarjeta aún no se puede elegir" };
+  const tipo = nuevo || b.tipo === "descuento" ? b.tipo : "sellos";
   const estilo = ESTILOS.includes(b.estilo) ? b.estilo : "coffee";
   const accent = HEX.test(String(b.accent || "")) ? b.accent : undefined;
   const emoji = texto(b.emoji, 4) || undefined;
@@ -233,8 +266,13 @@ export function datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto }) {
       tema: temaPorDefecto({ estilo, emoji, accent, ...dibujo }),
       brief: texto(b.brief, 4000) || "",
     },
+    ...(nuevo ? { programas: { [tipo]: programaDePartida(tipo, b.sector) } } : {}),
   };
 }
+
+/** La config con la que nace un tipo de lib/tipos en un sector ("hosteleria", "belleza", "comercio"). */
+export const programaDePartida = (tipo, sector = null) =>
+  normalizarPrograma(tipo, Object.hasOwn(TIPOS[tipo]?.sectores ?? {}, String(sector)) ? TIPOS[tipo].sectores[sector] : null);
 
 /**
  * Patch del admin sobre un negocio existente: además de lo del manager puede
@@ -246,9 +284,9 @@ export function datosNegocioNuevo(body, { esSlug, ESTILOS, temaPorDefecto }) {
  *
  * @returns {{patch:object} | {error:string}}
  */
-export function patchNegocioAdmin(body, accionesValidas, { ESTILOS = [], temaPorDefecto = null, cartillasActuales = null, cartillasAparcadas = null } = {}) {
+export function patchNegocioAdmin(body, accionesValidas, opciones = {}) {
   const b = body && typeof body === "object" ? body : {};
-  const r = patchNegocio(b, accionesValidas, { ESTILOS, temaPorDefecto, cartillasActuales, cartillasAparcadas });
+  const r = patchNegocio(b, accionesValidas, opciones);
   if (r.error) return r;
   const patch = r.patch;
 

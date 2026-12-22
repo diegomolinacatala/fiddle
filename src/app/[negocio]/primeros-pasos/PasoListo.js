@@ -1,11 +1,16 @@
 "use client";
 
 import { useMemo } from "react";
+import dynamic from "next/dynamic";
 import Escena from "@/app/home/tarjeta/Escena";
 import Icono from "@/app/Icono";
 import { PASOS } from "@/lib/primerosPasos";
+import { conPrograma } from "@/lib/tipos/motor";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";
+
+// Los tipos de tarjeta nuevos no son una cartilla de puntos: llevan su propia cara.
+const EscenaPoster = dynamic(() => import("./EscenaPoster"));
 
 // La pantalla del final: su tarjeta en escena con dos ondas que salen de ella, y
 // lo que ha hecho. Lo que se saltó sale con «Hacerlo», sin reñir: se puede volver.
@@ -23,12 +28,12 @@ export default function PasoListo() {
       <Escenario etiqueta="Tu tarjeta" className="pp-escena-listo">
         <span className="pp-onda" aria-hidden="true" />
         <span className="pp-onda" aria-hidden="true" />
-        <Escena eleccion={{}} armar={armar} qr={qr.src} aria-hidden="true" />
+        {conPrograma(n) ? <EscenaPoster n={n} qr={qr} /> : <Escena eleccion={{}} armar={armar} qr={qr.src} aria-hidden="true" />}
       </Escenario>
       <Panel
         titulo={sinQr ? "Te falta el QR del mostrador" : "Tu tarjeta ya funciona"}
         pista={sinQr ? "Sin él tus clientes no pueden sacarse la tarjeta. Te lo recordamos en Tienda."
-          : `Pon el QR en el mostrador y ofrécela al cobrar: «¿Te pongo la tarjeta de puntos en el móvil?».${faltan ? " Lo que te saltaste sigue aquí." : ""}`}
+          : `Pon el QR en el mostrador y ofrécela al cobrar: «¿Te pongo la tarjeta${conPrograma(n) ? "" : " de puntos"} en el móvil?».${faltan ? " Lo que te saltaste sigue aquí." : ""}`}
         principal={{ texto: "Ir a mi panel", onClick: () => { window.location.href = `/${slug}/manager`; } }}
         ahoraNo={false}
         className="pp-listo"

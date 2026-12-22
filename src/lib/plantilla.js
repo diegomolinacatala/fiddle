@@ -21,7 +21,7 @@
 import { tiene } from "./planes";
 
 import { relojLocal, fechaLocal, sumarDias, inicioDelDia, tramosDe, aHora, ZONA_POR_DEFECTO } from "./horario";
-import { clasificar } from "./actividad";
+import { clasificar, queFue } from "./actividad";
 import { BLOQUES, listaDias } from "./observaciones";
 
 export const MAX_EMPLEADOS = 30;  // dados de alta a la vez
@@ -279,6 +279,8 @@ function nuevaFila(clave, { id, nombre, activo, persona }) {
   };
 }
 
+// En un tipo nuevo (lib/tipos), «sellos» son las operaciones de la caja: ver CLASE_DE_PAPEL en
+// lib/actividad.js. Así el ritmo de cada uno y las correcciones se miden igual en todas.
 const CUENTA = { sello: "sellos", correccion: "quitados", premio: "premios", guardado: "guardados", visita: "visitas" };
 
 /**
@@ -296,7 +298,7 @@ const CUENTA = { sello: "sellos", correccion: "quitados", premio: "premios", gua
  * @param {object[]} eventos  con `tipo`, `serial`, `actor`, `empleado`, `ts`
  * @param {{plantilla?:object[], zona?:string, horario?:object|null, desde?:number|null, hasta?:number|null, clientes?:{serial:string, creado:string}[]}} opciones
  */
-export function cuentasDePlantilla(eventos, { plantilla = [], zona = ZONA_POR_DEFECTO, horario = null, desde = null, hasta = null, clientes = [] } = {}) {
+export function cuentasDePlantilla(eventos, { plantilla = [], zona = ZONA_POR_DEFECTO, horario = null, desde = null, hasta = null, clientes = [], programa = false } = {}) {
   const creadoDe = new Map(clientes.map((c) => [c.serial, Date.parse(c.creado || "")]));
   const filas = new Map();
   const fila = (clave) => {
@@ -413,7 +415,10 @@ export function cuentasDePlantilla(eventos, { plantilla = [], zona = ZONA_POR_DE
   } : null;
 
   const { seriales, horas, ...totales } = equipo;
+  // ¿De qué hablan estas cuentas? En un tipo nuevo de tarjeta no son puntos (observacionesPlantilla).
+  const deTipos = delPersonal.filter((x) => queFue(x.e.tipo)).length;
   return {
+    ...(deTipos * 2 > delPersonal.length || (programa && !delPersonal.length) ? { programa: true } : {}),
     filas: listas,
     equipo: { ...totales, clientes: seriales.size, horas: horas.size, personas: personas.length },
     media,
@@ -444,6 +449,8 @@ export function movimientosDePlantilla(eventos, { plantilla = [], zona = ZONA_PO
       // Aquí la caja sin elegir a nadie es «Sin nombre», como en las cuentas (en Actividad sigue siendo «Caja»).
       autor, quien: autor === SIN_NOMBRE ? FIJOS[SIN_NOMBRE] : quienTexto(e, plantilla),
       fueraDeHorario: Boolean(tramos && !tramos.some((r) => minutos >= r.abre && minutos < r.cierra)),
+      // Lo de un tipo nuevo (lib/tipos) no es un punto ni un premio: cómo se llama lo que se hizo.
+      ...(queFue(e.tipo) ? { que: queFue(e.tipo) } : {}),
     });
   }
   return out.sort((a, b) => b.ts.localeCompare(a.ts));
@@ -500,6 +507,13 @@ export const cifra = (x) => {
 export const unoDeCada = (quitados, sellos) => (quitados ? `1 de cada ${Math.max(1, Math.round(sellos / quitados))}` : "ninguno");
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
+// Las mismas conclusiones, con las palabras de lo que hace esa caja: puntos o, en un tipo nuevo
+// de tarjeta (lib/tipos: cobrar de su saldo, gastar un uso), operaciones.
+const DICHO = {
+  puntos: { hace: "da", cosas: "puntos", todas: "los puntos", corrige: (n) => `quita ${n} puntos que da`, uno: "Un punto", primero: "El primer punto", seHizo: "se sumó" },
+  programa: { hace: "hace", cosas: "operaciones", todas: "las operaciones", corrige: (n) => `corrige ${n} operaciones`, uno: "Un movimiento", primero: "El primer uso", seHizo: "se hizo" },
+};
+
 /**
  * Las conclusiones, de la más útil a la menos. Reglas fijas: cada frase lleva la
  * cifra de la que sale, y `detalle` explica cómo se mide.
@@ -507,7 +521,8 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
  * @returns {{id:string, tono:"bien"|"ojo"|"dato", texto:string, detalle?:string, clave?:string}[]}
  */
 export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
-  const { filas, equipo, media, celdas = [] } = cuentas;
+  const { filas, equipo, media, celdas = [], programa = false } = cuentas;
+  const dice = programa ? DICHO.programa : DICHO.puntos;
   const out = [];
   const personas = filas.filter((f) => f.persona && f.movimientos > 0);
   // Sin nadie con nombre (la tienda aún no estrenó la plantilla) no hay de quién hablar,
@@ -528,7 +543,7 @@ export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
     if (!alto && !bajo) continue;
     out.push({
       id: `ritmo-${alto ? "alto" : "bajo"}-${f.clave}`, clave: f.clave, tono: alto ? "bien" : "ojo",
-      texto: `${f.nombre} da ${cifra(f.sellosPorHora)} puntos por hora de caja; en sus franjas lo normal son ${cifra(f.esperado)}.`,
+      texto: `${f.nombre} ${dice.hace} ${cifra(f.sellosPorHora)} ${dice.cosas} por hora de caja; en sus franjas lo normal son ${cifra(f.esperado)}.`,
       detalle: detalleRitmo,
     });
   }
@@ -544,7 +559,7 @@ export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
     if (tasa < 0.05 || tasa < tasaResto * 2) continue;
     out.push({
       id: `correcciones-${f.clave}`, clave: f.clave, tono: "ojo",
-      texto: `${f.nombre} quita ${unoDeCada(f.quitados, f.sellos)} puntos que da; el resto del equipo, ${unoDeCada(quitadosResto, sellosResto)}.`,
+      texto: `${f.nombre} ${dice.corrige(unoDeCada(f.quitados, f.sellos))}; el resto del equipo, ${unoDeCada(quitadosResto, sellosResto)}.`,
       detalle: "Suele ser un toque doble. Con prisa ayudan los «Botones grandes» de la vista de caja.",
     });
   }
@@ -555,7 +570,7 @@ export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
     out.push({
       id: `fuera-${f.clave}`, clave: f.clave, tono: "ojo",
       texto: `${plural(f.fuera, "movimiento", "movimientos")} de ${f.nombre} con la tienda cerrada, según el horario.`,
-      detalle: "Un punto después de cerrar es un ticket que no cuadra. Cada uno está en el registro, con su hora.",
+      detalle: `${dice.uno} después de cerrar es un ticket que no cuadra. Cada uno está en el registro, con su hora.`,
     });
   }
 
@@ -594,7 +609,7 @@ export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
       out.push({
         id: `estrenos-${mejor.clave}`, clave: mejor.clave, tono: "bien",
         texto: `${mejor.nombre} estrenó ${mejor.estrenos} de las ${estrenosEquipo} tarjetas nuevas del periodo.`,
-        detalle: "El primer punto de una tarjeta recién sacada: quien más clientes convence.",
+        detalle: `${dice.primero} de una tarjeta recién sacada: quien más clientes convence.`,
       });
     }
   }
@@ -606,7 +621,7 @@ export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
     if (cuota >= 0.5) {
       out.push({
         id: `carga-${mayor.clave}`, clave: mayor.clave, tono: "dato",
-        texto: `${mayor.nombre} da el ${Math.round(cuota * 100)} % de los puntos del equipo.`,
+        texto: `${mayor.nombre} ${dice.hace} el ${Math.round(cuota * 100)} % de ${dice.todas} del equipo.`,
         detalle: "Más de la mitad en una persona: o la caja es casi suya, o el resto no se está apuntando.",
       });
     }
@@ -616,13 +631,13 @@ export function observacionesPlantilla(cuentas, { dias = 30 } = {}) {
   if (equipo.sinNombre > 0) {
     out.push({
       id: "sin-nombre", tono: equipo.sinNombre > equipo.movimientos * 0.2 ? "ojo" : "dato",
-      texto: `${plural(equipo.sinNombre, "movimiento", "movimientos")} sin nombre: se sumó sin elegir quién atendía.`,
+      texto: `${plural(equipo.sinNombre, "movimiento", "movimientos")} sin nombre: ${dice.seHizo} sin elegir quién atendía.`,
       detalle: `Los de antes de dar de alta a la plantilla también cuentan aquí; en ${dias} días desaparecen del periodo.`,
     });
   }
 
   if (!out.length && media) {
-    out.push({ id: "parejo", tono: "dato", texto: `Nadie destaca por arriba ni por abajo: ${cifra(media.sellosPorHora || 0)} puntos por hora de caja de media y pocas correcciones.` });
+    out.push({ id: "parejo", tono: "dato", texto: `Nadie destaca por arriba ni por abajo: ${cifra(media.sellosPorHora || 0)} ${dice.cosas} por hora de caja de media y pocas correcciones.` });
   }
   return out;
 }

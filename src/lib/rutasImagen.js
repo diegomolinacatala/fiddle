@@ -29,6 +29,8 @@ export function versionDe(negocio) {
   const { fotoBanda, ...tema } = negocio?.tema || {};
   void fotoBanda;
   const datos = [negocio?.nombre, negocio?.tipo, negocio?.meta, negocio?.tema ? tema : undefined, negocio?.cartillas];
+  // Los tipos nuevos: solo si los hay, para no cambiar la huella de las tiendas de siempre.
+  if (negocio?.programa) datos.push(negocio.programa, negocio.poster ?? null);
   const revision = REVISION_BANDA[tema.banda];
   const s = JSON.stringify(revision ? [...datos, revision] : datos);
   let h = 2166136261;

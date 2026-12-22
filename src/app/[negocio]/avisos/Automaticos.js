@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import Icono from "@/app/Icono";
-import Regla from "./Regla";
+import Regla, { gruposDe } from "./Regla";
 import { FilaInterruptor } from "@/app/Interruptor";
-import { LISTA_DISPAROS, MAX_REGLAS, RELOJ_VIVO_MIN, reglaNueva, esProgramado } from "@/lib/automatizaciones";
+import { disparosDe, MAX_REGLAS, RELOJ_VIVO_MIN, reglaNueva, esProgramado } from "@/lib/automatizaciones";
 import Limites from "./Limites";
 import { resumenHorario } from "@/lib/horario";
 import { C, panel, h2, botonSecundario, botonPequeno, aviso, RADIO, legible } from "@/app/ui";
@@ -121,7 +121,7 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
   function empezar(disparo) {
     setEligiendo(false);
     setAbierta(null);
-    setNueva(reglaNueva(disparo, reglas));
+    setNueva(reglaNueva(disparo, reglas, n));
   }
 
   return (
@@ -151,13 +151,13 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
 
       {automaticas.map((r) => (
         <Regla
-          key={r.id} regla={r} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
+          key={r.id} regla={r} negocio={n} grupos={gruposDe(datos)} contextos={contextos} envios={envios}
           topes={topes} abierta={abierta === r.id} nueva={false} ocupado={ocupado} acciones={acciones}
         />
       ))}
       {nueva && (
         <Regla
-          regla={nueva} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
+          regla={nueva} negocio={n} grupos={gruposDe(datos)} contextos={contextos} envios={envios}
           topes={topes} abierta nueva ocupado={ocupado} acciones={acciones}
         />
       )}
@@ -171,7 +171,7 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
               <button type="button" onClick={() => setEligiendo(false)} style={{ ...botonPequeno, marginLeft: "auto" }}>Cancelar</button>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(230px, 100%), 1fr))", gap: 10 }}>
-              {LISTA_DISPAROS.filter((d) => !d.soloProgramado && !d.soloMeta).map((d) => (
+              {disparosDe(n).filter((d) => !d.soloProgramado && !d.soloMeta).map((d) => (
                 <button key={d.key} type="button" onClick={() => empezar(d.key)} style={opcionDisparo}>
                   <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 650, fontSize: 14 }}>
                     <span style={{ color: legible(n.tema.accent), display: "inline-flex" }}><Icono nombre={d.icon} tam={18} /></span>

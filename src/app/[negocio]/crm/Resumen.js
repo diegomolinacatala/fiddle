@@ -7,6 +7,7 @@ import { ZONA_POR_DEFECTO } from "@/lib/horario";
 import { observaciones, enlaceDeAccion, suficiencia, textoFalta } from "@/lib/observaciones";
 import { tiene } from "@/lib/planes";
 import { funcionDeDestino } from "@/lib/envios";
+import { conPrograma } from "@/lib/tipos/motor";
 import { Cifra, Tarjeta, Rejilla, contar, numero } from "./piezas";
 import { Embudo, CurvaVuelta, VisitasPorDia, Estados, Puente, Cartilla, LeyendaCartilla, Telefonos } from "./graficas";
 import { C, panel, legible, tinte } from "@/app/ui";
@@ -25,7 +26,8 @@ import Rueda from "@/app/Rueda";
 //   ¿cuándo?            las visitas de cada día y la semana hora a hora
 //   ¿quién?             en qué estado está cada uno y si se gana o se pierde
 //   ¿en qué móviles?    iPhone o Android, y cuántos la quitaron
-//   ¿cuántos puntos?    dónde va cada uno en su cartilla
+//   ¿cuántos puntos?    dónde va cada uno en su cartilla. En un tipo nuevo (lib/tipos),
+//                       en su sitio, lo que dice el tipo: «Por gastar», «Usado»…
 //   lo que verás…       lo que aún no se puede decir, y cuándo se podrá
 //
 // Las cifras CUADRAN entre sí a la vista: «Clientes» es el segundo escalón del
@@ -61,8 +63,8 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
   const rejilla = useMemo(() => rejillaHoraria(d.eventos, { horario: n.horario }), [d.eventos, n.horario]);
   const hay = useMemo(() => suficiencia({ eventos: d.eventos, horario: n.horario }), [d.eventos, n.horario]);
   const ideas = useMemo(
-    () => observaciones({ rejilla: rejilla.media, horario: n.horario, metricas: m, grupos: d.grupos, suficiencia: hay }),
-    [rejilla, n.horario, m, d.grupos, hay],
+    () => observaciones({ rejilla: rejilla.media, horario: n.horario, metricas: m, grupos: d.grupos, suficiencia: hay, programa: conPrograma(n) }),
+    [rejilla, n, m, d.grupos, hay],
   );
 
   if (!m.embudo[0]?.n) {
@@ -82,7 +84,7 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
     <div className="resumen" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 18 }}>
       <style>{CSS}</style>
       <Visto id={`${slug}:cifras`} valor={{ m }}>
-        {(v, fin, gira) => <Cifras m={fin.m} fin={fin.m} gira={gira} esCupon={esCupon} accent={accent} zona={zona} />}
+        {(v, fin, gira) => <Cifras m={fin.m} fin={fin.m} gira={gira} esCupon={esCupon} esPrograma={conPrograma(n)} accent={accent} zona={zona} />}
       </Visto>
 
       {quehacer.length > 0 && <LoQueDicen ideas={quehacer} slug={slug} accent={accent} d={d} />}
@@ -183,6 +185,18 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
         </Visto>
       )}
 
+      {d.cifras?.length > 0 && (
+        <Visto id={`${slug}:tarjetas`} valor={d.cifras}>
+          {(_v, cifras) => (
+            <Tarjeta id="r-tarjetas" pregunta="¿Qué llevan en la tarjeta?">
+              <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 100%), 1fr))", gap: "18px 24px", margin: 0 }}>
+                {cifras.map((c) => <CifraDelTipo key={c.titulo} {...c} />)}
+              </dl>
+            </Tarjeta>
+          )}
+        </Visto>
+      )}
+
       {pendientes.length > 0 && <Pendientes items={pendientes} accent={accent} />}
     </div>
   );
@@ -191,6 +205,15 @@ export default function Resumen({ d, slug, accent, onVerDescartadas }) {
 /** Dos tarjetas lado a lado si caben; en el móvil, una debajo de otra. */
 const Fila = ({ children }) => (
   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 18 }}>{children}</div>
+);
+
+/** Una de las cifras de su tipo de tarjeta: ya viene escrita («45,20 €», «12 cortes»). */
+const CifraDelTipo = ({ titulo, valor, detalle }) => (
+  <div style={{ minWidth: 0 }}>
+    <dt style={{ fontSize: 13, color: C.suave }}>{titulo}</dt>
+    <dd style={{ margin: "4px 0 0", fontSize: 24, fontWeight: 650, lineHeight: 1.1, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}>{valor}</dd>
+    {detalle && <dd style={{ margin: "4px 0 0", fontSize: 12.5, color: C.tenue, lineHeight: 1.35 }}>{detalle}</dd>}
+  </div>
 );
 
 // --------------------------------------------------------------- titulares
@@ -263,7 +286,7 @@ const AyudaEstados = () => (
  * Las cuatro cifras de cabecera. Con menos de un mes de fiddle, «los últimos 30
  * días» son en realidad «desde el primer día», y la etiqueta lo dice.
  */
-function Cifras({ m, fin, gira, esCupon, accent, zona }) {
+function Cifras({ m, fin, gira, esCupon, esPrograma, accent, zona }) {
   const joven = m.inicio && Date.now() - m.inicio < 30 * DIA;
   const desde = m.inicio ? `desde el ${fecha(m.inicio, zona)}` : null;
   const enPct = m.total ? Math.round((m.activos / m.total) * 100) : 0;
@@ -277,8 +300,11 @@ function Cifras({ m, fin, gira, esCupon, accent, zona }) {
         pie={joven ? desde : "en los últimos 30 días"} />
       {esCupon
         ? <Cifra label="Cupones usados" valor={<Rueda valor={fin.premios} gira={gira} />} pie="desde el primer día" />
-        : <Cifra label="Premios por dar" valor={<Rueda valor={fin.porDar} gira={gira} />}
-          pie={m.porDar ? `a ${contar(m.conPremio, ["cliente", "clientes"])}` : "ninguno pendiente"} />}
+        : esPrograma
+          ? <Cifra label="Con algo por usar" valor={<Rueda valor={fin.conPremio} gira={gira} />} 
+            pie={m.conPremio ? `el ${Math.round((m.conPremio / m.total) * 100)}% de tus clientes` : "nadie, ahora mismo"} />
+          : <Cifra label="Premios por dar" valor={<Rueda valor={fin.porDar} gira={gira} />}
+            pie={m.porDar ? `a ${contar(m.conPremio, ["cliente", "clientes"])}` : "ninguno pendiente"} />}
     </div>
   );
 }

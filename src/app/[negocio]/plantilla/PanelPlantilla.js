@@ -7,6 +7,7 @@ import Equipo from "./Equipo";
 import Rendimiento from "./Rendimiento";
 import Registro from "./Registro";
 import { zonaDe } from "@/lib/actividad";
+import { conPrograma } from "@/lib/tipos/motor";
 import {
   ventanaDe, cuentasDePlantilla, observacionesPlantilla, serieDiaria, movimientosDePlantilla, colorDe, DUENO, SIN_NOMBRE,
 } from "@/lib/plantilla";
@@ -38,11 +39,12 @@ export default function PanelPlantilla({ slug, inicial }) {
   const [ahora] = useState(() => Date.now());
   const accent = n.tema.accent;
   const zona = zonaDe(n);
+  const programa = conPrograma(n);
 
   const { desde, hasta } = useMemo(() => ventanaDe(dias, ahora, zona), [dias, ahora, zona]);
   const cuentas = useMemo(
-    () => cuentasDePlantilla(inicial.eventos, { plantilla, zona, horario: n.horario, desde, hasta, clientes: inicial.clientes }),
-    [inicial.eventos, inicial.clientes, plantilla, zona, n.horario, desde, hasta],
+    () => cuentasDePlantilla(inicial.eventos, { plantilla, zona, horario: n.horario, desde, hasta, clientes: inicial.clientes, programa }),
+    [inicial.eventos, inicial.clientes, plantilla, zona, programa, n.horario, desde, hasta],
   );
   const ideas = useMemo(() => observacionesPlantilla(cuentas, { dias }), [cuentas, dias]);
   const serie = useMemo(() => serieDiaria(inicial.eventos, { zona, dias, ahora }), [inicial.eventos, zona, dias, ahora]);

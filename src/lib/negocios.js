@@ -38,6 +38,7 @@ import { normalizarPropios } from "./propios";
 import { normalizarReglas, normalizarPausa, normalizarLimiteDia, PAUSA_POR_DEFECTO } from "./automatizaciones";
 import { metasDeConfig } from "./metasAvisos";
 import { normalizarComparacion } from "./comparacion";
+import { TIPOS, normalizarPrograma } from "./tipos/motor";
 
 // Cada estilo trae un tema completo y coherente. Al crear un negocio se parte
 // de uno de estos y se le cambia el emoji y el color de acento.
@@ -293,7 +294,7 @@ export function temaPorDefecto({ estilo, emoji, accent, marca, forma, banda, mod
 // "crm" está reservado aunque no sea una ruta de primer nivel: /admin/crm es la
 // vista de la plataforma, y una tienda con ese slug la taparía. "home" es la web
 // de fiddle: una tienda que se llamara así no se vería nunca.
-export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta", "correos"]);
+export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta", "correos", "muestras"]);
 
 /**
  * ¿Es un slug válido para un negocio? Solo mira la FORMA (minúsculas, guiones,
@@ -417,6 +418,11 @@ export function componerNegocio(slug, guardado) {
   // porque se despliegue una semilla nueva. Y `hasOwn`, no `??`: una fila que quitó
   // la segunda cartilla (null) no la recupera.
   const cartillas = tipo === "descuento" ? null : normalizarCartillas(guardada(c, "cartillas", guardado ? null : semilla));
+  // Los tipos nuevos (lib/tipos): la config del que lleva puesto, completa. null en los de siempre.
+  const programa = normalizarPrograma(tipo, c.programas?.[tipo]);
+  // Su «Cómo funciona»: lo que escribió la tienda para ESE tipo o, si no, la frase que sale de
+  // su config. Así nunca promete el tanto por ciento de antes ni habla de una cartilla que ya no hay.
+  if (programa && tema.atrasDe !== tipo) tema.atras = TIPOS[tipo].frase(programa);
 
   return {
     slug,
@@ -431,7 +437,7 @@ export function componerNegocio(slug, guardado) {
     acciones: c.acciones ?? semilla?.acciones ?? (tipo === "descuento" ? ["canjear"] : ["sellar", "canjear"]),
     promo: c.promo ?? null,
     // Puntos de regalo al darse de alta (lib/regalo.js): cuántos y desde cuándo.
-    regalos: tipo === "descuento" ? [] : normalizarRegalos(c.regalos),
+    regalos: tipo === "descuento" || programa ? [] : normalizarRegalos(c.regalos),
     ubicaciones: Array.isArray(c.ubicaciones) ? c.ubicaciones : [],
     // Texto libre que escribe el admin para que Claude sepa qué es esta tienda.
     brief: typeof c.brief === "string" ? c.brief : semilla?.brief ?? "",
@@ -512,8 +518,21 @@ export function componerNegocio(slug, guardado) {
     correosApagados: c.correosApagados === true,
     correoDueno: leerCorreoDueno(c.correoDueno),
     correosEnviados: normalizarEnviados(c.correosEnviados),
+    // Con las cartillas guardadas (arriba) no se hace nada en un tipo nuevo, pero siguen
+    // ahí: si la tienda vuelve a los puntos de siempre, las recupera.
+    programa,
+    programas: c.programas && typeof c.programas === "object" ? c.programas : {},
+    // El diseño a pantalla completa (lib/poster) y su paleta. Que exista lo mira quien dibuja.
+    poster: normalizarPoster(c.poster),
   };
 }
+
+const ID_DISENO = /^[a-z0-9-]{2,32}$/;
+/** {diseno, paleta} con ids con forma de id, o null (el de partida del tipo). */
+export const normalizarPoster = (p) => {
+  const id = (v) => (typeof v === "string" && ID_DISENO.test(v) ? v : null);
+  return id(p?.diseno) ? { diseno: p.diseno, paleta: id(p.paleta) } : null;
+};
 
 /** Lo guardado en la config si la clave existe (aunque sea null); si no, lo de la semilla. */
 const guardada = (config, clave, semilla) => (Object.hasOwn(config, clave) ? config[clave] : semilla?.[clave]);

@@ -330,6 +330,30 @@ describe("cuentas por persona", () => {
   });
 });
 
+describe("la caja de un tipo nuevo (lib/tipos)", () => {
+  const eventos = [
+    { ...ev("2026-10-05 09:05", "cashback.sumar", "s1", { empleado: "sebas1" }), mensaje: "Compra de 12 €: +0,60 € de cashback" },
+    { ...ev("2026-10-05 09:30", "cashback.sumar", "s2", { empleado: "sebas1" }), mensaje: "Compra de 8 €: +0,40 € de cashback" },
+    { ...ev("2026-10-05 09:31", "cashback.quitar", "s2", { empleado: "sebas1" }), mensaje: "Corrección: -0,40 € de cashback" },
+  ];
+
+  it("sus cuentas dicen que no son puntos, y el registro qué se hizo", () => {
+    const c = cuentasDePlantilla(eventos, { plantilla, zona, horario });
+    expect(c.programa).toBe(true);
+    expect(c.filas.find((f) => f.clave === "e:sebas1")).toMatchObject({ sellos: 2, quitados: 1, premios: 0 });
+    const que = movimientosDePlantilla(eventos, { plantilla, zona, horario }).map((m) => m.que);
+    expect(que).toHaveLength(3);
+    for (const q of que) expect(q).toBeTruthy();
+    expect(que.at(-1)).toBe("Sumar");
+  });
+
+  it("en una de puntos no aparece ni lo uno ni lo otro", () => {
+    const suyos = [ev("2026-10-05 09:05", "sellar", "s1", { empleado: "sebas1" }), ev("2026-10-05 09:06", "canjear", "s1", { empleado: "sebas1" })];
+    expect(cuentasDePlantilla(suyos, { plantilla, zona, horario })).not.toHaveProperty("programa");
+    for (const m of movimientosDePlantilla(suyos, { plantilla, zona, horario })) expect(m).not.toHaveProperty("que");
+  });
+});
+
 describe("conclusiones", () => {
   // Cuatro semanas: Sebas y Marta en las mismas mañanas; Sebas da el triple.
   // Jorge corrige mucho; Marta cubre sola los sábados; dos sellos sin nombre.

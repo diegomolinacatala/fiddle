@@ -1,6 +1,7 @@
 import { firmarTexto, verificarTexto } from "./auth";
-import { SALDO, restaurarCliente, quitarEventosDesde, addEvento } from "./store";
+import { SALDO, restaurarCliente, guardarPrograma, movimientosDeCliente, quitarEventosDesde, addEvento } from "./store";
 import { ACCIONES } from "./acciones";
+import { EVENTOS_DE_TIPOS } from "./tipos/motor";
 
 // ============================================================================
 // «DESHACER CAMBIOS» EN LA CAJA
@@ -28,7 +29,7 @@ import { ACCIONES } from "./acciones";
 export const MINUTOS_DESHACER_CAMBIOS = 30;
 
 /** Lo que escribe /api/accion en `eventos.tipo`: una entrada por acción de la caja. */
-export const TIPOS_DE_CAJA = Object.keys(ACCIONES);
+export const TIPOS_DE_CAJA = [...Object.keys(ACCIONES), ...EVENTOS_DE_TIPOS];
 
 const CAMPOS = [...SALDO, "visitas", "ultima_visita", "mensaje"];
 
@@ -36,6 +37,8 @@ const CAMPOS = [...SALDO, "visitas", "ultima_visita", "mensaje"];
 export async function firmarInstantanea(cliente, ahora = Date.now()) {
   const foto = { serial: cliente.serial, desde: new Date(ahora).toISOString() };
   for (const k of CAMPOS) foto[k] = cliente[k] ?? (SALDO.includes(k) || k === "visitas" ? 0 : null);
+  // Los tipos nuevos (lib/tipos). Solo si lleva algo: la foto de una tarjeta de puntos no cambia.
+  if (cliente.programa || cliente.programa_v) Object.assign(foto, { programa: cliente.programa ?? null, programa_v: cliente.programa_v || 0 });
   return firmarTexto(Buffer.from(JSON.stringify(foto)).toString("base64url"), ahora + MINUTOS_DESHACER_CAMBIOS * 60_000);
 }
 
@@ -65,8 +68,11 @@ const igual = (a, b) => CAMPOS.every((k) => (a[k] ?? null) === (b[k] ?? null));
 export async function deshacerCambios(cliente, antes, { actor, empleado = null }) {
   const restaurado = { ...cliente };
   for (const k of CAMPOS) restaurado[k] = antes[k];
-  const cambiado = !igual(cliente, antes);
-  if (cambiado && !(await restaurarCliente(cliente.serial, antes, { esperado: cliente }))) {
+  const programa = await deshacerPrograma(cliente, antes, { actor, empleado });
+  if (programa === false) return { ok: false, conflicto: true };
+  if (programa) Object.assign(restaurado, programa);
+  const cambiado = !igual(cliente, antes) || Boolean(programa);
+  if (!igual(cliente, antes) && !(await restaurarCliente(cliente.serial, antes, { esperado: cliente }))) {
     return { ok: false, conflicto: true };
   }
   const quitados = await quitarEventosDesde(cliente.serial, antes.desde, TIPOS_DE_CAJA);
@@ -76,4 +82,26 @@ export async function deshacerCambios(cliente, antes, { actor, empleado = null }
     });
   }
   return { ok: true, cliente: restaurado, cambiado, quitados };
+}
+
+/**
+ * Lo de los tipos nuevos (lib/tipos). El estado vuelve a como estaba con una revisión NUEVA
+ * (la revisión nunca retrocede: es lo que impide guardar dos veces sobre lo mismo) y, si hubo
+ * dinero o usos de un bono, el libro no se toca: se apunta una anulación que los compensa.
+ * @returns {Promise<null|false|{programa:object|null, programa_v:number}>} null: no había nada
+ *   que deshacer; false: otra caja la tocó entre medias
+ */
+async function deshacerPrograma(cliente, antes, { actor, empleado }) {
+  const revision = cliente.programa_v || 0;
+  if (revision === (antes.programa_v || 0)) return null;
+  // Los toques ya aplicados siguen contando como hechos: un reintento tardío no los repite.
+  const programa = { ...(antes.programa || {}), ...(cliente.programa?._i ? { _i: cliente.programa._i } : {}) };
+  const hechos = await movimientosDeCliente(cliente.serial, { desde: antes.desde });
+  const suma = (k) => hechos.reduce((s, m) => s + m[k], 0);
+  const [centimos, cobrado, unidades] = [suma("centimos"), suma("cobrado"), suma("unidades")];
+  const movimiento = centimos || cobrado || unidades
+    ? { tipo: hechos[0].tipo, concepto: "anulacion", centimos: -centimos || 0, cobrado: -cobrado || 0, unidades: -unidades || 0, actor, empleado }
+    : null;
+  if (!(await guardarPrograma({ serial: cliente.serial, programa }, { revision, movimiento }))) return false;
+  return { programa, programa_v: revision + 1 };
 }

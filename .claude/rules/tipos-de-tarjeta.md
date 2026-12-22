@@ -1,0 +1,36 @@
+---
+paths:
+  - "src/lib/tipos/**"
+  - "src/lib/poster/**"
+  - "src/app/api/poster/**"
+  - "src/app/CaraPoster.js"
+  - "src/app/muestras/**"
+  - "src/app/w/*/CajaPrograma.js"
+  - "src/app/*/manager/EditorPrograma.js"
+  - "scripts/ver-poster.mjs"
+---
+
+## Los tipos de tarjeta nuevos y la tarjeta a pantalla completa (22-12-2026)
+
+Ver [docs/TIPOS-DE-TARJETA.md](docs/TIPOS-DE-TARJETA.md). Además de la cartilla (`sellos`) y el cupón
+(`descuento`), nueve tipos: puntos por euro, cashback, saldo, niveles, tarjeta regalo, bono, socio,
+racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno.
+
+- **Un tipo = un fichero en `lib/tipos/`** con el contrato de `contrato.js` y su línea en `indice.js`.
+  La caja, los pases, el editor, el CRM y los avisos preguntan al motor (`motor.js`); nunca
+  `if (tipo === "saldo")` fuera de su fichero. `tests/tipos-motor.test.js` prueba cualquiera.
+- **Un diseño = un fichero en `lib/poster/disenos/`** y su línea en `disenos/index.js`. Dibuja una `vista`, no un tipo:
+  por eso uno vale para varios. Fondo (se guarda) y frente (de cada cliente) aparte. No hay `<text>`.
+  Mirarlo siempre: `node scripts/ver-poster.mjs --diseno <id>` lo pinta como en el iPhone.
+- **Todo es puro**: sin reloj, azar ni red. El dinero, en céntimos enteros. El estado va en
+  `clientes.programa` con su revisión (`programa_v`), y se guarda con `guardarPrograma`, que escribe
+  a la vez la línea del libro (`movimientos`). **El libro no se borra ni se corrige**: se anula con otra línea.
+- **En la caja NO se pinta antes de que conteste el servidor** (al revés que con los puntos): aquí hay
+  dinero. Cada toque lleva su `idem`, y un reintento usa el mismo.
+- **`lib/poster` es solo de servidor**: arrastra 600 KB de letras dibujadas. Al navegador van las
+  imágenes de `/api/poster` y la lista de `catalogoDeDisenos`.
+- **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`). Antes: cerrar
+  lo legal del dinero por adelantado y lo que dice `/privacidad` (docs, «Antes de abrirlo»).
+- **El orden de `indice.js` fija los seriales de las muestras** (`tiposDePrueba.js`): un tipo nuevo, al final.
+- El pase lleva `posterGeneric` (iOS 27) y `storeCard` de respaldo. passkit-generator tira el pase
+  ENTERO en silencio con algunos errores: lo comprueba `tests/pase-tipos.test.js`.

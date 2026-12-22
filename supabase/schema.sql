@@ -56,6 +56,11 @@ alter table clientes add column if not exists fusionado_en  text;
 alter table clientes add column if not exists promos_no     timestamptz;
 alter table clientes add column if not exists aviso_version text;
 alter table clientes add column if not exists borrado_en    timestamptz;
+-- Los tipos de tarjeta nuevos (puntos por euro, saldo, bonos…; lib/tipos). `programa` es
+-- { "<tipo>": estado }: cambiar de tipo no borra lo del otro. `programa_v` sube con cada
+-- cambio y es lo que compara el guardado optimista (comparar jsonb no vale).
+alter table clientes add column if not exists programa      jsonb;
+alter table clientes add column if not exists programa_v    int not null default 0;
 -- Clientes antiguos sin token: se les genera uno (32 hex) para poder actualizar su pase.
 update clientes set auth_token = replace(gen_random_uuid()::text, '-', '') where auth_token is null;
 create index if not exists clientes_negocio on clientes (negocio);
@@ -147,6 +152,48 @@ alter table campanas add column if not exists hasta timestamptz;
 -- las de quien lo recibió. null = ese envío no tuvo grupo de comparación (apagada, o
 -- un envío de menos de 10 personas, que sale a todos).
 alter table campanas add column if not exists excluidos jsonb;
+
+-- ===================== DINERO Y BONOS EN LA TARJETA =====================
+-- El libro de los tipos con dinero o unidades pagadas (lib/tipos: saldo, tarjeta regalo,
+-- cashback, bono, socio). NUNCA se borra ni se corrige una fila: un error se anula con otra
+-- (concepto 'anulacion'). Aparte de `eventos`, que se recorta a los dos años y del que
+-- «Deshacer cambios» sí borra. Si el cliente borra su tarjeta, `serial` queda a null.
+create table if not exists movimientos (
+  id       bigint generated always as identity primary key,
+  negocio  text not null,
+  serial   text,
+  tipo     text not null,              -- el tipo de tarjeta (lib/tipos)
+  concepto text not null,              -- recarga, pago, bono, uso, anulacion… (CONCEPTOS)
+  centimos int  not null default 0,    -- lo que cambia el saldo de la tarjeta
+  cobrado  int  not null default 0,    -- lo que entró en la caja de la tienda, en céntimos
+  unidades int  not null default 0,    -- lo mismo, en unidades (los cafés de un bono)
+  actor    text,
+  empleado text,
+  ts       timestamptz not null default now()
+);
+create index if not exists movimientos_negocio_ts on movimientos (negocio, ts desc);
+create index if not exists movimientos_serial_ts on movimientos (serial, ts desc);
+
+-- Guarda el estado nuevo de la tarjeta Y su línea en el libro, o ninguna de las dos. Solo si
+-- nadie la tocó desde que se leyó (`revision`): dos cajas a la vez no cobran dos veces.
+create or replace function public.mover_programa(tarjeta text, revision int, estado jsonb, movimiento jsonb default null)
+returns boolean language plpgsql volatile security invoker set search_path = '' as $$
+declare tienda text;
+begin
+  update public.clientes c set programa = estado, programa_v = revision + 1, actualizado = now()
+   where c.serial = tarjeta and c.programa_v = revision and c.fusionado_en is null and c.borrado_en is null
+  returning c.negocio into tienda;
+  if not found then return false; end if;
+  if movimiento is not null then
+    insert into public.movimientos (negocio, serial, tipo, concepto, centimos, cobrado, unidades, actor, empleado)
+    values (tienda, tarjeta, movimiento->>'tipo', movimiento->>'concepto', coalesce((movimiento->>'centimos')::int, 0),
+            coalesce((movimiento->>'cobrado')::int, 0), coalesce((movimiento->>'unidades')::int, 0),
+            movimiento->>'actor', movimiento->>'empleado');
+  end if;
+  return true;
+end $$;
+revoke all on function public.mover_programa(text, int, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.mover_programa(text, int, jsonb, jsonb) to service_role;
 
 -- ===================== APPLE WALLET: actualizaciones =====================
 -- Cada iPhone que añade un pase se registra con su push token.
@@ -464,3 +511,4 @@ alter table uso            enable row level security;
 alter table correos        enable row level security;
 alter table cartera        enable row level security;
 alter table cartera_actividad enable row level security;
+alter table movimientos    enable row level security;
