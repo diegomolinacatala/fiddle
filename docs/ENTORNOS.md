@@ -90,17 +90,26 @@ Cartera los diseños que se quieran. En producción da 404: solo existe con `DAT
   Delicantería y cambiaría la tarjeta de todos sus clientes de Android.
 - **El reloj** (`pg_cron`) solo llama a producción.
 
-Lo de Apple sí se comparte: un pase de dev tiene su serial y su web service, es otra
-tarjeta. (Con la protección de Vercel puesta en las previews, el iPhone no llega al web
-service de dev y esos pases no se actualizan.)
+**Apple, con su propio Pass Type ID** (desde el 24-12-2026): dev firma todas sus tarjetas
+con `pass.com.fiddle.pruebas`, para que en el Wallet no se apilen con las de verdad. Son
+cuatro variables solo de la rama `dev`, que mandan sobre las de *Preview*:
+`APPLE_PASS_TYPE_ID`, `APPLE_PASS_CERT` y las dos con `_DELICANTERIA` (la de la tienda va
+por delante de la general). Si otra tienda estrena ID propio en *Preview*, dev necesita
+también su par. El Team ID, la clave y el WWDR sí se comparten: el certificado se pidió con
+el mismo CSR. Caduca el 23-01-2028 y se renueva con
+`node scripts/apple-setup.mjs env --tienda pruebas --cer certs/pruebas.cer` (sin `--tienda`
+machaca `certs/apple.env`, el de producción).
+
+Con la protección de Vercel puesta en las previews, el iPhone no llega al web service de
+dev y esos pases no se actualizan.
 
 ## Variables de dev (Vercel → *Preview*, rama `dev`)
 
 `DATOS_DE_PRUEBA=1`, `DATA_DIR=/tmp/fiddle`, `AUTH_SECRET` (uno propio de dev), `APP_URL`
 (la web de dev) y las contraseñas: `CLAVE_DELICANTERIA_MANAGER`, `CLAVE_DELICANTERIA_CAJA`,
 `CLAVE_ADMIN_VICTOR`, `CLAVE_ADMIN_DIEGO` (las que se pongan; ninguna es la de producción;
-las de la tienda y la de Diego las puso Diego el 11-10-2026). `CIFRADO_CLAVE` y los
-certificados de Apple ya estaban en *Preview*.
+las de la tienda y la de Diego las puso Diego el 11-10-2026). `CIFRADO_CLAVE` y lo de
+Apple que se comparte ya estaban en *Preview*; el Pass Type ID de pruebas, arriba.
 
 Como dev no tiene base, **esas variables son la única contraseña que vale**: si falta una,
 ese usuario no entra («Usuario o contraseña incorrectos»). Para verlas o cambiarlas: panel
