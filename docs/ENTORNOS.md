@@ -58,6 +58,29 @@ vuelve) para que Clientes → Resumen enseñe el puente de activos y la curva de
   un enlace para un dueño de verdad se crea desde producción.
 - En local, lo mismo con `preview_start como-dev` (`.claude/launch.json`).
 
+## Las muestras: `/muestras`
+
+Para probar en un iPhone los tipos de tarjeta (`lib/tipos`) y los diseños a pantalla completa
+(`lib/poster`). Abrir <https://fiddle-dev.vercel.app/muestras>, elegir un tipo y añadir a la
+Cartera los diseños que se quieran. En producción da 404: solo existe con `DATOS_DE_PRUEBA=1`.
+
+- Hay **una tienda inventada por tipo**, `muestra-<tipo>`, en Pro (`lib/tiposDePrueba.js`), con sus
+  clientes, su caja de los últimos dos meses y su libro de dinero, que cuadra. Un tipo nuevo sale
+  solo, sin tocar ese fichero.
+- **Los seriales son fijos**, `00000000-0000-4000-8000-` y doce cifras: (posición del tipo + 1) ×
+  1000 + k. Con k de 1 a 9, un cliente por estado; de 11 a 40, uno por diseño; desde 41, clientes
+  con historia. Cambiar el ORDEN de los tipos cambia los seriales: un pase ya instalado pasaría a
+  ser de otra tienda.
+- **Dos diseños de la misma tienda no se juntan en el iPhone** aunque la regla sea una tarjeta por
+  iPhone y tienda: cada una nace registrada en un teléfono de mentira, y nunca se fusiona una que
+  sigue en otro teléfono.
+- **Para entrar en sus tiendas** (caja, panel, clientes), la cuenta de admin, que abre todas. En
+  local sin `AUTH_SECRET`, el usuario es la contraseña: `muestra-<tipo>` el dueño y
+  `muestra-<tipo>-caja` la caja. Para entrar en dev como una de ellas, su variable de siempre
+  (`CLAVE_MUESTRA_<TIPO>_MANAGER` o `_CAJA`).
+- Lo que se toca no dura, como todo en dev: al rato la tarjeta vuelve a lo de partida.
+- Los enlaces para un informe o un QR: `enlacesDeMuestras(catalogoDeDisenos)`.
+
 ## Lo que NUNCA se le da a dev
 
 - **`SUPABASE_URL` / `SUPABASE_SERVICE_KEY`**: con ellas, dev escribe en los clientes
@@ -67,17 +90,26 @@ vuelve) para que Clientes → Resumen enseñe el puente de activos y la curva de
   Delicantería y cambiaría la tarjeta de todos sus clientes de Android.
 - **El reloj** (`pg_cron`) solo llama a producción.
 
-Lo de Apple sí se comparte: un pase de dev tiene su serial y su web service, es otra
-tarjeta. (Con la protección de Vercel puesta en las previews, el iPhone no llega al web
-service de dev y esos pases no se actualizan.)
+**Apple, con su propio Pass Type ID** (desde el 24-12-2026): dev firma todas sus tarjetas
+con `pass.com.fiddle.pruebas`, para que en el Wallet no se apilen con las de verdad. Son
+cuatro variables solo de la rama `dev`, que mandan sobre las de *Preview*:
+`APPLE_PASS_TYPE_ID`, `APPLE_PASS_CERT` y las dos con `_DELICANTERIA` (la de la tienda va
+por delante de la general). Si otra tienda estrena ID propio en *Preview*, dev necesita
+también su par. El Team ID, la clave y el WWDR sí se comparten: el certificado se pidió con
+el mismo CSR. Caduca el 23-01-2028 y se renueva con
+`node scripts/apple-setup.mjs env --tienda pruebas --cer certs/pruebas.cer` (sin `--tienda`
+machaca `certs/apple.env`, el de producción).
+
+Con la protección de Vercel puesta en las previews, el iPhone no llega al web service de
+dev y esos pases no se actualizan.
 
 ## Variables de dev (Vercel → *Preview*, rama `dev`)
 
 `DATOS_DE_PRUEBA=1`, `DATA_DIR=/tmp/fiddle`, `AUTH_SECRET` (uno propio de dev), `APP_URL`
 (la web de dev) y las contraseñas: `CLAVE_DELICANTERIA_MANAGER`, `CLAVE_DELICANTERIA_CAJA`,
 `CLAVE_ADMIN_VICTOR`, `CLAVE_ADMIN_DIEGO` (las que se pongan; ninguna es la de producción;
-las de la tienda y la de Diego las puso Diego el 11-10-2026). `CIFRADO_CLAVE` y los
-certificados de Apple ya estaban en *Preview*.
+las de la tienda y la de Diego las puso Diego el 11-10-2026). `CIFRADO_CLAVE` y lo de
+Apple que se comparte ya estaban en *Preview*; el Pass Type ID de pruebas, arriba.
 
 Como dev no tiene base, **esas variables son la única contraseña que vale**: si falta una,
 ese usuario no entra («Usuario o contraseña incorrectos»). Para verlas o cambiarlas: panel

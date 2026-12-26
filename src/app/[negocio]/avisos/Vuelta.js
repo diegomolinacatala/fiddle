@@ -11,7 +11,8 @@ import { enlaceWhatsApp } from "@/app/home/datos";
 
 const fecha = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
 
-export default function Vuelta({ vuelta }) {
+/** `programa`: la tienda tiene un tipo nuevo de tarjeta (lib/tipos), y venir no es siempre sumar un punto. */
+export default function Vuelta({ vuelta, programa = false }) {
   // Un envío fuera del historial que se lee no tiene ni cifra ni fecha: fuera.
   const filas = vuelta.filas.filter((f) => f.envios || f.listaEl);
   if (!filas.length) return null;
@@ -20,7 +21,7 @@ export default function Vuelta({ vuelta }) {
       <h3 style={{ margin: 0, fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}>
         ¿Cuántos volvieron tras el aviso?
         <Info etiqueta="Qué cuenta esto">
-          Cuenta a quien recibió el aviso y vino a sumar un punto en las 48 horas siguientes. No demuestra que viniera
+          Cuenta a quien recibió el aviso y {programa ? "usó su tarjeta en la caja" : "vino a sumar un punto"} en las 48 horas siguientes. No demuestra que viniera
           por el aviso: muchos habrían venido igual. Para saberlo de verdad, en cada envío se deja a una parte al azar sin
           el aviso y se compara cuánto vienen unos y otros.{" "}
           <a href={enlaceWhatsApp("Hola, queremos probar a comparar los avisos en nuestra tienda.")} target="_blank" rel="noreferrer" style={{ color: "inherit", fontWeight: 600 }}>

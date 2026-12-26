@@ -94,7 +94,9 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
 - [x] **3.2 Exportar sus datos.** «Descargar sus datos» en la ficha
   (`GET /api/crm/cliente/<serial>/datos`, solo manager, queda en `auditoria`) y «Descargar
   mis datos» en su página. Un JSON con la tarjeta, la nota, su historial entero, los
-  avisos que recibió y sus canales (nunca tokens). `datosDeCliente` en `lib/derechos.js`.
+  avisos que recibió y sus canales (nunca tokens). En los tipos con programa (cashback,
+  saldo, bonos…: `lib/tipos`), también cómo va su tarjeta en palabras y en euros y su libro
+  de movimientos entero (`movimientosDelSaldo`). `datosDeCliente` en `lib/derechos.js`.
 - [x] **3.3 Borrar a un cliente, en dos tiempos.** Desde la ficha (confirmando su código) o
   desde su página. Al momento (`marcarBorrado`): sin nombre, nota ni mensaje, saldo a cero,
   `borrado_en`, y aviso: el pase de Apple baja `voided` con «TARJETA BORRADA», el objeto de
@@ -103,6 +105,10 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
   quedan sin pases y sus `tarjetas_de_dispositivo`. Constancia en `borrados` sin datos
   personales. Una tarjeta con `borrado_en` no es un cliente para nadie: `listClientes`, la
   caja (410), el tap, `/p`, `/api/tarjeta`, la fusión y el registro del Wallet.
+  **El libro de movimientos no se borra, se anonimiza**: sus filas (importe, qué fue y
+  cuándo) se quedan sin `serial`, porque son la contabilidad de la tienda (lo que cobró y lo
+  que regaló). Sin el serial no llevan a nadie: ni nombre ni código. Se borran con la tienda.
+  Quien borra una tarjeta con saldo o usos pagados los pierde: la ficha lo dice antes.
 - [x] **3.4 Quitar las promos a un cliente.** Interruptor «Recibe promos» en su ficha.
 - [x] **3.5 «Tu tarjeta y tus datos»** (`/p/<serial>/datos`): dejar las promos, descargar
   y borrar. Se llega desde el reverso del pase de Apple, los enlaces de Google, el pie de
@@ -134,6 +140,9 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
 - [x] **5.2 Borrar solos los clientes sin uso.** `lib/limpieza.js`, una vez al día en el
   reloj (`/api/cron/avisos`): 24 meses sin alta, visita ni instalación → borrado de 3.3
   (motivo `plazo`); los `eventos` y las `tarjetas_de_dispositivo` más viejos que eso, fuera.
+  **Una tarjeta con dinero o usos PAGADOS dentro no se borra sola** (`debeAlgo` en
+  `lib/tipos/motor.js`): es una deuda de la tienda con esa persona. Lo regalado (cashback,
+  puntos) no la protege. Si lo pide el cliente, sí se borra.
   **Sin el reloj encendido no pasa nada de esto.**
 - [x] **5.3 Bajas de Apple y Google: registro y token fuera.** Como antes.
 - [ ] **5.4 Las copias tienen un plazo fijo.** Las nuestras (GitHub Actions en un repo
@@ -231,5 +240,9 @@ números que tiene que llevar el contrato.
 - **Registro de actividades** como encargado (art. 30.2): una página, con los logs de
   Vercel y el plazo de las copias de Supabase.
 - **Plan Pro de Vercel** antes de cobrar: el gratuito es de uso no comercial.
+- **Antes de que una tienda de verdad use saldo, tarjeta regalo o bonos**: `/privacidad` no
+  dice nada todavía de los movimientos ni de que el libro se guarda sin nombre (y cambiarlo es
+  subir `VERSION_AVISO`), y el contrato con la tienda tiene que decir que el dinero cobrado por
+  adelantado y su caducidad son cosa suya.
 - **Revisión por alguien que sepa de RGPD** antes de pasar de unas pocas tiendas.
   Llevarle 2.3 y 4.3.

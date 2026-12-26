@@ -4,6 +4,7 @@ import { versionDe } from "../rutasImagen";
 import { bufferDeLogo, bufferDeLogoAncho, componerLogo, componerLogoAncho } from "../logoImagen";
 import { logoImagenDe, logoAnchoDe } from "../logo";
 import { conFotoBanda } from "../propiosServidor";
+import { conPrograma } from "../tipos/motor";
 
 // ============================================================================
 // APPLE WALLET — imágenes del pase (icon, logo, strip)
@@ -14,6 +15,10 @@ import { conFotoBanda } from "../propiosServidor";
 //
 // La STRIP (banda bajo la cabecera) es dinámica: dibuja la cartilla con los
 // sellos conseguidos. Cada sello nuevo = imagen nueva en el pase actualizado.
+//
+// Los tipos nuevos (lib/tipos) llevan además el arte a pantalla completa. Sale de su
+// diseño (lib/poster), que arrastra 600 KB de letras: se carga solo si hace falta, para
+// que firmar una cartilla de puntos cueste lo mismo que antes.
 // ============================================================================
 
 // La rejilla se re-exporta porque es parte del contrato del pase (y va testeada).
@@ -50,10 +55,12 @@ function cachear(cache, clave, crear) {
 
 // La clave lleva la HUELLA del diseño (marca, colores, logo…): antes era solo
 // la tienda, y tras cambiar el logo esta instancia seguía firmando el viejo.
-function fijas(negocio) {
+// `tinta`: el color del dibujo en un tipo nuevo. Su pase va sobre el fondo del diseño, no
+// sobre el de la tienda: con el color de siempre, un logo verde se perdía en el verde oscuro.
+function fijas(negocio, tinta = null) {
   const t = negocio.tema;
-  return cachear(cacheFijas, `${negocio.slug}:${versionDe(negocio)}`, async () => {
-    const [cuadradas, ancho] = await Promise.all([cuadradasDe(t), logoAnchoDelPase(t)]);
+  return cachear(cacheFijas, `${negocio.slug}:${versionDe(negocio)}${tinta ? `:${tinta}` : ""}`, async () => {
+    const [cuadradas, ancho] = await Promise.all([cuadradasDe(t, tinta), logoAnchoDelPase(t)]);
     return { ...cuadradas, ...ancho };
   });
 }
@@ -72,13 +79,13 @@ async function logoAnchoDelPase(t) {
 }
 
 /** El icono y el logo cuadrado: el dibujo o la imagen propia. */
-async function cuadradasDe(t) {
+async function cuadradasDe(t, tinta = null) {
   const logo = logoImagenDe(t);
   const buffer = logo ? await bufferDeLogo(t) : null;
   if (!buffer) {
     const partes = await Promise.all([
       escalas("icon", svgIcono(t), TAM.icon, TAM.icon),
-      escalas("logo", svgLogo(temaDelPase(t)), TAM.logo, TAM.logo),
+      escalas("logo", svgLogo(tinta ? { ...t, accent: tinta } : temaDelPase(t)), TAM.logo, TAM.logo),
     ]);
     return Object.assign({}, ...partes);
   }
@@ -125,11 +132,61 @@ function strip(negocio, cliente, estado) {
   });
 }
 
+const MAX_POSTERS = 40;
+const cachePosters = new Map(); // clave -> Promise<{strip*, artwork*}>
+
+/**
+ * El dibujo de la tarjeta de un tipo nuevo (lib/poster/render.js), o null en las de siempre.
+ * Una tarjeta borrada o pasada a otra ya no tiene estado, y el de partida enseñaría un saldo
+ * de bienvenida que no existe: va solo el fondo, sin cifra.
+ */
+export async function posterDelPase(cliente, negocio) {
+  if (!conPrograma(negocio)) return null;
+  const { posterDe } = await import("../poster/render");
+  const poster = posterDe(cliente, negocio);
+  return cliente.borrado_en || cliente.fusionado_en
+    ? { ...poster, frente: () => "", clave: `${poster.clave}:anulada` }
+    : poster;
+}
+
+/**
+ * La banda de respaldo y el arte. La clave lleva la VISTA entera (lo que de verdad se
+ * dibuja): con otra cosa en la clave, un cliente vería el saldo de otro.
+ */
+function delPoster(poster) {
+  const clave = `${poster.clave}:${JSON.stringify(poster.vista)}`;
+  if (!cachePosters.has(clave) && cachePosters.size >= MAX_POSTERS) cachePosters.delete(cachePosters.keys().next().value);
+  return cachear(cachePosters, clave, async () => {
+    const { imagenesDeLaBanda, imagenesDelArte } = await import("../poster/render");
+    // Una detrás de otra: las dos a la vez son dos lienzos de 1074×1344 en memoria.
+    return { ...(await imagenesDeLaBanda(poster, TAM.strip.storeCard)), ...(await imagenesDelArte(poster)) };
+  });
+}
+
+/**
+ * El logo del póster (30 puntos de alto), TRANSPARENTE a propósito: el dibujo y el nombre de
+ * la tienda ya van pintados en el arte, en ese mismo sitio y con la letra de cada diseño, y
+ * el logo de Wallet caería encima.
+ */
+let logoDelPoster = null;
+function logoVacio() {
+  logoDelPoster ??= Promise.all([1, 2, 3].map((k) =>
+    sharp({ create: { width: 30 * k, height: 30 * k, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer()))
+    .then(([x1, x2, x3]) => ({ "primaryLogo.png": x1, "primaryLogo@2x.png": x2, "primaryLogo@3x.png": x3 }));
+  return logoDelPoster;
+}
+
 /**
  * Todas las imágenes del pase, como { "icon.png": Buffer, ... }.
+ * `poster`: el de posterDelPase, si quien llama ya lo tiene (firmar.js, por los colores).
  * @returns {Promise<Record<string, Buffer>>}
  */
-export async function imagenesDelPase(negocio, cliente, { estado = null } = {}) {
+export async function imagenesDelPase(negocio, cliente, { estado = null, poster = null } = {}) {
+  if (conPrograma(negocio)) {
+    const p = poster || await posterDelPase(cliente, negocio);
+    const partes = await Promise.all([fijas(negocio, p.paleta.tinta), logoVacio(), delPoster(p)]);
+    return Object.assign({}, ...partes);
+  }
   const [a, b] = await Promise.all([fijas(negocio), strip(negocio, cliente, estado)]);
   return { ...a, ...b };
 }

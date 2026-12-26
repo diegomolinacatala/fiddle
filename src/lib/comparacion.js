@@ -1,4 +1,5 @@
 import { fechaLocal } from "./horario";
+import { VISITAS_DE_TIPOS } from "./tipos/motor";
 
 // ============================================================================
 // EL GRUPO DE COMPARACIÓN (holdout)
@@ -87,7 +88,9 @@ export function apartar(seriales, porcentaje, { azar = Math.random } = {}) {
   return { reciben: seriales.filter((s) => !apartados.has(s)), apartados: seriales.filter((s) => apartados.has(s)) };
 }
 
-const esVisita = (tipo) => typeof tipo === "string" && tipo.startsWith("sellar");
+const DE_TIPOS = new Set(VISITAS_DE_TIPOS);
+/** Un punto sumado o, en los tipos nuevos (lib/tipos), una acción que cuenta como visita. */
+const esVisita = (tipo) => typeof tipo === "string" && (tipo.startsWith("sellar") || DE_TIPOS.has(tipo));
 
 /** serial -> instantes de sus puntos sumados, en orden. */
 function puntosPorTarjeta(eventos) {

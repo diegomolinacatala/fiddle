@@ -67,7 +67,7 @@ const PREDETERMINADAS = MARCAS;
 /** Los de su kit de marca, y luego sus iconos subidos. */
 const marcasTuyas = (kit, lista) => [...Object.keys(kit?.marcas || {}), ...lista.iconos.map((x) => marcaDeIcono(x.id))];
 /** El tema con los iconos subidos dentro (`tema.iconos`): así se dibujan en las miniaturas y en la vista previa. */
-const conIconos = (tema, lista) => (lista.iconos.length
+export const conIconos = (tema, lista) => (lista.iconos.length
   ? { ...tema, iconos: { ...(tema.iconos || {}), ...Object.fromEntries(lista.iconos.map((x) => [x.id, x.uri])) } }
   : tema);
 
@@ -98,19 +98,27 @@ const SEGUNDA_NUEVA = { nombre: "Cafés", marca: "taza", meta: 8, premio: "café
 // La tercera, de partida, la de temporada (lo que pidió Forn Almenar, 10-12-2026).
 const TERCERA_NUEVA = { nombre: "Navidad", marca: "arbol", meta: 5, premio: "turrón gratis", modo: "casillas" };
 
-/** La paleta del kit de la tienda, a mano de cada selector de color del editor. */
-export default function EditorTarjeta(props) {
+/**
+ * La paleta del kit de la tienda, a mano de cada selector de color del editor, y lo que ha subido.
+ * Lo usan los dos editores: el de siempre y el de los tipos nuevos (EditorPrograma.js).
+ * @param {{slug:string, children:(lista:object) => React.ReactNode}} props
+ */
+export function LoDeLaTienda({ slug, children }) {
   const [lista, setLista] = useState({ logos: [], iconos: [], fondos: [] });
   useEffect(() => {
-    fetch(`/api/propios?b=${props.slug}`).then((r) => (r.ok ? r.json() : null)).then((l) => l && setLista(l)).catch(() => {});
-  }, [props.slug]);
+    fetch(`/api/propios?b=${slug}`).then((r) => (r.ok ? r.json() : null)).then((l) => l && setLista(l)).catch(() => {});
+  }, [slug]);
   return (
-    <Paleta.Provider value={kitDe(props.slug)?.colores || []}>
-      <Propios.Provider value={{ lista, setLista, slug: props.slug }}>
-        <Editor {...props} lista={lista} />
+    <Paleta.Provider value={kitDe(slug)?.colores || []}>
+      <Propios.Provider value={{ lista, setLista, slug }}>
+        {children(lista)}
       </Propios.Provider>
     </Paleta.Provider>
   );
+}
+
+export default function EditorTarjeta(props) {
+  return <LoDeLaTienda slug={props.slug}>{(lista) => <Editor {...props} lista={lista} />}</LoDeLaTienda>;
 }
 
 function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, onConfirmarDiseno }) {
@@ -398,14 +406,14 @@ const PESTANA_DE = { colores: "color", logo: "marca", nombre: "marca", sellos: "
 const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta) });
 
 /** El contacto guardado, como textos de formulario (la web sin "https://"). */
-const contactoEditable = (c) => ({
+export const contactoEditable = (c) => ({
   telefono: c?.telefono || "",
   web: c?.web ? c.web.replace(/^https?:\/\//i, "") : "",
   instagram: c?.instagram ? `@${c.instagram}` : "",
 });
 
 // ------------------------------------------------------------ las secciones
-function Seccion(props) {
+export function Seccion(props) {
   const { cual: seccion, clave, d, set, setTema, plantilla, esCupon, slug, estado } = props;
   const t = d.tema;
 
@@ -584,12 +592,14 @@ function PanelColor({ d, setTema, plantilla, kit, slug, cliente }) {
 }
 
 /** Un selector de color sin su etiqueta (la lleva encima quien lo usa). */
-function ColorSolo(props) {
+export function ColorSolo(props) {
   return <div className="ed2-sin-etiqueta"><Color {...props} /></div>;
 }
 
 // ---------------------------------------------------------------- logo
-function PanelLogo({ clave, d, set, setTema, kit }) {
+// `soloImagen`: la tarjeta de los tipos nuevos dibuja SIEMPRE el icono, también con logo subido
+// (EditorPrograma lo elige aparte), así que aquí solo va la imagen y se quita con su botón.
+export function PanelLogo({ clave, d, set, setTema, kit, soloImagen = false }) {
   const t = d.tema;
   const { lista, setLista, slug } = useContext(Propios);
   const imagen = logoImagenDe(t);
@@ -637,7 +647,9 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
           («Imagen de logo» e «Icono propio») que nadie distinguía. */}
       <label style={{ ...etiqueta, marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}>
         Tu imagen
-        <Info etiqueta="Qué subir">Tu logo tal cual, cuadrado o a lo ancho, de al menos {LOGO_MIN} píxeles. Los puntos siguen siendo un dibujo: se elige en Premios.</Info>
+        <Info etiqueta="Qué subir">Tu logo tal cual, cuadrado o a lo ancho, de al menos {LOGO_MIN} píxeles. {soloImagen
+          ? "Va en el icono de los avisos, en Google Wallet y en tus pantallas. En la tarjeta del iPhone sale el dibujo de arriba."
+          : "Los puntos siguen siendo un dibujo: se elige en Premios."}</Info>
       </label>
       <div style={rejilla(78)}>
         {lista.logos.map((l) => {
@@ -660,8 +672,12 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
         })}
         <Subir onClick={() => entradaLogo.current?.click()} ocupado={subiendo === "logo"} texto={subiendo === "logo" ? "Subiendo…" : "Subir logo"} />
       </div>
-      <label style={etiqueta}>O un dibujo</label>
-      <ElegirDibujo kit={kit} tema={{ ...tc, texto: t.texto || "AB" }} valor={imagen ? null : t.marca} onChange={elegirMarca} ancho={44} />
+      {!soloImagen && (
+        <>
+          <label style={etiqueta}>O un dibujo</label>
+          <ElegirDibujo kit={kit} tema={{ ...tc, texto: t.texto || "AB" }} valor={imagen ? null : t.marca} onChange={elegirMarca} ancho={44} />
+        </>
+      )}
       <input ref={entradaLogo} type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" hidden onChange={(e) => subirLogo(e.target.files?.[0])} />
       {ventana}
 
@@ -701,11 +717,12 @@ function PanelLogo({ clave, d, set, setTema, kit }) {
               ? "Es cuadrada y sin transparencias: en Google y en el icono va a sangre (Google la recorta en círculo)."
               : "Tiene transparencias: va centrada sobre el fondo de la tarjeta, con aire alrededor."}</Info>
           </div>
+          {soloImagen && <button type="button" onClick={() => setTema("logoImagen", null)} style={{ ...botonSecundario, marginTop: 8 }}>Quitar tu logo</button>}
         </div>
       )}
       {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
 
-      {!imagen && t.marca === "texto" && (
+      {!soloImagen && !imagen && t.marca === "texto" && (
         <>
           <label style={etiqueta}>Letras o números</label>
           <input value={t.texto || ""} onChange={(e) => setTema("texto", e.target.value.toUpperCase().slice(0, 4))}
@@ -1038,7 +1055,7 @@ function DibujoDeCartilla({ d, setTema, setCartilla, kit, tc, j }) {
 }
 
 /** Un trozo del panel con su título: lo que separa «qué» de «cómo se ve». */
-function Apartado({ titulo, texto, sinRaya = false, children }) {
+export function Apartado({ titulo, texto, sinRaya = false, children }) {
   return (
     <section style={sinRaya ? { marginTop: 2 } : { marginTop: 18, paddingTop: 14, borderTop: `1px solid ${C.borde}` }}>
       <h3 style={{ margin: "0 0 10px", fontSize: 14, fontWeight: 700, color: C.texto, display: "flex", alignItems: "center", gap: 8 }}>
@@ -1051,7 +1068,7 @@ function Apartado({ titulo, texto, sinRaya = false, children }) {
 }
 
 /** El dibujo de los sellos (o del cupón): los de todos o los tuyos (kit e iconos subidos). */
-function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false, compacto = false }) {
+export function ElegirDibujo({ kit, tema, valor, onChange, ancho, sinTexto = false, compacto = false }) {
   const { lista, setLista, slug } = useContext(Propios);
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState(null);
@@ -1219,7 +1236,7 @@ function PanelEstado({ d, setTema, estado, slug }) {
 }
 
 // ------------------------------------------------------------- piezas
-function Nombre({ d, set }) {
+export function Nombre({ d, set }) {
   return (
     <>
       <label style={{ ...etiqueta, marginTop: 4 }}>Nombre de la tienda</label>
@@ -1238,7 +1255,7 @@ function Bloque({ titulo, children }) {
 }
 
 /** Botones en fila para elegir uno (una/dos cartillas, cuál se edita…). */
-function Segmentos({ valor, opciones, onChange, fuerte = false, accent = "#2563eb" }) {
+export function Segmentos({ valor, opciones, onChange, fuerte = false, accent = "#2563eb" }) {
   return (
     <div role="radiogroup" style={{ display: "flex", gap: 4, padding: 3, background: C.fondo, border: `1px solid ${C.borde}`, borderRadius: 10 }}>
       {opciones.map(([id, texto]) => {
@@ -1355,7 +1372,7 @@ function textoSobre(hex) {
 // ------------------------------------------------------------- estilos
 // DOBLE: panel | Apple | Google | panel. UNA: panel | tarjeta | panel. En el
 // móvil la tarjeta ocupa todo y el panel sube desde abajo (como mucho la mitad).
-const CSS = `
+export const CSS = `
 .ed2-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); }
 .ed2-vista { overflow-y: auto; padding: 24px 20px 40px; display: flex; gap: 24px; justify-content: center; align-items: flex-start; }
 .ed2-ver { display: none; }
@@ -1409,15 +1426,15 @@ const CSS = `
 }
 `;
 
-const capa = { position: "fixed", inset: 0, zIndex: 1200, background: C.fondo, display: "flex", flexDirection: "column", color: C.texto };
-const barra = { display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", background: C.panel, borderBottom: `1px solid ${C.borde}`, flexWrap: "wrap" };
+export const capa = { position: "fixed", inset: 0, zIndex: 1200, background: C.fondo, display: "flex", flexDirection: "column", color: C.texto };
+export const barra = { display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", background: C.panel, borderBottom: `1px solid ${C.borde}`, flexWrap: "wrap" };
 const cerrar = { width: 36, height: 36, borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, fontSize: 20, lineHeight: 1, cursor: "pointer", color: C.suave };
-const chip = { padding: "8px 14px", borderRadius: 999, border: `1px solid ${C.borde}`, background: C.panel, fontSize: 13, cursor: "pointer", color: C.texto, minHeight: 36 };
-const ayuda = { fontSize: 12, color: C.suave, margin: "6px 0 0", lineHeight: 1.45 };
+export const chip = { padding: "8px 14px", borderRadius: 999, border: `1px solid ${C.borde}`, background: C.panel, fontSize: 13, cursor: "pointer", color: C.texto, minHeight: 36 };
+export const ayuda = { fontSize: 12, color: C.suave, margin: "6px 0 0", lineHeight: 1.45 };
 const lista = { margin: "8px 0 0", paddingLeft: 18, display: "grid", gap: 4 };
 const rotuloTel = { fontSize: 12, fontWeight: 650, color: C.suave, textAlign: "center", marginBottom: 8, letterSpacing: 0.3 };
 const miniRotulo = { fontSize: 10.5, color: C.tenue, marginTop: 4 };
-const cajaSuave = { background: C.panelSuave, border: `1px solid ${C.borde}`, borderRadius: 10, padding: 10 };
+export const cajaSuave = { background: C.panelSuave, border: `1px solid ${C.borde}`, borderRadius: 10, padding: 10 };
 const cajaAviso = { background: C.ojoFondo, border: `1px solid ${C.ojoBorde}`, borderRadius: 10, padding: "10px 12px", fontSize: 12.5, lineHeight: 1.45, color: C.ojoTexto };
 const rejilla = (ancho) => ({ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${ancho}px, 1fr))`, gap: 6 });
 const miniaturaIcono = { height: 30, maxWidth: "100%", objectFit: "contain", display: "block" };
@@ -1430,8 +1447,8 @@ const tarjetaCartilla = (abierta) => ({ border: `${abierta ? 2 : 1}px solid ${ab
 const cabeceraCartilla = { flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", border: 0, background: "transparent", cursor: "pointer", textAlign: "left", color: C.texto };
 const quitarCartilla = { border: 0, background: "transparent", color: C.mal, fontSize: 12.5, cursor: "pointer", padding: "6px 12px 6px 4px" };
 const anadirCartilla = { padding: "10px 12px", borderRadius: 12, border: `1.5px dashed ${C.bordeFuerte}`, background: "transparent", color: C.suave, fontSize: 13.5, fontWeight: 600, cursor: "pointer", textAlign: "left" };
-const paso = { width: 40, height: 40, borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, fontSize: 18, cursor: "pointer", flexShrink: 0 };
-const opcion = (activa) => ({
+export const paso = { width: 40, height: 40, borderRadius: 8, border: `1px solid ${C.borde}`, background: C.panel, fontSize: 18, cursor: "pointer", flexShrink: 0 };
+export const opcion = (activa) => ({
   display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
   padding: 6, borderRadius: 10, cursor: "pointer", textAlign: "center", minWidth: 0,
   border: `2px solid ${activa ? C.azul : "transparent"}`,

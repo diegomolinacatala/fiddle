@@ -30,6 +30,9 @@ export default function Equipo({ plantilla, cuentas, dias, accent, colorDe, zona
   const activos = plantilla.filter((e) => !e.baja);
   const bajas = plantilla.filter((e) => e.baja);
   const filaDe = (id) => cuentas.filas.find((f) => f.clave === `e:${id}`);
+  // En un tipo nuevo de tarjeta (lib/tipos) la caja no da puntos: cobra de un saldo, gasta un uso.
+  const { programa = false } = cuentas;
+  const loHecho = (n) => `${n} ${programa ? (n === 1 ? "operación" : "operaciones") : n === 1 ? "punto" : "puntos"}`;
 
   async function alta(e) {
     e.preventDefault();
@@ -60,7 +63,7 @@ export default function Equipo({ plantilla, cuentas, dias, accent, colorDe, zona
         <h2 style={{ ...h2, display: "flex", alignItems: "center", gap: 8 }}>
           Quién atiende la caja
           <Info etiqueta="Cómo funciona">
-            Añade a cada persona con su nombre o apodo. Desde entonces, la caja pregunta quién es en cada móvil y cada punto queda apuntado a quien lo dio. Tú, desde tu cuenta, sales como «Dueño».
+            Añade a cada persona con su nombre o apodo. Desde entonces, la caja pregunta quién es en cada móvil y {programa ? "lo que se hace queda apuntado a quien lo hizo" : "cada punto queda apuntado a quien lo dio"}. Tú, desde tu cuenta, sales como «Dueño».
           </Info>
         </h2>
         <form onSubmit={alta} style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
@@ -101,7 +104,7 @@ export default function Equipo({ plantilla, cuentas, dias, accent, colorDe, zona
                     <div style={{ fontSize: 13, color: C.suave, marginTop: 2 }}>
                       {p.alta ? `Desde el ${fechaCorta(p.alta, zona)}. ` : ""}
                       {f?.movimientos
-                        ? `${f.sellos} ${f.sellos === 1 ? "punto" : "puntos"} y ${f.clientes} ${f.clientes === 1 ? "cliente" : "clientes"} en ${f.dias} ${f.dias === 1 ? "día" : "días"} de estos ${dias}.`
+                        ? `${loHecho(f.sellos)} y ${f.clientes} ${f.clientes === 1 ? "cliente" : "clientes"} en ${f.dias} ${f.dias === 1 ? "día" : "días"} de estos ${dias}.`
                         : `Sin movimientos en estos ${dias} días.`}
                       {" "}
                       {p.tienePin ? "Con PIN." : <span style={{ color: C.tenue }}>Sin PIN todavía: lo elige la primera vez en la caja.</span>}

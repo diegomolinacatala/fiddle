@@ -36,6 +36,13 @@ describe("leerAlta", () => {
     expect(Object.keys(errores).sort()).toEqual(["acepto", "email", "lugar", "nombre", "telefono", "tienda"]);
   });
 
+  it("sin email también vale: lo pide la invitación (21-12-2026)", () => {
+    const { datos, errores } = leerAlta({ ...bueno, email: undefined });
+    expect(errores).toBeNull();
+    expect(datos.email).toBeNull();
+    expect(leerAlta({ ...bueno, email: "  " }).errores).toBeNull();
+  });
+
   it("sin aceptar no pasa, aunque lo demás esté bien", () => {
     expect(leerAlta({ ...bueno, acepto: "true" }).errores).toHaveProperty("acepto");
   });
@@ -125,6 +132,19 @@ describe("POST /api/alta", () => {
     await llamar({ ...bueno, web: "http://spam.example" });
     await acabar();
     expect(buzon).toHaveLength(0);
+  });
+
+  it("la zona horaria sale del punto del mapa, también al guardar el horario", async () => {
+    const r = await llamar({ ...bueno, tienda: "Café Bogotá", lugar: { lat: 5.06184, lng: -75.470129, direccion: "Manizales" } });
+    const { slug } = await r.json();
+    expect((await store.getNegocio(slug)).zona).toBe("America/Bogota");
+    // El horario llega con la de partida (Madrid) desde el navegador: se guarda con la suya.
+    await store.saveNegocio(slug, { horario: { zona: "Europe/Madrid", semana: Array(7).fill([{ abre: "08:00", cierra: "20:00" }]), cerrados: [] } });
+    expect((await store.getNegocio(slug)).horario.zona).toBe("America/Bogota");
+    // Si mueve el local en Tienda, la zona va con él.
+    await store.saveNegocio(slug, { ubicaciones: [{ lat: 23.128, lng: -82.335 }] });
+    const t = await store.getNegocio(slug);
+    expect([t.zona, t.horario.zona]).toEqual(["America/Havana", "America/Havana"]);
   });
 
   it("el ?ref= con que llegó sigue ahí después de que el dueño guarde algo", async () => {

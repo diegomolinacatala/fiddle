@@ -172,6 +172,20 @@ reverso, cómo funciona y el código del cliente.
 **Ubicación:** en el manager → *Ubicación de la tienda* (o 📍 *Usar mi ubicación
 actual* estando en la tienda). El pase se sugiere en la pantalla de bloqueo al llegar.
 
+## Los tipos de tarjeta nuevos: a pantalla completa
+
+En una tienda con uno de los tipos de [TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md), el pase lleva los dos
+estilos: `posterGeneric` (iOS 27, con `artwork` a tres escalas) y `storeCard` con su banda, para los iPhone
+de antes. Los campos salen del tipo (`camposDePrograma`), no de la cartilla.
+
+- **Suena un campo por actualización**: el del tipo, o `aviso` si lo que cambia es la promo o el PARA TI.
+- **Lo que cambia solo con el tiempo no suena** (una racha que se rompe, un mes de socio que acaba): se
+  compara lo que decía el día que se tocó la tarjeta con lo de hoy. El reloj lo pone al día en silencio
+  una vez al día (`refrescarLoDelDia`).
+- **passkit-generator quita en silencio lo que no entiende**, a veces el pase entero: `firmar.js` compara lo
+  firmado con lo pedido y lanza si falta algo.
+- El «Abierto hasta…» no sale en estos pases.
+
 ## Probar en local sin iPhone
 
 ```bash

@@ -36,10 +36,12 @@ export function leerLugar(lugar) {
 }
 
 /**
- * El formulario entero. Todo obligatorio salvo nada: sin email no hay a quién
- * escribir, sin teléfono no hay a quién llamar si algo no cuadra, sin el local en
- * el mapa no sabemos dónde ir.
- * @returns {{datos: {tienda:string, nombre:string, email:string, telefono:string, lugar:{lat:number,lng:number,direccion:string|null}}, errores: null}
+ * El formulario entero. Obligatorio todo menos el email: sin teléfono no hay a quién
+ * escribir por WhatsApp para ayudarle a montarla, sin el local en el mapa no sabemos
+ * dónde ir. El email ya no se pide aquí (21-12-2026): la invitación lo pide justo
+ * después y lo comprueba con un código, y en /alta era donde más gente se iba (tras
+ * escribir su nombre, al llegar al email). Si llega uno, se guarda; uno mal, es error.
+ * @returns {{datos: {tienda:string, nombre:string, email:string|null, telefono:string, lugar:{lat:number,lng:number,direccion:string|null}}, errores: null}
  *   | {datos: null, errores: Record<string,string>}}
  */
 export function leerAlta(cuerpo = {}) {
@@ -52,12 +54,12 @@ export function leerAlta(cuerpo = {}) {
   const lugar = leerLugar(c.lugar);
   if (!tienda) errores.tienda = "¿Cómo se llama tu cafetería?";
   if (!nombre) errores.nombre = "¿Cómo te llamas?";
-  if (!email) errores.email = "Revisa el email";
-  if (!telefono) errores.telefono = "Revisa el teléfono";
+  if (!email && typeof c.email === "string" && c.email.trim()) errores.email = "Revisa el email";
+  if (!telefono) errores.telefono = "Revisa el número";
   if (!lugar) errores.lugar = "Marca tu local en el mapa";
   if (c.acepto !== true) errores.acepto = "Hace falta que aceptes las condiciones";
   if (Object.keys(errores).length) return { datos: null, errores };
-  return { datos: { tienda, nombre, email: email.toLowerCase(), telefono, lugar }, errores: null };
+  return { datos: { tienda, nombre, email: email ? email.toLowerCase() : null, telefono, lugar }, errores: null };
 }
 
 /**

@@ -3,6 +3,7 @@
 import MarcaTienda from "@/app/MarcaTienda";
 import SelectorColor from "@/app/SelectorColor";
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import PaseVista from "@/app/PaseVista";
 import LogoutButton from "@/app/LogoutButton";
@@ -14,10 +15,12 @@ import PlantillaTienda from "@/app/admin/PlantillaTienda";
 import ComparacionTienda from "@/app/admin/ComparacionTienda";
 import TarjetaDuenoAdmin from "@/app/admin/TarjetaDuenoAdmin";
 import PlanTienda from "@/app/admin/PlanTienda";
+import TipoTienda from "@/app/admin/TipoTienda";
 import AltaSola from "@/app/admin/AltaSola";
 import UsoTienda from "@/app/admin/UsoTienda";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, estilosDelKit, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
+import { conPrograma } from "@/lib/tipos/motor";
 import Selector from "@/app/admin/Selector";
 import Cartillas from "@/app/admin/Cartillas";
 import { vistaMarca, vistaForma, vistaBanda, vistaModo, vistaFamilia, vistaPlantilla, vistaDoble, ROTULO, ROTULO_MODO, ROTULO_FAMILIA, ROTULO_PLANTILLA, ROTULO_DOBLE } from "@/app/admin/vistas";
@@ -38,9 +41,13 @@ import EstiloModerno from "@/app/EstiloModerno";
 
 const AZUL = "#2563eb";
 
+// La vista previa de los tipos de lib/tipos: la misma que ve el dueño en Tienda.
+const VistaConEjemplos = dynamic(() => import("@/app/[negocio]/manager/VistaConEjemplos"));
+
 export default function AdminNegocio() {
   const { slug } = useParams();
   const [n, setN] = useState(null);
+  const [tiposNuevos, setTiposNuevos] = useState(false); // ¿se pueden elegir los de lib/tipos? (en producción aún no)
   const [otras, setOtras] = useState([]); // las demás tiendas activas (para ver si un alta está en un local ya ocupado)
   const [error, setError] = useState(null);
   const [msg, setMsg] = useState(null);
@@ -62,6 +69,7 @@ export default function AdminNegocio() {
       const encontrado = lista.find((x) => x.slug === slug);
       if (!encontrado) throw new Error("Esa tienda no existe o está archivada");
       setN(encontrado);
+      setTiposNuevos(r.headers.get("x-tipos-nuevos") === "1");
       setOtras(lista.filter((x) => x.slug !== slug));
     } catch (e) {
       setError(String(e?.message || e));
@@ -91,7 +99,10 @@ export default function AdminNegocio() {
         tema: {
           // Todos los colores: el servidor re-siembra la plantilla y lo que no venga
           // pisaría el fondo y el texto que el manager eligió en su editor.
-          estilo: n.tema.estilo, emoji: n.tema.emoji, accent: n.tema.accent, atras: n.tema.atras,
+          estilo: n.tema.estilo, emoji: n.tema.emoji, accent: n.tema.accent,
+          // En los tipos nuevos ese texto lo escribe el tipo (con sus condiciones de hoy) mientras nadie
+          // ponga el suyo. Mandarlo desde aquí lo dejaría fijo; no mandarlo re-siembra el de la plantilla.
+          atras: conPrograma(n) && n.tema.atrasDe !== n.tipo ? null : n.tema.atras,
           cardBg: n.tema.cardBg, ink: n.tema.ink, pageInk: n.tema.pageInk, detalle: n.tema.detalle || null,
           marca: n.tema.marca, texto: n.tema.texto || "", forma: n.tema.forma,
           banda: n.tema.banda, modo: n.tema.modo, doble: n.tema.doble, cifras: n.tema.cifras, barras: n.tema.barras, google: n.tema.google,
@@ -138,6 +149,9 @@ export default function AdminNegocio() {
   if (!n) return <main style={pagina}><p style={{ color: C.suave }}>Cargando…</p></main>;
 
   const notas = Object.entries(n.notas || {});
+  // Con un tipo de lib/tipos, la meta, el premio, las cartillas y las casillas no son de su
+  // tarjeta: lo suyo (y su diseño) se cambia en «Editar tarjeta», en su manager.
+  const esPrograma = conPrograma(n);
 
   return (
     <main style={pagina}>
@@ -156,11 +170,15 @@ export default function AdminNegocio() {
         </header>
 
         <div style={{ marginTop: 18 }}><Accesos slug={n.slug} /></div>
-        {n.alta && <div style={{ marginTop: 18 }}><AltaSola alta={n.alta} ubicaciones={n.ubicaciones} otras={otras} /></div>}
+        {n.alta && <div style={{ marginTop: 18 }}><AltaSola negocio={n} alta={n.alta} ubicaciones={n.ubicaciones} otras={otras} /></div>}
         <div style={{ marginTop: 18 }}><UsoTienda slug={n.slug} /></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 20, marginTop: 18, alignItems: "start" }}>
           {/* Su plan primero: dice qué se puede encender en los dos de al lado (lib/planes.js). */}
           <PlanTienda n={n} accent={AZUL} flash={flash} onCambio={(d) => setN((x) => ({ ...x, plan: d.plan, planId: d.planId, planBase: d.planBase, cortesia: d.cortesia, funciones: d.funciones, cupo: d.cupo }))} />
+          {/* En producción, mientras los tipos nuevos no estén abiertos, no hay nada que elegir. */}
+          {(tiposNuevos || esPrograma) && (
+            <TipoTienda key={n.tipo} n={n} nuevos={tiposNuevos} accent={AZUL} flash={flash} onCambio={(d) => setN((p) => ({ ...d, clientes: p.clientes }))} />
+          )}
           <PlantillaTienda slug={n.slug} on={n.plantillaActiva === true} fueraDelPlan={n.funciones?.plantilla === false} accent={AZUL} flash={flash} onCambio={(v) => set("plantillaActiva", v)} />
           <ComparacionTienda slug={n.slug} comparacion={n.comparacion} accent={AZUL} flash={flash} onCambio={(v) => set("comparacion", v)} />
           <TarjetaDuenoAdmin slug={n.slug} accent={AZUL} flash={flash} />
@@ -175,7 +193,7 @@ export default function AdminNegocio() {
             <label style={{ ...etiqueta, marginTop: 0 }}>Nombre</label>
             <input value={n.nombre} onChange={(e) => set("nombre", e.target.value)} style={campo} />
 
-            {!n.cartillas && <div style={{ display: "flex", gap: 12 }}>
+            {!n.cartillas && !esPrograma && <div style={{ display: "flex", gap: 12 }}>
               {n.tipo !== "descuento" && (
                 <div style={{ flex: 1 }}>
                   <label style={etiqueta}>Puntos</label>
@@ -188,7 +206,7 @@ export default function AdminNegocio() {
               </div>
             </div>}
 
-            {n.tipo !== "descuento" && (
+            {n.tipo !== "descuento" && !esPrograma && (
               <Cartillas
                 negocio={n}
                 // La primera cartilla es la de siempre: meta y premio la siguen, y la vista previa también.
@@ -203,18 +221,20 @@ export default function AdminNegocio() {
               </div>
             </div>
 
-            <Selector
-              titulo="Plantilla"
-              valor={estilos.includes(n.tema.estilo) ? n.tema.estilo : estilos[0]}
-              opciones={estilos}
-              rotulos={ROTULO_PLANTILLA}
-              vista={vistaPlantilla}
-              onChange={cambiarPlantilla}
-              ancho={132}
-            />
-            <p style={{ fontSize: 12, color: C.tenue, margin: "6px 0 0" }}>
-              Cambiarla vuelve a poner los colores de esa plantilla. Lo de abajo se retoca después.
-            </p>
+            {!esPrograma && <>
+              <Selector
+                titulo="Plantilla"
+                valor={estilos.includes(n.tema.estilo) ? n.tema.estilo : estilos[0]}
+                opciones={estilos}
+                rotulos={ROTULO_PLANTILLA}
+                vista={vistaPlantilla}
+                onChange={cambiarPlantilla}
+                ancho={132}
+              />
+              <p style={{ fontSize: 12, color: C.tenue, margin: "6px 0 0" }}>
+                Cambiarla vuelve a poner los colores de esa plantilla. Lo de abajo se retoca después.
+              </p>
+            </>}
 
             <div style={{ display: "flex", gap: 12, alignItems: "flex-end" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -240,7 +260,7 @@ export default function AdminNegocio() {
               )}
             </div>
 
-            {n.tipo !== "descuento" && (
+            {n.tipo !== "descuento" && !esPrograma && (
               <>
                 {/* Con dos cartillas: una fila de casillas por cartilla, o dos dibujos que se llenan. */}
                 {n.cartillas && <Selector
@@ -302,7 +322,7 @@ export default function AdminNegocio() {
             )}
 
             <label style={etiqueta}>Texto del reverso</label>
-            <input value={n.tema.atras} onChange={(e) => setTema("atras", e.target.value)} style={campo} />
+            <input value={n.tema.atras} onChange={(e) => setN((p) => ({ ...p, tema: { ...p.tema, atras: e.target.value, ...(conPrograma(p) ? { atrasDe: p.tipo } : {}) } }))} style={campo} />
 
             <label style={etiqueta}>Brief para Claude</label>
             <textarea
@@ -325,13 +345,13 @@ export default function AdminNegocio() {
           <section style={panel}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 12 }}>
               <h2 style={{ ...h2, margin: 0 }}>El pase</h2>
-              <button
+              {!esPrograma && <button
                 type="button"
                 onClick={() => { setComentando((v) => !v); setCampoActivo(null); }}
                 style={comentando ? botonPrimario(AZUL) : botonSecundario}
               >
                 {comentando ? "Salir de comentarios" : "Comentar campos"}
-              </button>
+              </button>}
             </div>
 
             {comentando && (
@@ -341,7 +361,7 @@ export default function AdminNegocio() {
               </p>
             )}
 
-            <PaseVista
+            {esPrograma ? <VistaConEjemplos negocio={n} origin={origin} /> : <PaseVista
               negocio={n}
               cliente={clienteVista}
               qrTexto={`${origin}/w/${clienteVista.serial}`}
@@ -349,7 +369,7 @@ export default function AdminNegocio() {
               onCampo={comentando ? abrirCampo : null}
               campoActivo={campoActivo?.clave || null}
               pie={comentando ? "Modo comentarios: toca un campo." : undefined}
-            />
+            />}
 
             {campoActivo && (
               <div style={{ ...panel, marginTop: 14, background: C.panelSuave }}>

@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import QrImagen from "@/app/QrImagen";
 import { useConFotoBanda } from "@/app/fotoBanda";
-import { camposDelPase } from "@/lib/apple/pase";
+import CaraPoster from "@/app/CaraPoster";
+import { pedirPrevia } from "@/app/[negocio]/manager/VistaPrograma";
+import { camposDelPase, camposDelPoster } from "@/lib/apple/pase";
+import { conPrograma, tipoDe } from "@/lib/tipos/motor";
+import { euros } from "@/lib/tipos/contrato";
+import { ANCHO as ANCHO_ARTE, ALTO as ALTO_ARTE, CABECERA, VISIBLE } from "@/lib/poster/medidas";
 import { svgBandaOpaca, stripDelPase, comoDataUri, colorDelPase } from "@/lib/apple/dibujo";
 import { LogoCabecera, LogoGoogle, LogoAnchoGoogle } from "@/app/LogoTienda";
 import { logoAnchoDe } from "@/lib/logo";
@@ -23,6 +28,9 @@ import { C } from "@/app/ui";
 //   texto  -> camposDelPase()             (el mismo que llena pass.json)
 //   dibujo -> stripDelPase() y svgLogo()  (el mismo SVG que va dentro del .pkpass)
 //   Google -> construirClase() y construirObjeto() (lo mismo que se manda a Google)
+//
+// Los tipos de lib/tipos (saldo, bonos, niveles…) no son una banda con puntos sino un dibujo a
+// pantalla completa: van por VistaPoster, abajo, con camposDelPoster() y el arte del servidor.
 //
 // Lo que NO decidimos nosotros es cómo lo coloca el teléfono. Eso se ha copiado
 // de capturas de pases de verdad (octubre 2026):
@@ -52,7 +60,11 @@ const FUENTE_GOOGLE = '"Google Sans", Roboto, system-ui, sans-serif';
  */
 // `plataforma`: "apple" o "google" para enseñar solo esa (el editor pone las dos
 // una al lado de otra); sin ella, un conmutador.
-export default function PaseVista({ negocio: negocioGuardado, cliente, qrTexto, pie = null, notas = {}, onCampo = null, campoActivo = null, estado = null, cara: caraFuera, onCara, plataforma = null }) {
+export default function PaseVista(props) {
+  return conPrograma(props.negocio) ? <VistaPoster {...props} /> : <VistaDePuntos {...props} />;
+}
+
+function VistaDePuntos({ negocio: negocioGuardado, cliente, qrTexto, pie = null, notas = {}, onCampo = null, campoActivo = null, estado = null, cara: caraFuera, onCara, plataforma = null }) {
   // La foto de la banda (si la lleva) va DENTRO del SVG: se pide aquí una vez (fotoBanda.js).
   const negocio = useConFotoBanda(negocioGuardado);
   const [cualDentro, setCual] = useState("apple");
@@ -67,13 +79,7 @@ export default function PaseVista({ negocio: negocioGuardado, cliente, qrTexto, 
 
   return (
     <div ref={caja} className={fuentePase.variable}>
-      {!plataforma && <div style={conmutador}>
-        {[["apple", " Apple Wallet"], ["google", "Google Wallet"]].map(([id, texto]) => (
-          <button key={id} type="button" onClick={() => setCual(id)} aria-pressed={cual === id} style={opcion(cual === id)}>
-            {texto}
-          </button>
-        ))}
-      </div>}
+      {!plataforma && <Conmutador cual={cual} setCual={setCual} />}
 
       {/* En una columna estrecha la pantalla se ENCOGE entera (zoom), no se
           recoloca: las medidas de iOS y Google están hechas para 300 px. */}
@@ -85,13 +91,7 @@ export default function PaseVista({ negocio: negocioGuardado, cliente, qrTexto, 
             // Sin marco de teléfono: la tarjeta sola, como se la imagina el dueño.
             <div style={{ width: ANCHO, margin: "0 auto" }}>
               <TarjetaApple negocio={negocio} cliente={cliente} qrTexto={qrTexto} anota={anota} estado={estado} medir={medir} />
-              {/* En el iPhone la (i) abre la hoja de información de la tarjeta
-                  (no hay "detrás"). Aquí se ve que se puede tocar: lleva su nombre. */}
-              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
-                <button type="button" onClick={() => setCara("detras")} style={botonInfo}>
-                  <span style={circuloInfo} aria-hidden>i</span> Información
-                </button>
-              </div>
+              <VerInformacion onClick={() => setCara("detras")} />
             </div>
           ))
         // La línea de abierto/cerrado, en Google, es un módulo de la clase (ver google/pase.js).
@@ -101,6 +101,76 @@ export default function PaseVista({ negocio: negocioGuardado, cliente, qrTexto, 
       {pie && <p style={{ fontSize: 12, color: C.tenue, margin: "10px 0 0", textAlign: "center" }}>{pie}</p>}
     </div>
   );
+}
+
+const Conmutador = ({ cual, setCual }) => (
+  <div style={conmutador}>
+    {[["apple", " Apple Wallet"], ["google", "Google Wallet"]].map(([id, texto]) => (
+      <button key={id} type="button" onClick={() => setCual(id)} aria-pressed={cual === id} style={opcion(cual === id)}>
+        {texto}
+      </button>
+    ))}
+  </div>
+);
+
+// En el iPhone la (i) abre la hoja de información de la tarjeta (no hay "detrás").
+// Aquí se ve que se puede tocar: lleva su nombre.
+const VerInformacion = ({ onClick }) => (
+  <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+    <button type="button" onClick={onClick} style={botonInfo}>
+      <span style={circuloInfo} aria-hidden>i</span> Información
+    </button>
+  </div>
+);
+
+// ---------------------------------------------------------------- los tipos de lib/tipos
+/**
+ * Lo mismo para una tarjeta a pantalla completa. Los campos se calculan aquí con `cliente` y
+ * `negocio` (así un aviso se ve mientras se escribe); el arte lo dibuja el servidor, que es
+ * quien tiene las letras, y solo se vuelve a pedir si cambia lo que enseña.
+ */
+function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, cara: caraFuera, onCara, plataforma = null }) {
+  const [cualDentro, setCual] = useState("apple");
+  const [caraDentro, setCaraDentro] = useState("delante");
+  const cual = plataforma || cualDentro, cara = caraFuera || caraDentro, setCara = onCara || setCaraDentro;
+  const [arte, error] = useArte(negocio, cliente);
+  const medir = useMedir();
+  const [caja, escala] = useEscala();
+  const campos = camposDelPoster(cliente, negocio);
+  const delante = <CaraPoster src={arte?.imagen} campos={campos} paleta={arte?.paleta} qr={qrTexto} codigo={cliente.codigo} nombre={negocio.nombre} ancho={ANCHO} />;
+
+  return (
+    <div ref={caja} className={fuentePase.variable}>
+      {!plataforma && <Conmutador cual={cual} setCual={setCual} />}
+      {/* Hasta que llega el arte, su hueco: sin él la tarjeta salía de otro color un instante. */}
+      <div style={{ zoom: escala, opacity: arte || error ? 1 : 0, transition: "opacity .2s" }} aria-busy={(!arte && !error) || undefined}>
+        {cual === "google"
+          ? <PantallaGoogle negocio={{ ...negocio, estadoPase: estado?.texto ?? null }} cliente={cliente} qrTexto={qrTexto} arte={arte || {}} />
+          : cara === "detras"
+            ? <ReversoApple negocio={negocio} cliente={cliente} medir={medir} origen={String(qrTexto || "").split("/w/")[0]} onHecho={() => setCara("delante")}
+                campos={campos} titulo={`${tipoDe(negocio).nombre} de ${negocio.nombre}`} miniatura={delante} />
+            : <div style={{ width: ANCHO, margin: "0 auto" }}>{delante}<VerInformacion onClick={() => setCara("detras")} /></div>}
+      </div>
+      {error && <p role="status" style={{ fontSize: 12.5, color: C.mal, margin: "10px 0 0", textAlign: "center" }}>{error}</p>}
+      {pie && <p style={{ fontSize: 12, color: C.tenue, margin: "10px 0 0", textAlign: "center" }}>{pie}</p>}
+    </div>
+  );
+}
+
+/** El dibujo y sus colores para esa tarjeta: `[{ imagen, paleta }|null, error|null]`. */
+function useArte(negocio, cliente) {
+  const { slug, tipo, programa, poster } = negocio;
+  const pedido = JSON.stringify({ negocio: slug, tipo, programa, poster: poster ?? null, estado: cliente.programa?.[tipo] ?? null });
+  const [arte, setArte] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    const corte = new AbortController();
+    pedirPrevia(JSON.parse(pedido), corte.signal)
+      .then((r) => { setArte({ imagen: r.imagen, paleta: r.paleta }); setError(null); })
+      .catch((e) => { if (!corte.signal.aborted) setError(e.message); });
+    return () => corte.abort();
+  }, [pedido]);
+  return [arte, error];
 }
 
 /** Cuánto hay que encoger la pantalla para que quepa en su columna. */
@@ -298,10 +368,11 @@ function FilaApple({ campos, accent, anota, medir }) {
 // el iPhone. Una miniatura de la tarjeta, sus interruptores y los campos del
 // reverso (backFields): el valor corto va a la derecha de la etiqueta; el largo,
 // debajo.
-function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado, onHecho }) {
-  const { backFields } = camposDelPase(cliente, negocio);
+// `campos`, `titulo` y `miniatura`: los de VistaPoster, que no salen de la banda con puntos.
+function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado, onHecho, campos = null, titulo: suTitulo = null, miniatura = null }) {
+  const { backFields } = campos || camposDelPase(cliente, negocio);
   const contactos = new Set(enlacesDeContacto(negocio.contacto).map((e) => e.id));
-  const titulo = negocio.tipo === "descuento" ? `Cupón de ${negocio.nombre}` : `Tarjeta de fidelización de ${negocio.nombre}`;
+  const titulo = suTitulo || (negocio.tipo === "descuento" ? `Cupón de ${negocio.nombre}` : `Tarjeta de fidelización de ${negocio.nombre}`);
   const filas = [...backFields, { key: "privacidad", label: "Privacidad", value: `${origen}/privacidad?b=${negocio.slug}`, fija: true }];
   const anchoFila = ANCHO + 24 - 2 * 14 - 2 * 14; // pantalla - márgenes del grupo - relleno de la fila
 
@@ -317,7 +388,7 @@ function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado,
       {/* La miniatura es la tarjeta de delante, encogida: si cambia, cambia aquí. */}
       <div style={{ width: ANCHO * 0.26, height: 62, margin: "8px auto 0", overflow: "hidden", borderRadius: 4, pointerEvents: "none" }} aria-hidden>
         <div style={{ transform: "scale(0.26)", transformOrigin: "top left", width: ANCHO }}>
-          <TarjetaApple negocio={negocio} cliente={cliente} qrTexto={qrTexto} anota={null} estado={estado} medir={medir} />
+          {miniatura || <TarjetaApple negocio={negocio} cliente={cliente} qrTexto={qrTexto} anota={null} estado={estado} medir={medir} />}
         </div>
       </div>
       <div style={{ textAlign: "center", padding: "8px 16px 0" }}>
@@ -373,10 +444,14 @@ function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado,
 // ("heroImage"), que es donde Google la pone siempre.
 const OPCIONES_VISTA = { issuerId: "vista", appUrl: "" };
 
-function PantallaGoogle({ negocio, cliente, qrTexto, anota }) {
-  const clase = construirClase(negocio, OPCIONES_VISTA);
+const saldoGoogle = ({ string, int, money }) => string ?? int ?? euros(Number(money.micros) / 10_000, { siempre: true });
+
+// `arte`: el dibujo de los tipos de lib/tipos ({ imagen, paleta }, o {} mientras llega), que en
+// Google va en el mismo hueco que la banda.
+function PantallaGoogle({ negocio, cliente, qrTexto, anota, arte = null }) {
+  const clase = construirClase(negocio, arte ? { ...OPCIONES_VISTA, color: arte.paleta?.fondo } : OPCIONES_VISTA);
   const objeto = construirObjeto(cliente, negocio, OPCIONES_VISTA);
-  const banda = stripDelPase(negocio, cliente);
+  const banda = arte ? null : stripDelPase(negocio, cliente);
   const color = clase.hexBackgroundColor;
   const tinta = textoSobre(color);
   const caja = tinta === "#fff" ? "rgba(255,255,255,.12)" : "rgba(0,0,0,.06)";
@@ -412,13 +487,13 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota }) {
         <div style={{ display: "flex", justifyContent: "center", gap: 24, marginTop: 18 }}>
           <Anotable clave="google.puntos" etiqueta={objeto.loyaltyPoints.label} anota={anota} estilo={{ width: "auto", textAlign: "center" }}>
             <div style={{ fontSize: 12.5, opacity: 0.9 }}>{objeto.loyaltyPoints.label}</div>
-            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 2 }}>{objeto.loyaltyPoints.balance.string}</div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 2 }}>{saldoGoogle(objeto.loyaltyPoints.balance)}</div>
           </Anotable>
           {/* Con dos cartillas, el segundo hueco es la segunda cartilla; con una, los premios guardados. */}
           {objeto.secondaryLoyaltyPoints && (
             <Anotable clave={negocio.cartillas ? "google.puntos2" : "google.guardados"} etiqueta={objeto.secondaryLoyaltyPoints.label} anota={anota} estilo={{ width: "auto", textAlign: "center" }}>
               <div style={{ fontSize: 12.5, opacity: 0.9 }}>{objeto.secondaryLoyaltyPoints.label}</div>
-              <div style={{ fontSize: 14, fontWeight: 700, marginTop: 2 }}>{objeto.secondaryLoyaltyPoints.balance.string ?? objeto.secondaryLoyaltyPoints.balance.int}</div>
+              <div style={{ fontSize: 14, fontWeight: 700, marginTop: 2 }}>{saldoGoogle(objeto.secondaryLoyaltyPoints.balance)}</div>
             </Anotable>
           )}
         </div>
@@ -433,10 +508,11 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota }) {
 
       {/* La banda, entre las dos curvas: Google la mete por detrás de las esquinas. */}
       <div style={{ margin: "-26px 0" }}>
+        {arte ? <HeroeGoogle arte={arte} fondo={color} alt={objeto.heroImage?.contentDescription.defaultValue.value} /> : (
         <Anotable clave="google.banda" etiqueta="Banda (los puntos)" anota={anota} estilo={{ padding: 0, margin: 0, borderRadius: 0 }}>
           <img src={comoDataUri(svgBandaOpaca(banda.svg, negocio.tema.cardBg))} alt={objeto.heroImage.contentDescription.defaultValue.value}
             style={{ display: "block", width: "100%", height: "auto", paddingTop: 26, paddingBottom: 26, background: negocio.tema.cardBg, boxSizing: "content-box" }} />
-        </Anotable>
+        </Anotable>)}
       </div>
 
       <div style={{ background: oscuro, borderRadius: "26px 26px 0 0", padding: "16px 14px 18px", position: "relative", zIndex: 1, display: "grid", gap: 3 }}>
@@ -480,6 +556,31 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota }) {
     </div>
   );
 }
+
+/**
+ * La imagen grande de los tipos nuevos: la mitad de arriba del arte del iPhone, como la recorta
+ * y la funde /api/poster/<serial>/google (1032×812), que también borra el nombre de la tienda:
+ * Google ya lo pone encima. Si allí cambia el recorte, aquí igual.
+ */
+function HeroeGoogle({ arte, fondo, alt }) {
+  const W = VISIBLE.x1 - VISIBLE.x0, H = (W * 812) / 1032;
+  const funde = "linear-gradient(transparent, #000 9.5%, #000 70%, transparent)";
+  return (
+    <div style={{ background: fondo, padding: "26px 0" }}>
+      <div style={{ position: "relative", overflow: "hidden", aspectRatio: `${W} / ${H}`, maskImage: funde, WebkitMaskImage: funde }}>
+        {arte.imagen && <img src={arte.imagen} alt={alt || ""} style={{
+          position: "absolute", left: `${(-VISIBLE.x0 / W) * 100}%`, top: `${(-ARRIBA_GOOGLE / H) * 100}%`,
+          width: `${(ANCHO_ARTE / W) * 100}%`, height: `${(ALTO_ARTE / H) * 100}%`, maxWidth: "none",
+        }} />}
+        <div aria-hidden style={{
+          position: "absolute", left: 0, top: 0, width: `${((CABECERA.corte - VISIBLE.x0 + 30) / W) * 100}%`, height: `${((CABECERA.y1 + 4 - ARRIBA_GOOGLE) / H) * 100}%`,
+          background: `linear-gradient(90deg, ${fondo} 72%, transparent)`, maskImage: "linear-gradient(#000 68%, transparent)", WebkitMaskImage: "linear-gradient(#000 68%, transparent)",
+        }} />
+      </div>
+    </div>
+  );
+}
+const ARRIBA_GOOGLE = 14; // donde empieza el recorte, en puntos del arte (la ruta de Google)
 
 /** Una tarjetita de los detalles de Google. Van pegadas: solo la primera y la última, redondas. */
 function Modulo({ caja, titulo, cuerpo, nuevo = false, primero = false, ultimo = false }) {

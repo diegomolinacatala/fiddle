@@ -9,12 +9,13 @@ import { negocioDelPersonal } from "@/lib/tarjeta";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { auditar } from "@/lib/auditoria";
 import { tiene } from "@/lib/planes";
+import { posterValido } from "@/lib/poster/catalogo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Lo de la config que sale en el pase (y por eso obliga a ponerlo al día).
-const PASE = ["nombre", "tema", "meta", "premio", "cartillas", "ubicaciones", "contacto"];
+const PASE = ["nombre", "tema", "meta", "premio", "cartillas", "ubicaciones", "contacto", "programas", "poster"];
 
 // GET /api/negocio?b=<slug>  -> config actual (con tema). Caja o manager.
 export async function GET(request) {
@@ -42,7 +43,10 @@ export async function PUT(request) {
     const body = await request.json().catch(() => ({}));
     const actual = await getNegocio(slug);
     if (!actual) return jsonError("negocio desconocido", 404);
-    const r = patchNegocio(body, Object.keys(ACCIONES), { cartillasActuales: actual.cartillas, cartillasAparcadas: actual.cartillasAparcadas, ESTILOS, temaPorDefecto });
+    const r = patchNegocio(body, Object.keys(ACCIONES), {
+      cartillasActuales: actual.cartillas, cartillasAparcadas: actual.cartillasAparcadas, ESTILOS, temaPorDefecto,
+      tipo: actual.tipo, programa: actual.programa, posterValido,
+    });
     if (r.error) return jsonError(r.error, 400);
     // Poner una promo es una promoción (lib/planes.js); quitarla, siempre se puede.
     if (r.patch.promo && !tiene(actual, "promos")) return jsonError("Las promociones no van en tu plan. Mira Ajustes → Tu plan.", 403);

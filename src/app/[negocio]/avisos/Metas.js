@@ -7,7 +7,7 @@ import Info from "@/app/Info";
 import Bloque from "../Bloque";
 import TextoAviso from "./TextoAviso";
 import { EstadoReloj } from "./Automaticos";
-import { METAS, reglasDeMetas } from "@/lib/metasAvisos";
+import { metasDe, reglasDeMetas } from "@/lib/metasAvisos";
 import { candidatos, renderTexto, varsDeEjemplo, variablesDesconocidas } from "@/lib/automatizaciones";
 import { resumenHorario } from "@/lib/horario";
 import { confirmar } from "@/app/Dialogo";
@@ -29,7 +29,8 @@ import { C, panel, h2, botonPrimario, botonPequeno, RADIO, legible } from "@/app
 export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
   const { negocio: n, contextos, conteos } = datos;
   const accent = n.tema.accent;
-  const reglas = reglasDeMetas(n.metasAvisos);
+  const metas = metasDe(n);
+  const reglas = reglasDeMetas(n.metasAvisos, n);
   const [editando, setEditando] = useState(null); // clave de la meta cuyo texto se cambia
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(null);
@@ -56,7 +57,7 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
   }
 
   async function alternar(regla) {
-    const m = METAS.find((x) => x.clave === regla.meta);
+    const m = metas.find((x) => x.clave === regla.meta);
     if (!regla.activa) {
       const ya = conteos[regla.id]?.llegaria ?? 0;
       const ok = await confirmar({
@@ -98,7 +99,7 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
 
       <section style={{ ...panel, padding: "4px 16px" }} data-recorrido="avisos-automaticos">
         {reglas.map((regla, i) => {
-          const m = METAS.find((x) => x.clave === regla.meta);
+          const m = metas.find((x) => x.clave === regla.meta);
           const muestra = candidatos(regla, contextos)[0];
           const vars = muestra ? muestra.vars : varsDeEjemplo(regla, n);
           const llegaria = conteos[regla.id]?.llegaria ?? 0;
@@ -127,8 +128,9 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
             >
               <EditorTexto
                 regla={regla} meta={m} valor={texto} onChange={setTexto} vars={vars} ejemplo={varsDeEjemplo(regla, n)}
-                encajan={candidatos(regla, contextos)} accent={accent} ocupado={ocupado === "texto"}
-                onGuardar={(t) => guardarTexto(regla, t)} onCancelar={() => setEditando(null)}
+                negocio={n} encajan={candidatos(regla, contextos)} accent={accent} ocupado={ocupado === "texto"}
+                // El nuestro no se guarda como suyo: si un día cambia, cambia aquí también.
+                onGuardar={(t) => guardarTexto(regla, t === m.texto ? null : t)} onCancelar={() => setEditando(null)}
               />
             </Bloque>
           );
@@ -142,12 +144,12 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
   );
 }
 
-function EditorTexto({ regla, meta, valor, onChange, vars, ejemplo, encajan, accent, ocupado, onGuardar, onCancelar }) {
+function EditorTexto({ regla, meta, negocio, valor, onChange, vars, ejemplo, encajan, accent, ocupado, onGuardar, onCancelar }) {
   const malas = variablesDesconocidas(valor);
   const propio = valor.trim() && valor.trim() !== meta.texto;
   return (
     <div style={{ display: "grid", gap: 10 }}>
-      <TextoAviso id={`texto-${regla.id}`} valor={valor} onChange={onChange} vars={vars} ejemplo={ejemplo} encajan={encajan} accent={accent} />
+      <TextoAviso id={`texto-${regla.id}`} valor={valor} onChange={onChange} vars={vars} ejemplo={ejemplo} negocio={negocio} encajan={encajan} accent={accent} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" aria-busy={ocupado} disabled={ocupado || !valor.trim() || malas.length > 0 || valor.trim() === regla.texto}
           onClick={() => onGuardar(valor.trim())} style={botonPrimario(accent)}>Guardar texto</button>

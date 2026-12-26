@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Icono from "@/app/Icono";
 import MarcaTienda from "@/app/MarcaTienda";
 import { Interruptor } from "@/app/Interruptor";
-import { colorDelPase } from "@/lib/apple/dibujo";
+import { colorDelPase, esColorClaro } from "@/lib/apple/dibujo";
 
 // Lo que ve el cliente en "Tu tarjeta y tus datos". Con los colores de su
 // tienda, como la tarjeta web, y en un panel blanco: son ajustes, no la tarjeta.
@@ -19,10 +19,12 @@ const llaveDeLaUrl = () => {
 };
 
 export default function TusDatos({ serial, tienda }) {
-  const t = tienda.tema;
-  const accent = colorDelPase(t);
+  const t = tienda.tema, p = tienda.paleta;
+  const accent = !p ? colorDelPase(t) : esColorClaro(p.fondo) ? p.tinta : p.fondo2;
+  // Lo que se avisa siempre y lo que se borra: en los tipos de lib/tipos no hay «puntos y premios».
+  const loSuyo = p ? "Los de tu tarjeta" : "Los de tus puntos y premios";
   const [estado, setEstado] = useState({ fase: "cargando" });
-  // Lo que espera al servidor ("promos", "descargar", "borrar"); null: nada.
+  // Lo que espera al servidor ("promos", "descargar", "preguntar", "borrar"); null: nada.
   const [ocupado, setOcupado] = useState(null);
   const [confirmar, setConfirmar] = useState(false);
   const [error, setError] = useState(null);
@@ -77,13 +79,21 @@ export default function TusDatos({ serial, tienda }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  // Con dinero o usos dentro, lo que se pierde se vuelve a mirar al ir a confirmar: puede que
+  // haya pagado o recargado con esta página abierta.
+  const preguntar = () => !estado.pierde ? setConfirmar(true) : hacer("preguntar", async () => {
+    const d = await (await pedir({ accion: "ver" })).json();
+    setEstado({ fase: "lista", ...d });
+    setConfirmar(true);
+  });
+
   const borrar = () => hacer("borrar", async () => {
     await pedir({ accion: "borrar" });
     setEstado({ fase: "borrada-ahora" });
   });
 
   return (
-    <main style={{ ...pagina, background: t.pageBg, color: t.pageInk }}>
+    <main style={{ ...pagina, background: p?.fondo || t.pageBg, color: p?.tinta || t.pageInk }}>
       <div style={{ width: "100%", maxWidth: 420 }}>
         <header style={{ textAlign: "center", marginBottom: 20 }}>
           <MarcaTienda tema={t} tam={56} icono style={{ margin: "0 auto", borderRadius: 16 }} />
@@ -119,10 +129,16 @@ export default function TusDatos({ serial, tienda }) {
 
           {estado.fase === "lista" && (
             <div style={{ display: "grid", gap: 12 }}>
+              {estado.pin && (
+                <Fila icono="candado" accent={accent} titulo="PIN de tu tarjeta" texto="Te lo pedirán en la caja al pagar con ella una compra grande.">
+                  <strong style={{ fontSize: 20, letterSpacing: 3, fontVariantNumeric: "tabular-nums" }}>{estado.pin}</strong>
+                </Fila>
+              )}
+
               <Fila icono={estado.promos ? "campana" : "campanaNo"} accent={accent} titulo="Promos de la tienda"
                 texto={estado.promos
-                  ? "Te llegan sus ofertas y avisos. Los de tus puntos y premios, siempre."
-                  : "No te llegan ofertas ni avisos de la tienda. Los de tus puntos y premios, sí."}>
+                  ? `Te llegan sus ofertas y avisos. ${loSuyo}, siempre.`
+                  : `No te llegan ofertas ni avisos de la tienda. ${loSuyo}, sí.`}>
                 <Interruptor on={estado.promos} onClick={cambiarPromos} accent={accent} disabled={Boolean(ocupado)} etiqueta="Promos de la tienda" />
               </Fila>
 
@@ -132,14 +148,18 @@ export default function TusDatos({ serial, tienda }) {
 
               <div style={{ borderTop: "1px solid #e4e7ec", paddingTop: 12 }}>
                 {!confirmar ? (
-                  <Fila icono="papelera" accent="#b42318" titulo="Borrar mi tarjeta" texto="Se borran tus puntos, tus premios y tus datos. No se puede deshacer.">
-                    <button type="button" onClick={() => setConfirmar(true)} disabled={Boolean(ocupado)} style={{ ...botonSuave, color: "#b42318" }}>Borrar</button>
+                  <Fila icono="papelera" accent="#b42318" titulo="Borrar mi tarjeta" texto={!estado.pierde ? "Se borran tus puntos, tus premios y tus datos. No se puede deshacer."
+                    : estado.pierde.pagado ? "Se borra también lo que ya has pagado y no has gastado. No se puede deshacer."
+                      : "Se borra lo que llevas en ella y tus datos. No se puede deshacer."}>
+                    <button type="button" onClick={preguntar} disabled={Boolean(ocupado)} aria-busy={ocupado === "preguntar" || undefined} style={{ ...botonSuave, color: "#b42318" }}>Borrar</button>
                   </Fila>
                 ) : (
                   <div style={{ display: "grid", gap: 10 }}>
-                    <p style={{ ...texto, margin: 0, color: "#1b1e23" }}>
-                      <strong>¿Seguro?</strong> Pierdes los puntos y premios que tengas en {tienda.nombre}, y no se pueden recuperar.
-                    </p>
+                    {estado.pierde ? <LoQuePierde {...estado.pierde} tienda={tienda.nombre} /> : (
+                      <p style={{ ...texto, margin: 0, color: "#1b1e23" }}>
+                        <strong>¿Seguro?</strong> Pierdes los puntos y premios que tengas en {tienda.nombre}, y no se pueden recuperar.
+                      </p>
+                    )}
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <button type="button" onClick={borrar} disabled={Boolean(ocupado)} aria-busy={ocupado === "borrar" || undefined} style={botonPeligro}>{ocupado === "borrar" ? "Borrando…" : "Sí, borrar mi tarjeta"}</button>
                       <button type="button" onClick={() => setConfirmar(false)} disabled={Boolean(ocupado)} style={botonSuave}>Cancelar</button>
@@ -160,6 +180,25 @@ export default function TusDatos({ serial, tienda }) {
         </p>
       </div>
     </main>
+  );
+}
+
+/**
+ * Lo que hay en la tarjeta, con su cifra, antes de confirmar: puede ser dinero que ya pagó.
+ * Va con las palabras del pase, que son las que conoce (loQuePierde en la ruta).
+ */
+function LoQuePierde({ lineas, pagado, tienda }) {
+  return (
+    <div style={{ ...texto, margin: 0, color: "#1b1e23" }}>
+      <strong>¿Seguro?</strong> {pagado
+        ? `Pierdes lo que ya has pagado en ${tienda} y no has gastado, y no se puede recuperar.`
+        : `Pierdes lo que tengas en ${tienda}, y no se puede recuperar.`}
+      {lineas.length > 0 && (
+        <ul style={{ margin: "8px 0 0", padding: "10px 14px", listStyle: "none", borderRadius: 12, background: "#fef3f2", color: "#912018", fontWeight: 600, display: "grid", gap: 4 }}>
+          {lineas.map((l) => <li key={l}>{l}</li>)}
+        </ul>
+      )}
+    </div>
   );
 }
 

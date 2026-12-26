@@ -7,6 +7,7 @@ import { notificarCliente } from "../wallet";
 import { unificarTarjeta } from "../unaTarjeta";
 import { configApple, configsDeTienda } from "./config";
 import { generarPkpass } from "./firmar";
+import { conDisenoInstalado } from "../poster/pedido";
 
 /**
  * Dependencias reales del web service (store + firma). null si Apple no está
@@ -29,7 +30,7 @@ export function depsServicio() {
       getCliente, getNegocio, tarjetaDeDispositivo, apuntarTarjetaDeDispositivo,
       dispositivosDeTarjeta, fusionarClientes, addEvento, notificarCliente,
     }, datos),
-    generarPkpass,
+    generarPkpass: async (cliente, negocio, ...resto) => generarPkpass(cliente, await conDisenoInstalado(negocio, cliente.serial), ...resto),
     log: (mensaje) => console.warn(mensaje),
   };
 }

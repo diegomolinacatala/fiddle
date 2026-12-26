@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { marcarTutorial, tutorialesVistos } from "@/lib/store";
 import { vistoDe, conSuNovedad, APUNTABLES, usuarioDelRecorrido } from "@/lib/tutorial";
-import { NOVEDADES, destelloVigente, DIAS_DESTELLO } from "@/lib/novedades";
+import { NOVEDADES, novedadPara, destelloVigente, DIAS_DESTELLO } from "@/lib/novedades";
 
 // «Esta pantalla ha cambiado» (lib/novedades.js): una vez, y solo a quien ya la usaba.
 const sesion = (negocio) => ({ negocio, rol: "caja" });
@@ -49,6 +49,15 @@ describe("la novedad de la caja", () => {
         if (c.ir) expect(["manager", "crm", "avisos", "plantilla", "ajustes"]).toContain(c.ir);
       }
     }
+  });
+
+  it("con uno de los tipos de lib/tipos no sale ni sola ni con su botón; en las de puntos, igual", () => {
+    const visto = { recorrido: true, novedad: false, destello: true };
+    for (const pantalla of ["manager", "caja"]) {
+      expect(novedadPara(visto, pantalla, true)).toEqual({ recorrido: true, novedad: true, destello: false });
+      expect(novedadPara(visto, pantalla, false)).toBe(visto);
+    }
+    expect(novedadPara(visto, "otra", true)).toBe(visto);
   });
 
   it("el destello dura tres días desde su fecha; sin fecha, aún no cuenta", () => {

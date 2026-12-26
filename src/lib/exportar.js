@@ -12,13 +12,24 @@
 
 import { ESTADOS, cadenciaTexto } from "./crm";
 import { cartillasDe, totalGuardados } from "./cartillas";
+import { conPrograma, tipoDe } from "./tipos/motor";
 
 export const SEPARADOR = ";";
 const BOM = "﻿";
 
+// Un número nuestro que puede ser negativo («-1,50»), para que la hoja lo SUME: como texto
+// que empieza por «-» llevaría el apóstrofo de abajo. Los importes, con coma y sin puntos
+// de millar.
+class Cifra {
+  constructor(texto) { this.texto = texto; }
+}
+const importe = (centimos) => (Number.isFinite(centimos) ? new Cifra(`${centimos < 0 ? "-" : ""}${Math.floor(Math.abs(centimos) / 100)},${String(Math.abs(centimos) % 100).padStart(2, "0")}`) : "");
+const entero = (n) => (Number.isFinite(n) ? new Cifra(String(n)) : "");
+
 // Comillas dobladas y, si empieza por un signo de fórmula, un apóstrofo delante
 // (Excel ejecutaría =... al abrir el fichero).
 export function celda(v) {
+  if (v instanceof Cifra) return v.texto;
   const s = v === null || v === undefined ? "" : String(v);
   const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return /[";\r\n]/.test(seguro) || seguro !== s ? `"${seguro.replace(/"/g, '""')}"` : seguro;
@@ -26,8 +37,20 @@ export function celda(v) {
 
 const fecha = (iso) => (iso || "").slice(0, 10);
 
+/** Lo que lleva cada uno en un tipo nuevo (lib/tipos): cómo va, su saldo y los usos que le quedan. */
+function columnasDePrograma(negocio, filas) {
+  return [
+    ["Cómo va", (c, p) => p.frase || ""],
+    ...(tipoDe(negocio).dinero ? [["Saldo (€)", (c, p) => importe(p.debe?.centimos)]] : []),
+    // Con más de una en alguien: en un carné de socio la unidad es estar al corriente, no algo que se
+    // gaste, y al lado de «le quedan 2 de 2» un 1 confundiría.
+    ...(filas.some(({ perfil }) => perfil.debe?.unidades > 1) ? [["Le quedan", (c, p) => p.debe?.unidades ?? 0]] : []),
+  ];
+}
+
 /** Columnas para esta tienda: con dos cartillas, una de sellos por cartilla, con su nombre. */
-function columnas(negocio) {
+function columnas(negocio, filas) {
+  const esPrograma = conPrograma(negocio);
   const esCupon = negocio.tipo === "descuento";
   const sellos = esCupon
     ? [["Cupón", (c) => ((c.premios || 0) > 0 ? "usado" : "sin usar")]]
@@ -40,8 +63,8 @@ function columnas(negocio) {
     ["Nombre", (c) => c.nombre || ""],
     ["Estado", (c, p) => ESTADOS[p.estado]?.label || p.estado],
     ["Visitas", (c, p) => p.visitas],
-    ...sellos,
-    ...(esCupon ? [] : [
+    ...(esPrograma ? columnasDePrograma(negocio, filas) : sellos),
+    ...(esCupon || esPrograma ? [] : [
       ["Premios guardados", (c) => totalGuardados(c)],
       ["Premios canjeados", (c) => c.premios || 0],
     ]),
@@ -62,7 +85,7 @@ function columnas(negocio) {
  * @returns {string} el fichero entero, BOM incluido
  */
 export function csvClientes(filas, negocio) {
-  const cols = columnas(negocio);
+  const cols = columnas(negocio, filas);
   const lineas = [
     cols.map(([titulo]) => celda(titulo)).join(SEPARADOR),
     ...filas.map(({ cliente, perfil }) => cols.map(([, saca]) => celda(saca(cliente, perfil))).join(SEPARADOR)),
@@ -84,17 +107,26 @@ export const QUE = {
  * los tickets. Una fila por movimiento, con su día. Sin nombres a propósito: para cuadrar basta el código
  * y la hora, y esta hoja se pasa al gestor o al contable.
  *
+ * Con `cuentas` (cuentasQueSalen de lib/actividad.js, los tipos nuevos) lleva además lo
+ * que se cobró y lo que cambió el saldo. Lo deshecho sale con su anulación al lado: cada
+ * columna sumada da lo mismo que la pantalla.
+ *
  * @param {{fecha:string, filas:object[], codigoDe:(serial:string)=>string, negocio:object}} datos
  */
-export function csvActividad({ fecha, filas, codigoDe, negocio, quienDe = (f) => QUIEN[f.actor] || "" }) {
-  const nombres = negocio.cartillas ? cartillasDe({}, negocio).map((k) => k.nombre) : null;
+export function csvActividad({ fecha, filas, codigoDe, negocio, quienDe = (f) => QUIEN[f.actor] || "", cuentas = [] }) {
+  // Una tienda de un tipo nuevo puede guardar aún sus cartillas de antes: aquí no pintan nada.
+  const nombres = negocio.cartillas && !conPrograma(negocio) ? cartillasDe({}, negocio).map((k) => k.nombre) : null;
+  const sale = (clave) => cuentas.some((c) => c.clave === clave);
   const cols = [
     ["Fecha", (f) => f.fecha || fecha],
     ["Hora", (f) => f.hora],
     ["Código", (f) => codigoDe(f.serial)],
-    ["Qué", (f) => QUE[f.clase] || f.tipo],
+    ["Qué", (f) => f.que || QUE[f.clase] || f.tipo],
     ...(nombres ? [["Cartilla", (f) => (f.cartilla === null ? "" : nombres[f.cartilla] || "")]] : []),
     ["Detalle", (f) => f.mensaje],
+    ...(sale("cobrado") ? [["Cobrado (€)", (f) => importe(f.cobrado)]] : []),
+    ...(sale("sumado") || sale("gastado") ? [["Cambio en su saldo (€)", (f) => importe(f.centimos)]] : []),
+    ...(sale("usos") ? [["Usos", (f) => entero(f.unidades)]] : []),
     ["Quién", (f) => quienDe(f)],
     ["Fuera de horario", (f) => (f.fueraDeHorario ? "Sí" : "")],
   ];
@@ -117,7 +149,7 @@ export function csvRegistro({ filas, codigoDe }) {
     ["Fecha", (f) => f.fecha],
     ["Hora", (f) => f.hora],
     ["Código", (f) => codigoDe(f.serial)],
-    ["Qué", (f) => QUE[f.clase] || f.clase],
+    ["Qué", (f) => f.que || QUE[f.clase] || f.clase],
     ["Detalle", (f) => f.mensaje],
     ["Quién", (f) => f.quien],
     ["Fuera de horario", (f) => (f.fueraDeHorario ? "Sí" : "")],

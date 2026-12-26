@@ -10,6 +10,8 @@ import { plataformaDe } from "@/lib/plataforma";
 import { clienteDeTarjeta, negocioDeTarjeta } from "@/lib/tarjeta";
 import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
 import { urlCaja } from "@/lib/url";
+import { conDisenoInstalado, conDisenoPedido } from "@/lib/poster/pedido";
+import { paletaDeTarjeta } from "@/app/api/poster/paleta";
 import Tarjeta from "./Tarjeta";
 import { CAPTURAR_INSTALAR, REGISTRAR_SW } from "@/app/temprano";
 import { C, paginaCentrada } from "@/app/ui";
@@ -28,6 +30,17 @@ const cargar = cache(async (serial) => {
   return { cliente, negocio };
 });
 
+// `?diseno=&paleta=`: en la web de dev, la misma tarjeta con otro de los diseños a pantalla
+// completa. Sin pedirlo, una tarjeta de muestra sale con el que se instaló. Fuera de dev no
+// hace nada (lib/poster/pedido.js). `pedido` es lo que hay que repetir en la imagen, en el pase
+// y al preguntar si ha cambiado.
+async function conDiseno(negocio, serial, searchParams) {
+  const q = new URLSearchParams(Object.entries((await searchParams) || {}).filter(([, v]) => typeof v === "string"));
+  const con = q.get("diseno") ? conDisenoPedido(negocio, q) : await conDisenoInstalado(negocio, serial);
+  const pedido = con === negocio ? "" : String(new URLSearchParams(Object.entries(con.poster).filter(([, v]) => v)));
+  return { negocio: con, pedido };
+}
+
 export async function generateMetadata({ params }) {
   const { serial } = await params;
   const { negocio } = await cargar(serial).catch(() => ({}));
@@ -44,10 +57,12 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export async function generateViewport({ params }) {
+export async function generateViewport({ params, searchParams }) {
   const { serial } = await params;
-  const { negocio } = await cargar(serial).catch(() => ({}));
-  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: negocio?.tema?.accent || C.fondo };
+  const { cliente, negocio } = await cargar(serial).catch(() => ({}));
+  // A pantalla completa la página es del color del dibujo: la barra del móvil, también.
+  const paleta = cliente && negocio && !cliente.borrado_en ? await paletaDeTarjeta(cliente, (await conDiseno(negocio, serial, searchParams)).negocio).catch(() => null) : null;
+  return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: paleta?.fondo || negocio?.tema?.accent || C.fondo };
 }
 
 // El service worker se registra ANTES de que cargue React (hace falta para
@@ -55,15 +70,15 @@ export async function generateViewport({ params }) {
 // instalar" de Chrome, que llega una sola vez.
 const temprano = REGISTRAR_SW + CAPTURAR_INSTALAR;
 
-export default async function Page({ params }) {
+export default async function Page({ params, searchParams }) {
   const { serial } = await params;
-  const { cliente, negocio } = await cargar(serial);
+  const { cliente, negocio: guardado } = await cargar(serial);
   // Tarjeta sustituida por otra (mismo iPhone, ver lib/unaTarjeta.js): a la vigente.
   if (cliente?.fusionado_en) {
     const vigente = await clienteVigente(getCliente, serial);
     if (vigente) redirect(`/p/${vigente.serial}`);
   }
-  if (!cliente || !negocio || cliente.borrado_en) {
+  if (!cliente || !guardado || cliente.borrado_en) {
     return (
       <main style={paginaCentrada}>
         <div style={{ textAlign: "center", maxWidth: 320 }}>
@@ -80,16 +95,18 @@ export default async function Page({ params }) {
 
   const proveedor = proveedorWallet();
   const claves = clavesPush();
+  const { negocio, pedido } = await conDiseno(guardado, serial, searchParams);
 
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: temprano }} />
       <Tarjeta
         serial={serial}
-        inicial={{ cliente: clienteDeTarjeta(cliente), negocio: negocioDeTarjeta(negocio) }}
+        inicial={{ cliente: clienteDeTarjeta(cliente), negocio: negocioDeTarjeta(negocio), paleta: await paletaDeTarjeta(cliente, negocio) }}
+        pedido={pedido}
         qrTexto={urlCaja(serial)}
         plataforma={plataformaDe((await headers()).get("user-agent"))}
-        appleUrl={proveedor === "apple" ? `/api/pase/${serial}` : null}
+        appleUrl={proveedor === "apple" ? `/api/pase/${serial}${pedido ? `?${pedido}` : ""}` : null}
         googleUrl={rutaGuardarGoogle(serial)}
         clavePush={claves?.publica || null}
         demo={proveedor === "demo"}

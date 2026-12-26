@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { esSlug } from "@/lib/negocios";
 import { getNegocio } from "@/lib/store";
 import { urlTap } from "@/lib/url";
@@ -10,6 +11,8 @@ import { logoAnchoDe } from "@/lib/logo";
 import { conFotoBanda } from "@/lib/propiosServidor";
 import { hojas, normalizarOpciones, nombreDeFichero, FORMATOS, DISENOS, TAMANOS, HOJAS, TEXTOS } from "@/lib/imprimibles/hojas";
 import { pdfDe, pngDe } from "@/lib/imprimibles/pdf";
+import { conPrograma } from "@/lib/tipos/motor";
+import { muestraDe } from "@/app/api/poster/muestra";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +42,29 @@ async function autorizado(request, slug) {
   return { via: "sesion", sesion };
 }
 
+// Píxeles por punto del arte, para que la tarjeta pequeña llegue a 300 ppp en cada tamaño:
+// en un A6 (y en el triángulo) mide unos 7 cm de ancho; en un A4, el doble.
+const ESCALA_ARTE = { a6: 3, a5: 4, a4: 5.5 };
+
+/**
+ * La tarjeta de ejemplo de una tienda con un tipo nuevo (lib/tipos), con el mismo dibujo que
+ * su pase. En JPEG: un PNG de este tamaño pesa megas, y va dentro del SVG (dos veces, en la
+ * hoja de dos A6). Las letras de los dibujos (600 KB) se cargan solo si hacen falta.
+ */
+async function arteDe(negocio, { formato, tamano }) {
+  const [{ posterDe }, { svgArte }, { ANCHO, ALTO }] = await Promise.all([
+    import("@/lib/poster/render"), import("@/lib/poster/dibujar"), import("@/lib/poster/medidas"),
+  ]);
+  const poster = posterDe(muestraDe(negocio), negocio);
+  const escala = formato === "triangulo" ? ESCALA_ARTE.a6 : ESCALA_ARTE[tamano];
+  const jpeg = await sharp(Buffer.from(svgArte(poster)), { density: 72 * escala, limitInputPixels: false })
+    .resize(Math.round(ANCHO * escala), Math.round(ALTO * escala), { fit: "fill" })
+    .flatten({ background: poster.paleta.fondo })
+    .jpeg({ quality: 92, chromaSubsampling: "4:4:4" })
+    .toBuffer();
+  return { href: `data:image/jpeg;base64,${jpeg.toString("base64")}` };
+}
+
 export async function GET(request) {
   const p = new URL(request.url).searchParams;
   const slug = p.get("b");
@@ -59,14 +85,16 @@ export async function GET(request) {
     if (!leido) return jsonError("Ese negocio no existe", 404);
     const negocio = await conFotoBanda(leido);
     const [logo, logoAncho] = await Promise.all([bufferDeLogo(negocio.tema), bufferDeLogoAncho(negocio.tema)]);
-    const recursos = {
-      logoImagen: logo ? { href: `data:image/png;base64,${logo.toString("base64")}` } : null,
-      logoAncho: logoAncho ? { href: `data:image/png;base64,${logoAncho.toString("base64")}`, ancho: logoAnchoDe(negocio.tema).ancho } : null,
-    };
     const opciones = normalizarOpciones({
       formato: p.get("formato"), diseno: p.get("diseno"), tamano: p.get("tamano"), hoja: p.get("hoja"),
       nfc: p.get("nfc"), titulo: p.get("titulo") ?? undefined, texto: p.get("texto") ?? undefined,
-    });
+    }, negocio);
+    const recursos = {
+      logoImagen: logo ? { href: `data:image/png;base64,${logo.toString("base64")}` } : null,
+      logoAncho: logoAncho ? { href: `data:image/png;base64,${logoAncho.toString("base64")}`, ancho: logoAnchoDe(negocio.tema).ancho } : null,
+      // «QR grande» no lleva la tarjeta: ahí no se dibuja.
+      ...(conPrograma(negocio) && opciones.diseno !== "grande" ? { arte: await arteDe(negocio, opciones) } : {}),
+    };
     const paginas = hojas(opciones, { negocio, url: urlTap(slug), recursos });
     const nombre = nombreDeFichero(slug, opciones);
 

@@ -7,6 +7,9 @@
 //
 // Estilos:  negocio "sellos"     -> storeCard (tarjeta de fidelización)
 //           negocio "descuento"  -> coupon    (queda "anulado" al usarse)
+//           los demás tipos      -> posterGeneric (a pantalla completa, iOS 27) Y
+//           (lib/tipos)             storeCard en el mismo pase: el iPhone que no
+//                                   conoce el póster usa la de siempre
 //
 // Los campos con `changeMessage` son los que generan la notificación en la
 // pantalla de bloqueo cuando cambian (p.ej. "Tienes 5 de 8 sellos").
@@ -18,6 +21,7 @@ import { colorDelPase } from "./dibujo";
 import { promoDe, tiene } from "../planes";
 import { logoAnchoDe } from "../logo";
 import { regaloVisible, recienEmpezada, textoRegalo } from "../regalo";
+import { tipoDe, camposDePrograma, fraseDePrograma, contexto } from "../tipos/motor";
 
 const MAX_UBICACIONES = 10; // límite de Apple
 
@@ -140,13 +144,140 @@ export function ubicacionesApple(negocio) {
     }));
 }
 
+// ----------------------------------------------------------------------------
+// LOS TIPOS NUEVOS (cashback, saldo, niveles…, lib/tipos)
+// Los textos los da el tipo; aquí solo se colocan, una vez por estilo: el póster de
+// iOS 27 y la storeCard de respaldo.
+//
+// QUÉ SUENA. iOS avisa cuando CAMBIA el valor de un campo que YA ESTABA (misma clave) y el
+// pase nuevo trae su `changeMessage`. Si cambian dos a la vez, no se sabe cuál sale. Así que
+// hay dos que pueden sonar, están SIEMPRE los dos, con la misma clave en los dos estilos, y
+// cada cosa que pasa mueve uno solo:
+//   · El del tipo («Tu saldo ahora es 12,85 €»): con lo que hace la caja. Aquí un mensaje NO
+//     lo tapa, al revés que en la cartilla de puntos: en una tarjeta con dinero, el aviso de
+//     cada pago es lo que le dice al cliente que alguien está gastando de la suya.
+//   · `aviso`, el pie: sin mensaje dice para qué sirve la tarjeta, callado; con uno, el
+//     PARA TI o, si no hay, la PROMO, y suena.
+// Cuando el cliente viene, su PARA TI se borra (registrarVisita) y el pie cambia a la vez que
+// el saldo. Si vuelve a lo de siempre no suena, porque eso va sin `changeMessage`. Si debajo
+// había una promo sonarían los dos: por eso, si lo último que le ha pasado a la tarjeta es
+// una visita, la promo va callada. Al lanzarla, `actualizado` se mueve en todas las tarjetas
+// (tocarClientesDeNegocio) y suena.
+// Y hay cosas que cambian solas: la racha se rompe el lunes, el saldo caduca. El iPhone no se
+// entera hasta que baja el pase por OTRA cosa, casi siempre la promo que iba a traer de vuelta
+// justo a ese cliente: sonaría «Empieza otra racha» en su lugar. Eso va callado (cambioSolo).
+// ----------------------------------------------------------------------------
+const MISMO_MOMENTO = 60_000;
+const acabaDeVenir = (c) => Math.abs(Date.parse(c.actualizado) - Date.parse(c.ultima_visita)) < MISMO_MOMENTO;
+
+/** «Cómo funciona» de un tipo nuevo: lo que la tienda escribió para ESE tipo o, si no, la frase que sale de su config. */
+export const comoFunciona = (negocio) => (negocio.tema?.atrasDe === negocio.tipo && negocio.tema.atras) || fraseDePrograma(negocio);
+
+/** ¿Dice ese campo algo distinto que la última vez que vino, sin que la caja haya tocado nada? */
+function cambioSolo(cliente, negocio, campo) {
+  const ultima = Math.max(Date.parse(cliente.ultima_visita) || 0, Date.parse(cliente.creado) || 0);
+  if (!ultima) return false; // la muestra de la vista previa
+  const entonces = camposDePrograma(cliente, negocio, contexto(negocio, ultima)).principales.find((f) => f.key === campo.key);
+  return entonces?.value !== campo.value;
+}
+
+/** El pie de la tarjeta: el mensaje para el cliente o, sin él, lo que dice su tipo. */
+function campoAviso(cliente, pie, { paraTi, promo }) {
+  if (paraTi) return { key: "aviso", label: "PARA TI", value: paraTi, changeMessage: "%@" };
+  if (promo) return { key: "aviso", label: "PROMO", value: promo, ...(acabaDeVenir(cliente) ? {} : { changeMessage: "%@" }) };
+  return { key: "aviso", ...pie };
+}
+
+/** Lo que dice la tarjeta de un tipo nuevo, sin colocar todavía en ningún estilo. */
+function partesDeTipo(cliente, negocio, { soloCuentas = false, pin = null } = {}) {
+  // Anulada: una sola frase, en la clave que está siempre para que suene al llegar.
+  if (cliente.borrado_en || cliente.fusionado_en) {
+    const anulada = cliente.borrado_en
+      ? { aviso: { label: "TARJETA BORRADA", value: "Tus datos se han borrado" }, como: { label: "Puedes quitarla", value: `Borramos esta tarjeta de ${negocio.nombre} y sus datos, como pediste. Ya puedes quitarla del Wallet.` } }
+      : { aviso: { label: "TARJETA ANTIGUA", value: "Usa la nueva que añadiste" }, como: { label: "Puedes borrarla", value: "Todo lo que tenías aquí está en la tarjeta nueva que añadiste. No pierdes nada al borrarla." } };
+    return { cabecera: [], principales: [], suena: null, aviso: { key: "aviso", ...anulada.aviso, changeMessage: "%@" }, reverso: [{ key: "como", ...anulada.como }] };
+  }
+  const { cabecera, principales, pie, reverso = [] } = camposDePrograma(cliente, negocio);
+  // Uno solo puede sonar. Si el tipo marca dos, vale el primero.
+  const callado = ({ changeMessage, ...f }) => { void changeMessage; return f; };
+  const elDelTipo = principales.find((f) => f.changeMessage) || principales[0];
+  const sonoro = cambioSolo(cliente, negocio, elDelTipo) ? callado(elDelTipo) : elDelTipo;
+  const quierePromos = !cliente.promos_no;
+  const mensajes = { paraTi: quierePromos ? cliente.mensaje || null : null, promo: quierePromos ? promoDe(negocio) : null };
+  return {
+    cabecera: cabecera ? [{ key: "cabecera", ...cabecera }] : [],
+    principales: principales.map((f) => (f === elDelTipo ? sonoro : callado(f))),
+    suena: sonoro,
+    aviso: campoAviso(cliente, pie, soloCuentas ? {} : mensajes),
+    reverso: [
+      // Enteros aquí: en la cara un mensaje largo se corta.
+      ...(mensajes.paraTi ? [{ key: "parati", label: "Para ti", value: mensajes.paraTi }] : []),
+      ...(mensajes.promo ? [{ key: "promo", label: "Promo", value: mensajes.promo }] : []),
+      // El que la caja pide para un pago grande (lib/pinTarjeta.js). Arriba: se busca con prisa.
+      ...(pin ? [{ key: "pin", label: "PIN de tu tarjeta", value: String(pin) }] : []),
+      ...reverso,
+      { key: "como", label: "Cómo funciona", value: comoFunciona(negocio) },
+      ...enlacesDeContacto(negocio.contacto).map((e) => ({
+        key: `contacto-${e.id}`, label: e.etiqueta, value: e.texto, attributedValue: `<a href="${e.uri}">${e.texto}</a>`,
+      })),
+      { key: "codigo", label: "Tu código", value: codigoDe(cliente) },
+    ],
+  };
+}
+
+/**
+ * La storeCard de un tipo nuevo. Con banda, iOS junta secundarios y auxiliares en UNA fila:
+ * caben dos, el que suena y el aviso. Si el tipo tiene otro dato principal va lo primero del
+ * reverso; la cifra grande ya la dibuja la banda.
+ */
+function camposDeRespaldo(cliente, negocio, opciones) {
+  const { cabecera, principales, suena, aviso, reverso } = partesDeTipo(cliente, negocio, opciones);
+  const otros = principales.filter((f) => f.key !== suena?.key).map((f) => ({ ...f, label: enFrase(f.label) }));
+  return {
+    headerFields: cabecera, primaryFields: [],
+    secondaryFields: suena ? [suena] : [], auxiliaryFields: [aviso],
+    backFields: [...otros, ...reverso],
+  };
+}
+
+/**
+ * Los campos del póster de iOS 27 (docs de medidas en lib/poster/medidas.js): uno en la
+ * cabecera, los principales (dos como mucho) y UN pie. Un segundo pie no se ve.
+ * @returns {{headerFields:object[], primaryFields:object[], footerFields:object[], backFields:object[]}}
+ */
+export function camposDelPoster(cliente, negocio, opciones = {}) {
+  const { cabecera, principales, aviso, reverso } = partesDeTipo(cliente, negocio, opciones);
+  return { headerFields: cabecera, primaryFields: principales.slice(0, 2), footerFields: [aviso], backFields: reverso };
+}
+
+const enFrase = (s) => { const t = String(s || "").toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+const TELEFONO = /^tel:\+?\d{3,15}$/;
+/** La web en limpio (sin letras raras: passkit tira el pase entero por una dirección que no entiende), o null. */
+const webLimpia = (uri) => { try { const u = new URL(uri); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+/**
+ * Los dos botones que iOS 27 pone bajo la tarjeta, con lo que la tienda ya tiene escrito en
+ * su contacto. El icono y el texto son de Apple, según `type`. Se comprueban aquí porque una
+ * dirección mala no falla al instalar: hace que el iPhone rechace las actualizaciones. No
+ * hay mapa: `place` pide un identificador de Apple Maps que la tienda no tiene.
+ */
+export function accionesDestacadas(negocio) {
+  const uri = Object.fromEntries(enlacesDeContacto(negocio.contacto).map((e) => [e.id, e.uri]));
+  const web = webLimpia(uri.web);
+  return [
+    ...(TELEFONO.test(uri.telefono || "") ? [{ identifier: "llamar", type: "call", url: uri.telefono }] : []),
+    ...(web ? [{ identifier: "web", type: "shop", url: web }] : []),
+  ];
+}
+
 /**
  * Campos del pase (cara y reverso) para un cliente. Exportado aparte de
  * `construirPassJson` para que la VISTA PREVIA del manager pinte exactamente lo
  * mismo que acaba dentro del .pkpass, sin poder desviarse.
  * @returns {{headerFields:object[], primaryFields:object[], secondaryFields:object[], auxiliaryFields:object[], backFields:object[]}}
  */
-export function camposDelPase(cliente, negocio, { soloCuentas = false } = {}) {
+export function camposDelPase(cliente, negocio, { soloCuentas = false, pin = null } = {}) {
+  if (tipoDe(negocio)) return camposDeRespaldo(cliente, negocio, { soloCuentas, pin });
   // El cliente pidió borrarla (docs/RGPD.md, 3.3): sin datos y anulada. Es lo
   // que su iPhone baja tras el aviso, antes de que la fila desaparezca.
   if (cliente.borrado_en) {
@@ -256,6 +387,12 @@ export function camposDelPase(cliente, negocio, { soloCuentas = false } = {}) {
   return { ...campos, secondaryFields, auxiliaryFields, backFields };
 }
 
+/**
+ * ¿Lleva PIN la tarjeta de esta tienda? Solo si guarda dinero que el cliente ha PAGADO: el
+ * cashback es un regalo, y pedir un número para gastarlo sobra (lib/pinTarjeta.js).
+ */
+export const llevaPin = (negocio) => { const t = tipoDe(negocio); return Boolean(t?.prepago && t.dinero) && negocio.programa?.pin !== 0; };
+
 /** Clave corta del cliente ("K7M"). Los pases antiguos caen a los 3 primeros del serial. */
 const codigoDe = (cliente) => cliente.codigo || String(cliente.serial || "").slice(0, 3).toUpperCase();
 
@@ -267,15 +404,35 @@ const codigoDe = (cliente) => cliente.codigo || String(cliente.serial || "").sli
  *   que toca el cliente en el reverso (urlWeb, www.fiddle.es en producción).
  *   `enlaceDatos`: su página "Tu tarjeta y tus datos" con la llave (lib/gestion.js,
  *   solo servidor: aquí no se puede, este módulo también corre en el navegador)
+ *   `colores` y `pin`: solo en los tipos nuevos, y por lo mismo llegan de firmar.js. Los
+ *   colores son los de la paleta del diseño ({fondo, tinta, suave}); el PIN, el de la tarjeta
  * @returns {object} pass.json
  */
-export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl, web = appUrl, enlaceDatos = null }) {
+export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl, web = appUrl, enlaceDatos = null, colores = null, pin = null }) {
   if (!cliente?.auth_token || cliente.auth_token.length < 16) {
     throw new Error("El cliente no tiene authenticationToken válido (mín. 16 caracteres)");
   }
   const t = negocio.tema;
   const esCupon = negocio.tipo === "descuento";
-  const { backFields, ...cara } = camposDelPase(cliente, negocio);
+  const tipo = tipoDe(negocio);
+  const anulada = Boolean(cliente.fusionado_en || cliente.borrado_en);
+  const hex = (c, porDefecto) => hexARgb(/^#[0-9a-f]{6}$/i.test(String(c || "")) ? c : porDefecto);
+  // Al final del reverso: su página para dejar las promos, descargar sus datos o
+  // borrar la tarjeta (con su llave tras el #: no viaja al servidor ni a los
+  // logs), y el aviso de privacidad. iOS abre el enlace del attributedValue.
+  const conPieLegal = ({ backFields, ...cara }) => ({
+    ...cara,
+    backFields: [
+      ...backFields,
+      ...(cliente.borrado_en ? [] : [{
+        key: "datos",
+        label: "Tu tarjeta y tus datos",
+        value: "Promos, descargar o borrar",
+        attributedValue: `<a href="${enlaceDatos || `${web}/p/${cliente.serial}/datos`}">Promos, descargar o borrar</a>`,
+      }]),
+      { key: "privacidad", label: "Privacidad", value: `${web}/privacidad?b=${negocio.slug}` },
+    ],
+  });
 
   const pase = {
     formatVersion: 1,
@@ -283,17 +440,18 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
     teamIdentifier: teamId,
     serialNumber: cliente.serial,
     organizationName: negocio.nombre,
-    description: esCupon ? `Cupón de ${negocio.nombre}` : `Tarjeta de fidelización de ${negocio.nombre}`,
+    description: tipo ? `${tipo.nombre} de ${negocio.nombre}` : esCupon ? `Cupón de ${negocio.nombre}` : `Tarjeta de fidelización de ${negocio.nombre}`,
     // Con logo ancho no va el nombre al lado: el logo ya lo dice (lib/logo.js).
     ...(logoAnchoDe(t) ? {} : { logoText: negocio.nombre }),
-    backgroundColor: hexARgb(t.cardBg),
-    foregroundColor: hexARgb(t.ink),
-    labelColor: hexARgb(colorDelPase(t)),
+    backgroundColor: hex(colores?.fondo, t.cardBg),
+    foregroundColor: hex(colores?.tinta, t.ink),
+    labelColor: hex(colores?.suave, colorDelPase(t)),
     // Actualizaciones: el iPhone se registra aquí y pide el pase nuevo tras cada aviso.
     webServiceURL: `${appUrl}/api/wallet`,
     authenticationToken: cliente.auth_token,
-    // Dificulta pasarse el pase por AirDrop/Mensajes (anti-fraude básico).
-    sharingProhibited: true,
+    // Dificulta pasarse el pase por AirDrop/Mensajes (anti-fraude básico). Menos una tarjeta
+    // regalo: esa se compra para dársela a otro.
+    ...(tipo?.suelta ? {} : { sharingProhibited: true }),
     barcodes: [
       {
         format: "PKBarcodeFormatQR",
@@ -303,30 +461,21 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
         altText: codigoDe(cliente),
       },
     ],
-    // Al final del reverso: su página para dejar las promos, descargar sus datos o
-    // borrar la tarjeta (con su llave tras el #: no viaja al servidor ni a los
-    // logs), y el aviso de privacidad. iOS abre el enlace del attributedValue.
-    [esCupon ? "coupon" : "storeCard"]: {
-      ...cara,
-      backFields: [
-        ...backFields,
-        ...(cliente.borrado_en ? [] : [{
-          key: "datos",
-          label: "Tu tarjeta y tus datos",
-          value: "Promos, descargar o borrar",
-          attributedValue: `<a href="${enlaceDatos || `${web}/p/${cliente.serial}/datos`}">Promos, descargar o borrar</a>`,
-        }]),
-        { key: "privacidad", label: "Privacidad", value: `${web}/privacidad?b=${negocio.slug}` },
-      ],
-    },
+    [esCupon ? "coupon" : "storeCard"]: conPieLegal(camposDelPase(cliente, negocio, { pin })),
   };
+  if (tipo) {
+    pase.posterGeneric = conPieLegal(camposDelPoster(cliente, negocio, { pin }));
+    const acciones = anulada ? [] : accionesDestacadas(negocio);
+    if (acciones.length) pase.featuredActions = acciones;
+  }
 
   const ubicaciones = ubicacionesApple(negocio);
   if (ubicaciones.length) pase.locations = ubicaciones;
   // Anulado: iOS lo aparta a "pases caducados". Una tarjeta fusionada en otra
   // también, para que no queden dos vivas de la misma tienda.
-  // Y una que se pidió borrar.
-  if ((esCupon && cuponUsado(cliente)) || cliente.fusionado_en || cliente.borrado_en) pase.voided = true;
+  // Y una que se pidió borrar. Una tarjeta regalo gastada o un saldo a cero, no: se recargan
+  // y el cliente quiere ver que ya no queda nada.
+  if ((esCupon && cuponUsado(cliente)) || anulada) pase.voided = true;
 
   return pase;
 }

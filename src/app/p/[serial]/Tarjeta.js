@@ -1,14 +1,16 @@
 "use client";
 
 import QrImagen from "@/app/QrImagen";
-import Icono from "@/app/Icono";
 import CaraDelPase from "@/app/CaraDelPase";
 import { useConFotoBanda } from "@/app/fotoBanda";
 import { colorDelPase, esColorClaro } from "@/lib/apple/dibujo";
 import { estadoDe } from "@/lib/resumen";
 import { conAbierto } from "@/lib/planes";
+import { conPrograma } from "@/lib/tipos/motor";
 import { useTarjetaEnVivo } from "./telefono";
 import Acciones from "./Acciones";
+import Novedad from "./Novedad";
+import TarjetaPoster from "./TarjetaPoster";
 
 // ============================================================================
 // LA TARJETA WEB
@@ -24,8 +26,15 @@ import Acciones from "./Acciones";
 
 const TITULOS = { sello: "Punto añadido", completa: "Cartilla completa", canje: "Premio canjeado", guardado: "Premio guardado" };
 
-export default function Tarjeta({ serial, inicial, qrTexto, plataforma, appleUrl, googleUrl, clavePush, demo }) {
-  const { datos, novedad, cerrarNovedad } = useTarjetaEnVivo(serial, inicial);
+/** La de puntos (o cupón) y la de pantalla completa de los tipos de lib/tipos: cada tienda, la suya. */
+export default function Tarjeta({ serial, inicial, pedido = "", ...resto }) {
+  const vivo = useTarjetaEnVivo(serial, inicial, pedido);
+  const Cara = conPrograma(vivo.datos.negocio) ? TarjetaPoster : TarjetaDePuntos;
+  return <Cara serial={serial} vivo={vivo} pedido={pedido} {...resto} />;
+}
+
+function TarjetaDePuntos({ serial, vivo, qrTexto, plataforma, appleUrl, googleUrl, clavePush, demo }) {
+  const { datos, novedad, cerrarNovedad } = vivo;
   const { cliente, negocio } = datos;
   const t = negocio.tema;
   const e = estadoDe(cliente, negocio);
@@ -40,17 +49,8 @@ export default function Tarjeta({ serial, inicial, qrTexto, plataforma, appleUrl
       <style>{css}</style>
 
       {novedad && (
-        <div role="status" className="novedad" key={novedad.id} style={{ background: aviso, color: esColorClaro(aviso) ? "#1b1e23" : "#fff" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <strong style={{ display: "block", fontSize: 15 }}>
-              {e.esCupon && novedad.tipo === "canje" ? "Cupón usado" : TITULOS[novedad.tipo] || negocio.nombre}
-            </strong>
-            <span style={{ fontSize: 14, opacity: 0.92 }}>{novedad.cuerpo}</span>
-          </div>
-          <button type="button" onClick={cerrarNovedad} aria-label="Cerrar" style={cerrar}>
-            <Icono nombre="cerrar" tam={18} />
-          </button>
-        </div>
+        <Novedad key={novedad.id} fondo={aviso} tinta={esColorClaro(aviso) ? "#1b1e23" : "#fff"} onCerrar={cerrarNovedad}
+          titulo={e.esCupon && novedad.tipo === "canje" ? "Cupón usado" : TITULOS[novedad.tipo] || negocio.nombre} texto={novedad.cuerpo} />
       )}
 
       <div style={{ width: "100%", maxWidth: 400 }}>
@@ -114,28 +114,11 @@ const codigo = {
   fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
 };
 
-const cerrar = {
-  border: 0,
-  background: "rgba(255,255,255,.18)",
-  color: "inherit",
-  width: 32,
-  height: 32,
-  borderRadius: 16,
-  display: "grid",
-  placeItems: "center",
-  cursor: "pointer",
-  flexShrink: 0,
-};
-
 const css = `
 .banda.nueva{animation:banda .7s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes banda{0%{transform:scale(.96);filter:brightness(1.25)}100%{transform:none;filter:none}}
-.novedad{position:fixed;z-index:10;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;margin:0 auto;max-width:420px;
-  display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:16px;color:#fff;
-  box-shadow:0 12px 30px -8px rgba(0,0,0,.45);animation:baja .35s ease-out}
-@keyframes baja{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}
 .sello-usado{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-12deg);
   padding:6px 22px;border:3px solid currentColor;border-radius:10px;font-size:28px;font-weight:800;
   letter-spacing:4px;text-transform:uppercase;opacity:.55;pointer-events:none}
-@media (prefers-reduced-motion: reduce){.banda.nueva,.novedad{animation:none}}
+@media (prefers-reduced-motion: reduce){.banda.nueva{animation:none}}
 `;

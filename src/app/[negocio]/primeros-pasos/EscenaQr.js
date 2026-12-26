@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import CaraDelPase from "@/app/CaraDelPase";
 import Icono from "@/app/Icono";
+import { conPrograma } from "@/lib/tipos/motor";
 import { clienteDeEjemplo } from "./tienda";
+
+// Los tipos de tarjeta nuevos no son una cartilla de puntos: llevan su propia cara.
+const CaraDeLaTienda = dynamic(() => import("../manager/VistaPrograma").then((m) => m.CaraDeLaTienda));
 
 // ============================================================================
 // LA ESCENA DEL QR: el cartel del mostrador y un móvil que lo escanea
@@ -91,7 +96,9 @@ function Movil({ n, qr }) {
       <div className="pp-qr-pantalla">
         <div className="pp-qr-sale">
           <div className="pp-qr-tarjeta">
-            <CaraDelPase cliente={cliente} negocio={n} estado={null} qr={{ src: qr.src, codigo: cliente.codigo }} />
+            {conPrograma(n)
+              ? <CaraDeLaTienda negocio={n} qr={qr.src} />
+              : <CaraDelPase cliente={cliente} negocio={n} estado={null} qr={{ src: qr.src, codigo: cliente.codigo }} />}
           </div>
         </div>
         <div className="pp-qr-camara"><i className="a" /><i className="b" /><i className="c" /><i className="d" /></div>

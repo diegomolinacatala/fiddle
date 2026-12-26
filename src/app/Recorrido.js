@@ -18,28 +18,35 @@ import { C, botonSecundario } from "@/app/ui";
 // El botón (?) de la cabecera (<BotonAyuda>) lo vuelve a lanzar.
 //
 // Añadir un paso = una entrada en RECORRIDOS + el `data-recorrido` en la pantalla.
+// `textoPrograma`: lo que dice ese paso en una tienda con uno de los tipos de lib/tipos,
+// que no tiene puntos ni premios que editar. Sin él, el mismo texto para todas.
 // ============================================================================
 
 export const RECORRIDOS = {
   manager: [
-    { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar» cambias sus premios, cómo se cuentan los puntos, los colores y el logo. Al guardar, cambia en todos los teléfonos." },
+    { ancla: "cartilla", titulo: "Tu tarjeta", texto: "Con «Editar» cambias sus premios, cómo se cuentan los puntos, los colores y el logo. Al guardar, cambia en todos los teléfonos.",
+      textoPrograma: "Con «Editar» cambias cómo funciona, sus colores y su logo. Al guardar, cambia en todos los teléfonos." },
     { ancla: "botones-caja", titulo: "Lo que puede hacer la caja", texto: "Lo que ve quien atiende al escanear una tarjeta. En «Editar vista de caja» eliges sus botones y lo pruebas antes de guardar." },
     { ancla: "ubicacion", titulo: "Dónde está la tienda", texto: "«Elegir en el mapa» y pon el punto en tu puerta. Cuando un cliente pase cerca, el iPhone le saca la tarjeta en la pantalla de bloqueo." },
     { ancla: "vista-previa", titulo: "Así la ve el cliente", texto: "Así queda la tarjeta en Apple y Google. Para ver una tarjeta concreta, busca su código en Clientes y abre «Ver tarjeta» en su ficha." },
     { ancla: "horario", titulo: "Cuándo abres", texto: "Tu horario y los festivos. Los avisos a una hora se eligen dentro de él, y la tarjeta web dice si estás abierto." },
     { ancla: "tag", titulo: "El tag y el QR del mostrador", texto: "Quien lo toque o lo escanee se lleva su tarjeta. Graba el tag desde aquí o imprime el QR." },
     { ancla: "pedir-nombre", titulo: "¿Pedir el nombre?", texto: "Apagado, el cliente va directo a la Wallet. Encendido, escribe su nombre antes: un paso más, pero la caja sabe quién es." },
-    { ancla: "pestana-clientes", titulo: "Tus clientes", texto: "Quién viene, quién ha dejado de venir y a quién le falta un punto." },
+    { ancla: "pestana-clientes", titulo: "Tus clientes", texto: "Quién viene, quién ha dejado de venir y a quién le falta un punto.",
+      textoPrograma: "Quién viene, quién ha dejado de venir y qué lleva cada uno en su tarjeta." },
     { ancla: "pestana-avisos", titulo: "Avisos", texto: "Promos para todos y mensajes a un grupo, ahora o a la hora que elijas de hoy o de mañana." },
-    { ancla: "pestana-plantilla", titulo: "Tu plantilla", texto: "Quién atiende la caja. Cada uno elige su nombre en su móvil y aquí ves los puntos, el ritmo y las correcciones de cada persona." },
+    { ancla: "pestana-plantilla", titulo: "Tu plantilla", texto: "Quién atiende la caja. Cada uno elige su nombre en su móvil y aquí ves los puntos, el ritmo y las correcciones de cada persona.",
+      textoPrograma: "Quién atiende la caja. Cada uno elige su nombre en su móvil y aquí ves lo que ha hecho, el ritmo y las correcciones de cada persona." },
     { ancla: "pestana-ajustes", titulo: "Ajustes", texto: "La contraseña de la caja (si se va alguien, cámbiala aquí) y cómo abrir la caja en otro móvil." },
     { ancla: "ayuda", titulo: "¿Otra vez?", texto: "Este botón vuelve a enseñar el recorrido cuando quieras." },
   ],
   caja: [
-    { ancla: "escanear", titulo: "Escanea la tarjeta", texto: "El cliente enseña su tarjeta en el móvil y apuntas al QR. Se abre su ficha con los botones para sumar puntos." },
+    { ancla: "escanear", titulo: "Escanea la tarjeta", texto: "El cliente enseña su tarjeta en el móvil y apuntas al QR. Se abre su ficha con los botones para sumar puntos.",
+      textoPrograma: "El cliente enseña su tarjeta en el móvil y apuntas al QR. Se abre su ficha con lo que lleva y los botones." },
     { ancla: "codigo", titulo: "Si el QR no se lee", texto: "Debajo del QR hay un código de 3 letras. Escríbelo aquí y toca «Abrir»: es la misma ficha." },
     { ancla: "ajustes-rapidos", titulo: "Ajustes de este móvil", texto: "«Volver solo» devuelve la ficha al escáner a los 30 segundos sin tocarla, para que nadie sume al cliente anterior. Y el modo oscuro." },
-    { ancla: "hoy", titulo: "Lo tuyo de hoy", texto: "Los puntos, clientes y premios que llevas hoy. Solo lo tuyo: cada punto se apunta a quien atiende." },
+    { ancla: "hoy", titulo: "Lo tuyo de hoy", texto: "Los puntos, clientes y premios que llevas hoy. Solo lo tuyo: cada punto se apunta a quien atiende.",
+      textoPrograma: "Lo que llevas hecho hoy. Solo lo tuyo: cada operación se apunta a quien atiende." },
     { ancla: "cambiar-quien", titulo: "El relevo", texto: "Si coges el móvil de otra persona, toca «Cambiar» y elige tu nombre. Se pregunta solo una vez al día en cada móvil." },
   ],
 };
@@ -69,10 +76,11 @@ export function BotonAyuda({ style }) {
 const cerradosAqui = new Set();
 
 /**
- * @param {{recorrido: keyof typeof RECORRIDOS, accent?: string, visto?: boolean}} props
+ * @param {{recorrido: keyof typeof RECORRIDOS, accent?: string, visto?: boolean, programa?: boolean}} props
  *   `visto`: si la página ya lo sabe (lib/tutorial.js, en el servidor), no se pregunta.
+ *   `programa`: ¿lleva la tienda uno de los tipos de lib/tipos? (conPrograma)
  */
-export default function Recorrido({ recorrido, accent = C.texto, visto }) {
+export default function Recorrido({ recorrido, accent = C.texto, visto, programa = false }) {
   const pasos = RECORRIDOS[recorrido];
   const [abierto, setAbierto] = useState(false);
   const [i, setI] = useState(0);
@@ -182,7 +190,7 @@ export default function Recorrido({ recorrido, accent = C.texto, visto }) {
       >
         <div style={{ fontSize: 12, color: C.tenue, fontWeight: 600 }}>{n} de {visibles.length}</div>
         <h2 id="recorrido-titulo" style={{ fontSize: 16, fontWeight: 650, margin: "4px 0 6px" }}>{paso.titulo}</h2>
-        <p style={{ fontSize: 14, color: C.suave, lineHeight: 1.5, margin: 0 }}>{paso.texto}</p>
+        <p style={{ fontSize: 14, color: C.suave, lineHeight: 1.5, margin: 0 }}>{(programa && paso.textoPrograma) || paso.texto}</p>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 14 }}>
           {!ultimo && <button type="button" onClick={cerrar} style={saltar}>Saltar</button>}
           <div style={{ flex: 1 }} />

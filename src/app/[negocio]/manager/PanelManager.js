@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { avanceDe } from "@/lib/primerosPasos";
 import { NumeroVisto } from "@/app/useVisto";
@@ -22,7 +23,13 @@ import { useGestion } from "../MarcoGestion";
 import Icono from "@/app/Icono";
 import Info from "@/app/Info";
 import { conAbierto, tiene } from "@/lib/planes";
+import { conPrograma, daPremios, tipoDe } from "@/lib/tipos/motor";
 import { C, panel, h2, botonPrimario, botonSecundario, legible, RADIO } from "@/app/ui";
+
+// Los tipos de tarjeta nuevos (lib/tipos) tienen su vista previa y su editor. Aparte: una tienda
+// de puntos no se los baja.
+const VistaConEjemplos = dynamic(() => import("./VistaConEjemplos"));
+const EditorPrograma = dynamic(() => import("./EditorPrograma"));
 
 // La pestaña TIENDA: cómo es la tarjeta (cartillas y premios), qué botones
 // tiene la caja, cuándo abre y dónde está la tienda, y el tag/QR del mostrador.
@@ -156,6 +163,8 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   const accent = n.tema.accent;
   // `tapUrl` llega del servidor (urlTap en lib/url.js): www.fiddle.es, salvo las
   // tiendas con el QR ya impreso con la dirección de antes.
+  const esPrograma = conPrograma(n);
+  const Editor = esPrograma ? EditorPrograma : EditorTarjeta;
   const mapaCambiado = JSON.stringify(ubicacion) !== JSON.stringify(guardada);
 
   return (
@@ -169,7 +178,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
         {hoy && (
           <Link href={`/${negocio}/crm#actividad`} style={hoyFila} data-uso="Tienda: hoy">
             <strong style={{ fontWeight: 650 }}>Hoy</strong>
-            {[["visitas", "visita", "visitas"], ["altas", "alta", "altas"], ["premios", "premio", "premios"]].map(([clave, uno, varios]) => (
+            {[["visitas", "visita", "visitas"], ["altas", "alta", "altas"], ...(!esPrograma ? [["premios", "premio", "premios"]] : daPremios(n) ? [["premios", "canje", "canjes"]] : [])].map(([clave, uno, varios]) => (
               <span key={clave} style={{ color: C.suave, whiteSpace: "nowrap" }}>
                 <strong style={{ fontSize: 18, fontWeight: 650, color: C.texto }}><NumeroVisto id={`${negocio}:hoy:${clave}`} valor={hoy[clave]} /></strong> {hoy[clave] === 1 ? uno : varios}
               </span>
@@ -190,7 +199,9 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
                 <Icono nombre="editar" tam={15} /> Editar
               </button>
             </div>
-            <PaseVista negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />
+            {esPrograma
+              ? <VistaConEjemplos negocio={n} origin={origin} estado={estadoVista} />
+              : <PaseVista negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />}
           </section>
 
           {/* ------------------------------------------------ la tienda */}
@@ -272,7 +283,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
         </div>
 
         {editando && (
-          <EditorTarjeta
+          <Editor
             inicial={n}
             slug={negocio}
             origin={origin}
@@ -293,13 +304,15 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
         {msg && <div role="status" style={toast}>{msg}</div>}
         {/* Una tienda con primeros pasos ya ha tenido su presentación: los globos no salen
             solos encima (el (?) de la cabecera los sigue abriendo). */}
-        <Recorrido recorrido="manager" accent={accent} visto={recorridoVisto || Boolean(n.primerosPasos)} />
+        <Recorrido recorrido="manager" accent={accent} visto={recorridoVisto || Boolean(n.primerosPasos)} programa={esPrograma} />
     </>
   );
 }
 
 /** "Suma y quita puntos · da o guarda premios": lo que hace la caja, en una línea. */
 function resumenCaja(n) {
+  // En los tipos nuevos los botones los pone el tipo: no hay nada que encender.
+  if (conPrograma(n)) return tipoDe(n).nombre;
   const caja = normalizarCaja(n.caja);
   const a = n.acciones || [];
   const partes = n.tipo === "descuento"

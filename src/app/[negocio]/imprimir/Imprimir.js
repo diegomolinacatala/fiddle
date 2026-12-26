@@ -6,8 +6,10 @@ import { useConFotoBanda } from "@/app/fotoBanda";
 import { FilaInterruptor } from "@/app/Interruptor";
 import Icono from "@/app/Icono";
 import { rutaLogoImagen, rutaLogoAncho, logoAnchoDe } from "@/lib/logo";
+import { versionDe } from "@/lib/rutasImagen";
+import { conPrograma } from "@/lib/tipos/motor";
 import {
-  FORMATOS, DISENOS, TAMANOS, HOJAS, TEXTOS, MAX_TITULO, MAX_TEXTO,
+  FORMATOS, DISENOS, TAMANOS, HOJAS, textosDe, MAX_TITULO, MAX_TEXTO,
   normalizarOpciones, piezaSola, hojas, documento, nombreDeFichero,
 } from "@/lib/imprimibles/hojas";
 import { C, panel, campo, botonPrimario, botonPequeno, RADIO, tinte, legible } from "@/app/ui";
@@ -61,7 +63,8 @@ export default function Imprimir({ slug, inicial, tapUrl }) {
     try { localStorage.setItem(`${CLAVE_RECORDAR}:${slug}`, JSON.stringify(o)); } catch { /* da igual */ }
   }, [o, slug]);
 
-  const opciones = useMemo(() => normalizarOpciones(o), [o]);
+  const textos = textosDe(inicial);
+  const opciones = useMemo(() => normalizarOpciones(o, inicial), [o, inicial]);
   const datos = useMemo(() => {
     const t = negocio.tema || {};
     const logo = rutaLogoImagen(t, 512);
@@ -71,9 +74,11 @@ export default function Imprimir({ slug, inicial, tapUrl }) {
       recursos: {
         logoImagen: logo ? { href: logo } : null,
         logoAncho: ancho ? { href: ancho, ancho: logoAnchoDe(t).ancho } : null,
+        // Un tipo nuevo de tarjeta la dibuja el servidor, el mismo arte que irá en el PDF.
+        ...(conPrograma(negocio) ? { arte: { href: `/api/poster/muestra?b=${slug}&v=${versionDe(negocio)}` } } : {}),
       },
     };
-  }, [negocio, tapUrl]);
+  }, [negocio, tapUrl, slug]);
 
   const pieza = useMemo(() => piezaSola(opciones, { ...datos, prefijo: "v" }), [opciones, datos]);
   const hoja = useMemo(() => (vista === "hoja" ? hojas(opciones, { ...datos, guia: false })[0] : null), [vista, opciones, datos]);
@@ -239,11 +244,11 @@ export default function Imprimir({ slug, inicial, tapUrl }) {
                 <h2>Lo que pone</h2>
                 <label className="imp-campo">
                   <span>Título</span>
-                  <input value={o.titulo} maxLength={MAX_TITULO} placeholder={TEXTOS.titulo} onChange={(e) => elegir({ titulo: e.target.value })} style={campo} />
+                  <input value={o.titulo} maxLength={MAX_TITULO} placeholder={textos.titulo} onChange={(e) => elegir({ titulo: e.target.value })} style={campo} />
                 </label>
                 <label className="imp-campo">
                   <span>Debajo</span>
-                  <textarea value={o.texto} maxLength={MAX_TEXTO} rows={3} placeholder={opciones.nfc ? TEXTOS.textoNfc : TEXTOS.texto}
+                  <textarea value={o.texto} maxLength={MAX_TEXTO} rows={3} placeholder={opciones.nfc ? textos.textoNfc : textos.texto}
                     onChange={(e) => elegir({ texto: e.target.value })} style={{ ...campo, resize: "vertical", fontFamily: "inherit" }} />
                 </label>
                 {(o.titulo || o.texto) && (

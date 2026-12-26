@@ -4,6 +4,7 @@ import { deshacerCambios, leerInstantanea, MINUTOS_DESHACER_CAMBIOS } from "@/li
 import { notificarCliente } from "@/lib/wallet";
 import { plantillaDeCaja } from "@/lib/plantilla";
 import { quienDeRequest } from "@/lib/quien";
+import { conPrograma } from "@/lib/tipos/motor";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -11,10 +12,10 @@ export const dynamic = "force-dynamic";
 
 // «Deshacer cambios» de la ficha de la caja (lib/deshacer.js): la tarjeta vuelve
 // a como estaba al escanearla y lo hecho desde entonces sale del historial.
-// POST /api/accion/deshacer  body: { serial, instantanea }
+// POST /api/accion/deshacer  body: { serial, instantanea, toques? }  (`toques`: lo hecho en esta ficha, lib/deshacer.js)
 export async function POST(request) {
   try {
-    const { serial, instantanea } = await request.json().catch(() => ({}));
+    const { serial, instantanea, toques } = (await request.json().catch(() => null)) || {};
     if (typeof serial !== "string" || typeof instantanea !== "string") return jsonError("Falta serial o instantanea", 400);
 
     const cliente = await getCliente(serial);
@@ -30,14 +31,14 @@ export async function POST(request) {
     const antes = await leerInstantanea(instantanea, serial);
     if (!antes) {
       return NextResponse.json(
-        { ok: false, caducada: true, mensaje: `Ya no se puede deshacer: la ficha lleva abierta más de ${MINUTOS_DESHACER_CAMBIOS} minutos. Corrígelo con «−».`, cliente: clientePublico(cliente) },
+        { ok: false, caducada: true, mensaje: `Ya no se puede deshacer: la ficha lleva abierta más de ${MINUTOS_DESHACER_CAMBIOS} minutos. ${conPrograma(negocio) ? "Usa «Corregir»." : "Corrígelo con «−»."}`, cliente: clientePublico(cliente) },
         { status: 410 },
       );
     }
 
     // Quién lo deshizo, si se sabe; no se pide el PIN para dejar algo como estaba.
     const quien = sesion.rol === "caja" ? await quienDeRequest(request, negocio.slug, plantillaDeCaja(negocio)) : null;
-    const r = await deshacerCambios(cliente, antes, { actor: sesion.rol, empleado: quien?.id ?? null });
+    const r = await deshacerCambios(cliente, antes, { actor: sesion.rol, empleado: quien?.id ?? null, toques: Number.isInteger(toques) ? toques : 0 });
     if (!r.ok) {
       return NextResponse.json(
         { ok: false, mensaje: "Otra caja acaba de tocar a este cliente. Míralo y vuelve a intentarlo.", cliente: clientePublico(await getCliente(serial)) },

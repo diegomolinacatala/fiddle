@@ -16,6 +16,13 @@ import { coloresDeTienda, tintaClara } from "@/app/ui";
 import ErrorDatos from "@/app/ErrorDatos";
 import MarcaTienda from "@/app/MarcaTienda";
 import CaraDelPase from "@/app/CaraDelPase";
+import CaraPoster from "@/app/CaraPoster";
+import { paletaDeTarjeta } from "@/app/api/poster/paleta";
+import { muestraDe } from "@/app/api/poster/muestra";
+import { camposDelPoster } from "@/lib/apple/pase";
+import { conPrograma, fraseDePrograma, tipoDe } from "@/lib/tipos/motor";
+import { versionDe } from "@/lib/rutasImagen";
+import { urlCaja } from "@/lib/url";
 import { colorDelPase } from "@/lib/apple/dibujo";
 import { BotonAppleWallet, BotonGoogleWallet } from "@/app/BotonesWallet";
 import PedirNombre from "./PedirNombre";
@@ -67,17 +74,19 @@ export default async function Page({ params, searchParams }) {
   // Sin tarjetas libres en su plan (lib/planes.js): quien ya tiene la suya la ve
   // igual; a los nuevos, lista de espera por correo. Solo se cuenta con límite.
   const llena = !suya && n.cupo ? !quedaCupo(n, await contarTarjetas(slug).catch(() => 0)) : false;
-  const t = n.tema;
+  // En los tipos a pantalla completa, los colores de su tarjeta: es lo que la llena.
+  const paleta = await paletaDeTarjeta(suya || muestraDe(n), n);
+  const t = paleta ? { pageBg: paleta.fondo, pageInk: paleta.tinta } : n.tema;
 
   // Tinta clara = fondo oscuro: el campo del nombre va en blanco translúcido
   // sobre un fondo claro y apenas insinuado sobre uno oscuro.
   return (
-    <main className={`claro tienda ${tintaClara(t.pageInk) ? "oscura" : "clara"}`} style={coloresDeTienda(t, colorDelPase(t))}>
+    <main className={`claro tienda ${tintaClara(t.pageInk) ? "oscura" : "clara"}`} style={coloresDeTienda(t, paleta ? paleta.acento : colorDelPase(t))}>
       <style>{css}</style>
       <div className="centro">
         {suya
-          ? <TuTarjeta n={await conFotoBanda(n)} cliente={suya} plataforma={plataformaDe((await headers()).get("user-agent"))} />
-          : <Bienvenida n={n} slug={slug} nuevo={nuevo} llena={llena} />}
+          ? <TuTarjeta n={await conFotoBanda(n)} cliente={suya} paleta={paleta} plataforma={plataformaDe((await headers()).get("user-agent"))} />
+          : <Bienvenida n={n} slug={slug} nuevo={nuevo} llena={llena} paleta={paleta} />}
       </div>
       <footer className="pie">
         <a href={`/privacidad?b=${slug}`}>Privacidad</a>
@@ -87,7 +96,7 @@ export default async function Page({ params, searchParams }) {
   );
 }
 
-function Bienvenida({ n, slug, nuevo, llena }) {
+function Bienvenida({ n, slug, nuevo, llena, paleta }) {
   if (llena) {
     return (
       <>
@@ -102,29 +111,48 @@ function Bienvenida({ n, slug, nuevo, llena }) {
   }
   return (
     <>
-      <header className="entra">
-        <MarcaTienda tema={n.tema} tam={76} icono style={marca} />
-        <h1 className="titulo" style={{ marginTop: 26 }}>{n.nombre}</h1>
-        <p className="promesa">
-          {promesa(n).map((linea, i) => <span key={i}>{linea}</span>)}
-        </p>
-      </header>
+      {conPrograma(n) ? <Muestra n={n} paleta={paleta} /> : (
+        <header className="entra">
+          <MarcaTienda tema={n.tema} tam={76} icono style={marca} />
+          <h1 className="titulo" style={{ marginTop: 26 }}>{n.nombre}</h1>
+          <p className="promesa">
+            {promesa(n).map((linea, i) => <span key={i}>{linea}</span>)}
+          </p>
+        </header>
+      )}
       <PedirNombre slug={slug} nuevo={nuevo} conNombre={n.pedirNombre} />
       {/* Lo mínimo del aviso de privacidad donde se recogen los datos (por capas):
           una línea y el enlace al resto. */}
       <p className="letra entra" style={{ animationDelay: "200ms" }}>
         {/* Sin promociones en su plan, no se promete ninguna. */}
-        Guardamos tus puntos{n.pedirNombre ? " y tu nombre" : ""}{tiene(n, "promos") ? " y te avisamos de sus promos" : ""}.{" "}
+        Guardamos {conPrograma(n) ? "tu tarjeta" : "tus puntos"}{n.pedirNombre ? " y tu nombre" : ""}{tiene(n, "promos") ? " y te avisamos de sus promos" : ""}.{" "}
         <a href={`/privacidad?b=${slug}`}>Privacidad</a>
       </p>
     </>
   );
 }
 
+// En los tipos a pantalla completa (lib/tipos): cómo es la tarjeta, con cifras de ejemplo, y
+// qué da, con la frase del tipo. Pequeña, para que el botón siga a la vista sin bajar.
+function Muestra({ n, paleta }) {
+  return (
+    <header className="entra">
+      <h1 className="titulo">{n.nombre}</h1>
+      <figure className="muestra">
+        <CaraPoster src={`/api/poster/muestra?b=${n.slug}&v=${versionDe(n)}`} campos={camposDelPoster(muestraDe(n), { ...n, promo: null })}
+          paleta={paleta} nombre={n.nombre} ancho={200} />
+        <figcaption>Ejemplo</figcaption>
+      </figure>
+      <p className="promesa"><span>{fraseDePrograma(n)}</span></p>
+    </header>
+  );
+}
+
 // El botón es el de la Wallet de SU teléfono. En "otro" (un iPad en modo
 // escritorio, un portátil) la tarjeta web, que ofrece las dos.
-function TuTarjeta({ n, cliente, plataforma }) {
+function TuTarjeta({ n, cliente, paleta, plataforma }) {
   const { serial } = cliente;
+  const deCliente = clienteDeTarjeta(cliente), deTienda = negocioDeTarjeta(n);
   // A la página que abre el pase y, cuando sale la Cartera, dice «Todo listo».
   const apple = plataforma === "ios" && proveedorWallet() === "apple" ? rutaListo(serial) : null;
   const google = plataforma === "android" ? rutaGuardarGoogle(serial) : null;
@@ -133,7 +161,10 @@ function TuTarjeta({ n, cliente, plataforma }) {
     <>
       <h1 className="titulo entra">{cliente.nombre ? `Hola, ${cliente.nombre}` : n.nombre}</h1>
       <div className="pase sube">
-        <CaraDelPase cliente={clienteDeTarjeta(cliente)} negocio={negocioDeTarjeta(n)} ancho={320} />
+        {conPrograma(n)
+          ? <CaraPoster src={`/api/poster/${serial}?v=${deCliente.programa_v}&h=${versionDe(n)}`} campos={camposDelPoster(deCliente, deTienda)}
+              paleta={paleta} qr={urlCaja(serial)} codigo={cliente.codigo} nombre={n.nombre} ancho={320} />
+          : <CaraDelPase cliente={deCliente} negocio={deTienda} ancho={320} />}
       </div>
       <div className="wallet entra" style={{ animationDelay: "260ms" }}>
         {apple && <BotonAppleWallet href={apple} />}
@@ -152,7 +183,8 @@ function TuTarjeta({ n, cliente, plataforma }) {
           suyo, o el móvil es de dos, quien viene detrás no tiene por qué quedarse
           con la de otro: saca la suya. */}
       <a href={`/${n.slug}?nuevo=1`} className="enlace otra">
-        {cliente.nombre ? `¿No eres ${cliente.nombre}?` : "¿No es tu tarjeta?"}
+        {/* Las que van sueltas (una tarjeta regalo) no son de quien las compra: es otra más. */}
+        {tipoDe(n)?.suelta ? "Sacar otra tarjeta" : cliente.nombre ? `¿No eres ${cliente.nombre}?` : "¿No es tu tarjeta?"}
       </a>
     </>
   );
@@ -177,6 +209,9 @@ const css = `
 .titulo{margin:0;font-size:30px;font-weight:650;letter-spacing:-.022em;line-height:1.12;
   text-wrap:balance;overflow-wrap:anywhere}
 .promesa{margin:10px 0 0;display:grid;gap:2px;font-size:15px;line-height:1.45;opacity:.68}
+.muestra{margin:22px 0 18px}
+.muestra figcaption{margin-top:10px;font-size:12px;opacity:.6}
+.entra:has(.muestra)~.formulario{margin-top:26px}
 .formulario{margin-top:44px;display:grid;gap:10px}
 .campo{width:100%;height:58px;padding:0 18px;border-radius:16px;color:inherit;
   font-size:19px;font-weight:500;letter-spacing:-.01em;text-align:center;outline:none;border:1px solid;

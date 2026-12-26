@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icono from "@/app/Icono";
 import PaseVista from "@/app/PaseVista";
-import Regla from "./Regla";
+import Regla, { gruposDe } from "./Regla";
 import Limites from "./Limites";
 import TextoAviso from "./TextoAviso";
 import {
-  MAX_REGLAS, renderTexto, candidatos, elegibles, variablesDesconocidas, esProgramado, programadoNuevo, varsDeEjemplo,
+  MAX_REGLAS, renderTexto, candidatos, elegibles, variablesDesconocidas, esProgramado, programadoNuevo, varsDeEjemplo, saldoDeEjemplo,
   proximoDiaAbierto, frecuenciaSemanal, diasTexto,
 } from "@/lib/automatizaciones";
 import { DIAS, DIAS_CORTOS, relojLocal, diaDeFecha } from "@/lib/horario";
@@ -41,7 +41,7 @@ export default function Programados({ slug, datos, onDatos, flash, semilla = nul
   const envios = useMemo(() => ({ porRegla: new Map(datos.envios.porRegla), ultimo: new Map(datos.envios.ultimo), veces: new Map(datos.envios.veces || []) }), [datos.envios]);
   const topes = { compartida: true, pausaDias: n.pausaAvisos, inicioHoy: datos.inicioHoy, limiteDia: n.limiteAvisosDia };
   const sembrado = useRef(false);
-  const nuevoDesde = (base) => programadoNuevo(reglas, base, { horario: n.horario, hoy: relojLocal(Date.now(), n.horario?.zona).fecha });
+  const nuevoDesde = (base) => programadoNuevo(reglas, base, { negocio: n, horario: n.horario, hoy: relojLocal(Date.now(), n.horario?.zona).fecha });
 
   useEffect(() => {
     if (semilla && !sembrado.current) {
@@ -113,11 +113,11 @@ export default function Programados({ slug, datos, onDatos, flash, semilla = nul
       )}
 
       {programados.map((r) => (
-        <Regla key={r.id} regla={r} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
+        <Regla key={r.id} regla={r} negocio={n} grupos={gruposDe(datos)} contextos={contextos} envios={envios}
           topes={topes} abierta={abierta === r.id} nueva={false} ocupado={ocupado} acciones={acciones} Formulario={EditorProgramado} />
       ))}
       {nueva && (
-        <Regla regla={nueva} negocio={n} grupos={datos.catalogoGrupos} contextos={contextos} envios={envios}
+        <Regla regla={nueva} negocio={n} grupos={gruposDe(datos)} contextos={contextos} envios={envios}
           topes={topes} abierta nueva ocupado={ocupado} acciones={acciones} Formulario={EditorProgramado} />
       )}
       {!programados.length && !nueva && (
@@ -178,7 +178,7 @@ function EditorProgramado({ inicial, negocio, grupos, contextos, envios, topes, 
 
   const clienteVista = {
     serial: "ejemplo-0000-0000-0000-000000000000", codigo: "ABC", nombre: null,
-    ...(muestra?.saldo || { sellos: Math.max(1, Math.round((negocio.cartillas?.[0]?.meta ?? negocio.meta ?? 1) * 0.6)), sellos2: negocio.cartillas ? 2 : 0, premios: 0 }),
+    ...(muestra?.saldo || saldoDeEjemplo(negocio)),
     mensaje: renderTexto(r.texto, vars) || null,
   };
 
@@ -231,7 +231,7 @@ function EditorProgramado({ inicial, negocio, grupos, contextos, envios, topes, 
           {pasado && <p style={{ ...ayuda, color: C.mal }}>Ese día ya ha pasado.</p>}
           {diaCerrado && <p style={{ ...ayuda, color: C.mal }}>Ese día la tienda cierra: no saldría.</p>}
 
-          <TextoAviso id={`pt-${r.id}`} valor={r.texto} onChange={(v) => set("texto", v)} vars={vars} ejemplo={varsDeEjemplo(r, negocio)}
+          <TextoAviso id={`pt-${r.id}`} valor={r.texto} onChange={(v) => set("texto", v)} vars={vars} ejemplo={varsDeEjemplo(r, negocio)} negocio={negocio}
             encajan={encajan} quien={muestra?.vars.nombre || null} accent={accent} />
 
           <label style={opcionCheck}>

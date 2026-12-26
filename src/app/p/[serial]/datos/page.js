@@ -1,5 +1,6 @@
 import { getCliente, getNegocio } from "@/lib/store";
 import { C, paginaCentrada } from "@/app/ui";
+import { paletaDeTarjeta } from "@/app/api/poster/paleta";
 import TusDatos from "./TusDatos";
 
 export const runtime = "nodejs";
@@ -35,7 +36,8 @@ export default async function Page({ params }) {
       </main>
     );
   }
-  // Solo lo que hace falta para pintarla con los colores de la tienda.
-  const tienda = { slug: negocio.slug, nombre: negocio.nombre, tema: negocio.tema };
+  // Solo lo que hace falta para pintarla con los colores de la tienda (o, en los tipos de
+  // lib/tipos, con los de su tarjeta: `paleta`; null en las de puntos y los cupones).
+  const tienda = { slug: negocio.slug, nombre: negocio.nombre, tema: negocio.tema, paleta: await paletaDeTarjeta(cliente, negocio) };
   return <TusDatos serial={serial} tienda={tienda} />;
 }

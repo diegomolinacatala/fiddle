@@ -1,7 +1,11 @@
 import { createSign } from "node:crypto";
-import { construirClase, construirObjeto, idClase, idObjeto, mensajeConAviso } from "./pase";
+import { construirClase, construirObjeto, claseDe, idObjeto, mensajeConAviso } from "./pase";
 import { enlaceGestion } from "../gestion";
 import { appUrl as urlDeLaApp, urlWeb } from "../url";
+import { llevaPin } from "../apple/pase";
+import { pinDeTarjeta } from "../pinTarjeta";
+import { conPrograma } from "../tipos/motor";
+import { versionDe } from "../rutasImagen";
 
 // ============================================================================
 // GOOGLE WALLET — API REST (walletobjects/v1)
@@ -40,11 +44,13 @@ export function firmarJwt(claims, clave) {
 
 let token = null; // { valor, caduca, email }
 const clasesAlDia = new Map(); // id de clase -> lo último que Google aceptó
+const fondos = new Map(); // huella del diseño -> su color de fondo
 
 /** Solo tests: empezar sin token ni clases recordadas. */
 export function olvidarEstado() {
   token = null;
   clasesAlDia.clear();
+  fondos.clear();
 }
 
 /** Access token de la cuenta de servicio, reutilizado hasta un minuto antes de caducar. */
@@ -83,10 +89,27 @@ function exigirOk(r, contexto) {
   throw new ErrorGoogle(`Google Wallet (${contexto}): ${r.json?.error?.message || `HTTP ${r.estado}`}`, r.estado);
 }
 
-const base = (config, opciones, cliente = null) => {
+const claveFondo = (negocio) => `${negocio.slug}:${versionDe(negocio)}`;
+
+/**
+ * El fondo del diseño de un tipo nuevo (lib/poster), que es el color de su clase. Se carga
+ * solo si la tienda lo usa (arrastra las letras dibujadas) y se recuerda, para que
+ * `enlaceGuardar`, que no puede esperar, lo tenga: siempre va detrás de una clase.
+ */
+async function recordarFondo(negocio) {
+  if (!conPrograma(negocio) || fondos.has(claveFondo(negocio))) return;
+  const { posterDe } = await import("../poster/render");
+  fondos.set(claveFondo(negocio), posterDe(null, negocio).paleta.fondo);
+}
+
+const base = (config, opciones, negocio, cliente = null) => {
   const appUrl = opciones.appUrl || urlDeLaApp();
   const web = opciones.appUrl || urlWeb();
-  return { issuerId: config.issuerId, appUrl, web, enlaceDatos: cliente ? enlaceGestion(web, cliente) : null };
+  return {
+    issuerId: config.issuerId, appUrl, web, enlaceDatos: cliente ? enlaceGestion(web, cliente) : null,
+    color: conPrograma(negocio) ? fondos.get(claveFondo(negocio)) || null : null,
+    pin: cliente && llevaPin(negocio) ? pinDeTarjeta(cliente) : null,
+  };
 };
 const ruta = (tipo, id) => `${tipo}/${encodeURIComponent(id)}`;
 
@@ -98,7 +121,8 @@ const ruta = (tipo, id) => `${tipo}/${encodeURIComponent(id)}`;
  * @returns {Promise<string>} id de la clase
  */
 export async function asegurarClase(config, negocio, opciones = {}) {
-  const clase = construirClase(negocio, base(config, opciones));
+  await recordarFondo(negocio);
+  const clase = construirClase(negocio, base(config, opciones, negocio));
   const huella = JSON.stringify(clase);
   if (!opciones.forzar && clasesAlDia.get(clase.id) === huella) return clase.id;
 
@@ -117,7 +141,7 @@ export async function asegurarClase(config, negocio, opciones = {}) {
  */
 export async function guardarObjeto(config, cliente, negocio, opciones = {}) {
   await asegurarClase(config, negocio, opciones);
-  const objeto = construirObjeto(cliente, negocio, base(config, opciones, cliente));
+  const objeto = construirObjeto(cliente, negocio, base(config, opciones, negocio, cliente));
   const r = await llamar(config, "PUT", ruta("loyaltyObject", objeto.id), objeto, opciones);
   if (r.estado === 404) exigirOk(await llamar(config, "POST", "loyaltyObject", objeto, opciones), "crear el objeto");
   else exigirOk(r, "actualizar el objeto");
@@ -126,14 +150,20 @@ export async function guardarObjeto(config, cliente, negocio, opciones = {}) {
 
 /**
  * Pone al día el pase de un cliente que ya lo tiene en Google Wallet.
- * `notificar`: Google avisa en el teléfono si cambian los puntos (los sellos).
+ * `notificar`: Google avisa en el teléfono si cambian los puntos (los sellos). Si no lo
+ * acepta (tiene un tope de avisos al día y no dice qué contesta al pasarlo), se repite sin
+ * aviso: un pago que no suena es malo, un saldo que no baja es peor.
  * @returns {Promise<boolean>} false si ese objeto no existe (nunca lo guardó)
  */
 export async function actualizarObjeto(config, cliente, negocio, { notificar = false, conMensajes = true, sin = null, ...opciones } = {}) {
   await asegurarClase(config, negocio, opciones);
-  const objeto = construirObjeto(cliente, negocio, base(config, opciones, cliente), { conMensajes, sin });
-  if (notificar) objeto.notifyPreference = "NOTIFY_ON_UPDATE";
-  const r = await llamar(config, "PUT", ruta("loyaltyObject", objeto.id), objeto, opciones);
+  const objeto = construirObjeto(cliente, negocio, base(config, opciones, negocio, cliente), { conMensajes, sin });
+  const poner = (o) => llamar(config, "PUT", ruta("loyaltyObject", objeto.id), o, opciones);
+  let r = await poner(notificar ? { ...objeto, notifyPreference: "NOTIFY_ON_UPDATE" } : objeto);
+  if (notificar && r.estado >= 400 && r.estado !== 404) {
+    console.warn(`[google] ${objeto.id} no admite el aviso (${r.json?.error?.message || r.estado}): se pone al día en silencio`);
+    r = await poner(objeto);
+  }
   if (r.estado === 404) return false;
   exigirOk(r, "actualizar el objeto");
   return true;
@@ -161,10 +191,10 @@ export async function avisarObjeto(config, cliente, negocio, cabecera, cuerpo, {
  * objeto enteros y Google los crea al guardarlo.
  */
 export function enlaceGuardar(config, cliente, negocio, { completo = false, appUrl, ahora = Date.now() } = {}) {
-  const b = base(config, { appUrl }, cliente);
+  const b = base(config, { appUrl }, negocio, cliente);
   const payload = completo
     ? { loyaltyClasses: [construirClase(negocio, b)], loyaltyObjects: [construirObjeto(cliente, negocio, b)] }
-    : { loyaltyObjects: [{ id: idObjeto(config.issuerId, cliente.serial), classId: idClase(config.issuerId, negocio.slug) }] };
+    : { loyaltyObjects: [{ id: idObjeto(config.issuerId, cliente.serial), classId: claseDe(config.issuerId, negocio) }] };
   const jwt = firmarJwt({
     iss: config.email,
     aud: "google",

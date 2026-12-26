@@ -18,7 +18,14 @@
 // lo pida.
 //
 // Funciones puras: las usan el servidor, la caja y la vista previa.
+//
+// LOS TIPOS DE TARJETA NUEVOS (lib/tipos: cashback, saldo, bonos…) no llevan cartilla:
+// `cartillasDe` les da una lista vacía, aunque la tienda tenga guardadas las de cuando
+// llevaba puntos (si vuelve, las recupera). Lo que dice cómo va el cliente en una línea
+// (`describirBanda`, `saldoCorto`) sale entonces de su tipo.
 // ============================================================================
+
+import { conPrograma, crmDePrograma, vistaDePrograma } from "./tipos/motor";
 
 /** En qué columna del cliente cuenta cada cartilla, por orden. */
 export const CONTADORES = ["sellos", "sellos2", "sellos3"];
@@ -33,10 +40,11 @@ export const GUARDADOS = ["guardados", "guardados2", "guardados3"];
 /**
  * Cómo va el cliente en cada cartilla. Una tienda normal devuelve UNA, con la
  * meta y el premio del negocio, para que quien recorra la lista no tenga que
- * preguntar si hay una o dos.
+ * preguntar si hay una o dos. Una de los tipos nuevos (lib/tipos), ninguna.
  * @returns {{indice:number, clave:string, claveGuardados:string, nombre:string, marca:string|null, meta:number, premio:string, sellos:number, faltan:number, completa:boolean, guardados:number}[]}
  */
 export function cartillasDe(cliente, negocio) {
+  if (conPrograma(negocio)) return [];
   const lista = negocio?.cartillas || [{ nombre: "Puntos", marca: null, meta: negocio?.meta, premio: negocio?.premio }];
   return lista.map((c, indice) => {
     const clave = CONTADORES[indice];
@@ -71,6 +79,11 @@ export const cuentaDeCartilla = (c) => `${c.sellos}/${c.meta}${c.guardados > 0 ?
 
 /** Texto alternativo de la banda: "Cookies 3 de 8, Cafés 5 de 8" o "3 de 8 puntos". */
 export function describirBanda(cliente, negocio) {
+  if (conPrograma(negocio)) {
+    // Lo oye el cliente (es el texto de la imagen): lo mismo que la tarjeta lleva escrito.
+    const v = vistaDePrograma(cliente, negocio);
+    return `${[v.titular, v.unidad].filter(Boolean).join(" ")}. ${v.detalle}`;
+  }
   const lista = cartillasDe(cliente, negocio);
   if (!negocio?.cartillas) return `${lista[0].sellos} de ${lista[0].meta} puntos`;
   return lista.map((c) => `${c.nombre} ${c.sellos} de ${c.meta}`).join(", ");
@@ -79,9 +92,11 @@ export function describirBanda(cliente, negocio) {
 /**
  * El saldo de un cliente en una línea, para listas: "3/8 · 4/8 · 1 guardado · 2 canjeados",
  * o "usado" / "sin usar" en un cupón. Un solo sitio para que ninguna lista se
- * olvide de la segunda cartilla ni de los guardados.
+ * olvide de la segunda cartilla ni de los guardados. En un tipo nuevo, lo que dice él
+ * ("12,85 € para gastar").
  */
 export function saldoCorto(cliente, negocio) {
+  if (conPrograma(negocio)) return crmDePrograma(cliente, negocio).frase;
   if (negocio?.tipo === "descuento") return (cliente?.premios || 0) > 0 ? "usado" : "sin usar";
   const g = totalGuardados(cliente);
   const p = cliente?.premios || 0;

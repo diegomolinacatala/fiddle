@@ -1,6 +1,7 @@
 import { estadoDe } from "./resumen";
 import { cartillasDe } from "./cartillas";
 import { rutaIcono, rutaInsignia } from "./rutasImagen";
+import { camposDePrograma, conPrograma, contexto } from "./tipos/motor";
 
 // ============================================================================
 // QUÉ SE LE DICE AL CLIENTE
@@ -23,10 +24,11 @@ function faltanPara(faltan, premio) {
  * @param {{sellos:number, premios:number}|null} antes
  * @param {{sellos:number, premios:number}} despues
  * @param {{nombre:string, tipo:string, meta:number, premio:string}} negocio
- * @returns {{titulo:string, cuerpo:string, tipo:"sello"|"completa"|"canje"|"guardado"}|null}
+ * @returns {{titulo:string, cuerpo:string, tipo:"sello"|"completa"|"canje"|"guardado"|"programa"}|null}
  */
 export function avisoDeCambio(antes, despues, negocio) {
   if (!antes || !despues || !negocio) return null;
+  if (conPrograma(negocio)) return avisoDePrograma(antes, despues, negocio);
   const titulo = negocio.nombre;
   const e = estadoDe(despues, negocio);
 
@@ -85,6 +87,24 @@ function avisoDeCartillas(antes, despues, negocio) {
     }
   }
   return null;
+}
+
+/**
+ * En los tipos de lib/tipos, lo mismo que en el iPhone: suena el campo que ya estaba y
+ * cambia de valor, con su `changeMessage` («Tu saldo ahora es 12,85 €»). Por los estados no
+ * se distingue pagar 3 € con saldo de quitarle 3 € por error: cuando la caja corrige, quien
+ * avisa no pasa `antes` (/api/accion lo sabe por el `papel` de la acción) y no suena.
+ */
+function avisoDePrograma(antes, despues, negocio) {
+  const ctx = contexto(negocio);
+  const previos = camposDePrograma(antes, negocio, ctx).principales;
+  const campo = camposDePrograma(despues, negocio, ctx).principales.find((f) => {
+    const previo = f.changeMessage && previos.find((p) => p.key === f.key);
+    return previo && String(previo.value) !== String(f.value);
+  });
+  if (!campo) return null;
+  // Con función: un "$&" en el nombre de un premio no puede hacer de comodín.
+  return { titulo: negocio.nombre, cuerpo: campo.changeMessage.replace("%@", () => String(campo.value)), tipo: "programa" };
 }
 
 /**

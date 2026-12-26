@@ -32,8 +32,8 @@ import { soloVisitas, UMBRALES } from "./crm";
 // Los tramos del día con los que se habla: también los usa lib/plantilla.js.
 export const BLOQUES = [
   { id: "manana", plural: "mañanas", articulo: "las", desde: 0, hasta: 12, texto: "Esta mañana estamos tranquilos: ven a por lo tuyo sin colas." },
-  { id: "mediodia", plural: "mediodías", articulo: "los", desde: 12, hasta: 16, texto: "A mediodía hay sitio de sobra: pásate y suma en tu tarjeta." },
-  { id: "tarde", plural: "tardes", articulo: "las", desde: 16, hasta: 24, texto: "Esta tarde está tranquilo: ven con calma, tu tarjeta sigue sumando." },
+  { id: "mediodia", plural: "mediodías", articulo: "los", desde: 12, hasta: 16, texto: "A mediodía hay sitio de sobra: pásate y suma en tu tarjeta.", programa: "A mediodía hay sitio de sobra: ¿te pasas?" },
+  { id: "tarde", plural: "tardes", articulo: "las", desde: 16, hasta: 24, texto: "Esta tarde está tranquilo: ven con calma, tu tarjeta sigue sumando.", programa: "Esta tarde está tranquilo: ven con calma." },
 ];
 const MIN_VISITAS = 30; // por debajo, cualquier "patrón" es casualidad
 const FECHAS_POR_DIA = 2; // cada día que abre, visto con visitas al menos dos veces
@@ -140,10 +140,12 @@ export function textoFalta(s) {
 
 /**
  * Las observaciones, de la más útil a la menos.
- * @param {{rejilla:number[][], horario:object|null, metricas:object, grupos:{key:string,total:number}[]}} datos
+ * `programa`: la tienda tiene un tipo nuevo de tarjeta (lib/tipos). Allí no todas las visitas
+ * suman ni hay puntos que contar: las mismas frases, sin decirlo.
+ * @param {{rejilla:number[][], horario:object|null, metricas:object, grupos:{key:string,total:number}[], programa?:boolean}} datos
  * @returns {{id:string, texto:string, detalle?:string, accion?:{tipo:"enviar", grupo:"momento", label:string, dia:number, hora:string, texto:string}|{tipo:"grupo", grupo:string, label:string}}[]}
  */
-export function observaciones({ rejilla, horario = null, metricas = {}, grupos = [], suficiencia: s = null }) {
+export function observaciones({ rejilla, horario = null, metricas = {}, grupos = [], suficiencia: s = null, programa = false }) {
   const out = [];
   const total = rejilla.flat().reduce((a, b) => a + b, 0);
   const abiertas = horasAbiertas(horario, rejilla);
@@ -180,7 +182,7 @@ export function observaciones({ rejilla, horario = null, metricas = {}, grupos =
           id: `tranquilo-${b.id}`,
           texto: `Lo más tranquilo: ${enBloque(b, dias)}.`,
           detalle: "Viene menos de la mitad de gente que en una hora normal de la tienda.",
-          accion: { tipo: "enviar", grupo: "momento", label: `Avisar ${listaDias([dia])}`, dia, hora: hhmm(hora), texto: b.texto },
+          accion: { tipo: "enviar", grupo: "momento", label: `Avisar ${listaDias([dia])}`, dia, hora: hhmm(hora), texto: programa ? b.programa || b.texto : b.texto },
         });
       }
 
@@ -219,7 +221,7 @@ export function observaciones({ rejilla, horario = null, metricas = {}, grupos =
         out.push({
           id: `flojo-${flojo.d}`,
           texto: `Los ${plural(flojo.d)} vienen bastante menos que el resto de la semana.`,
-          accion: { tipo: "enviar", grupo: "momento", label: `Avisar los ${plural(flojo.d)}`, dia: flojo.d, hora: hhmm(Math.max(0, hora) + 1), texto: "¿Plan para hoy? Pásate: cada visita suma en tu tarjeta." },
+          accion: { tipo: "enviar", grupo: "momento", label: `Avisar los ${plural(flojo.d)}`, dia: flojo.d, hora: hhmm(Math.max(0, hora) + 1), texto: programa ? "¿Plan para hoy? Pásate y te contamos." : "¿Plan para hoy? Pásate: cada visita suma en tu tarjeta." },
         });
       }
     }
@@ -245,8 +247,8 @@ export function observaciones({ rejilla, horario = null, metricas = {}, grupos =
 
   // LOS GRUPOS que piden un aviso, si tienen a alguien.
   const g = Object.fromEntries(grupos.map((x) => [x.key, x.total]));
-  if ((g.premio_listo || 0) >= 2) out.push({ id: "premios", texto: `${g.premio_listo} clientes tienen un premio sin recoger.`, accion: { tipo: "grupo", grupo: "premio_listo", label: "Recordárselo" } });
-  if ((g.a_punto || 0) >= 3) out.push({ id: "a-punto", texto: `${g.a_punto} clientes están a uno o dos puntos del premio.`, accion: { tipo: "grupo", grupo: "a_punto", label: "Darles el empujón" } });
+  if ((g.premio_listo || 0) >= 2) out.push({ id: "premios", texto: `${g.premio_listo} clientes tienen ${programa ? "algo por usar en la tarjeta" : "un premio sin recoger"}.`, accion: { tipo: "grupo", grupo: "premio_listo", label: "Recordárselo" } });
+  if ((g.a_punto || 0) >= 3) out.push({ id: "a-punto", texto: programa ? `A ${g.a_punto} clientes les queda muy poco para lo siguiente.` : `${g.a_punto} clientes están a uno o dos puntos del premio.`, accion: { tipo: "grupo", grupo: "a_punto", label: "Darles el empujón" } });
   if ((g.fieles_frios || 0) >= 2) out.push({ id: "fieles", texto: `${g.fieles_frios} habituales llevan más tiempo del normal sin venir.`, accion: { tipo: "grupo", grupo: "fieles_frios", label: "Escribirles" } });
   if ((g.fantasmas || 0) >= 5) out.push({ id: "sin-uso", texto: `${g.fantasmas} tienen la tarjeta y nunca la han usado en caja.`, accion: { tipo: "grupo", grupo: "fantasmas", label: "Invitarles a estrenarla" } });
 

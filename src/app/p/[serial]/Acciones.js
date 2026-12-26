@@ -4,6 +4,7 @@ import Icono from "@/app/Icono";
 import { BotonAppleWallet, BotonGoogleWallet } from "@/app/BotonesWallet";
 import { useAvisos } from "./telefono";
 import { useInstalar } from "@/app/instalable";
+import { conPrograma } from "@/lib/tipos/motor";
 
 // ============================================================================
 // QUÉ PUEDE HACER EL CLIENTE CON SU TARJETA, SEGÚN SU TELÉFONO
@@ -13,13 +14,13 @@ import { useInstalar } from "@/app/instalable";
 //   otro     las dos Wallet, por si es un iPad o un portátil
 // ============================================================================
 
-export default function Acciones({ serial, negocio, plataforma, appleUrl, googleUrl, clavePush }) {
+export default function Acciones({ serial, negocio, plataforma, appleUrl, googleUrl, clavePush, accent = negocio.tema.accent }) {
   const avisos = useAvisos(serial, clavePush);
   const instalar = useInstalar();
-  const accent = negocio.tema.accent;
   const esIOS = plataforma === "ios";
   const esAndroid = plataforma === "android";
   const esCupon = negocio.tipo === "descuento";
+  const esPrograma = conPrograma(negocio);
 
   const conApple = Boolean(appleUrl) && !esAndroid;
   const conGoogle = Boolean(googleUrl) && !esIOS;
@@ -37,8 +38,8 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
 
       {conAvisos && (
         <Fila icono={avisos.estado === "bloqueado" ? "campanaNo" : "campana"} accent={accent}
-          titulo={esCupon ? `Avisos de ${negocio.nombre}` : "Avisos de tus puntos"}
-          texto={textoAvisos(avisos.estado, esCupon)}
+          titulo={esCupon ? `Avisos de ${negocio.nombre}` : esPrograma ? "Avisos de tu tarjeta" : "Avisos de tus puntos"}
+          texto={textoAvisos(avisos.estado, esCupon, esPrograma)}
           error={avisos.error}
         >
           {avisos.estado === "apagado" && <button type="button" onClick={avisos.activar} style={botonAccion(accent)}>Activar</button>}
@@ -59,9 +60,10 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
   );
 }
 
-function textoAvisos(estado, esCupon) {
+function textoAvisos(estado, esCupon, esPrograma) {
   if (estado === "encendido") return "Activados en este móvil.";
   if (estado === "bloqueado") return "Bloqueados: se activan en los ajustes del navegador.";
+  if (esPrograma) return "Cuando cambie y con cada promo.";
   return esCupon ? "Cuando haya una promo." : "Al sumar un punto y con cada promo.";
 }
 

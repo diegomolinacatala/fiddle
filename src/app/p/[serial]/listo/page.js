@@ -9,6 +9,7 @@ import { rutaListo } from "@/lib/todoListo";
 import { coloresDeTienda } from "@/app/ui";
 import { colorDelPase } from "@/lib/apple/dibujo";
 import MarcaTienda from "@/app/MarcaTienda";
+import { paletaDeTarjeta } from "@/app/api/poster/paleta";
 import AbrirPase from "./AbrirPase";
 
 export const runtime = "nodejs";
@@ -48,8 +49,12 @@ export default async function Page({ params }) {
   const android = plataformaDe((await headers()).get("user-agent")) === "android";
   if (!cliente || !negocio || cliente.borrado_en || android || proveedorWallet() !== "apple") redirect(`/p/${serial}`);
 
+  // En los tipos a pantalla completa, los colores de la tarjeta que se acaba de abrir.
+  const p = await paletaDeTarjeta(cliente, negocio);
+  const t = p ? { pageBg: p.fondo, pageInk: p.tinta, cardBg: p.fondo } : negocio.tema;
+
   return (
-    <main className="todolisto" style={{ ...coloresDeTienda(negocio.tema, colorDelPase(negocio.tema)), "--anillo": negocio.tema.cardBg || "#fff" }}>
+    <main className="todolisto" style={{ ...coloresDeTienda(t, p ? p.acento : colorDelPase(t)), "--anillo": t.cardBg || "#fff" }}>
       <AbrirPase serial={serial} slug={negocio.slug} nombre={negocio.nombre} marca={<MarcaTienda tema={negocio.tema} tam={84} icono />} />
     </main>
   );

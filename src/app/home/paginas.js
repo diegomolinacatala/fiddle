@@ -1,7 +1,7 @@
 import { PLANES, TARJETAS_GRATIS } from "./datos";
 
 // ============================================================================
-// PÁGINAS POR CIUDAD Y POR TIPO DE NEGOCIO (/home/<slug>)
+// PÁGINAS POR CIUDAD, POR TIPO DE NEGOCIO Y POR LO QUE SE BUSCA (/home/<slug>)
 // ----------------------------------------------------------------------------
 // Lo que busca quien no sabe que existimos: «tarjeta de fidelización para
 // panaderías», «… cafeterías en Valencia». Cada página con contenido propio de su
@@ -148,11 +148,54 @@ const PASTELERIAS = {
   ],
 };
 
-/** Las páginas: primero las de ciudad, luego las de negocio. */
-export const PAGINAS = [VALENCIA, CASTELLON, PANADERIAS, HELADERIAS, PASTELERIAS];
+// «app para tarjetas de fidelización», «app fidelización comercios»: Google ya nos
+// enseñaba por ellas con la comparativa del blog, que es solo de cafeterías
+// (Search Console, 26-12-2026). Aquí se contesta qué tipo de app conviene.
+const APP = {
+  slug: "app-tarjetas-fidelizacion",
+  nombre: "App de tarjetas",
+  titulo: "App de tarjetas de fidelización para comercios: qué opciones hay",
+  descripcion:
+    "Qué app de tarjetas de fidelización conviene a un comercio pequeño: app propia, app compartida, la del TPV o una tarjeta en Apple Wallet y Google Wallet, con lo que pide cada una al cliente.",
+  bloques: [
+    { p: "Cuando un comercio busca una app para sus tarjetas de fidelización, la primera pregunta no es cuál, sino de qué tipo. Hay cuatro, y lo que las separa es lo que tiene que hacer el cliente en el mostrador para empezar a sumar puntos." },
+    { h2: "Los cuatro tipos" },
+    {
+      tabla: {
+        cabecera: ["", "Qué hace el cliente", "Qué necesita la tienda", "Para quién"],
+        filas: [
+          ["App propia", "Descargarla y registrarse", "Encargarla y mantenerla en las dos tiendas de aplicaciones", "Cadenas con muchos locales"],
+          ["App compartida entre comercios", "Descargar la app de la herramienta", "Darse de alta en ella", "Quien quiere aparecer junto a otros comercios"],
+          ["La fidelización del TPV", "Depende del TPV: dar su teléfono o vincular su tarjeta de pago, por ejemplo", "Cobrar con ese TPV", "Quien ya lo tiene y no piensa cambiarlo"],
+          ["Tarjeta en Apple Wallet y Google Wallet", "Escanear un QR y guardarla", "Un móvil para sumar los puntos", "Comercios pequeños con clientes que repiten"],
+        ],
+      },
+    },
+    { h2: "Por qué en un comercio pequeño pesa tanto la descarga" },
+    { p: "Una app tiene sentido cuando el cliente la abre a menudo. Para una tienda de barrio, pedir que alguien busque una aplicación, la instale y cree una cuenta mientras hay cola es pedir mucho a cambio de un punto. Apple Wallet ya viene en el iPhone, y Google Wallet está en muchos móviles Android: la tarjeta queda guardada sin instalar otra app del comercio." },
+    { h2: "Qué mirar antes de elegir" },
+    { lista: [
+      "Cuántos pasos da el cliente desde que se lo ofreces hasta que tiene su primer punto. Pruébalo tú, con tu móvil.",
+      "Si funciona igual en iPhone y en Android.",
+      "Si puedes avisar al cliente después, y si los avisos entran en el precio.",
+      "Si te dice quién ha dejado de venir, no solo cuántos puntos has dado.",
+      "Qué pasa con las tarjetas de tus clientes si dejas de pagar o llegas al límite del plan.",
+      "Si te obliga a cambiar de TPV o a comprar un aparato.",
+    ] },
+    { h2: "Cómo lo hace Fiddle" },
+    { p: "Fiddle es del cuarto tipo. No hay app que descargar, ni para el cliente ni para la tienda: el cliente guarda la tarjeta en Apple Wallet o Google Wallet y la tienda suma los puntos desde el navegador de cualquier móvil." },
+    COMO_FUNCIONA,
+    { h2: "Precio" },
+    { p: precios },
+    { p: "Puedes [probar la demo](/home/tarjeta) con el nombre de tu negocio. Si ya estás comparando nombres, tienes la [comparativa de apps para cafeterías](/home/blog/mejores-apps-tarjeta-fidelizacion-cafeterias)." },
+  ],
+};
+
+/** Las páginas: primero las de ciudad, luego las de negocio y las de lo que se busca. */
+export const PAGINAS = [VALENCIA, CASTELLON, PANADERIAS, HELADERIAS, PASTELERIAS, APP];
 
 export const paginaPorSlug = (slug) => PAGINAS.find((p) => p.slug === slug) ?? null;
 
 /** El nombre corto para un enlace («Valencia», «Panaderías»). */
 export const nombreCorto = (pagina) =>
-  pagina.titulo.replace(/^Tarjeta de fidelización para /, "").replace(/^cafeterías en /, "").replace(/^\w/, (c) => c.toUpperCase());
+  pagina.nombre ?? pagina.titulo.replace(/^Tarjeta de fidelización para /, "").replace(/^cafeterías en /, "").replace(/^\w/, (c) => c.toUpperCase());
