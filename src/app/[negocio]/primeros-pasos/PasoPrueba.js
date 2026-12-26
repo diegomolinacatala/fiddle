@@ -1,6 +1,7 @@
 "use client";
 
 import Icono from "@/app/Icono";
+import { conPrograma } from "@/lib/tipos/motor";
 import { Escenario, Panel, usePasos } from "./Marco";
 
 // ============================================================================
@@ -32,7 +33,7 @@ export default function PasoPrueba() {
         <ol className="pp-prueba-lista">
           <li>Sácate la tarjeta con el QR, o con este botón si ya estás en el móvil.</li>
           <li>Abre la caja y escribe el código de 3 caracteres que sale bajo el QR de tu tarjeta.</li>
-          <li>Suma un punto: tu tarjeta cambia y te llega el aviso.</li>
+          <li>{conPrograma(n) ? "Toca uno de sus botones" : "Suma un punto"}: tu tarjeta cambia y te llega el aviso.</li>
         </ol>
         <div className="pp-qr-acciones">
           <a className="pp-qr-accion pp-solo-movil" href={tapUrl} target="_blank" rel="noopener noreferrer">

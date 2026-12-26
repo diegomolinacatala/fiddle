@@ -11,7 +11,8 @@ import { PAIS_DE_PARTIDA, paisDe, telefonoCompleto } from "@/lib/prefijos";
 
 // La clave que deja «Diseña tu tarjeta» (/home/tarjeta) con lo elegido.
 const CLAVE_ELECCION = "fiddle:eleccion";
-const ORDEN_CAMPOS = ["tienda", "nombre", "email", "telefono", "lugar", "acepto"];
+// Sin email desde el 21-12-2026: lo pide (y comprueba) la invitación, justo después.
+const ORDEN_CAMPOS = ["tienda", "nombre", "telefono", "lugar", "acepto"];
 
 // Qué campo paró un alta (10-12-2026: un «AbbA Café» tocó «Crear» y se fue sin que
 // supiéramos por qué). Solo el NOMBRE del campo, nunca lo escrito; el teléfono, con su
@@ -26,7 +27,7 @@ function apuntarParada(como, errs, pais) {
 // la demo a las 2:40 y se fue sin tocar «Crear», y no sabíamos si llegó a escribir).
 // Un evento la PRIMERA vez que cambia cada campo, y al irse sin crearla, el último que
 // tocó. Solo el nombre del campo, nunca lo escrito. El campo trampa no cuenta.
-const CAMPOS_ESCRITOS = new Set(["tienda", "nombre", "email", "telefono", "acepto"]);
+const CAMPOS_ESCRITOS = new Set(["tienda", "nombre", "telefono", "acepto"]);
 function campoDe(el) {
   if (!el?.closest) return null;
   if (el.closest(".alta-mapa")) return "lugar";
@@ -64,7 +65,7 @@ function Campo({ id, etiqueta, error, ayuda, children }) {
 }
 
 export default function Formulario({ cerca = null }) {
-  const [datos, setDatos] = useState({ tienda: "", nombre: "", email: "", telefono: "", web: "" });
+  const [datos, setDatos] = useState({ tienda: "", nombre: "", telefono: "", web: "" });
   const [pais, setPais] = useState(PAIS_DE_PARTIDA);
   const [lugar, setLugar] = useState(null);
   const [acepto, setAcepto] = useState(false);
@@ -179,11 +180,7 @@ export default function Formulario({ cerca = null }) {
           <input id="nombre" type="text" value={datos.nombre} onChange={poner("nombre")} maxLength={MAX_NOMBRE_PERSONA}
             autoComplete="name" aria-invalid={Boolean(errores.nombre)} aria-describedby={errores.nombre ? "nombre-error" : undefined} />
         </Campo>
-        <Campo id="email" etiqueta="Email" error={errores.email}>
-          <input id="email" type="email" inputMode="email" value={datos.email} onChange={poner("email")} autoComplete="email"
-            autoCapitalize="none" aria-invalid={Boolean(errores.email)} aria-describedby={errores.email ? "email-error" : undefined} />
-        </Campo>
-        <Campo id="telefono" etiqueta="Teléfono" error={errores.telefono} ayuda="Solo para llamarte si algo no cuadra.">
+        <Campo id="telefono" etiqueta="Tu WhatsApp" error={errores.telefono} ayuda="Por si necesitas ayuda para montarla.">
           <Telefono
             pais={pais}
             numero={datos.telefono}
@@ -229,7 +226,7 @@ export default function Formulario({ cerca = null }) {
         <button type="button" onClick={enviar} className="alta-boton" disabled={enviando} aria-busy={enviando || undefined}>
           {enviando ? "Creando tu tarjeta…" : "Crear mi tarjeta gratis"}
         </button>
-        <p className="alta-pie">Después compruebas tu correo y eliges tus accesos y los de la caja.</p>
+        <p className="alta-pie">Después pones tu correo y eliges tus accesos y los de la caja.</p>
       </div>
     </div>
   );

@@ -876,6 +876,15 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   dijimos» (`enviosDe` → `porRegla`): si no, la siguiente pasada se lo mandaría. La promo para
   todos no compara: va en todas las tarjetas a la vez.
 
+## Los tipos de tarjeta nuevos y la pantalla completa (22-12-2026)
+
+Ver [.claude/rules/tipos-de-tarjeta.md](.claude/rules/tipos-de-tarjeta.md) (se carga sola al tocar sus ficheros) y
+[docs/TIPOS-DE-TARJETA.md](docs/TIPOS-DE-TARJETA.md). `negocio.tipo` ya no es solo `sellos` o `descuento`: lo que mire los
+puntos, la meta o las cartillas pregunta antes `conPrograma(negocio)` (`lib/tipos/motor.js`).
+La cartilla de siempre también puede ir a pantalla completa (23-12-2026; el cupón no), pero **solo si la tienda
+eligió un diseño** en Editar tarjeta → Puntos (`conPosterClasico`, `lib/poster/clasicas.js`): sin él, su pase no
+cambia en nada. Lo que pinte una tarjeta entera pregunta `aPantallaCompleta(negocio)`.
+
 ## Imprimibles del mostrador (12-12-2026)
 
 Ver [.claude/rules/imprimibles.md](.claude/rules/imprimibles.md) (se carga sola al tocar sus ficheros).

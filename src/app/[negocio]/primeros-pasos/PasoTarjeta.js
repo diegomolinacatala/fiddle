@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Escena from "@/app/home/tarjeta/Escena";
 import Colores from "@/app/home/tarjeta/Colores";
 import { Opcion, Segmentos, Grupo } from "@/app/home/tarjeta/controles";
@@ -9,12 +10,15 @@ import { PALETAS, ICONOS, FONDOS, MODOS } from "@/app/home/tarjeta/opciones";
 import { LogoApple } from "@/app/LogoTienda";
 import { stripDelPase, comoDataUri } from "@/lib/apple/dibujo";
 import { tiene } from "@/lib/planes";
+import { conPrograma } from "@/lib/tipos/motor";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda, clienteDeEjemplo } from "./tienda";
 import {
   MAX_PREMIO, paletaDe, iconoDe, fondoDe, modoDe, tienePremioUnico, metasPosibles, sugerenciasDePremio,
   conCambio, negocioConCambios, regaloElegido, abiertoEncendido, pideNombre, estadoParaEscena, cuerpoDeGuardar,
 } from "./tarjeta";
+
+const PasoTarjetaPrograma = dynamic(() => import("./PasoTarjetaPrograma"));
 
 // ============================================================================
 // PASO 1: TU TARJETA
@@ -48,7 +52,12 @@ const PANTALLA_DE_PARTE = { cabecera: "icono", banda: "puntos", campos: "premio"
 
 const pantallasDe = (n) => ["color", "icono", ...(tienePremioUnico(n) ? ["premio", "regalo", "puntos"] : []), "extras"];
 
+// Los tipos de lib/tipos no llevan puntos, metas ni casillas: su paso es otro.
 export default function PasoTarjeta() {
+  return conPrograma(usePasos().n) ? <PasoTarjetaPrograma /> : <PasoTarjetaPuntos />;
+}
+
+function PasoTarjetaPuntos() {
   const { n, qr, quieto, seguir, guardar, setSub, setAtras } = usePasos();
   const [cambios, setCambios] = useState({});
   const [i, setI] = useState(0);

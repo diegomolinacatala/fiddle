@@ -31,6 +31,7 @@
 // ============================================================================
 
 import { GRUPOS, LISTA_GRUPOS, esGrupo } from "./crm";
+import { conPrograma } from "./tipos/motor";
 import { relojLocal, tramosDe, sumarDias, aHora, horaCorta, inicioDelDia, cierreTras } from "./horario";
 
 export const PASO_MIN = 15;          // lo que tarda el reloj en volver a pasar
@@ -57,6 +58,8 @@ export const DESTINOS_ESPECIALES = {
     descripcion: "Llega a todos como PARA TI y se borra solo de sus tarjetas cuando cierras ese día. Para cosas de un rato: «esta tarde está tranquilo».",
     dura: "Se borra al cerrar",
     idea: "Esta tarde está tranquilo: ven con calma, tu tarjeta sigue sumando.",
+    // En un tipo nuevo de tarjeta (lib/tipos) no todas suman.
+    programa: { idea: "Esta tarde está tranquilo: ven con calma." },
     caduca: true,
   },
 };
@@ -73,11 +76,12 @@ export const funcionDeDestino = (clave) => (clave === TODOS || clave === MOMENTO
 /** Cuánto se queda en la tarjeta: lo que se lee en cada destino de la pantalla. */
 export const DURA_GRUPO = "Hasta que vuelva";
 
-/** El nombre y la descripción de un destino, para la pantalla y el historial. */
-export function infoDestino(clave) {
-  if (Object.hasOwn(DESTINOS_ESPECIALES, clave)) return { key: clave, ...DESTINOS_ESPECIALES[clave] };
+/** El nombre y la descripción de un destino, para la pantalla y el historial, con las palabras de la tarjeta de esa tienda. */
+export function infoDestino(clave, negocio = null) {
+  const suyo = (textos) => (conPrograma(negocio) ? textos : null);
+  if (Object.hasOwn(DESTINOS_ESPECIALES, clave)) return { key: clave, ...DESTINOS_ESPECIALES[clave], ...suyo(DESTINOS_ESPECIALES[clave].programa) };
   const g = LISTA_GRUPOS.find((x) => x.key === clave);
-  return g ? { ...g, dura: DURA_GRUPO } : null;
+  return g ? { ...g, ...suyo(GRUPOS[clave].programa), dura: DURA_GRUPO } : null;
 }
 
 /** ¿Entra este perfil (lib/crm.js perfilDe) en el destino? */

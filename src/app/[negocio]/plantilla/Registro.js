@@ -80,6 +80,8 @@ export default function Registro({ movimientos, filas, codigoDe, dias, accent, s
                   <td style={{ ...td, fontVariantNumeric: "tabular-nums" }}>{m.hora}</td>
                   <td style={td}><span style={chipCodigo(accent)}>{codigoDe(m.serial)}</span></td>
                   <td style={{ ...td, color: m.clase === "correccion" ? C.mal : C.texto }}>
+                    {/* En un tipo nuevo de tarjeta, primero qué se hizo: «Canje. Premio: café». Sin decirlo dos veces («Corrección: …»). */}
+                    {m.que && !m.mensaje?.startsWith(m.que) && <span style={{ color: C.suave }}>{m.que}. </span>}
                     {m.mensaje}
                     {m.fueraDeHorario && (
                       <span style={{ marginLeft: 8, color: C.ojoTexto, fontSize: 12, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4, verticalAlign: "-2px" }}>

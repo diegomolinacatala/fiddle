@@ -15,11 +15,15 @@ import Solapas from "../Solapas";
 import { pestanasDe } from "./pestanas";
 import { tiene } from "@/lib/planes";
 import { saldoCorto } from "@/lib/cartillas";
+import { conPrograma } from "@/lib/tipos/motor";
 import { C, panel, campo, h2, botonPequeno, chipCodigo, legible, tinte } from "@/app/ui";
 import { useGestion } from "../MarcoGestion";
 import { useEnVivo } from "@/app/useEnVivo";
 import { Visto } from "@/app/useVisto";
 import Rueda from "@/app/Rueda";
+
+/** Cómo va en una línea: «3/8» o, en un tipo nuevo, su frase («12,85 € para gastar»), ya calculada. */
+const comoVa = (c, n) => c.perfil.frase ?? saldoCorto(c, n);
 
 const POR_PAGINA = 50; // con cientos de clientes la tabla se pinta a tramos
 // Filtro de la lista que no es un grupo del CRM: las tarjetas que nadie guardó
@@ -206,7 +210,7 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
               <select value={orden} onChange={(e) => setOrden(e.target.value)} aria-label="Orden" style={{ ...campo, width: "auto" }}>
                 {Object.entries(ORDENES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>
-              <Exportar cuantos={lista.length} queContiene={queContiene} accent={accent} onDescargar={descargar} />
+              <Exportar cuantos={lista.length} queContiene={queContiene} columnas={conPrograma(n) ? "lo que lleva en la tarjeta" : undefined} accent={accent} onDescargar={descargar} />
             </div>
             {grupo === DESCARTADAS && (
               <p style={{ ...nota, marginBottom: 14 }}>{estados.find((e) => e.key === "descartada")?.descripcion}</p>
@@ -222,7 +226,7 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
             <div style={{ overflowX: "auto" }}>
               <table style={tabla} className="lista-clientes">
                 <thead>
-                  <tr>{["", "Cliente", "Estado", "Visitas", "Ritmo", "Última", "Cartilla"].map((t, i) => <th key={i} style={th}>{t}</th>)}</tr>
+                  <tr>{["", "Cliente", "Estado", "Visitas", "Ritmo", "Última", conPrograma(n) ? "Tarjeta" : "Cartilla"].map((t, i) => <th key={i} style={th}>{t}</th>)}</tr>
                 </thead>
                 <tbody>
                   {lista.slice(0, mostrar).map((c) => (
@@ -241,8 +245,8 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
                       <td className="lc-ult" style={{ ...td, color: C.suave }} title={fechaHoraTexto(c.ultima_visita || c.creado, zona)}>
                         {ultimaVezTexto(c.ultima_visita || c.creado, zona)}
                       </td>
-                      <td className="lc-car" style={td}>
-                        {saldoCorto(c, n)}
+                      <td className={`lc-car${c.perfil.frase ? " lc-frase" : ""}`} style={td}>
+                        {comoVa(c, n)}
                       </td>
                     </tr>
                   ))}
@@ -309,7 +313,7 @@ function DetalleGrupo({ g, d, n, slug, accent, onVerFicha, onVerLista }) {
             <span style={{ flex: 1, minWidth: 0, textAlign: "left", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {c.nombre || <span style={{ color: C.tenue }}>sin nombre</span>}
             </span>
-            <span style={{ fontSize: 13, color: C.suave, whiteSpace: "nowrap" }}>{ultimaVezTexto(c.ultima_visita || c.creado, zonaDe(n))} · {saldoCorto(c, n)}</span>
+            <span style={{ fontSize: 13, color: C.suave, whiteSpace: "nowrap" }}>{ultimaVezTexto(c.ultima_visita || c.creado, zonaDe(n))} · {comoVa(c, n)}</span>
           </button>
         ))}
         {dentro.length > 8 && <span style={{ fontSize: 13, color: C.suave }}>Y {dentro.length - 8} más: «Ver en la lista».</span>}
@@ -331,6 +335,8 @@ const CSS_LISTA = `
   .lista-clientes .lc-vis, .lista-clientes .lc-rit { display: none; }
   .lista-clientes .lc-ult { grid-column: 2; grid-row: 2; font-size: 13px; }
   .lista-clientes .lc-car { grid-column: 3; grid-row: 2; justify-self: end; font-size: 13px; color: var(--c-suave); max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
+  /* «Oro. Tiene su regalo del mes: Un café» no es «3/8»: en dos líneas, que se lea. */
+  .lista-clientes .lc-frase { max-width: 180px; white-space: normal !important; text-align: right; line-height: 1.3; }
 }
 `;
 const tabla = { width: "100%", borderCollapse: "collapse", fontSize: 14 };

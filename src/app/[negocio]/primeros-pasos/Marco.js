@@ -5,6 +5,7 @@ import Cabeza from "@/app/home/experiencia/Cabeza";
 import { Flecha } from "@/app/home/tarjeta/controles";
 import Icono from "@/app/Icono";
 import { PASOS, FINAL, INICIO } from "@/lib/primerosPasos";
+import { enlaceWhatsApp } from "@/app/home/datos";
 
 // ============================================================================
 // EL MARCO DE CADA PASO (lo que comparten las pantallas)
@@ -80,18 +81,38 @@ export function Panel({ llave, titulo, pista, principal, ahoraNo = true, error =
             {boton && (
               <button
                 type="button" className="prob-siguiente prob-ancho exp-principal"
+                data-uso={`Primeros pasos: ${paso} seguir`}
                 onClick={boton.onClick} disabled={boton.ocupado || boton.deshabilitado} aria-busy={boton.ocupado || undefined}
               >
                 {boton.texto} {!boton.ocupado && <Flecha />}
               </button>
             )}
-            {ahoraNo && paso !== FINAL && (
-              <button type="button" className="pp-ahora-no" onClick={saltar}>Ahora no</button>
-            )}
+            <div className="pp-pie">
+              {ahoraNo && paso !== FINAL && (
+                <button type="button" className="pp-ahora-no" data-uso={`Primeros pasos: ${paso} ahora no`} onClick={saltar}>Ahora no</button>
+              )}
+              <Ayuda />
+            </div>
           </div>
         )}
       </section>
     </aside>
+  );
+}
+
+/**
+ * Escribirnos por WhatsApp desde el paso en que se ha quedado (21-12-2026): de las
+ * altas de diciembre casi ninguna llegó a tener clientes, y quien se atasca a solas
+ * se va. El mensaje ya dice la tienda y el paso, para contestarle sin preguntar.
+ */
+function Ayuda() {
+  const { n, paso } = usePasos();
+  const donde = PASOS.find((p) => p.id === paso)?.nombre;
+  const texto = `Hola, soy de ${n?.nombre || "mi cafetería"} y estoy montando la tarjeta en fiddle${donde ? ` (voy por «${donde}»)` : ""}. ¿Me echáis una mano?`;
+  return (
+    <a className="pp-ahora-no pp-ayuda" href={enlaceWhatsApp(texto)} target="_blank" rel="noopener noreferrer">
+      ¿Te ayudamos?
+    </a>
   );
 }
 

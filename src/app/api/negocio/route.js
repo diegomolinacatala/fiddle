@@ -9,12 +9,14 @@ import { negocioDelPersonal } from "@/lib/tarjeta";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { auditar } from "@/lib/auditoria";
 import { tiene } from "@/lib/planes";
+import { posterValido } from "@/lib/poster/catalogo";
+import { conTiposNuevos } from "@/lib/tipos/disponibles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Lo de la config que sale en el pase (y por eso obliga a ponerlo al día).
-const PASE = ["nombre", "tema", "meta", "premio", "cartillas", "ubicaciones", "contacto"];
+const PASE = ["nombre", "tema", "meta", "premio", "cartillas", "ubicaciones", "contacto", "programas", "poster"];
 
 // GET /api/negocio?b=<slug>  -> config actual (con tema). Caja o manager.
 export async function GET(request) {
@@ -42,8 +44,13 @@ export async function PUT(request) {
     const body = await request.json().catch(() => ({}));
     const actual = await getNegocio(slug);
     if (!actual) return jsonError("negocio desconocido", 404);
-    const r = patchNegocio(body, Object.keys(ACCIONES), { cartillasActuales: actual.cartillas, cartillasAparcadas: actual.cartillasAparcadas, ESTILOS, temaPorDefecto });
+    const r = patchNegocio(body, Object.keys(ACCIONES), {
+      cartillasActuales: actual.cartillas, cartillasAparcadas: actual.cartillasAparcadas, ESTILOS, temaPorDefecto,
+      tipo: actual.tipo, programa: actual.programa, posterValido,
+    });
     if (r.error) return jsonError(r.error, 400);
+    // La cartilla a pantalla completa va detrás de la misma llave que los tipos nuevos.
+    if (r.patch.poster && !conTiposNuevos(actual)) return jsonError("Ese diseño aún no se puede elegir", 403);
     // Poner una promo es una promoción (lib/planes.js); quitarla, siempre se puede.
     if (r.patch.promo && !tiene(actual, "promos")) return jsonError("Las promociones no van en tu plan. Mira Ajustes → Tu plan.", 403);
     // Lo de su kit y lo que ha subido ella, sí; lo de otra tienda, no (lib/propiosServidor.js).

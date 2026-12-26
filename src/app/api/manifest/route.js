@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCliente, getNegocio } from "@/lib/store";
 import { ICONOS_APP, NOMBRE_APP } from "@/lib/marcaFiddle";
 import { jsonError, errorInterno } from "@/lib/http";
+import { conPrograma } from "@/lib/tipos/motor";
 import { PALETA } from "@/app/home/paleta";
 
 export const runtime = "nodejs";
@@ -52,7 +53,7 @@ export async function GET(request) {
     return respuesta({
       ...app,
       id: `/${slug}/caja`,
-      description: `Caja de ${n.nombre}: escanea la tarjeta del cliente y suma puntos.`,
+      description: `Caja de ${n.nombre}: escanea la tarjeta del cliente${conPrograma(n) ? "" : " y suma puntos"}.`,
       start_url: `/${slug}/caja`,
       scope: "/",
       theme_color: n.tema.accent,

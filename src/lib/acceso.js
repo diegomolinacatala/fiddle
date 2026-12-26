@@ -66,6 +66,7 @@ const PUBLICAS = [
   /^\/home\/blog(\/[a-z0-9-]+)?$/, // el blog (app/home/blog): el índice y cada artículo
   /^\/home\/[a-z0-9-]+$/, // páginas por ciudad y negocio (app/home/paginas.js); lo que no existe da 404
   /^\/maqueta$/, // la maqueta del panel en el móvil, con datos inventados (app/maqueta)
+  /^\/muestras(\/[a-z0-9-]+)?$/, // la galería de los tipos de tarjeta: solo con datos de prueba, en producción da 404
   /^\/alta$/, // el alta sola de una cafetería (lib/alta.js)
   /^\/login$/,
   /^\/privacidad$/,
@@ -94,6 +95,9 @@ const PUBLICAS = [
   /^\/api\/push\/[^/]+$/,
   /^\/api\/google\/guardar\/[^/]+$/,
   /^\/api\/imagen\/[^/]+$/,
+  // La tarjeta a pantalla completa de un cliente (por su serial) y la de muestra de una tienda.
+  // La previa del editor, no: es del personal.
+  /^\/api\/poster\/(?!previa$)[^/]+(\/google)?$/,
   /^\/api\/cron\/avisos$/,
   /^\/api\/web$/,
   /^\/api\/abierto\/[^/]+$/,

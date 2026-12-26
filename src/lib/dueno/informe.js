@@ -27,7 +27,7 @@ function etiquetaDe(desde, hasta) {
   return a.mes === b.mes ? `${a.dia} al ${b.dia} ${b.mes}` : `${a.dia} ${a.mes} al ${b.dia} ${b.mes}`;
 }
 
-const premiosDe = (actividad) => actividad.totales.porCartilla.reduce((suma, c) => suma + c.premios, 0);
+const premiosDe = (actividad) => actividad.totales.porCartilla.reduce((suma, c) => suma + c.premios, actividad.totales.programa?.canjes ?? 0);
 
 /** Visitas por fecha local (una entrada por visita, ya filtradas con soloVisitas). */
 function visitasPorFecha(visitas, zona) {

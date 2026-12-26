@@ -129,6 +129,12 @@ Ver [`invitaciones.js`](../src/lib/invitaciones.js).
 `usuario` (`nube`, `nube-caja`, `admin`) · `negocio` (para borrarlos con la tienda) ·
 `recorrido` (`manager` | `caja`) · `visto`. PK (`usuario`, `recorrido`).
 
+### `movimientos` — el libro del dinero y los usos pagados
+Cada recarga, pago, bono vendido o cuota de los tipos de [TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md): `tipo`, `concepto`,
+`centimos` (lo que cambia el saldo), `cobrado` (lo que entró en la caja), `unidades`, quién y cuándo. Una fila no se
+borra ni se cambia: deshacer apunta una `anulacion`. Se escribe con el estado de la tarjeta
+(`clientes.programa`, revisión `programa_v`) en la función `mover_programa`, las dos cosas o ninguna.
+
 ## API del store
 
 ```

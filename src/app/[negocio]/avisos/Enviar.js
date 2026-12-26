@@ -42,7 +42,7 @@ export default function Enviar({ datos, flash, onDatos, onEnviado, llegada = {} 
   }
 
   const especiales = (conPromos ? [TODOS, MOMENTO] : []).map((key) => ({
-    key, ...DESTINOS_ESPECIALES[key],
+    ...infoDestino(key, n),
     descripcion: key === TODOS && n.promo ? `Ahora mismo pone: «${n.promo}».` : DESTINOS_ESPECIALES[key].descripcion,
     total: datos.total, contactables: datos.contactables,
   }));

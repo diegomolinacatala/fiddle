@@ -1,10 +1,12 @@
 import {
   getCliente, guardarPromos, marcarBorrado, addEvento, listEventos, listCampanas,
-  canalesDeTarjeta, registrarBorrado, listClientes,
+  canalesDeTarjeta, registrarBorrado, listClientes, movimientosDeCliente,
 } from "./store";
 import { notificarCliente, refrescarPasesApple } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
 import { cartillasDe, totalGuardados } from "./cartillas";
+import { conPrograma, contexto, crmDePrograma, debeDePrograma, estadoDePrograma, TIPOS } from "./tipos/motor";
+import { CONCEPTOS } from "./tipos/contrato";
 
 // ============================================================================
 // LOS DERECHOS DEL CLIENTE (docs/RGPD.md, sección 3)
@@ -67,19 +69,47 @@ export async function borrarClientesDeTienda(negocio) {
 }
 
 const CAMPANAS_MIRADAS = 1000;
+const MOVIMIENTOS_MIRADOS = 10_000;
+
+const enEuros = (centimos) => (centimos || 0) / 100;
+
+/** Lo que lleva en la tarjeta, dicho para él: sus cartillas, su cupón o lo de su tipo (lib/tipos). */
+function saldoDe(cliente, negocio) {
+  if (conPrograma(negocio)) {
+    const ctx = contexto(negocio), debe = debeDePrograma(cliente, negocio, ctx);
+    return {
+      tarjeta: TIPOS[negocio.tipo].nombre,
+      comoVa: crmDePrograma(cliente, negocio, ctx).frase,
+      ...(TIPOS[negocio.tipo].dinero ? { saldoEnEuros: enEuros(debe.centimos) } : {}),
+      detalle: estadoDePrograma(cliente, negocio, ctx),
+    };
+  }
+  if (negocio?.tipo === "descuento") return { cupon: (cliente.premios || 0) > 0 ? "usado" : "sin usar" };
+  return {
+    cartillas: negocio ? cartillasDe(cliente, negocio).map((c) => ({ cartilla: c.nombre, puntos: c.sellos, de: c.meta, guardados: c.guardados })) : [],
+    premiosGuardados: totalGuardados(cliente),
+    premiosCanjeados: cliente.premios || 0,
+  };
+}
+
+/** Lo que lleva de tipos que la tienda tuvo antes: sigue guardado (cambiar de tipo no lo borra), así que es suyo. */
+function deAntes(cliente, negocio) {
+  const { _i: _toques, [negocio?.tipo]: _elDeAhora, ...otros } = cliente.programa || {};
+  return Object.keys(otros).length ? { deTiposAnteriores: otros } : {};
+}
 
 /**
  * Todo lo que guardamos de un cliente, para dárselo (arts. 15 y 20): su tarjeta,
- * su historial entero, los avisos que recibió y por qué canales la tiene. Nunca
- * tokens: ni el del pase ni los de los teléfonos.
+ * su historial entero, los movimientos de su saldo, los avisos que recibió y por qué
+ * canales la tiene. Nunca tokens: ni el del pase ni los de los teléfonos.
  */
 export async function datosDeCliente(cliente, negocio) {
-  const [eventos, campanas, canales] = await Promise.all([
+  const [eventos, campanas, canales, movimientos] = await Promise.all([
     listEventos(cliente.serial, 10000),
     listCampanas(cliente.negocio, { limite: CAMPANAS_MIRADAS }),
     canalesDeTarjeta(cliente.serial),
+    movimientosDeCliente(cliente.serial, { limite: MOVIMIENTOS_MIRADOS }),
   ]);
-  const esCupon = negocio?.tipo === "descuento";
   return {
     generado: new Date().toISOString(),
     tienda: negocio ? { nombre: negocio.nombre, identificador: negocio.slug } : { identificador: cliente.negocio },
@@ -88,13 +118,8 @@ export async function datosDeCliente(cliente, negocio) {
       identificador: cliente.serial,
       nombre: cliente.nombre,
       notaDeLaTienda: cliente.nota,
-      saldo: esCupon
-        ? { cupon: (cliente.premios || 0) > 0 ? "usado" : "sin usar" }
-        : {
-            cartillas: negocio ? cartillasDe(cliente, negocio).map((c) => ({ cartilla: c.nombre, puntos: c.sellos, de: c.meta, guardados: c.guardados })) : [],
-            premiosGuardados: totalGuardados(cliente),
-            premiosCanjeados: cliente.premios || 0,
-          },
+      saldo: saldoDe(cliente, negocio),
+      ...deAntes(cliente, negocio),
       alta: cliente.creado,
       llegoPor: cliente.origen,
       visitas: cliente.visitas,
@@ -108,6 +133,13 @@ export async function datosDeCliente(cliente, negocio) {
     },
     canales,
     historial: eventos.map((e) => ({ cuando: e.ts, que: e.tipo, detalle: e.mensaje, quien: e.actor ?? null })),
+    // El libro del dinero y los usos (saldo, bonos, tarjetas regalo), si alguna vez llevó.
+    ...(movimientos.length ? {
+      movimientosDelSaldo: movimientos.map((m) => ({
+        cuando: m.ts, que: CONCEPTOS[m.concepto] || m.concepto, enEuros: enEuros(m.centimos),
+        pagadoEnEuros: enEuros(m.cobrado), usos: m.unidades,
+      })),
+    } : {}),
     avisosRecibidos: campanas
       .filter((c) => (c.seriales || []).includes(cliente.serial))
       .map((c) => ({ cuando: c.creado, texto: c.texto, automatico: String(c.grupo).startsWith("auto:") })),

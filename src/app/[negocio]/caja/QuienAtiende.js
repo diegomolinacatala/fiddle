@@ -23,7 +23,7 @@ import { C, panel, campo, botonPrimario, botonSecundario, aviso, RADIO, legible 
 // texto, o null si entró.
 // ============================================================================
 
-export default function QuienAtiende({ plantilla, ultimo, accent, onEnviar, ocupado = false }) {
+export default function QuienAtiende({ programa = false, plantilla, ultimo, accent, onEnviar, ocupado = false }) {
   const [elegido, setElegido] = useState(ultimo || null);
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");
@@ -89,7 +89,7 @@ export default function QuienAtiende({ plantilla, ultimo, accent, onEnviar, ocup
     : paso === "crear" ? `${elegido.nombre}, elige tu PIN`
     : ultimo && elegido.id === ultimo.id ? `¿Sigues siendo ${elegido.nombre}?`
     : `${elegido.nombre}, tu PIN`;
-  const explicacion = paso === "lista" ? "Cada punto se apunta a tu nombre. Con tu PIN, nadie suma por ti."
+  const explicacion = paso === "lista" ? (programa ? "Todo lo que hagas se apunta a tu nombre. Con tu PIN, nadie lo hace por ti." : "Cada punto se apunta a tu nombre. Con tu PIN, nadie suma por ti.")
     : paso === "crear" ? `De ${PIN_MIN} a ${PIN_MAX} cifras. Lo pedirá cuando este móvil lleve ${HORAS_PIN} horas sin usar la caja; si lo olvidas, el manager te lo quita y eliges otro.`
     : `${largo ? "Con la última cifra entras. " : ""}Se pide cuando este móvil lleva ${HORAS_PIN} horas sin usar la caja, o al cambiar de persona.`;
 

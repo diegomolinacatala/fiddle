@@ -99,7 +99,8 @@ export function normalizarHorario(h) {
 // Un formateador por zona: crearlos cuesta, y el reloj pasa por aquí por cada cliente.
 const formatos = new Map();
 function partes(ms, zona) {
-  const z = esZona(zona) ? zona : ZONA_POR_DEFECTO;
+  // Con el formato ya hecho, la zona vale: comprobarla construye otro Intl.DateTimeFormat, y es lo caro.
+  const z = formatos.has(zona) || esZona(zona) ? zona : ZONA_POR_DEFECTO;
   if (!formatos.has(z)) {
     formatos.set(z, new Intl.DateTimeFormat("en-GB", {
       timeZone: z, year: "numeric", month: "2-digit", day: "2-digit",

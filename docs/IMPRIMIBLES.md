@@ -26,6 +26,9 @@ Los diseños son variantes del de color a propósito (12-12-2026, lo pidió Víc
 fondo blanco quedaban genéricos. Uno nuevo = una entrada en `DISENOS` y su caso en
 `caraApaisada` / `caraVertical`.
 
+En una tienda con uno de los tipos nuevos ([TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md)), la tarjeta pequeña es su
+arte a pantalla completa, sin un segundo QR, y los textos no hablan de puntos.
+
 ## La API, sin navegador
 
 ```

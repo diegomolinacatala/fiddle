@@ -619,6 +619,42 @@ function colocar(tema, color, cx, cy, lado) {
   return `<g transform="translate(${cx - lado / 2} ${cy - lado / 2}) scale(${lado / 512})">${cuerpo}</g>`;
 }
 
+/**
+ * La marca suelta, sin <svg> alrededor: para meterla dentro de otro dibujo (las
+ * tarjetas a pantalla completa, lib/poster). Con `marca` se dibuja otra que no es
+ * la de la tienda (el café de un catálogo de premios).
+ */
+export const piezaMarca = (tema, color, cx, cy, lado, marca = null) => colocar(conEsaMarca(tema, marca), color, cx, cy, lado);
+
+// Un icono que subió la tienda (`propia:<id>`) también vale: el de una de sus cartillas no es el del logo.
+const conEsaMarca = (tema, marca) => (marca && (TODAS[marca] || (esMarcaPropia(marca) && iconoDe(tema, marca))) ? { ...tema, marca } : tema);
+
+// La tinta de las que no están en CAJA (o van flojas), rasterizadas. Aparte y no allí a propósito: CAJA
+// coloca la banda de siempre, y moverla cambiaría la tarjeta de quien ya la lleva.
+const TINTA = {
+  tijeras: [118, 412, 110, 402], peine: [146, 344, 86, 426], poste: [76, 436, 170, 342], pizza: [110, 414, 108, 404],
+  arbol: [59, 444, 142, 370], corazon: [131, 434, 92, 420], pesa: [184, 328, 36, 476], libro: [110, 430, 92, 420],
+};
+const tintaDeTexto = (t) => [100, 412, ...(t.length === 1 ? [157, 355] : t.length === 2 ? [49, 463] : [0, 512])];
+
+/** Dónde tiene la tinta esa marca en su lienzo de 512: para llenarla o centrarla por lo que se ve. */
+export function tintaDe(tema, marca = null) {
+  const { nombre, texto } = marcaDe(conEsaMarca(tema, marca));
+  const [y0, y1, x0 = CAJA_POR_DEFECTO[2], x1 = CAJA_POR_DEFECTO[3]] = nombre === "texto" ? tintaDeTexto(texto) : TINTA[nombre] || CAJA[nombre] || CAJA_PROPIA[nombre] || CAJA_POR_DEFECTO;
+  return { nombre, x0, y0, x1, y1 };
+}
+
+// La pizza va a todo color y en relieve, en vidrio o en cacao se queda en un triángulo liso: aquí, de uno.
+const PIZZA_DE_UN_COLOR = (c) => `
+    <path fill-rule="evenodd" fill="${c}" d="M256 110 L374 342 Q256 386 138 342 Z ${elipse(248, 238, 20, 20, 0)} ${elipse(300, 306, 19, 19, 0)} ${elipse(214, 318, 18, 18, 0)}"/>
+    <path d="M126 372 Q256 420 386 372" fill="none" stroke="${c}" stroke-width="34" stroke-linecap="round"/>`;
+
+/** Como `piezaMarca`, pero siempre de UN color: para un dibujo que hace de molde (lacre, vidrio, cacao). */
+export function siluetaMarca(tema, color, cx, cy, lado, marca = null) {
+  if (tintaDe(tema, marca).nombre !== "pizza") return piezaMarca(tema, color, cx, cy, lado, marca);
+  return `<g transform="translate(${cx - lado / 2} ${cy - lado / 2}) scale(${lado / 512})">${PIZZA_DE_UN_COLOR(color)}</g>`;
+}
+
 const svg = (w, h, cuerpo) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${cuerpo}</svg>`;
 

@@ -15,8 +15,9 @@ paths:
 
 Ver [`src/lib/alta.js`](src/lib/alta.js) y [`src/app/api/alta/route.js`](src/app/api/alta/route.js).
 
-- **Una cafetería se da de alta sin nosotros**: nombre, su nombre, email, teléfono y el local
-  marcado en el mapa (OpenStreetMap: Nominatim y teselas, lo único que abre la CSP). La tienda
+- **Una cafetería se da de alta sin nosotros**: nombre, su nombre, su WhatsApp y el local
+  marcado en el mapa (sin email desde el 21-12-2026: lo pide y comprueba la invitación, justo
+  después; en /alta era donde más gente se iba) (OpenStreetMap: Nominatim y teselas, lo único que abre la CSP). La tienda
   nace en el plan **Gratis** (en la misma escritura: `crearNegocio(datos, extra)`; sin plan sería
   Pro), con `ubicaciones` en ese punto, `negocio.alta` (quién y dónde, solo para el admin:
   `negocioDelPersonal` lo quita) y los interruptores de automáticos y plantilla encendidos, que es
@@ -37,7 +38,14 @@ Ver [`src/lib/alta.js`](src/lib/alta.js) y [`src/app/api/alta/route.js`](src/app
   por campo, el teléfono con su prefijo. Solo el nombre del campo, nunca lo escrito. Se ve en
   `/admin` → Web.
 - **Cada alta nos llega por correo** (10-12-2026, `lib/avisoDeAlta.js`): a `CORREO_ALTAS` o al de
-  `home/datos.js`, con la tienda, el `ref`, su plan, su ficha del admin, el enlace del tap y su QR.
+  `home/datos.js`, con la tienda, el `ref`, su plan, su ficha del admin, el enlace del tap, su QR y
+  un botón de WhatsApp por quien firma con la bienvenida escrita.
+- **Escribirle por WhatsApp** (21-12-2026, `lib/whatsappAlta.js`, en `/admin/<slug>` → «Se dio de
+  alta sola»): el mensaje que toca según cómo va (no eligió contraseña, recién llegada, sin QR, QR sin
+  clientes, con clientes), editable, y abre `wa.me` al teléfono del alta. Lo manda una persona desde
+  WhatsApp Business: nada sale solo. Casi ninguna alta de diciembre llegó a tener clientes.
+- **Los primeros pasos llevan «¿Te ayudamos?»** (`Marco.js`): WhatsApp a nuestro número con la
+  tienda y el paso en que va.
   Sale tras contestar (`after`), nunca frena ni tumba el alta y sin Resend no hace nada.
 
 ## Los primeros pasos (18-12-2026, lo decidió Víctor)

@@ -15,8 +15,8 @@ export const metadata = {
 // ============================================================================
 // ALTA SOLA (/alta)
 // ----------------------------------------------------------------------------
-// Una cafetería se crea su tienda sin hablar con nosotros: cinco datos y el local
-// en el mapa. Empieza en el plan Gratis (lib/planes.js) y, al terminar, va a
+// Una cafetería se crea su tienda sin hablar con nosotros: tres datos (sin el email,
+// que pide la invitación) y el local en el mapa. Empieza en el plan Gratis (lib/planes.js) y, al terminar, va a
 // verificar su correo y elegir sus accesos (/invitacion). No lee la base ni la
 // sesión; solo la ciudad aproximada que Vercel saca de la IP, para que el buscador
 // del local ponga primero lo cercano (no se guarda ni sale de aquí).

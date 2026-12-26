@@ -12,6 +12,7 @@ import { cookieDeTarjeta, serialRecordado, opcionesCookieTarjeta } from "@/lib/r
 import { nombreDeCliente } from "@/lib/validacion";
 import { jsonError, errorInterno } from "@/lib/http";
 import { usoExcedido, ipDe } from "@/lib/limitador";
+import { tipoDe, vistaDePrograma } from "@/lib/tipos/motor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +31,19 @@ async function tarjetaRecordada(request, slug) {
   const serial = serialRecordado(request.cookies.get(cookieDeTarjeta(slug))?.value);
   const suya = serial ? await clienteVigente(getCliente, serial) : null;
   return suya?.negocio === slug ? suya : null;
+}
+
+/**
+ * ¿Es una tarjeta que ya tiene lo suyo, de las que van sueltas (`suelta` en lib/tipos: una
+ * tarjeta regalo)? Cada una es una cosa, como un billete: quien compra la segunda escanea el
+ * mismo QR y tiene que salir otra, no la que regaló en Navidad. Mientras siga sin cargar es la
+ * misma, para que dos toques seguidos no dejen dos. Solo lee la tienda si la tarjeta lleva algo
+ * de un tipo nuevo: a las de puntos, el tap de siempre no les cuesta ni una consulta más.
+ */
+async function tocaOtra(suya, slug, leida = null) {
+  if (!suya?.programa) return false;
+  const negocio = leida || await getNegocio(slug);
+  return Boolean(tipoDe(negocio)?.suelta) && vistaDePrograma(suya, negocio).estado !== "nueva";
 }
 
 const recordar = (respuesta, slug, serial, url) => {
@@ -52,15 +66,20 @@ const recordar = (respuesta, slug, serial, url) => {
 //     la Wallet, como la suya. Un paso menos en el mostrador.
 //   - Pidiéndolo: a la página de la tienda, que pide el nombre y luego ofrece la
 //     Wallet (el POST de abajo). Así quien escanea y se va no deja un cliente vacío.
-// `?nuevo=1` pide otra aunque ya tenga una (para probar desde el mostrador).
+// `?nuevo=1` pide otra aunque ya tenga una (para probar desde el mostrador). Con las tarjetas
+// que van sueltas pasa solo cuando la que tiene ya está cargada (tocaOtra).
 export async function GET(request) {
   const url = new URL(request.url);
   const slug = url.searchParams.get("b");
   if (!esSlug(slug)) return jsonError("Falta o no existe ?b=<negocio>", 400);
-  const nuevo = url.searchParams.get("nuevo") === "1";
+  let nuevo = url.searchParams.get("nuevo") === "1";
 
   try {
     let suya = nuevo ? null : await tarjetaRecordada(request, slug);
+    if (await tocaOtra(suya, slug)) {
+      suya = null;
+      nuevo = true; // que la página de la tienda, si pide el nombre, no le enseñe la de antes
+    }
     if (!suya) {
       const negocio = await getNegocio(slug);
       if (!negocio || negocio.pedirNombre) {
@@ -115,6 +134,7 @@ export async function POST(request) {
       return esJson ? jsonError("Escribe tu nombre", 400) : NextResponse.redirect(new URL(pagina, request.url), 303);
     }
     let cliente = nuevo ? null : await tarjetaRecordada(request, slug);
+    if (await tocaOtra(cliente, slug, negocio)) cliente = null;
     const ir = `/${slug}`;
     if (cliente) {
       // Ya tenía (otra pestaña, o volvió atrás y lo envió de nuevo): la misma, no otra.

@@ -9,7 +9,8 @@ import { apuntarUso } from "../UsoPanel";
 import {
   TODOS, MOMENTO, MAX_TEXTO, esPromo, horasParaEnviar, horaSugerida, cuandoEnvioTexto, infoDestino,
 } from "@/lib/envios";
-import { RELOJ_VIVO_MIN } from "@/lib/automatizaciones";
+import { RELOJ_VIVO_MIN, saldoDeEjemplo } from "@/lib/automatizaciones";
+import { conPrograma } from "@/lib/tipos/motor";
 import { ideaDeGrupo } from "@/lib/crm";
 import { DIAS, horaCorta } from "@/lib/horario";
 import { C, campo, etiqueta, h2, botonPrimario, botonSecundario, botonPequeno, RADIO } from "@/app/ui";
@@ -72,6 +73,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
     nombre: "Cliente",
     sellos: Math.max(1, Math.round((negocio.meta || 1) * 0.6)),
     premios: 0,
+    ...(conPrograma(negocio) ? saldoDeEjemplo(negocio) : {}),
     mensaje: esTodos ? null : texto.trim() || null,
   };
   const negocioVista = esTodos ? { ...negocio, promo: texto.trim() || null } : negocio;
@@ -233,7 +235,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
                 <div key={p.id} style={filaPendiente}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>
-                      {cuandoEnvioTexto(p.cuando, negocio.horario, ahora)} · {(grupos.find((g) => g.key === p.destino) || infoDestino(p.destino))?.label || p.destino}
+                      {cuandoEnvioTexto(p.cuando, negocio.horario, ahora)} · {(grupos.find((g) => g.key === p.destino) || infoDestino(p.destino, negocio))?.label || p.destino}
                     </div>
                     <div style={{ fontSize: 12.5, color: C.suave, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>«{p.texto}»</div>
                   </div>
@@ -251,7 +253,8 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
           negocio={negocioVista}
           cliente={clienteVista}
           qrTexto={`/w/${clienteVista.serial}`}
-          pie={esTodos
+          // Lo de los «Faltan» y los círculos es de la cartilla de puntos.
+          pie={conPrograma(negocio) ? null : esTodos
             ? "La promo va siempre a la derecha. Si alguien tiene un PARA TI, ese va a la izquierda, en lugar de lo que le falta."
             : "PARA TI va donde pone lo que le falta (los círculos lo siguen contando); la promo sigue a la derecha. Vuelve a salir lo que falta en su siguiente visita."}
         />

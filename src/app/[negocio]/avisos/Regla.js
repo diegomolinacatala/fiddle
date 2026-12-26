@@ -6,9 +6,10 @@ import PaseVista from "@/app/PaseVista";
 import { Interruptor } from "@/app/Interruptor";
 import TextoAviso from "./TextoAviso";
 import {
-  DISPAROS, LISTA_DISPAROS, fraseRegla, renderTexto, candidatos, elegibles, proximoEnvio, variablesDesconocidas, varsDeEjemplo,
+  DISPAROS, disparosDe, fraseRegla, renderTexto, candidatos, elegibles, proximoEnvio, variablesDesconocidas, varsDeEjemplo, saldoDeEjemplo, gruposQueSalen,
 } from "@/lib/automatizaciones";
 import { DIAS, DIAS_CORTOS } from "@/lib/horario";
+import { conPrograma } from "@/lib/tipos/motor";
 import { C, panel, campo, etiqueta, botonPrimario, botonSecundario, botonPequeno, RADIO, legible } from "@/app/ui";
 
 // ============================================================================
@@ -19,6 +20,9 @@ import { C, panel, campo, etiqueta, botonPrimario, botonSecundario, botonPequeno
 // un campo: a quién, cuándo, qué. Mientras se escribe, la cuenta de a cuántos
 // les llegaría y el pase de muestra cambian solos: se ve lo que se programa.
 // ============================================================================
+
+/** Los grupos que se pueden elegir: con un tipo nuevo, los que allí existen (lib/crm.js). */
+export const gruposDe = (datos) => (conPrograma(datos.negocio) ? gruposQueSalen(datos.grupos, datos.negocio) : datos.catalogoGrupos);
 
 export default function Regla({ regla, negocio, grupos, contextos, envios, topes, abierta, nueva, ocupado, acciones, Formulario = null }) {
   const accent = negocio.tema.accent;
@@ -38,7 +42,7 @@ export default function Regla({ regla, negocio, grupos, contextos, envios, topes
     );
   }
 
-  const frase = fraseRegla(regla);
+  const frase = fraseRegla(regla, negocio);
   const proximo = proximoEnvio(regla, negocio.horario);
   return (
     <article style={{ ...panel, padding: 16, opacity: regla.activa ? 1 : 0.72 }}>
@@ -76,7 +80,10 @@ export default function Regla({ regla, negocio, grupos, contextos, envios, topes
 function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocupado, acciones }) {
   const [r, setR] = useState(inicial);
   const accent = negocio.tema.accent;
-  const d = DISPAROS[r.disparo];
+  // Con los nombres y los textos que tienen en esta tienda.
+  const lista = disparosDe(negocio);
+  const disparo = (key) => lista.find((x) => x.key === key) ?? DISPAROS[key];
+  const d = disparo(r.disparo);
   const set = (k, v) => setR((p) => ({ ...p, [k]: v }));
 
   // Días que abre: los que no, ni se ofrecen. Sin horario, los siete.
@@ -90,14 +97,14 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
   }
 
   function cambiarDisparo(key) {
-    const nuevo = DISPAROS[key];
+    const nuevo = disparo(key);
     setR((p) => ({
       ...p,
       disparo: key,
       valor: nuevo.valor.def,
       // Si el texto era el de partida del anterior, se cambia por el del nuevo.
-      texto: p.texto === DISPAROS[p.disparo]?.sugerencia ? nuevo.sugerencia : p.texto,
-      nombre: p.nombre === DISPAROS[p.disparo]?.label ? nuevo.label : p.nombre,
+      texto: p.texto === disparo(p.disparo)?.sugerencia ? nuevo.sugerencia : p.texto,
+      nombre: p.nombre === disparo(p.disparo)?.label ? nuevo.label : p.nombre,
       caduca: Boolean(nuevo.caduca),
     }));
   }
@@ -114,10 +121,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
   // dice "estás a 1 café", la banda tiene que enseñar ese café a falta de uno.
   const clienteVista = {
     serial: "ejemplo-0000-0000-0000-000000000000", codigo: "ABC", nombre: null,
-    ...(muestra?.saldo || {
-      sellos: Math.max(1, Math.round((negocio.cartillas?.[0]?.meta ?? negocio.meta ?? 1) * 0.6)),
-      sellos2: negocio.cartillas ? 2 : 0, premios: 0,
-    }),
+    ...(muestra?.saldo || saldoDeEjemplo(negocio)),
     mensaje: renderTexto(r.texto, vars) || null,
   };
 
@@ -130,7 +134,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
 
           <label style={etiqueta} htmlFor={`quien-${r.id}`}>A quién</label>
           <select id={`quien-${r.id}`} value={r.disparo} onChange={(e) => cambiarDisparo(e.target.value)} style={campo}>
-            {LISTA_DISPAROS.filter((x) => !x.soloProgramado && !x.soloMeta).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            {lista.filter((x) => !x.soloProgramado && !x.soloMeta).map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
           </select>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             {d.valor.tipo === "grupo" ? (
@@ -175,7 +179,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
             <span>Quitarlo de la tarjeta al cerrar ese día <span style={{ color: C.tenue }}>(para promos de un día)</span></span>
           </label>
 
-          <TextoAviso id={`texto-${r.id}`} valor={r.texto} onChange={(v) => set("texto", v)} vars={vars} ejemplo={varsDeEjemplo(r, negocio)}
+          <TextoAviso id={`texto-${r.id}`} valor={r.texto} onChange={(v) => set("texto", v)} vars={vars} ejemplo={varsDeEjemplo(r, negocio)} negocio={negocio}
             encajan={encajan} quien={muestra?.vars.nombre || null} accent={accent} />
         </div>
 

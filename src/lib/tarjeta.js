@@ -30,7 +30,19 @@ export const clienteDeTarjeta = (c) =>
     promos_no: c.promos_no ? true : null,
     // Cuándo se sacó: de ahí salen cuántos de sus puntos fueron regalo (lib/regalo.js).
     creado: c.creado ?? null,
+    // Lo que lleva en un tipo de tarjeta nuevo (lib/tipos): puntos, saldo, usos… Es lo que
+    // enseña la propia tarjeta, sin nada de quién es.
+    programa: sinToques(c.programa),
+    programa_v: c.programa_v ?? 0,
   };
+
+// `_i` son los toques ya aplicados (lib/tipos/motor.js): cosa del servidor.
+const sinToques = (p) => { if (!p) return null; const { _i, ...resto } = p; void _i; return resto; };
+
+// Desde cuánto se pide el PIN y qué hace solo el dueño son reglas de la caja: a quien tenga una
+// foto del QR le dirían cuánto puede gastar sin que se lo pidan. Que no haya PIN sí se dice:
+// la tarjeta no puede ofrecer «Tu PIN» si no existe.
+const sinReglasDeCaja = (p) => { if (!p) return null; const { pin, soloDueno, ...resto } = p; void soloDueno; return pin === 0 ? { ...resto, pin } : resto; };
 
 /**
  * Lo del negocio que hace falta para pintar la tarjeta y nada más. El horario
@@ -55,6 +67,10 @@ export const negocioDeTarjeta = (n) =>
     // Lo que su plan deja (lib/planes.js): la tarjeta web esconde igual que Wallet
     // la promo y el «Abierto hasta…» que no van en él. Solo qué sí y qué no.
     funciones: n.funciones ?? null,
+    // La config de su tipo de tarjeta (lib/tipos: porcentaje, premios, precios) y su diseño.
+    programa: sinReglasDeCaja(n.programa),
+    poster: n.poster ?? null,
+    zona: n.zona ?? null,
   };
 
 /**

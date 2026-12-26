@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { haceTexto, cadenciaTexto } from "@/lib/crm";
+import { clasificar, queFue } from "@/lib/actividad";
+import { conPrograma } from "@/lib/tipos/motor";
 import { Chip } from "./piezas";
 import Icono from "@/app/Icono";
 import { FilaInterruptor } from "@/app/Interruptor";
@@ -36,6 +38,10 @@ const ICONO = {
   promos_no: "campanaNo",
   promos_si: "campana",
 };
+
+// Lo de los tipos nuevos (lib/tipos), por lo que es: sumar, dar algo o corregir.
+const ICONO_DE_CLASE = { sello: "mas", premio: "regalo", correccion: "menos" };
+const iconoDe = (tipo) => ICONO[tipo] ?? (queFue(tipo) ? ICONO_DE_CLASE[clasificar(tipo).clase] : null);
 
 const fecha = (iso) =>
   new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -159,8 +165,8 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
               on={promos} onClick={cambiarPromos} accent={accent} icono={promos ? "campana" : "campanaNo"}
               titulo="Recibe promos"
               texto={promos
-                ? "La promo, las campañas y los avisos automáticos. Los de sus puntos le llegan siempre."
-                : "Ni la promo, ni campañas, ni avisos automáticos. Los de sus puntos le siguen llegando."}
+                ? `La promo, las campañas y los avisos automáticos. Los de ${conPrograma(datos.tarjeta) ? "su tarjeta" : "sus puntos"} le llegan siempre.`
+                : `Ni la promo, ni campañas, ni avisos automáticos. Los de ${conPrograma(datos.tarjeta) ? "su tarjeta" : "sus puntos"} le siguen llegando.`}
               style={{ marginBottom: 14 }}
             />
 
@@ -182,7 +188,7 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
             <ol style={{ listStyle: "none", padding: 0, margin: 0 }}>
               {datos.eventos.map((e, i) => (
                 <li key={i} style={linea}>
-                  <span style={{ color: C.suave, paddingTop: 2 }}>{ICONO[e.tipo] ? <Icono nombre={ICONO[e.tipo]} tam={16} /> : <span style={{ display: "block", width: 16, textAlign: "center" }}>·</span>}</span>
+                  <span style={{ color: C.suave, paddingTop: 2 }}>{iconoDe(e.tipo) ? <Icono nombre={iconoDe(e.tipo)} tam={16} /> : <span style={{ display: "block", width: 16, textAlign: "center" }}>·</span>}</span>
                   <span style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 14 }}>{e.mensaje}</div>
                     <div style={{ fontSize: 11, color: C.tenue }}>
@@ -211,6 +217,12 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
                     Si el cliente lo pide: se borran su tarjeta, su nombre, su nota y su historia. Su tarjeta
                     deja de valer en el teléfono. <strong>No se puede deshacer.</strong>
                   </p>
+                  {/* Con saldo o usos dentro, borrarla es quitárselos: que se vea cuánto. */}
+                  {(datos.perfil.debe?.centimos > 0 || datos.perfil.debe?.unidades > 0) && (
+                    <p style={{ fontSize: 13, margin: 0, lineHeight: 1.4, color: C.mal }}>
+                      Perdería lo que tiene en la tarjeta: <strong>{datos.saldo}</strong>.
+                    </p>
+                  )}
                   <label style={{ ...etiqueta, margin: 0 }} htmlFor="codigo-borrar">Escribe su código ({datos.cliente.codigo}) para confirmar</label>
                   <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <input id="codigo-borrar" value={codigoBorrar} onChange={(e) => setCodigoBorrar(e.target.value.toUpperCase().slice(0, 3))}

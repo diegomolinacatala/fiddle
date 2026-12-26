@@ -101,7 +101,7 @@ export default function PinCaja({ usuario, accent, busy, error, onListo }) {
             ? <button key={i} type="button" onClick={() => pulsar("borrar")} disabled={busy || !pin} style={borrar(Boolean(pin))}>Borrar</button>
             : <button key={i} type="button" onClick={() => pulsar(t)} disabled={busy} style={tecla} aria-label={t}>{t}</button>)}
       </div>
-      <p style={pie}>Solo sirve para sumar puntos: quien lo sepa no ve tus clientes ni cambia nada. Apúntalo.</p>
+      <p style={pie}>Solo sirve para atender: quien lo sepa no ve tus clientes ni cambia nada. Apúntalo.</p>
       <style>{"@keyframes pin-temblor{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}@media (prefers-reduced-motion: reduce){[style*='pin-temblor']{animation:none!important}}"}</style>
     </div>
   );

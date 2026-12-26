@@ -9,6 +9,7 @@ import { ultimoSelloTexto, fechaHoraTexto, fechaHoraCorta, zonaDe, TIPOS_SELLO }
 import { hayQueElegir, plantillaDeCaja, COOKIE_QUIEN } from "@/lib/plantilla";
 import { leerQuien } from "@/lib/quien";
 import { firmarInstantanea } from "@/lib/deshacer";
+import { conPrograma, VISITAS_DE_TIPOS } from "@/lib/tipos/motor";
 import TarjetaCaja from "./TarjetaCaja";
 import { negocioDeTarjeta } from "@/lib/tarjeta";
 import SetNombre from "./SetNombre";
@@ -129,8 +130,9 @@ export default async function Page({ params }) {
           serial={serial}
           inicial={clientePublico(cliente)}
           instantanea={instantanea}
-          negocio={{ ...negocioDeTarjeta(n), acciones: n.acciones, caja: n.caja }}
+          negocio={{ ...negocioDeTarjeta(n), programa: n.programa, acciones: n.acciones, caja: n.caja }}
           volver={`/${n.slug}/caja?escanear=1`}
+          rol={sesion.rol}
         />
 
         {/* Plegada: en el mostrador casi nunca hace falta, y cuando sí («no me sellaste
@@ -157,9 +159,11 @@ export default async function Page({ params }) {
   );
 }
 
-// Un cupón no se sella: ni se pregunta. Y una línea de adorno no tumba la ficha si la base falla.
+// Un cupón no se sella: ni se pregunta. En un tipo nuevo, la última vez que se le atendió: un
+// importe apuntado hace dos minutos es quizá el que se va a apuntar otra vez. Y una línea de
+// adorno no tumba la ficha si la base falla.
 const ultimoSelloDe = (serial, n) =>
-  (n.tipo === "descuento" ? Promise.resolve(null) : ultimoEvento(serial, TIPOS_SELLO).catch(() => null));
+  (n.tipo === "descuento" ? Promise.resolve(null) : ultimoEvento(serial, conPrograma(n) ? VISITAS_DE_TIPOS : TIPOS_SELLO).catch(() => null));
 
 function Aviso({ titulo, texto, children }) {
   return (

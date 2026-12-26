@@ -22,10 +22,10 @@ export default function PasoQr() {
         className="pp-qr-cuerpo"
       >
         <div className="pp-qr-acciones">
-          <button type="button" className="pp-qr-accion" onClick={() => window.print()}>
+          <button type="button" className="pp-qr-accion" data-uso="Primeros pasos: imprimir cartel" onClick={() => window.print()}>
             <Icono nombre="nota" tam={18} /> Imprimir cartel
           </button>
-          <a className="pp-qr-accion" href={qr.src} download={`qr-${slug}.svg`}>
+          <a className="pp-qr-accion" data-uso="Primeros pasos: descargar QR" href={qr.src} download={`qr-${slug}.svg`}>
             <Icono nombre="descargar" tam={18} /> Descargar QR
           </a>
         </div>

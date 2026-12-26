@@ -13,6 +13,7 @@ import { TIPO_WEB } from "./push/suscripcion";
 import { avisoDeCambio, avisoDePromo, avisoDeMensaje, avisoPush } from "./avisos";
 import { appUrl } from "./url";
 import { VERSION_AVISO } from "./legal";
+import { estadoDePrograma, tipoDe, debeDePrograma } from "./tipos/motor";
 
 // ============================================================================
 // WALLET — fachada única para emitir pases y avisar de cambios
@@ -68,7 +69,10 @@ export async function emitirPase(slug, { origen = null, nombre = null } = {}) {
   // `avisoVersion`: qué aviso de privacidad había al darse de alta (docs/RGPD.md, 2.6).
   // Nace con los puntos de regalo de la tienda (lib/regalo.js): 2/8 en vez de 0/6.
   const regalo = sellosDeAlta(negocio);
-  const cliente = await crearCliente({ serial, negocio: slug, authToken, origen, nombre, avisoVersion: VERSION_AVISO, sellos: regalo });
+  // En un tipo de tarjeta nuevo (lib/tipos), con su estado de partida: el saldo de bienvenida,
+  // el bono sin vender… Guardado, no calculado: si la tienda cambia el regalo, el suyo no cambia.
+  const programa = tipoDe(negocio) ? { [negocio.tipo]: estadoDePrograma(null, negocio) } : null;
+  const cliente = await crearCliente({ serial, negocio: slug, authToken, origen, nombre, avisoVersion: VERSION_AVISO, sellos: regalo, programa });
   // El alta abre el historial del cliente: sin ella, su ficha empieza en el aire.
   const emitido = origen === "manager" ? "Pase emitido en el mostrador" : "Pase emitido";
   await addEvento(serial, "alta", regalo ? `${emitido}, con ${textoRegalo(regalo)}` : emitido, {
@@ -133,6 +137,13 @@ async function avisarNavegadores(filtro, negocio, aviso) {
   }
 }
 
+/** ¿Han gastado dinero que el cliente había pagado (un saldo, una tarjeta regalo)? */
+function pagoConSaldo(antes, despues, negocio) {
+  const tipo = tipoDe(negocio);
+  if (!antes || !tipo?.prepago || !tipo.dinero || despues.borrado_en || despues.fusionado_en) return false;
+  return debeDePrograma(despues, negocio).centimos < debeDePrograma(antes, negocio).centimos;
+}
+
 /**
  * Avisa a los teléfonos de que la tarjeta de UN cliente cambió. Llamar DESPUÉS
  * de guardar (saveCliente marca `actualizado`). Nunca lanza.
@@ -151,8 +162,9 @@ export async function notificarCliente(cliente, negocio, { antes = null } = {}) 
     aviso ? avisarNavegadores({ seriales: [cliente.serial] }, negocio, () => aviso) : 0,
     // En Google, en silencio: los avisos de cambio y los mensajes comparten el
     // tope de 3 al día por tarjeta, y un sello (el cliente está en la caja) no
-    // puede gastar los avisos de la promo o de una campaña.
-    actualizarEnGoogle(cliente, negocio),
+    // puede gastar los avisos de la promo o de una campaña. Salvo un pago con dinero
+    // suyo: es lo que le dice que alguien está usando su tarjeta.
+    actualizarEnGoogle(cliente, negocio, ...(pagoConSaldo(antes, cliente, negocio) ? [{ notificar: true }] : [])),
   ]);
 
   try {

@@ -12,8 +12,9 @@ import { C, panel, botonPrimario, botonPequeno } from "@/app/ui";
 // con él. La mayoría de dueños no sabe qué es un CSV.
 //
 // La Actividad lo usa igual, junto a SU lista (los movimientos del día): pasa
-// `titulo` y `explicacion` propios, porque esa hoja no lleva nombres.
-export default function Exportar({ cuantos, queContiene, accent, onDescargar, titulo, explicacion }) {
+// `titulo` y `explicacion` propios, porque esa hoja no lleva nombres. `columnas`: cómo se
+// llama en esta tienda lo que lleva cada uno.
+export default function Exportar({ cuantos, queContiene, accent, onDescargar, titulo, explicacion, columnas = "puntos, premios" }) {
   const [abierto, setAbierto] = useState(false);
   return (
     <span style={{ position: "relative", display: "inline-block" }}>
@@ -30,7 +31,7 @@ export default function Exportar({ cuantos, queContiene, accent, onDescargar, ti
           </p>
           {explicacion || (<>
             <p style={parrafo}>
-              {queContiene}. Una fila por cliente: código, nombre, estado, visitas, puntos, premios, fechas y notas.
+              {queContiene}. Una fila por cliente: código, nombre, estado, visitas, {columnas}, fechas y notas.
               Se abre con <strong>Excel</strong>, Numbers o Google Sheets.
             </p>
             <p style={parrafo}>

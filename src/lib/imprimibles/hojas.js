@@ -2,7 +2,8 @@ import QRCode from "qrcode";
 import { svgLogo, esColorClaro } from "../apple/dibujo";
 import { svgLogoLacre, NOMBRE as NOMBRE_LACRE } from "../lacre";
 import { ancho, linea, parrafo, encajar, altoMayuscula } from "./texto";
-import { tarjetaSvg, anidar } from "./tarjeta";
+import { tarjetaSvg, anidar, conTarjetaPequena } from "./tarjeta";
+import { conPrograma } from "../tipos/motor";
 
 // ============================================================================
 // LOS IMPRIMIBLES DEL MOSTRADOR
@@ -46,11 +47,21 @@ export const TEXTOS = {
   texto: "Escanea el código, guárdala en el móvil y cada visita suma.",
   textoNfc: "Escanea el código o acerca el móvil, guárdala y cada visita suma.",
 };
+// En los tipos nuevos (lib/tipos) no siempre hay puntos ni suma cada visita: un bono se gasta,
+// un saldo se recarga. Lo que vale para todos es que la tarjeta se enseña en la caja.
+export const TEXTOS_PROGRAMA = {
+  titulo: "Tu tarjeta",
+  texto: "Escanea el código, guárdala en el móvil y enséñala en la caja.",
+  textoNfc: "Escanea el código o acerca el móvil, guárdala y enséñala en la caja.",
+};
+/** Lo que pone si la tienda no escribe nada. */
+export const textosDe = (negocio) => (conPrograma(negocio) ? TEXTOS_PROGRAMA : TEXTOS);
 export const MAX_TITULO = 40;
 export const MAX_TEXTO = 110;
 
-/** Las opciones que llegan (de la pantalla o de la API), limpias y con lo de partida. */
-export function normalizarOpciones(o = {}) {
+/** Las opciones que llegan (de la pantalla o de la API), limpias y con lo de partida de esa tienda. */
+export function normalizarOpciones(o = {}, negocio = null) {
+  const textos = textosDe(negocio);
   const formato = FORMATOS[o.formato] ? o.formato : "horizontal";
   const diseno = DISENOS[o.diseno] ? o.diseno : "color";
   const tamano = formato === "triangulo" ? "a4" : TAMANOS[o.tamano] ? o.tamano : "a6";
@@ -59,8 +70,8 @@ export function normalizarOpciones(o = {}) {
   const limpio = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
   return {
     formato, diseno, tamano, hoja, nfc,
-    titulo: limpio(o.titulo, MAX_TITULO) || TEXTOS.titulo,
-    texto: limpio(o.texto, MAX_TEXTO) || (nfc ? TEXTOS.textoNfc : TEXTOS.texto),
+    titulo: limpio(o.titulo, MAX_TITULO) || textos.titulo,
+    texto: limpio(o.texto, MAX_TEXTO) || (nfc ? textos.textoNfc : textos.texto),
   };
 }
 
@@ -343,12 +354,18 @@ function hojaPrisma(d, o) {
   return { w: A4[0], h: A4[1], svg };
 }
 
+/** Las opciones de ESA tienda; sin forma de dibujar su tarjeta, el diseño que no la lleva. */
+function opcionesPara(opciones, { negocio, recursos }) {
+  const o = normalizarOpciones(opciones, negocio);
+  return conTarjetaPequena(negocio, recursos) ? o : { ...o, diseno: "grande" };
+}
+
 /**
  * Las páginas del PDF: [{ w, h, svg }] (svg sin la etiqueta de fuera; ver `documento`).
- * `datos`: { negocio, url, recursos?: { logoAncho, logoImagen }, guia? }.
+ * `datos`: { negocio, url, recursos?: { logoAncho, logoImagen, arte }, guia? }.
  */
 export function hojas(opciones, datos) {
-  const o = normalizarOpciones(opciones);
+  const o = opcionesPara(opciones, datos);
   const d = { ...datos, colores: coloresDe(datos.negocio?.tema) };
   if (o.formato === "triangulo") return [hojaPrisma(d, o)];
   if (o.hoja === "exacta") {
@@ -382,7 +399,7 @@ export const documento = ({ w, h, svg }, ppp = null) => {
 
 /** Solo la pieza (sin hoja ni marcas): para las miniaturas de la pantalla. */
 export function piezaSola(opciones, datos) {
-  const o = normalizarOpciones(opciones);
+  const o = opcionesPara(opciones, datos);
   const d = { ...datos, colores: coloresDe(datos.negocio?.tema) };
   if (o.formato === "triangulo") {
     const [W, H] = PRISMA.cara;

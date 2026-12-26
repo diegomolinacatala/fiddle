@@ -39,6 +39,13 @@ los avisos de cambio (sellos) y los mensajes (promo, campañas) tienen un tope c
 o lo comparten, así que desde el 04-10-2026 los sellos NO suenan en Google: el cliente
 está en la caja, y los tres avisos quedan para lo que escribe la tienda.
 
+### Los tipos de tarjeta nuevos
+
+Todos son un `loyaltyObject` ([TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md)). El primer hueco es la cifra grande de la
+tarjeta (el dinero, en `micros`) y el segundo, el campo que en Apple suena. La imagen es
+`/api/poster/<serial>/google`. La tarjeta regalo tiene su propia clase, que admite varios dueños: quien la
+compra no es quien la gasta. Sin probar aún contra Google.
+
 ## Activarlo (una vez)
 
 1. **Emisor**: entrar en <https://pay.google.com/business/console> con la cuenta

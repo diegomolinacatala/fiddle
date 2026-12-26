@@ -4,6 +4,7 @@ import { generarPkpass, MIME_PKPASS } from "@/lib/apple/firmar";
 import { configDeDescarga } from "@/lib/apple/config";
 import { clienteVigente } from "@/lib/unaTarjeta";
 import { cookieAbierto } from "@/lib/todoListo";
+import { conDisenoPedido } from "@/lib/poster/pedido";
 import { jsonError, errorInterno } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 // de /p/<serial>). Público como /p/<serial>: el serial es un uuid aleatorio.
 // Con ?listo=1 (lo pide /p/<serial>/listo) deja además la cookie que avisa a esa
 // página de que el pase ya ha llegado (ver lib/todoListo.js).
+// Con ?diseno=&paleta=, en la web de dev, ese diseño (lib/poster/pedido.js): la muestra se
+// instala tal y como se ve. En producción manda el que eligió la tienda.
 export async function GET(request, { params }) {
   if (proveedorWallet() !== "apple") return jsonError("Apple Wallet no está configurado", 404);
   try {
@@ -35,7 +38,7 @@ export async function GET(request, { params }) {
     if (url.searchParams.get("listo") === "1") {
       cabeceras.set("set-cookie", cookieAbierto(cliente.serial, url.protocol === "https:"));
     }
-    return new Response(await generarPkpass(cliente, negocio, config), { headers: cabeceras });
+    return new Response(await generarPkpass(cliente, conDisenoPedido(negocio, url.searchParams), config), { headers: cabeceras });
   } catch (e) {
     return errorInterno("pase", e);
   }

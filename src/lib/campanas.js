@@ -97,7 +97,7 @@ export async function mandarMensaje(negocio, destino, texto, { actor = "manager"
   const elegidos = avisables.filter(c => !libres || libres.has(c.serial)).slice(0, MAX_DESTINO);
   if (avisables.length && !elegidos.length) return { error: "Todos han recibido una promoción hace poco. Espera a que termine la pausa.", status: 409 };
   if (!elegidos.length) {
-    return { error: `Nadie de "${infoDestino(destino).label}" tiene la tarjeta en el teléfono y acepta promos: no hay a quién avisar.`, status: 409 };
+    return { error: `Nadie de "${infoDestino(destino, negocio).label}" tiene la tarjeta en el teléfono y acepta promos: no hay a quién avisar.`, status: 409 };
   }
 
   const candidatos = elegidos.map((c) => c.serial);

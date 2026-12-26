@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { datosCrm } from "@/lib/crmDatos";
+import { datosDelPanel } from "@/app/[negocio]/crm/datosPrograma";
 import { esSlug } from "@/lib/negocios";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 
@@ -16,7 +16,7 @@ export async function GET(request) {
   if (respuesta) return respuesta;
 
   try {
-    const datos = await datosCrm(slug);
+    const datos = await datosDelPanel(slug);
     if (!datos) return jsonError("Ese negocio no existe", 404);
     return NextResponse.json(datos);
   } catch (e) {

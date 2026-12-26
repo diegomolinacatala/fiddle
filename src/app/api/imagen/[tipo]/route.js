@@ -8,6 +8,7 @@ import { bufferDeLogo, bufferDeLogoAncho, componerLogo, componerLogoAncho } from
 import { logoImagenDe, logoAnchoDe } from "@/lib/logo";
 import { fondoGoogle } from "@/lib/google/pase";
 import { conFotoBanda } from "@/lib/propiosServidor";
+import { conPrograma } from "@/lib/tipos/motor";
 
 export const runtime = "nodejs";
 
@@ -42,13 +43,23 @@ function clienteDeBanda(negocio, q) {
       };
 }
 
+/**
+ * La banda de una tienda con un tipo nuevo (lib/tipos): su diseño con una tarjeta recién
+ * sacada. Sin cliente, como todo aquí: la de cada uno va por su serial (/api/poster).
+ */
+async function bandaDeTipo(negocio) {
+  const { posterDe, bandaDe } = await import("@/lib/poster/render");
+  return bandaDe(posterDe(null, negocio), BANDA_GOOGLE);
+}
+
 /** La URL canónica de lo que se pide: la única que se dibuja. */
 function canonica(tipo, negocio, q) {
   if (tipo === "icono") return rutaIcono(negocio, ladoValido(Number(q.get("t")) || 192), { maskable: q.get("m") === "1" });
   if (tipo === "insignia") return rutaInsignia(negocio);
   if (tipo === "logo") return rutaLogo(negocio);
   if (tipo === "ancho") return rutaLogoAnchoGoogle(negocio);
-  return rutaBanda(negocio, clienteDeBanda(negocio, q));
+  // Con un tipo nuevo no hay cartilla: una sola banda, pidan los sellos que pidan.
+  return rutaBanda(negocio, conPrograma(negocio) ? null : clienteDeBanda(negocio, q));
 }
 
 function dibujo(tipo, negocio, q) {
@@ -137,6 +148,7 @@ export async function GET(request, { params }) {
     }
 
     const png = await rasterizar(ruta, async () => {
+      if (tipo === "banda" && conPrograma(negocio)) return bandaDeTipo(negocio);
       const propio = await deLogoPropio(tipo, negocio, q);
       if (propio) return propio;
       if (tipo === "ancho") throw new Error("No se encuentra la imagen del logo ancho");

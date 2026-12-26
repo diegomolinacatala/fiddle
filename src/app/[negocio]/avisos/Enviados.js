@@ -4,13 +4,14 @@ import { OBJETIVOS } from "@/lib/objetivos";
 import { C, panel } from "@/app/ui";
 import Comparacion from "./Comparacion";
 import Vuelta from "./Vuelta";
+import { conPrograma } from "@/lib/tipos/motor";
 
 // Lo que ya salió, a mano o solo, y la única pregunta que importa: ¿volvieron?
 // Arriba, si el admin encendió la comparación (lib/comparacion.js), cuántas
 // visitas trajo de verdad; sin ella, cuántos volvieron en 48 h (`datos.vuelta`).
 export default function Enviados({ datos }) {
   const comparacion = datos.comparacion ? <Comparacion comparacion={datos.comparacion} />
-    : datos.vuelta ? <Vuelta vuelta={datos.vuelta} /> : null;
+    : datos.vuelta ? <Vuelta vuelta={datos.vuelta} programa={conPrograma(datos.negocio)} /> : null;
   const lista = datos.historial;
   if (!lista.length) {
     return (

@@ -5,10 +5,13 @@ import SelectorColor from "@/app/SelectorColor";
 import Icono from "@/app/Icono";
 import MarcaTienda from "@/app/MarcaTienda";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
 import { ESTILOS_GENERALES, MARCAS, FORMAS, BANDAS, MODOS, temaPorDefecto } from "@/lib/negocios";
 import Selector from "@/app/admin/Selector";
+import ElegirTipo, { ElegirSector, fichaDeTipo, SECTOR_DE_PARTIDA } from "@/app/admin/ElegirTipo";
+import { conPrograma } from "@/lib/tipos/motor";
 import EstadoIntegracion from "@/app/admin/EstadoIntegracion";
 import ClaveNueva from "@/app/ClaveNueva";
 import Invitar from "@/app/admin/Invitar";
@@ -43,10 +46,13 @@ const fechaBorrado = (archivadoEn) =>
   new Date(Date.parse(archivadoEn) + DIAS_BAJA_TIENDA * 86400000).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 
 const AZUL = "#2563eb";
+// Aparte: lleva las dos caras de la tarjeta y el QR, y casi nunca se abre.
+const Tarjetas = dynamic(() => import("@/app/admin/Tarjetas"), { ssr: false });
 
 // «activas» es Tiendas; las archivadas se abren desde dentro de Tiendas.
 const PESTANAS = [
   ["activas", "Tiendas"],
+  ["tarjetas", "Tarjetas"],
   ["planes", "Planes"],
   ["interesados", "Interesados"],
   ["web", "Web"],
@@ -56,6 +62,7 @@ const PESTANAS = [
 export default function Admin() {
   const [pestana, setPestana] = useState("activas");
   const [negocios, setNegocios] = useState(null);
+  const [tiposNuevos, setTiposNuevos] = useState(false); // ¿se pueden elegir los de lib/tipos? (en producción aún no)
   const [abriendo, setAbriendo] = useState(false);
   const [msg, setMsg] = useState(null);
   const [error, setError] = useState(null);
@@ -73,7 +80,7 @@ export default function Admin() {
     // Quien entra aquí es Víctor o Diego: este navegador ya no cuenta en la web (lib/analitica.js).
     marcarYo(true);
     const desdeEnlace = window.location.hash.slice(1);
-    if (desdeEnlace === "planes") setPestana(desdeEnlace);
+    if (["planes", "tarjetas"].includes(desdeEnlace)) setPestana(desdeEnlace);
     if (desdeEnlace === "tareas") window.location.replace("/admin/tareas");
   }, []);
   const deTiendas = pestana === "activas" || pestana === "archivadas";
@@ -86,6 +93,7 @@ export default function Admin() {
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "No se pudo cargar");
       setNegocios(d);
+      setTiposNuevos(r.headers.get("x-tipos-nuevos") === "1");
       setError(null);
     } catch (e) {
       setError(String(e?.message || e));
@@ -115,11 +123,24 @@ export default function Admin() {
   }
 
   async function confirmado(n, modo, escrito) {
-    const r = await fetch(
-      `/api/admin/negocios?slug=${n.slug}&modo=${modo}&confirmar=${encodeURIComponent(escrito)}`,
-      { method: "DELETE" },
-    );
-    const d = await r.json();
+    const mandar = async (perder) => {
+      const r = await fetch(
+        `/api/admin/negocios?slug=${n.slug}&modo=${modo}&confirmar=${encodeURIComponent(escrito)}${perder ? "&perder=1" : ""}`,
+        { method: "DELETE" },
+      );
+      return { r, d: await r.json() };
+    };
+    let { r, d } = await mandar(false);
+    // Hay clientes con saldo o usos pagados: el servidor dice cuántos y cuánto, y no borra
+    // nada sin este segundo sí (api/admin/negocios/cambioDeTipo.js).
+    if (r.status === 409 && d.confirmar) {
+      const si = await preguntar({
+        titulo: "Hay clientes con dinero en la tarjeta", texto: d.error,
+        si: modo === "borrar" ? "Borrar igualmente" : "Vaciar igualmente", peligro: true, accent: AZUL,
+      });
+      if (!si) return;
+      ({ r, d } = await mandar(true));
+    }
     if (!r.ok) return flash(d.error || "Error");
     setBorrando(null);
     flash(modo === "borrar" ? `"${n.nombre}" borrada · ${d.clientes} cliente(s)` : `${d.clientes} tarjeta(s) borradas y anuladas en los teléfonos`);
@@ -132,7 +153,7 @@ export default function Admin() {
   return (
     <main style={pagina}>
       <EstiloModerno />
-      <div style={{ width: "min(960px, 100%)" }}>
+      <div style={{ width: `min(${pestana === "tarjetas" ? 1240 : 960}px, 100%)` }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <h1 style={titulo}>Plataforma</h1>
           {/* `relative`: el desplegable del estado se coloca contra este grupo, no contra su
@@ -182,6 +203,7 @@ export default function Admin() {
           </div>
         )}
 
+        {pestana === "tarjetas" && <Tarjetas accent={AZUL} flash={flash} />}
         {pestana === "planes" && <Planes accent={AZUL} flash={flash} />}
         {pestana === "interesados" && <Interesados accent={AZUL} flash={flash} />}
         {pestana === "web" && <Web flash={flash} />}
@@ -228,7 +250,7 @@ export default function Admin() {
               <div style={{ flex: 1, minWidth: 180 }}>
                 <div style={{ fontWeight: 650 }}>{n.nombre}</div>
                 <div style={{ fontSize: 13, color: C.suave }}>
-                  /{n.slug} · {n.tipo === "descuento" ? "cupón" : `cartilla de ${n.meta}`} · {n.premio}
+                  /{n.slug} · {conPrograma(n) ? fichaDeTipo(n.tipo).nombre.toLowerCase() : <>{n.tipo === "descuento" ? "cupón" : `cartilla de ${n.meta}`} · {n.premio}</>}
                 </div>
                 <div style={{ fontSize: 12, color: C.tenue, marginTop: 2 }}>
                   Plan {PLANES_DE_PARTIDA[n.planId || PLAN_POR_DEFECTO].nombre}{n.plan ? "" : " (sin elegir)"}
@@ -280,6 +302,7 @@ export default function Admin() {
         {pestana === "activas" && negocios && (
           abriendo ? (
             <NuevaTienda
+              tiposNuevos={tiposNuevos}
               onCancelar={() => setAbriendo(false)}
               onCreada={(n) => { setAbriendo(false); setCreada(n); flash(`"${n.nombre}" creada`); cargar(); }}
             />
@@ -333,7 +356,7 @@ const CONFIRMAR = {
     titulo: (n) => `Borrar las tarjetas de «${n.nombre}»`,
     texto: (n) => (
       <>
-        Sus <strong>{n.clientes} cliente(s)</strong> se borran con sus puntos y su historial; la tienda se
+        Sus <strong>{n.clientes} cliente(s)</strong> se borran con {conPrograma(n) ? "lo que llevan" : "sus puntos"} y su historial; la tienda se
         queda como está. En el iPhone y en Google Wallet la tarjeta pasa a caducada: quitarla del
         teléfono es cosa de cada uno. Esto no se puede deshacer.
       </>
@@ -381,9 +404,9 @@ function Confirmar({ negocio, modo, onCancelar, onConfirmar }) {
 }
 
 // ------------------------------------------------------------ nueva tienda
-function NuevaTienda({ onCreada, onCancelar }) {
+function NuevaTienda({ onCreada, onCancelar, tiposNuevos }) {
   const [f, setF] = useState({
-    slug: "", nombre: "", tipo: "sellos", meta: 8, premio: "", brief: "",
+    slug: "", nombre: "", tipo: "sellos", sector: SECTOR_DE_PARTIDA, meta: 8, premio: "", brief: "",
     tema: temaPorDefecto({ estilo: "coffee" }),
   });
   const [error, setError] = useState(null);
@@ -392,6 +415,10 @@ function NuevaTienda({ onCreada, onCancelar }) {
   const setTema = (k, v) => setF((p) => ({ ...p, tema: { ...p.tema, [k]: v } }));
   // Elegir plantilla parte de cero: sus colores, su marca y sus casillas.
   const cambiarPlantilla = (estilo) => setF((p) => ({ ...p, tema: temaPorDefecto({ estilo, texto: p.tema.texto }) }));
+
+  // Los tipos de lib/tipos nacen con su premio, sus importes y su diseño: aquí solo el color y
+  // la marca, y lo demás lo cambia el dueño en «Editar tarjeta».
+  const esPrograma = conPrograma(f);
 
   // El identificador sale del nombre, pero se puede cambiar a mano.
   function ponNombre(v) {
@@ -409,7 +436,8 @@ function NuevaTienda({ onCreada, onCancelar }) {
         headers: { "Content-Type": "application/json" },
         // El servidor pide las piezas sueltas, no el tema entero.
         body: JSON.stringify({
-          slug: f.slug, nombre: f.nombre, tipo: f.tipo, meta: f.meta, premio: f.premio, brief: f.brief,
+          slug: f.slug, nombre: f.nombre, tipo: f.tipo, brief: f.brief,
+          ...(esPrograma ? { sector: f.sector } : { meta: f.meta, premio: f.premio }),
           estilo: f.tema.estilo, emoji: f.tema.emoji, accent: f.tema.accent,
           marca: f.tema.marca, texto: f.tema.texto, forma: f.tema.forma,
           banda: f.tema.banda, modo: f.tema.modo,
@@ -438,13 +466,6 @@ function NuevaTienda({ onCreada, onCancelar }) {
           <input value={f.slug} onChange={(e) => set("slug", e.target.value)} placeholder="panaderia-rosa" style={campo} />
         </div>
         <div>
-          <label style={{ ...etiqueta, marginTop: 0 }}>Tipo</label>
-          <select value={f.tipo} onChange={(e) => set("tipo", e.target.value)} style={campo}>
-            <option value="sellos">Cartilla de puntos</option>
-            <option value="descuento">Cupón de un uso</option>
-          </select>
-        </div>
-        <div>
           <label style={{ ...etiqueta, marginTop: 0 }}>Color</label>
           <SelectorColor valor={f.tema.accent} onChange={(hex) => setTema("accent", hex)} etiqueta="Color de la tienda" />
         </div>
@@ -454,14 +475,20 @@ function NuevaTienda({ onCreada, onCancelar }) {
             <input type="number" min={1} max={50} value={f.meta} onChange={(e) => set("meta", Number(e.target.value))} style={campo} />
           </div>
         )}
-        <div>
-          <label style={{ ...etiqueta, marginTop: 0 }}>{f.tipo === "descuento" ? "Descuento" : "Premio"}</label>
-          <input value={f.premio} onChange={(e) => set("premio", e.target.value)} placeholder={f.tipo === "descuento" ? "20% en la tarta" : "croissant gratis"} style={campo} />
-        </div>
+        {!esPrograma && (
+          <div>
+            <label style={{ ...etiqueta, marginTop: 0 }}>{f.tipo === "descuento" ? "Descuento" : "Premio"}</label>
+            <input value={f.premio} onChange={(e) => set("premio", e.target.value)} placeholder={f.tipo === "descuento" ? "20% en la tarta" : "croissant gratis"} style={campo} />
+          </div>
+        )}
       </div>
 
+      <div style={{ ...etiqueta, marginTop: 16 }}>Tipo de tarjeta</div>
+      <ElegirTipo valor={f.tipo} onChange={(t) => set("tipo", t)} nuevos={tiposNuevos} accent={AZUL} />
+      <ElegirSector tipo={f.tipo} valor={f.sector} onChange={(s) => set("sector", s)} accent={AZUL} />
+
       {/* El aspecto: se elige VIÉNDOLO, no leyendo nombres. */}
-      <Selector
+      {!esPrograma && <Selector
         titulo="Plantilla"
         valor={f.tema.estilo}
         opciones={ESTILOS_GENERALES}
@@ -469,7 +496,7 @@ function NuevaTienda({ onCreada, onCancelar }) {
         vista={vistaPlantilla}
         onChange={cambiarPlantilla}
         ancho={132}
-      />
+      />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(190px, 100%), 1fr))", gap: 12, alignItems: "flex-end" }}>
         <Selector
@@ -491,7 +518,7 @@ function NuevaTienda({ onCreada, onCancelar }) {
             />
           </div>
         )}
-        {f.tipo !== "descuento" && (
+        {f.tipo === "sellos" && (
           <>
             <Selector
               titulo="Cómo se cuentan los puntos"

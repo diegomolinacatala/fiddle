@@ -157,6 +157,10 @@ Respuesta: `{ ok, cliente, aviso }`.
 { "ok": true, "mensaje": "Punto añadido · 6/8", "cliente": { … }, "aviso": { "proveedor": "apple", "avisados": 1, "web": 1, "google": 0 } }
 { "ok": false, "mensaje": "Aún no llega · 3/8", "cliente": { … } }   // rechazada por la lógica
 ```
+En los tipos de [TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md), además `valor` (céntimos, cantidad u opción), `idem` (el id del
+toque: repetirlo no cobra dos veces, contesta `repetido: true`) y `pin` (el de la tarjeta; sin él, `422` con `pin: true`).
+`/api/accion/deshacer` recibe también `toques`, cuántas veces ha movido la tarjeta esa ficha.
+
 `400` falta serial/acción o acción desconocida · `403` acción desactivada u otro negocio · `404` cliente ·
 `409` otra caja modificó al cliente a la vez (`ok: false`, se devuelve el estado actual; repetir) ·
 `428` la tienda tiene plantilla y en este móvil nadie ha dicho hoy quién atiende (`{ ok: false, elegir: true }`:

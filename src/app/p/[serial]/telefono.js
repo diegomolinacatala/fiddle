@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { avisoDeCambio } from "@/lib/avisos";
+import { conPrograma } from "@/lib/tipos/motor";
 
 // ============================================================================
 // LO QUE LA TARJETA WEB LE PIDE AL TELÉFONO
@@ -28,25 +29,36 @@ const cambio = (a, b) =>
   a.cliente.guardados3 !== b.cliente.guardados3 ||
   a.cliente.mensaje !== b.cliente.mensaje ||
   a.cliente.promos_no !== b.cliente.promos_no ||
+  // En los tipos de lib/tipos, cada movimiento sube la revisión de la tarjeta.
+  a.cliente.programa_v !== b.cliente.programa_v ||
+  JSON.stringify(a.paleta) !== JSON.stringify(b.paleta) ||
   JSON.stringify(a.negocio) !== JSON.stringify(b.negocio);
+
+const comoEsta = (d) => JSON.stringify(d.cliente.programa ?? null);
 
 /**
  * Estado de la tarjeta al día. `novedad` es el aviso del último cambio (un
  * sello, un canje), para enseñarlo en pantalla aunque no haya avisos activados.
+ * `pedido`: el diseño que se está probando en la web de dev ("diseno=…&paleta=…").
  */
-export function useTarjetaEnVivo(serial, inicial) {
+export function useTarjetaEnVivo(serial, inicial, pedido = "") {
   const [datos, setDatos] = useState(inicial);
   const [novedad, setNovedad] = useState(null);
   const ultimo = useRef(inicial);
   const ultimoCambio = useRef(Date.now());
+  // Cómo ha estado la tarjeta desde que se abrió la página. Si vuelve a estar igual es que
+  // la caja lo ha deshecho: se pone al día sin decir «Tu saldo ahora es…».
+  const vistos = useRef(new Set([comoEsta(inicial)]));
 
   const refrescar = useCallback(async () => {
     try {
-      const r = await fetch(`/api/tarjeta/${serial}`, { cache: "no-store" });
+      const r = await fetch(`/api/tarjeta/${serial}${pedido ? `?${pedido}` : ""}`, { cache: "no-store" });
       if (!r.ok) return;
       const d = await r.json();
       if (!cambio(ultimo.current, d)) return;
-      const aviso = avisoDeCambio(ultimo.current.cliente, d.cliente, d.negocio);
+      const deshecho = conPrograma(d.negocio) && vistos.current.has(comoEsta(d));
+      const aviso = deshecho ? null : avisoDeCambio(ultimo.current.cliente, d.cliente, d.negocio);
+      vistos.current.add(comoEsta(d));
       ultimo.current = d;
       ultimoCambio.current = Date.now();
       setDatos(d);
@@ -57,7 +69,7 @@ export function useTarjetaEnVivo(serial, inicial) {
     } catch {
       // Sin red un momento: la próxima vuelta lo intenta otra vez.
     }
-  }, [serial]);
+  }, [serial, pedido]);
 
   useEffect(() => {
     let reloj = null;

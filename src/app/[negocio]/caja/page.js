@@ -6,6 +6,8 @@ import { explicarErrorSupabase } from "@/lib/diagnostico";
 import { negocioDelPersonal } from "@/lib/tarjeta";
 import { empleadosActivos, plantillaDeCaja } from "@/lib/plantilla";
 import { vistoDe } from "@/lib/tutorial";
+import { novedadPara } from "@/lib/novedades";
+import { conPrograma } from "@/lib/tipos/motor";
 import ErrorDatos from "@/app/ErrorDatos";
 import { contarTarjetas } from "@/lib/store";
 import { cupoDe, cupoALaVista } from "@/lib/planes";
@@ -42,5 +44,6 @@ export default async function Page({ params }) {
   // (`cupoALaVista`). Solo se cuenta con límite; si contar falla, no sale.
   const emitidas = n.cupo ? await contarTarjetas(slug).catch(() => null) : null;
   const cupo = emitidas === null ? null : cupoALaVista(cupoDe(n, emitidas));
-  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={visto.novedad} destello={visto.destello} cupo={cupo?.visible ? cupo : null} />;
+  const { novedad, destello } = novedadPara(visto, "caja", conPrograma(n));
+  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={novedad} destello={destello} cupo={cupo?.visible ? cupo : null} />;
 }

@@ -12,6 +12,7 @@ import { MESES_SIN_USO, legalCompleto } from "@/lib/legal";
 import { confirmar } from "@/app/Dialogo";
 import { confirmarTarjetas } from "../manager/confirmarTarjetas";
 import { tiene } from "@/lib/planes";
+import { conPrograma } from "@/lib/tipos/motor";
 import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 
 // ============================================================================
@@ -27,6 +28,7 @@ import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 // ============================================================================
 
 export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false }) {
+  const esPrograma = conPrograma(n);
   const abiertoEnPlan = tiene(n, "abierto");
   const [enPase, setEnPase] = useState(n.tema.abierto !== false);
   const [guardandoEnPase, setGuardandoEnPase] = useState(false);
@@ -88,7 +90,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
       const data = await res.json();
       if (!res.ok) return flash(data.error || "No se pudo guardar");
       setEnPase(data.tema?.abierto !== false);
-      flash(on ? "La tarjeta dirá si estás abierto" : "La tarjeta ya no dice si estás abierto");
+      flash(on ? (esPrograma ? "En Android y en la tarjeta web se verá si estás abierto" : "La tarjeta dirá si estás abierto") : "La tarjeta ya no dice si estás abierto");
     } catch {
       flash("Sin conexión: no se ha guardado");
     } finally {
@@ -149,7 +151,9 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
           {n.primerosPasos && <FilaPrimerosPasos slug={slug} negocio={n} accent={accent} />}
           <Bloque
             primero={!n.primerosPasos} data-recorrido="abierto" accent={accent} icono="reloj" titulo="«● Abierto hasta…» en la tarjeta"
-            ayuda={reloj
+            ayuda={esPrograma
+              ? "La tarjeta dice si estás abierto y hasta qué hora en Android y en la tarjeta web. En la del iPhone no sale."
+              : reloj
               ? "La tarjeta dice si estás abierto y hasta qué hora. En el iPhone, sobre los puntos; en Android, en los detalles y en la tarjeta web."
               : "La tarjeta dice si estás abierto y hasta qué hora. En la tarjeta web ya sale; en Wallet, cuando el reloj de los avisos esté en marcha."}
             resumen={!abiertoEnPlan ? "No va en tu plan" : !n.horario ? "Falta tu horario (en Tienda)" : null}
@@ -192,7 +196,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             resumen={legalCompleto(n.legal)
               ? (n.legal.email ? `Contacto en el aviso: ${n.legal.email}` : "Tus datos legales están en el aviso")
               : "Faltan tus datos legales (razón social, NIF y email): se ponen con el contrato"}
-            ayuda={`Guardamos sus puntos, premios e historial de visitas${n.pedirNombre ? ", su nombre" : ""} y las notas que apuntes, con el nombre y las notas cifrados. Una tarjeta sin uso en ${MESES_SIN_USO} meses se borra sola. Cada cliente puede dejar las promos, descargar sus datos o borrar su tarjeta desde ella.`}
+            ayuda={`${esPrograma ? "Guardamos lo que llevan en la tarjeta y su" : "Guardamos sus puntos, premios e"} historial de visitas${n.pedirNombre ? ", su nombre" : ""} y las notas que apuntes, con el nombre y las notas cifrados. Una tarjeta sin uso en ${MESES_SIN_USO} meses se borra sola. Cada cliente puede dejar las promos, descargar sus datos o borrar su tarjeta desde ella.`}
             accion={{ texto: "Ver el aviso", icono: "nota", onClick: () => window.open(`/privacidad?b=${slug}`, "_blank", "noopener") }}
           />
         </Grupo>

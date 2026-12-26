@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { appUrl, urlTap } from "./url";
 import { hayCorreo, mandarCorreo } from "./correo";
 import { PLANES_DE_PARTIDA } from "./planes";
+import { FIRMAS, enlaceWhatsAppA, textoDeMensaje } from "./whatsappAlta";
 import { CORREO } from "@/app/home/datos";
 import { PALETA as P } from "@/app/home/paleta";
 
@@ -62,12 +63,20 @@ export function correoDeAlta(negocio, base = appUrl()) {
     ["Teléfono", alta.telefono],
     ["Local", alta.lugar?.direccion],
   ].filter(([, v]) => v);
+  // Escribirle por WhatsApp con la bienvenida ya escrita, uno por quien firma
+  // (lib/whatsappAlta.js): lo que más hace que una alta llegue a usarla es que
+  // alguien le escriba en la primera hora.
+  const whatsapp = FIRMAS.map((firma) => ({
+    firma,
+    enlace: enlaceWhatsAppA(alta.telefono, textoDeMensaje("bienvenida", { alta, tienda: negocio.nombre, firma })),
+  })).filter((w) => w.enlace);
 
   const texto = [
     `Nueva tienda dada de alta sola: ${negocio.nombre}`,
     "",
     ...filas.map(([k, v]) => `${k}: ${v}`),
     "",
+    ...whatsapp.map((w) => `Escribirle por WhatsApp (firma ${w.firma}): ${w.enlace}`),
     `Su ficha en el admin: ${admin}`,
     `El enlace de sus clientes (el de su QR): ${clientes}`,
     "",
@@ -84,7 +93,8 @@ export function correoDeAlta(negocio, base = appUrl()) {
     ${filas.map(([k, v]) => `<tr><td style="${celda}color:${P.tintaSuave};white-space:nowrap;">${esc(k)}</td><td style="${celda}">${esc(v)}</td></tr>`).join("\n    ")}
   </table>
   <p style="margin:0 0 20px;">
-    <a href="${esc(admin)}" style="display:inline-block;background:${P.verde};color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;">Abrir su ficha</a>
+    ${whatsapp.map((w) => `<a href="${esc(w.enlace)}" style="display:inline-block;margin:0 8px 8px 0;background:${P.verde};color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;">WhatsApp de ${esc(w.firma)}</a>`).join("")}
+    <a href="${esc(admin)}" style="display:inline-block;margin:0 8px 8px 0;background:#ffffff;color:${P.verde};border:1px solid ${P.verde};text-decoration:none;padding:9px 15px;border-radius:10px;font-weight:600;font-size:14px;">Abrir su ficha</a>
   </p>
   <p style="margin:0 0 8px;font-size:14px;">El QR de sus clientes:</p>
   <img src="cid:${CID_QR}" alt="QR de ${esc(negocio.nombre)}" width="200" height="200" style="display:block;width:200px;height:200px;border:1px solid ${P.avena};border-radius:8px;">

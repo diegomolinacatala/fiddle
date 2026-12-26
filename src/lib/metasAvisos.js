@@ -19,10 +19,16 @@
 // mismo motor, la misma memoria (`campanas`, grupo `auto:meta-<clave>`) y los
 // mismos topes que las reglas a medida. Una meta nueva = una entrada aquí.
 //
+// Con una tarjeta de otro tipo (lib/tipos) son las mismas ganas dichas de otra manera
+// (`programa`: ni cartilla ni puntos que sumar), y no se ofrece la que con su tipo no se
+// cumpliría nunca (`pide`, ver quePuedeDar). Por eso la pantalla y el motor las piden con
+// la tienda: `metasDe(negocio)` y `reglasDeMetas(metas, negocio)`.
+//
 // Apagadas de partida: nada sale solo hasta que la tienda enciende una.
 // ============================================================================
 
-import { MAX_TEXTO, variablesDesconocidas, VARIABLES, DISPAROS } from "./automatizaciones";
+import { MAX_TEXTO, variablesDesconocidas, VARIABLES, DISPAROS, quePuedeDar } from "./automatizaciones";
+import { conPrograma } from "./tipos/motor";
 
 export const METAS = [
   {
@@ -33,6 +39,12 @@ export const METAS = [
     disparo: "premio_listo",
     valor: 3,
     texto: "Tu {premio} te está esperando. Pásate cuando quieras.",
+    pide: "listo",
+    programa: {
+      titulo: "Que usen lo que tienen en la tarjeta",
+      frase: "A quien le espera algo en la tarjeta y lleva 3 días sin venir a usarlo.",
+      texto: "Tienes algo esperándote en tu tarjeta. Pásate cuando quieras.",
+    },
   },
   {
     clave: "a_punto",
@@ -42,6 +54,13 @@ export const METAS = [
     disparo: "a_punto_tarda",
     valor: null,
     texto: "Te falta {faltan} para tu {premio}. ¿Te pasas hoy?",
+    pide: "cerca",
+    programa: {
+      titulo: "Que lleguen a lo siguiente",
+      frase: "A quien le queda muy poco para lo siguiente de su tarjeta y ya tarda más de lo que suele en volver.",
+      // Sin «¿te pasas hoy?»: en una racha, si esta semana ya vino, hoy no le suma.
+      texto: "{si_cerca} Te esperamos.",
+    },
   },
   {
     clave: "segunda",
@@ -51,6 +70,7 @@ export const METAS = [
     disparo: "segunda_visita",
     valor: 7,
     texto: "¿Repetimos? Cada visita suma en tu tarjeta.",
+    programa: { texto: "¿Repetimos? Te esperamos cuando quieras." },
   },
   {
     clave: "recuperar",
@@ -60,8 +80,16 @@ export const METAS = [
     disparo: "recuperar",
     valor: null,
     texto: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
+    programa: { texto: "Hace tiempo que no te vemos. {si_premio} {si_cerca}" },
   },
 ];
+
+/** Las metas de esta tienda, en su orden: las que con su tarjeta tienen sentido, con sus textos. */
+export function metasDe(negocio = null) {
+  if (!conPrograma(negocio)) return METAS;
+  const da = quePuedeDar(negocio);
+  return METAS.filter((m) => !m.pide || da[m.pide]).map((m) => ({ ...m, ...m.programa }));
+}
 
 export const PREFIJO_META = "meta-";
 export const idDeMeta = (clave) => `${PREFIJO_META}${clave}`;
@@ -116,9 +144,9 @@ export function validarCambioDeMetas(cambio, actuales) {
  * cliente (`horaPropia`, lib/horaDeAviso.js). Todas, encendidas o no: el motor
  * filtra por `activa`, la pantalla cuenta a quién le llegaría.
  */
-export function reglasDeMetas(metasAvisos) {
+export function reglasDeMetas(metasAvisos, negocio = null) {
   const metas = normalizarMetas(metasAvisos);
-  return METAS.filter((m) => DISPAROS[m.disparo]).map((m) => ({
+  return metasDe(negocio).filter((m) => DISPAROS[m.disparo]).map((m) => ({
     id: idDeMeta(m.clave),
     nombre: m.titulo,
     activa: metas[m.clave].activa,

@@ -26,6 +26,7 @@
 // ============================================================================
 
 import { CONTADORES, GUARDADOS, cartillasDe } from "./cartillas";
+import { conPrograma } from "./tipos/motor";
 
 /** Meta, premio y columnas de la cartilla `i` de este negocio. */
 function cartilla(n, i) {
@@ -177,6 +178,9 @@ export const LISTA_ACCIONES = Object.entries(ACCIONES).filter(([, v]) => !v.segu
  * y usar un premio guardado siguen a `canjear`.
  */
 export function accionPermitida(negocio, key) {
+  // Los tipos nuevos (lib/tipos) tienen sus propias acciones: ninguna de estas vale, aunque
+  // la tienda las tenga guardadas de cuando llevaba puntos.
+  if (conPrograma(negocio)) return false;
   const def = Object.hasOwn(ACCIONES, key) ? ACCIONES[key] : null;
   if (!def) return false;
   if (def.segunda && !negocio.cartillas?.[def.cartilla]) return false;
@@ -207,8 +211,11 @@ export function singular(nombre) {
  * En una tienda de sellos NO sale "Canjear": el premio tiene su propio recuadro
  * (`premiosDe`), que solo aparece cuando hay algo que dar y pregunta si se da
  * ya o se guarda. Un botón que casi siempre contesta "aún no llega" estorba.
+ *
+ * En un tipo nuevo, ninguno: los suyos los da `accionesDePrograma` (lib/tipos/motor.js).
  */
 export function accionesDe(negocio) {
+  if (conPrograma(negocio)) return [];
   const lista = [];
   for (const a of LISTA_ACCIONES) {
     if (!negocio.acciones.includes(a.key)) continue;
@@ -225,11 +232,11 @@ export function accionesDe(negocio) {
 /**
  * El recuadro del premio en la caja, cartilla a cartilla: solo las que tienen
  * algo que dar (llena, o con premios guardados). Vacío si la tienda es de
- * cupones o el manager no deja canjear.
+ * cupones, de un tipo nuevo o el manager no deja canjear.
  * @returns {{indice:number, nombre:string|null, marca:string|null, premio:string, completa:boolean, guardados:number, acciones:{dar:string, guardar:string, usar:string}}[]}
  */
 export function premiosDe(cliente, negocio) {
-  if (negocio.tipo === "descuento" || !negocio.acciones.includes("canjear")) return [];
+  if (negocio.tipo === "descuento" || conPrograma(negocio) || !negocio.acciones.includes("canjear")) return [];
   // La tienda puede no querer guardar premios (Editar vista de caja): entonces solo se dan.
   const guardar = negocio.caja?.guardarPremios !== false;
   return cartillasDe(cliente, negocio)

@@ -18,9 +18,12 @@
 // base, sin estorbar) y otros textos. Una pantalla nueva = una entrada,
 // su dibujo en app/Novedad.js y pintarla donde su página ya sabe si se vio (`vistoDe`).
 // `ir` es la ruta dentro de la tienda («avisos» → /<slug>/avisos).
+// `deCartilla`: cuenta pantallas de la tarjeta de puntos (su editor, su ficha en la caja). Con
+// uno de los tipos de lib/tipos esas pantallas son otras: ahí no sale (`novedadPara`).
 export const NOVEDADES = {
   manager: {
     clave: "manager:2026-12",
+    deCartilla: true,
     dibujo: "tarjeta",
     titulo: "Tu panel tiene cosas nuevas",
     cambios: [
@@ -57,6 +60,7 @@ export const NOVEDADES = {
   },
   caja: {
     clave: "caja:2026-12",
+    deCartilla: true,
     dibujo: "ficha",
     titulo: "La caja ha cambiado",
     cambios: [
@@ -79,6 +83,17 @@ export const NOVEDADES = {
     ],
   },
 };
+
+/**
+ * Lo que dice `vistoDe` (lib/tutorial.js), para ESA tienda: la novedad que no va con su tarjeta
+ * cuenta como vista y sin destello, así ni sale sola ni enseña su botón. No se apunta nada: si
+ * la tienda vuelve a los puntos, le sale entonces.
+ * @param {{recorrido: boolean, novedad: boolean, destello: boolean}} visto
+ * @param {string} pantalla
+ * @param {boolean} programa  conPrograma(negocio); llega dicho para que el navegador no cargue los tipos
+ */
+export const novedadPara = (visto, pantalla, programa) =>
+  (programa && NOVEDADES[pantalla]?.deCartilla ? { ...visto, novedad: true, destello: false } : visto);
 
 /** Las claves que se pueden apuntar como vistas. */
 export const CLAVES_DE_NOVEDAD = Object.values(NOVEDADES).map((n) => n.clave);

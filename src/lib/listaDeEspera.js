@@ -3,6 +3,7 @@ import { quedaCupo } from "./planes";
 import { leerEmail } from "./interesados";
 import { hayCorreo, mandarCorreo } from "./correo";
 import { appUrl } from "./url";
+import { conPrograma } from "./tipos/motor";
 import { MESES_ESPERA } from "./legal";
 
 // ============================================================================
@@ -49,7 +50,7 @@ export function correoDeTarjeta(negocio) {
     texto: [
       "Hola:",
       "",
-      `Te apuntaste para la tarjeta de puntos de ${negocio.nombre} y ya te la podemos dar.`,
+      `Te apuntaste para la tarjeta ${conPrograma(negocio) ? "" : "de puntos "}de ${negocio.nombre} y ya te la podemos dar.`,
       "Abre este enlace desde el móvil y sácala con un toque:",
       "",
       enlace,

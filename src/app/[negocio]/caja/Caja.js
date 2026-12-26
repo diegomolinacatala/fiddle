@@ -12,6 +12,7 @@ import Novedad, { BotonNovedad } from "@/app/Novedad";
 import AjustesRapidos from "./AjustesRapidos";
 import { useInstalar } from "@/app/instalable";
 import { normalizarCodigo } from "@/lib/codigo";
+import { conPrograma, daPremios } from "@/lib/tipos/motor";
 import { C, pagina, panel, titulo, subtitulo, botonSecundario, aviso, legible } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
 
@@ -34,6 +35,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
   const { negocio } = useParams();
   const router = useRouter();
   const n = inicial;
+  const esPrograma = conPrograma(n);
   const [valor, setValor] = useState("");
   const [error, setError] = useState(null);
   const [quien, setQuien] = useState(null); // lo que dice /api/plantilla/quien
@@ -155,11 +157,11 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
           <div style={{ marginTop: 16 }}>
             {perdido && (
               <div role="alert" style={{ ...aviso(false), marginBottom: 10 }}>
-                El último punto no se ha guardado: en este móvil nadie se había identificado (o pasaron las dos horas). Pon tu PIN y vuelve a darlo.
+                {esPrograma ? "Lo último" : "El último punto"} no se ha guardado: en este móvil nadie se había identificado (o pasaron las dos horas). Pon tu PIN y vuelve a {esPrograma ? "hacerlo" : "darlo"}.
               </div>
             )}
             {/* Con «Cambiar» ya hay alguien: a la lista directa, no a proponer al mismo. */}
-            <QuienAtiende plantilla={quien.plantilla} ultimo={atiende ? null : quien.ultimo} accent={accent} onEnviar={enviar} ocupado={guardando} />
+            <QuienAtiende programa={esPrograma} plantilla={quien.plantilla} ultimo={atiende ? null : quien.ultimo} accent={accent} onEnviar={enviar} ocupado={guardando} />
             {error && <div role="alert" style={{ ...aviso(false), marginTop: 10 }}>{error}</div>}
             {atiende && (
               <button type="button" onClick={() => setEligiendo(false)} style={{ ...botonSecundario, width: "100%", marginTop: 10 }}>
@@ -202,9 +204,9 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
             {atiende && hoy && (
               <div data-recorrido="hoy" style={{ ...panel, marginTop: 12, padding: "12px 16px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                 <span style={{ fontSize: 11, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8 }}>Hoy, {atiende.nombre}</span>
-                <Cuenta n={hoy.sellos} uno="punto" varios="puntos" accent={accent} />
+                <Cuenta n={hoy.sellos} uno={esPrograma ? "operación" : "punto"} varios={esPrograma ? "operaciones" : "puntos"} accent={accent} />
                 <Cuenta n={hoy.clientes} uno="cliente" varios="clientes" />
-                <Cuenta n={hoy.premios} uno="premio" varios="premios" />
+                {(!esPrograma || daPremios(inicial)) && <Cuenta n={hoy.premios} uno={esPrograma ? "canje" : "premio"} varios={esPrograma ? "canjes" : "premios"} />}
                 {hoy.quitados > 0 && <Cuenta n={hoy.quitados} uno="quitado" varios="quitados" color={C.mal} />}
               </div>
             )}
@@ -217,7 +219,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
           </>
         )}
         {/* El recorrido espera a que se elija quién atiende: sin escáner no hay nada que señalar. */}
-        {!eligiendo && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} />}
+        {!eligiendo && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} programa={esPrograma} />}
         {/* No sale sola: en el mostrador hay un cliente delante. La abre el destello de arriba. */}
         <Novedad pantalla="caja" accent={accent} vista={novedadVista} />
       </div>

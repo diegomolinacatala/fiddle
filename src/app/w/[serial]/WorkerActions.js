@@ -53,7 +53,7 @@ export default function WorkerActions({
 
   return (
     <div style={{ marginTop: 12 }}>
-      <style>{CSS}</style>
+      <style>{CSS_CAJA}</style>
       <div style={{ display: "grid", gap: 10 }}>
         {bloques.map((b) => (
           <Bloque key={b.c.indice} {...b} tema={tema} accent={accent} ejecutar={ejecutar} alto={alto} grande={grande} unica={cartillas.length === 1} />
@@ -194,7 +194,8 @@ function Cuenta({ c, grande }) {
 
 // EL MUELLE: lo que acaba de pasar y a por el siguiente. En la ficha de verdad,
 // pegado abajo y por encima de todo; en la vista previa del manager, en su sitio.
-function Muelle({ demo, toast, onDeshacer, siguiente, tema, accent }) {
+// `parado`: hay dinero en marcha (CajaPrograma) y falta saber qué cobrar: no se va aún.
+export function Muelle({ demo, toast, onDeshacer, siguiente, tema, accent, parado = false, aMedias = false }) {
   const [listo, setListo] = useState(false);
   const [visto, setVisto] = useState(null);
   useEffect(() => { setListo(true); }, []);
@@ -237,7 +238,9 @@ function Muelle({ demo, toast, onDeshacer, siguiente, tema, accent }) {
         <div style={muelle}>
           <div style={{ width: "min(430px, 100%)", display: "grid", gap: 8, pointerEvents: "auto" }}>
             {avisoCaja}
-            {siguiente && <a href={siguiente} style={botonSiguiente}>{boton}</a>}
+            {siguiente && (parado
+              ? <span aria-disabled="true" style={{ ...botonSiguiente, color: C.tenue }}>{boton}</span>
+              : <a href={siguiente} className={aMedias ? "caja-a-medias" : undefined} style={botonSiguiente}>{boton}</a>)}
           </div>
         </div>,
         document.body,
@@ -274,7 +277,7 @@ function PremioDado({ premio, msg, tema, accent }) {
 // prisa. Al acabar, TarjetaCaja quita esto y el aviso se queda como siempre.
 // Con «reducir movimiento», la barra no se mueve: el aviso cambia igual al acabar.
 // Va con `key` del premio en espera: un segundo premio seguido estrena su barra.
-const CSS = `
+export const CSS_CAJA = `
 @keyframes caja-deshacer { from { transform: scaleX(1) } to { transform: scaleX(0) } }
 .caja-deshacer { transform-origin: left; animation: caja-deshacer linear forwards; }
 @keyframes caja-tic { from { transform: scale(1.5) } to { transform: scale(1) } }
@@ -290,7 +293,7 @@ const CSS = `
 function Deshacer({ segundos, onDeshacer }) {
   return (
     <>
-      <style>{CSS}</style>
+      <style>{CSS_CAJA}</style>
       <button type="button" onClick={onDeshacer} style={botonDeshacer}>Deshacer</button>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: "currentColor", opacity: 0.15 }} />
       <div aria-hidden="true" className="caja-deshacer" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: "currentColor", animationDuration: `${segundos}s` }} />

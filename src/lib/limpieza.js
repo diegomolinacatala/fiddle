@@ -6,6 +6,7 @@ import {
 import { borrarCliente, borrarClientesDeTienda } from "./derechos";
 import { auditar } from "./auditoria";
 import { cortarSuscripcion } from "./facturacion";
+import { debeAlgo } from "./tipos/motor";
 import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb, limiteUso } from "./legal";
 
 // ============================================================================
@@ -18,7 +19,8 @@ import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb, l
 //   1. Las tarjetas que se pidió borrar hace más de HORAS_HASTA_PURGA: la fila,
 //      su historial, sus registros y lo que recordaba qué iPhone la tuvo.
 //   2. Las que llevan MESES_SIN_USO sin nada: se vacían y se anulan (mañana caen
-//      con el punto 1). Y el historial más viejo que eso.
+//      con el punto 1). Y el historial más viejo que eso. Nunca una con saldo o usos
+//      PAGADOS sin gastar (lib/tipos, `prepago`): es dinero del cliente.
 //   3. Las tiendas archivadas hace DIAS_BAJA_TIENDA: primero se anulan todos sus
 //      pases (para que no queden tarjetas "válidas" en los teléfonos) y, cuando
 //      ya no queda ninguna tarjeta, la tienda entera.
@@ -63,6 +65,8 @@ async function caducar(ahora, resultado) {
     try {
       if (!negocios.has(slug)) negocios.set(slug, await getNegocio(slug, { incluirArchivados: true }));
       const cliente = await getCliente(serial);
+      // La lista ya viene sin ellas (clientesSinUso), pero entre medias pudo recargar.
+      if (cliente && debeAlgo(cliente.programa)) continue;
       if (cliente && (await borrarCliente(cliente, negocios.get(slug), { motivo: "plazo", rol: "reloj" }))) resultado.caducados++;
     } catch (e) {
       registrarFallo(resultado, `caducar ${serial}`, e);

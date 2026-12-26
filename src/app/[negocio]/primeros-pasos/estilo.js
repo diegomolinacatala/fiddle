@@ -29,6 +29,8 @@ export const cssPrimerosPasos = `
   font:inherit;font-size:14.5px;font-weight:560;color:var(--tinta-2);transition:background-color .2s,transform .2s var(--muelle)}
 .pp-ahora-no:active{transform:scale(.97)}
 @media (hover:hover){.pp-ahora-no:hover{background:${alfa(P.espresso, 0.06)};color:var(--tinta)}}
+.pp-pie{display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
+.pp-ayuda{display:inline-flex;align-items:center;text-decoration:none}
 .pp-error{margin:0;padding:10px 14px;border-radius:14px;background:#fdeceb;color:#9b1c1c;font-size:14px;line-height:1.35}
 .pp .exp-accion{gap:4px}
 .pp .exp-principal{margin-top:2px}

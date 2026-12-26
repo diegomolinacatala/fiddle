@@ -18,12 +18,25 @@ import { C, panel, h2, botonPequeno, legible } from "@/app/ui";
 // normal en sus franjas, no contra los demás.
 // ============================================================================
 
-const COLUMNAS = [
+// Lo que se cuenta, con las palabras de esa caja: puntos o, en un tipo nuevo de tarjeta
+// (lib/tipos: cobrar de su saldo, gastar un uso), operaciones. Las claves de las cuentas son
+// las mismas en las dos (lib/plantilla.js).
+const DICHO = {
+  puntos: {
+    sellos: "Puntos", premios: "Premios", quitados: "Quitados", unidad: ["punto", "puntos"],
+    dados: "entregados", ninguno: "ninguno al corregir", cadaDia: "Quién sumó puntos cada día",
+  },
+  programa: {
+    sellos: "Operaciones", premios: "Canjes", quitados: "Correcciones", unidad: ["operación", "operaciones"],
+    dados: "entregados en la caja", ninguno: "ninguna", cadaDia: "Quién usó la caja cada día",
+  },
+};
+const columnasDe = (dice) => [
   ["nombre", "Persona"],
-  ["sellos", "Puntos"],
+  ["sellos", dice.sellos],
   ["sellosPorHora", "Por hora de caja"],
-  ["premios", "Premios"],
-  ["quitados", "Quitados"],
+  ["premios", dice.premios],
+  ["quitados", dice.quitados],
   ["clientes", "Clientes"],
   ["dias", "Días"],
   ["horas", "Horas de caja"],
@@ -38,6 +51,8 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
   const [orden, setOrden] = useState({ clave: "sellos", desc: true });
   const [abierta, setAbierta] = useState(null);
   const { filas, equipo, media } = cuentas;
+  const dice = cuentas.programa ? DICHO.programa : DICHO.puntos;
+  const columnas = columnasDe(dice);
 
   const visibles = useMemo(() => filas.filter((f) => f.movimientos > 0 || f.activo), [filas]);
   const ordenadas = useMemo(() => {
@@ -65,10 +80,10 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
     // minmax(0, 1fr): sin eso la tabla ancha estira la rejilla y en el móvil se sale TODA la página.
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 18 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
-        <Cifra label="Puntos" valor={equipo.sellos} pie={`en ${dias} días, ${equipo.personas} ${equipo.personas === 1 ? "persona" : "personas"}`} accent={accent} />
-        <Cifra label="Por hora de caja" valor={media?.sellosPorHora ? cifra(media.sellosPorHora) : "–"} pie="puntos, media del equipo" />
-        <Cifra label="Premios" valor={equipo.premios} pie="entregados" />
-        <Cifra label="Quitados" valor={equipo.quitados} pie={equipo.quitados ? `${unoDeCada(equipo.quitados, equipo.sellos)} puntos` : "ninguno al corregir"} accent={equipo.quitados ? C.mal : undefined} />
+        <Cifra label={dice.sellos} valor={equipo.sellos} pie={`en ${dias} días, ${equipo.personas} ${equipo.personas === 1 ? "persona" : "personas"}`} accent={accent} />
+        <Cifra label="Por hora de caja" valor={media?.sellosPorHora ? cifra(media.sellosPorHora) : "–"} pie={`${dice.unidad[1]}, media del equipo`} />
+        <Cifra label={dice.premios} valor={equipo.premios} pie={dice.dados} />
+        <Cifra label={dice.quitados} valor={equipo.quitados} pie={equipo.quitados ? `${unoDeCada(equipo.quitados, equipo.sellos)} ${dice.unidad[1]}` : dice.ninguno} accent={equipo.quitados ? C.mal : undefined} />
         <Cifra label="Clientes" valor={equipo.clientes} pie="distintos atendidos" />
       </div>
 
@@ -107,7 +122,7 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
             <table style={tabla}>
               <thead>
                 <tr>
-                  {COLUMNAS.map(([clave, texto]) => (
+                  {columnas.map(([clave, texto]) => (
                     <th key={clave} style={th} aria-sort={orden.clave === clave ? (orden.desc ? "descending" : "ascending") : undefined}>
                       <button type="button" onClick={() => ordenar(clave)} style={cabecera}>
                         {texto}{orden.clave === clave ? (orden.desc ? " ▼" : " ▲") : ""}
@@ -151,8 +166,8 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
                     </tr>,
                     abiertaEsta && (
                       <tr key={`${f.clave}-detalle`}>
-                        <td colSpan={COLUMNAS.length} style={{ ...td, whiteSpace: "normal", background: C.panelSuave }}>
-                          <Detalle f={f} color={colorDe(f.clave)} zona={zona} />
+                        <td colSpan={columnas.length} style={{ ...td, whiteSpace: "normal", background: C.panelSuave }}>
+                          <Detalle f={f} color={colorDe(f.clave)} zona={zona} dice={dice} />
                         </td>
                       </tr>
                     ),
@@ -167,12 +182,12 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: 18 }}>
         <section style={panel}>
-          <h2 style={h2}>Puntos por persona</h2>
+          <h2 style={h2}>{dice.sellos} por persona</h2>
           <BarrasPorPersona filas={conMovimientos.filter((f) => f.sellos > 0)} colorDe={colorDe} />
         </section>
         <section style={panel}>
-          <h2 style={h2}>Quién sumó puntos cada día</h2>
-          <SerieApilada serie={serie} claves={claves} colorDe={colorDe} nombreDe={nombreDe} />
+          <h2 style={h2}>{dice.cadaDia}</h2>
+          <SerieApilada serie={serie} claves={claves} colorDe={colorDe} nombreDe={nombreDe} unidad={dice.unidad} />
         </section>
       </div>
 
@@ -186,7 +201,7 @@ export default function Rendimiento({ cuentas, ideas, serie, dias, accent, color
 }
 
 /** Las jornadas de una persona (del primer al último movimiento de cada día) y sus horas. */
-function Detalle({ f, color, zona }) {
+function Detalle({ f, color, zona, dice }) {
   const [todas, setTodas] = useState(false);
   const jornadas = todas ? f.jornadas : f.jornadas.slice(0, 12);
   return (
@@ -196,7 +211,7 @@ function Detalle({ f, color, zona }) {
         {!f.jornadas.length ? <p style={nota}>Sin movimientos en este periodo.</p> : (
           <>
             <table style={tabla}>
-              <thead><tr>{["Día", "De", "A", "Puntos", "Premios", "Quitados"].map((x) => <th key={x} style={th}>{x}</th>)}</tr></thead>
+              <thead><tr>{["Día", "De", "A", dice.sellos, dice.premios, dice.quitados].map((x) => <th key={x} style={th}>{x}</th>)}</tr></thead>
               <tbody>
                 {jornadas.map((j) => (
                   <tr key={j.fecha}>

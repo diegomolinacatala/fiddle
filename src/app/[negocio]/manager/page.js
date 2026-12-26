@@ -14,6 +14,7 @@ import { listClientes, listEventosDeNegocio } from "@/lib/store";
 import { resumenHoy } from "@/lib/hoy";
 import { zonaDe } from "@/lib/actividad";
 import { tiene } from "@/lib/planes";
+import { conTiposNuevos } from "@/lib/tipos/disponibles";
 
 export const dynamic = "force-dynamic";
 
@@ -57,12 +58,13 @@ export default async function Page({ params }) {
     }
   }
   // `reloj`: si anda, el pase lleva "ABIERTO / CERRADO" y la vista previa también.
+  // `pantallaCompleta`: ¿puede elegir un diseño a pantalla completa para su cartilla? (en producción aún no)
   // `tarjetaDueno`: solo si la tienda la tiene, y sin serial ni token (lib/dueno/tarjeta.js).
   return (
     <PanelManager
       hoy={hoy}
       negocio={slug} inicial={negocioDelPersonal(n)} reloj={reloj} recorridoVisto={visto}
-      tarjetaDueno={tarjetaParaElPanel(n)} tapUrl={urlTap(slug)}
+      tarjetaDueno={tarjetaParaElPanel(n)} tapUrl={urlTap(slug)} pantallaCompleta={conTiposNuevos(n)}
     />
   );
 }

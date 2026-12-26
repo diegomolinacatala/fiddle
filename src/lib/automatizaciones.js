@@ -27,8 +27,9 @@
 // se lo dijimos?" y "¿volvió?".
 // ============================================================================
 
-import { GRUPOS, LISTA_GRUPOS, UMBRALES, esGrupo } from "./crm";
+import { GRUPOS, LISTA_GRUPOS, UMBRALES, esGrupo, perfilDe } from "./crm";
 import { cartillasDe } from "./cartillas";
+import { conPrograma, contexto, tipoDe, normalizarPrograma, vistaDePrograma, accionesDePrograma, aplicarPrograma } from "./tipos/motor";
 import { singular } from "./acciones";
 import {
   DIAS, aMinutos, aHora, horaCorta, esHora, relojLocal, fechaLocal, tramosDe, tramoEn, sumarDias, diaDeFecha, rachaDe, cuandoTexto,
@@ -79,6 +80,8 @@ export const reglaDeGrupo = (g) => (typeof g === "string" && g.startsWith(GRUPO_
 // `valor`: el número (o el grupo) que el manager cambia en la frase.
 // `desde(x)`: desde cuándo cuenta "ya se lo dijimos". Por defecto, su última
 // visita: lo que se le dijo antes de volver ya no cuenta.
+// `programa`: lo que cambia de sus textos en una tienda de un tipo nuevo (lib/tipos: allí
+// no hay cartilla ni puntos que sumar), o null si allí no se ofrece.
 export const DISPAROS = {
   racha: {
     label: "Viene varios días seguidos",
@@ -100,6 +103,12 @@ export const DISPAROS = {
     frase: (v) => (v ? `tiene un premio sin recoger y lleva ${v} días sin venir` : "tiene un premio sin recoger"),
     incluye: (x, v) => x.pendiente && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "Tu {premio} te está esperando en la barra. Pásate cuando quieras.",
+    programa: {
+      label: "Tiene algo por usar en la tarjeta",
+      descripcion: "Le espera algo en la tarjeta (saldo, un premio, un regalo) y no ha vuelto a usarlo.",
+      frase: (v) => (v ? `tiene algo por usar en la tarjeta y lleva ${v} días sin venir` : "tiene algo por usar en la tarjeta"),
+      sugerencia: "Tienes algo esperándote en tu tarjeta. Pásate cuando quieras.",
+    },
   },
   cerca_premio: {
     label: "Está a punto de conseguir el premio",
@@ -109,6 +118,8 @@ export const DISPAROS = {
     frase: (v) => (v === 1 ? "está a 1 punto del premio" : `está a ${v} puntos o menos del premio`),
     incluye: (x, v) => x.perfil.visitas > 0 && Boolean(x.cercana) && x.cercana.faltan <= v,
     sugerencia: "Estás a {faltan} de tu {premio}. ¿Te pasas hoy?",
+    // Su valor son puntos. Quien está cerca en un tipo nuevo ya sale con el grupo «Les falta poco».
+    programa: null,
   },
   sin_venir: {
     label: "Lleva tiempo sin venir",
@@ -118,6 +129,7 @@ export const DISPAROS = {
     frase: (v) => `lleva ${v} días sin venir`,
     incluye: (x, v) => x.perfil.visitas > 0 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos.",
+    programa: { sugerencia: "Hace tiempo que no te vemos. ¿Te pasas?" },
   },
   // Se mide con SU ritmo, pero sin dramas (18-12-2026, lo pidió Víctor): quien
   // viene a diario y falta cuatro días no se ha ido. Tiene que llevar
@@ -134,6 +146,7 @@ export const DISPAROS = {
     frase: () => "lleva más del doble de lo que suele tardar en volver",
     incluye: (x) => recuperable(x.perfil),
     sugerencia: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
+    programa: { sugerencia: "Hace tiempo que no te vemos. {si_premio} {si_cerca}" },
   },
   // Solo para la meta «Que completen la cartilla» (lib/metasAvisos.js): a un punto
   // y ya tardando lo que suele (y al menos 2 días). A quien viene mañana como
@@ -157,6 +170,7 @@ export const DISPAROS = {
     frase: (v) => `vino una sola vez y no ha vuelto en ${v} días`,
     incluye: (x, v) => x.perfil.visitas === 1 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "¿Repetimos? Cada visita suma en tu tarjeta.",
+    programa: { sugerencia: "¿Repetimos? Te esperamos cuando quieras." },
   },
   sin_estrenar: {
     label: "Tiene la tarjeta sin estrenar",
@@ -166,6 +180,7 @@ export const DISPAROS = {
     frase: (v) => `tiene la tarjeta desde hace ${v} días y aún no la ha usado`,
     incluye: (x, v) => x.perfil.visitas === 0 && (x.perfil.diasDesdeAlta ?? 0) >= v,
     sugerencia: "Tu tarjeta ya está lista: enséñala en caja y empieza a sumar.",
+    programa: { sugerencia: "Tu tarjeta ya está lista: enséñala en caja la próxima vez." },
   },
   // Solo para los PROGRAMADOS (cada === "vez"): un día, a una hora, a todos.
   todos: {
@@ -176,6 +191,7 @@ export const DISPAROS = {
     frase: () => "tenga la tarjeta",
     incluye: () => true,
     sugerencia: "Esta tarde está tranquilo: ven a por tu café con calma.",
+    programa: { sugerencia: "Esta tarde está tranquilo: ven con calma." },
     soloProgramado: true,
   },
   grupo: {
@@ -183,7 +199,7 @@ export const DISPAROS = {
     icon: "clientes",
     descripcion: "Cualquiera de los grupos de la pestaña Clientes.",
     valor: { tipo: "grupo", def: "fieles_frios" },
-    frase: (v) => `está en «${GRUPOS[v]?.label || v}»`,
+    frase: (v, programa = false) => `está en «${(programa && GRUPOS[v]?.programa?.label) || GRUPOS[v]?.label || v}»`,
     incluye: (x, v) => esGrupo(v) && GRUPOS[v].incluye(x.perfil),
     sugerencia: "Hace tiempo que no te vemos. En tu próxima visita tienes un detalle.",
   },
@@ -193,6 +209,85 @@ export const LISTA_DISPAROS = Object.entries(DISPAROS).map(([key, d]) => ({
   key, label: d.label, icon: d.icon, descripcion: d.descripcion, valor: d.valor, sugerencia: d.sugerencia, caduca: Boolean(d.caduca),
   soloProgramado: Boolean(d.soloProgramado), soloMeta: Boolean(d.soloMeta),
 }));
+
+/** Los de la tienda: los mismos o, con un tipo nuevo, los que allí tienen sentido, con sus textos. */
+export function disparosDe(negocio) {
+  if (!conPrograma(negocio)) return LISTA_DISPAROS;
+  return LISTA_DISPAROS.filter((d) => DISPAROS[d.key].programa !== null).map((d) => {
+    const { label = d.label, descripcion = d.descripcion, sugerencia = d.sugerencia } = DISPAROS[d.key].programa || {};
+    return { ...d, label, descripcion, sugerencia };
+  });
+}
+
+// Cuánto se prueba una tarjeta de mentira para saber qué puede llegar a tener: cuatro
+// meses de visitas, un día tras otro, con compras de 2 y de 20 €.
+const DIAS_DE_PRUEBA = 120;
+const COMPRAS_DE_PRUEBA = [200, 2000];
+const yaProbados = new WeakMap();
+
+/**
+ * ¿Puede una tarjeta de esta tienda tener algo por recoger (`listo`)? ¿Y quedarle poco
+ * para algo (`cerca`)? Una meta que con su tipo no se cumpliría NUNCA (en un cashback no
+ * hay un premio al que acercarse) no se ofrece. No lo dice el tipo: se prueba, con las
+ * mismas acciones de la caja, así un tipo nuevo no tiene que acordarse de nada. Las
+ * tiendas de siempre pueden las dos cosas. `casi`: qué se le diría al primero que se quedó
+ * cerca, para la muestra del editor.
+ * @returns {{listo:boolean, cerca:boolean, casi?:string}}
+ */
+export function quePuedeDar(negocio, ahora = Date.now()) {
+  if (!conPrograma(negocio)) return { listo: true, cerca: true };
+  if (!yaProbados.has(negocio)) yaProbados.set(negocio, probarTarjeta(negocio, ahora));
+  return yaProbados.get(negocio);
+}
+
+function probarTarjeta(negocio, ahora) {
+  const tipo = tipoDe(negocio), ctx = contexto(negocio, ahora), creado = new Date(ahora).toISOString();
+  const da = { listo: false, cerca: false };
+  const mirar = (cliente, cuando) => {
+    const p = perfilDe(cliente, negocio, cuando);
+    da.listo ||= p.completa;
+    // Quien ya tiene algo por usar no está «a punto» para ningún aviso (contextoDe).
+    if (p.cerca && !p.completa && !da.cerca) Object.assign(da, { cerca: true, casi: fraseCerca(cliente, negocio, contexto(negocio, cuando)) });
+  };
+  const config = negocio.programa || normalizarPrograma(negocio.tipo, null);
+  for (const { estado } of tipo.ejemplos(config, ctx)) mirar({ creado, programa: { [tipo.clave]: estado } }, ahora);
+  for (const compra of COMPRAS_DE_PRUEBA) {
+    let cliente = { creado, programa: null };
+    for (let i = 0; i < DIAS_DE_PRUEBA && !(da.listo && da.cerca); i += 1) {
+      const dia = contexto(negocio, ahora + i * DIA);
+      mirar(cliente, dia.ahora); // antes de tocarla: quien está a punto de renovar deja de estarlo al hacerlo
+      // Lo de cada visita y, una vez al mes si no se puede, lo que lo ponga en marcha: vender el
+      // bono, recargar. Todos los días no: al socio se le renovaría siempre y no acabaría nunca.
+      const papeles = i % 28 ? ["principal"] : ["principal", "secundaria"];
+      const pasos = accionesDePrograma(cliente, negocio, dia).filter((a) => !a.motivo && papeles.includes(a.papel))
+        .sort((a, b) => a.papel.localeCompare(b.papel));
+      const hecho = pasos.flatMap((a) => valoresDePrueba(a.entrada, compra).map((valor) => [a.clave, valor]))
+        .reduce((r, [clave, valor]) => (r?.ok ? r : aplicarPrograma(cliente, negocio, clave, { valor }, dia)), null);
+      if (hecho?.ok) cliente = hecho.cliente;
+      mirar(cliente, dia.ahora);
+    }
+  }
+  return da;
+}
+
+// Qué se teclea, por orden: en una lista, cada opción (la que ya tiene no vale otra vez).
+function valoresDePrueba(entrada, compra) {
+  if (!entrada) return [null];
+  if (entrada.tipo === "opcion") return entrada.opciones.map((o) => o.valor);
+  if (entrada.tipo === "cantidad") return [entrada.inicial ?? entrada.min ?? 1];
+  return [Math.min(entrada.max ?? compra, Math.max(entrada.min ?? 1, compra))];
+}
+
+/**
+ * Los grupos de clientes (conteoGrupos) sin los que con su tarjeta no puede cumplir nadie:
+ * en un cashback, «Les falta poco» estaría a cero para siempre. Con alguien dentro, sale.
+ */
+export function gruposQueSalen(grupos, negocio) {
+  if (!conPrograma(negocio)) return grupos;
+  const da = quePuedeDar(negocio);
+  const nunca = { a_punto: !da.cerca, premio_listo: !da.listo };
+  return grupos.filter((g) => g.total > 0 || !nunca[g.key]);
+}
 
 /**
  * PROGRAMADO = sale cada vez que le toca (un día concreto, o los días marcados
@@ -247,6 +342,23 @@ export const FRASES = [
 ];
 const CLAVES_VARIABLE = new Set([...VARIABLES, ...FRASES].map((v) => v.clave));
 
+// En un tipo nuevo «su premio» y «lo que le falta» no son datos sueltos (12,85 €, dos
+// visitas para Oro…): lo dicen las dos frases, enteras. {premio} y {faltan} siguen
+// valiendo si estaban en un texto de antes (ver varsDePrograma).
+const FRASES_DE_PROGRAMA = {
+  si_cerca: { nombre: "Si le queda muy poco", ayuda: "Solo a quien está cerca de lo siguiente de su tarjeta" },
+  si_premio: { nombre: "Si tiene algo por usar", ayuda: "Solo a quien tiene algo esperando en la tarjeta" },
+};
+/** Los datos que el editor de textos ofrece en esta tienda. */
+export const variablesDe = (negocio) => (conPrograma(negocio) ? VARIABLES.filter((v) => !["premio", "faltan"].includes(v.clave)) : VARIABLES);
+/** Las frases que ofrece: las que alguna de sus tarjetas podría llegar a ver. */
+export function frasesDe(negocio) {
+  if (!conPrograma(negocio)) return FRASES;
+  const da = quePuedeDar(negocio);
+  return FRASES.filter((f) => (f.clave !== "si_cerca" || da.cerca) && (f.clave !== "si_premio" || da.listo))
+    .map((f) => ({ ...f, ...FRASES_DE_PROGRAMA[f.clave] }));
+}
+
 /** Variables escritas en el texto que no existen ("{premo}"): se avisan antes de guardar. */
 export const variablesDesconocidas = (texto) =>
   [...String(texto || "").matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !CLAVES_VARIABLE.has(k));
@@ -256,7 +368,7 @@ export const variablesDesconocidas = (texto) =>
  * inventar un nombre, y con TODAS las frases puestas para que se vea qué dicen.
  */
 export function varsDeEjemplo(regla, negocio) {
-  const c = negocio?.cartillas?.[0];
+  const c = conPrograma(negocio) ? null : negocio?.cartillas?.[0];
   const premio = c?.premio ?? negocio?.premio ?? "premio";
   const faltan = c ? `1 ${singular(c.nombre.toLowerCase())}` : "1 punto";
   const x = { cercana: { faltan: 1, premio }, pendiente: false, perfil: { visitas: 12, estado: "riesgo" }, vars: { premio, faltan } };
@@ -272,6 +384,23 @@ export function varsDeEjemplo(regla, negocio) {
     si_premio: FRASES[1].frase({ ...x, pendiente: true }),
     si_ausente: FRASES[2].frase(x),
     si_habitual: "Gracias por venir siempre.",
+    ...(conPrograma(negocio) ? varsDeMuestra(negocio) : {}),
+  };
+}
+
+/**
+ * Lo que lleva la tarjeta de la vista previa cuando no le toca a nadie: a medias, para que
+ * se vea algo dibujado. En un tipo nuevo, su primer ejemplo (el que mejor luce).
+ */
+export function saldoDeEjemplo(negocio) {
+  const tipo = tipoDe(negocio);
+  if (tipo) {
+    const config = negocio.programa || normalizarPrograma(negocio.tipo, null);
+    return { programa: { [tipo.clave]: tipo.ejemplos(config, contexto(negocio))[0].estado } };
+  }
+  return {
+    sellos: Math.max(1, Math.round((negocio.cartillas?.[0]?.meta ?? negocio.meta ?? 1) * 0.6)),
+    sellos2: negocio.cartillas ? 2 : 0, premios: 0,
   };
 }
 
@@ -312,6 +441,65 @@ function faltanTexto(c, negocio) {
   return `${c.faltan} ${c.faltan === 1 ? singular(palabra) : palabra}`;
 }
 
+const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const ALGO_ESPERANDO = "Tienes algo esperándote en tu tarjeta.";
+
+/** Lo siguiente de su tarjeta, en mitad de una frase: «café y bollería», pero «Oro» (el nivel es un nombre propio). */
+const siguienteDe = ({ meta, nivel }) => (nivel ? meta.nombre : minuscula(meta.nombre));
+
+// Los que ya llevan su artículo o su número («un extra gratis», «2 cafés») y los que son algo
+// que se hace («renovar»): sin el «tu».
+const SIN_TU = /^(\d|(un|una|unos|unas|el|la|los|las|tu|tus|dos|tres|cuatro)(?!\p{L})|\p{L}+[aei]r(?!\p{L}))/iu;
+const PLURAL = /^\p{L}{3,}[aeo]s(?!\p{L})/iu;
+const tuyo = (que) => (SIN_TU.test(que) ? que : `${PLURAL.test(que.normalize("NFD").replace(/\p{M}/gu, "")) ? "tus" : "tu"} ${que}`);
+
+/**
+ * Lo que le falta, para leerlo FUERA de la tarjeta. Dentro, «Te faltan 40» va al lado de la
+ * cifra de puntos y se entiende; en la pantalla de bloqueo hay que decir de qué: «Te faltan 40
+ * puntos», «Te faltan Tarta y Zumo».
+ */
+function loQueFalta({ meta: { falta }, unidad, piezas }) {
+  if (!/\d$/.test(falta)) return falta;
+  const quedan = piezas?.nombres && piezas.hechas ? piezas.nombres.filter((_, i) => !piezas.hechas.includes(i)) : [];
+  if (quedan.length === 1 || quedan.length === 2) return `Te ${quedan.length === 1 ? "falta" : "faltan"} ${quedan.join(" y ")}`;
+  if (!/^\p{L}+$/u.test(unidad || "")) return falta;
+  return `${falta} ${/(^|\D)1$/.test(falta) ? singular(unidad) : unidad}`;
+}
+
+/** «Te faltan 2 visitas para Oro.», «Te faltan 40 puntos para tu café.» */
+function fraseCerca(cliente, negocio, ctx) {
+  const v = vistaDePrograma(cliente, negocio, ctx);
+  return v?.meta ? `${loQueFalta(v)} para ${v.nivel ? siguienteDe(v) : tuyo(siguienteDe(v))}.` : "Te queda muy poco para lo siguiente.";
+}
+
+/**
+ * Lo mismo en un tipo nuevo (lib/tipos). El aviso sale en la pantalla de bloqueo: dice que
+ * hay algo esperando, nunca cuánto saldo tiene (docs/RGPD.md, 1.6). Lo que le falta, con las
+ * palabras de su tarjeta.
+ */
+function varsDePrograma(cliente, perfil, negocio) {
+  const ctx = contexto(negocio), v = vistaDePrograma(cliente, negocio, ctx);
+  return {
+    premio: !perfil.completa && v?.meta ? siguienteDe(v) : "premio",
+    faltan: "muy poco",
+    si_cerca: perfil.cerca ? fraseCerca(cliente, negocio, ctx) : "",
+    si_premio: perfil.completa ? ALGO_ESPERANDO : "",
+  };
+}
+
+/** Las de la muestra: lo que podría leer alguien de esta tienda. Lo que con su tarjeta no puede pasar, vacío. */
+function varsDeMuestra(negocio) {
+  const da = quePuedeDar(negocio);
+  return { premio: "premio", faltan: "muy poco", si_cerca: da.casi || "", si_premio: da.listo ? ALGO_ESPERANDO : "" };
+}
+
+/** Su estado guardado, para que la vista previa del dueño pinte la misma tarjeta (sin los toques de la caja). */
+function programaDeVista(programa) {
+  if (!programa) return null;
+  const { _i: _toques, ...tipos } = programa;
+  return tipos;
+}
+
 /**
  * Todo lo que las reglas preguntan de un cliente, calculado una vez.
  * @param {object} cliente fila de `clientes`
@@ -323,14 +511,16 @@ export function contextoDe(cliente, perfil, negocio, { fechas = new Set(), hoy }
   const esCupon = negocio?.tipo === "descuento";
   const cartillas = esCupon ? [] : cartillasDe(cliente, negocio);
   const conPremio = cartillas.find((c) => c.completa || c.guardados > 0) || null;
-  const cercana = cartillaCercana(cliente, negocio);
+  const esPrograma = conPrograma(negocio);
+  // En un tipo nuevo, «cerca» lo dice el tipo; para las reglas es estar a uno.
+  const cercana = esPrograma ? (perfil.cerca && !perfil.completa ? { faltan: 1, premio: "premio" } : null) : cartillaCercana(cliente, negocio);
   const { racha, inicio } = rachaDe(fechas, negocio?.horario ?? null, hoy);
   const nombre = String(cliente.nombre || "").trim().split(/\s+/)[0] || "";
   const x = {
     serial: cliente.serial,
     perfil,
     cercana,
-    pendiente: Boolean(conPremio),
+    pendiente: esPrograma ? Boolean(perfil.completa) : Boolean(conPremio),
     racha,
     inicioRacha: inicio ? inicioDelDia(inicio, negocio?.horario?.zona) : 0,
     vinoHoy: fechas.has(hoy),
@@ -339,6 +529,7 @@ export function contextoDe(cliente, perfil, negocio, { fechas = new Set(), hoy }
     saldo: {
       sellos: cliente.sellos || 0, sellos2: cliente.sellos2 || 0, premios: cliente.premios || 0,
       guardados: cliente.guardados || 0, guardados2: cliente.guardados2 || 0,
+      ...(esPrograma ? { programa: programaDeVista(cliente.programa) } : {}),
     },
     vars: {
       premio: (conPremio || cercana)?.premio ?? negocio?.premio ?? "",
@@ -352,6 +543,7 @@ export function contextoDe(cliente, perfil, negocio, { fechas = new Set(), hoy }
   };
   // Las frases se arman con lo de arriba: una frase vacía es "a este no le toca".
   for (const f of FRASES) x.vars[f.clave] = f.frase(x);
+  if (esPrograma) Object.assign(x.vars, varsDePrograma(cliente, { ...perfil, cerca: Boolean(cercana) }, negocio));
   return x;
 }
 
@@ -546,13 +738,14 @@ export function diasTexto(dias) {
 }
 
 /** La regla dicha en castellano, en dos trozos: a quién y cuándo. */
-export function fraseRegla(regla) {
-  const d = DISPAROS[regla.disparo];
+export function fraseRegla(regla, negocio = null) {
+  const base = DISPAROS[regla.disparo];
+  const d = conPrograma(negocio) ? { ...base, ...base?.programa } : base;
   const cuando = regla.fecha
     ? `el ${new Date(`${regla.fecha}T12:00:00Z`).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })} a las ${horaCorta(regla.hora)}`
     : `a las ${horaCorta(regla.hora)}, ${diasTexto(regla.dias)}`;
   return {
-    quien: regla.disparo === "todos" ? "A todos" : `A quien ${d ? d.frase(regla.valor) : "…"}`,
+    quien: regla.disparo === "todos" ? "A todos" : `A quien ${d ? d.frase(regla.valor, conPrograma(negocio)) : "…"}`,
     cuando,
   };
 }
@@ -658,7 +851,7 @@ export function idNuevo(disparo, reglas) {
  * Sin día en `base`, de partida sale UNA vez: el próximo día que abra la tienda
  * (con `hoy`). Lo frecuente se elige a propósito, nunca viene puesto.
  */
-export function programadoNuevo(reglas, base = {}, { horario = null, hoy = null } = {}) {
+export function programadoNuevo(reglas, base = {}, { horario = null, hoy = null, negocio = null } = {}) {
   const cuando = base.fecha || Array.isArray(base.dias) || !hoy ? {} : { fecha: proximoDiaAbierto(horario, hoy) };
   const disparo = base.disparo && esDisparo(base.disparo) ? base.disparo : "todos";
   return {
@@ -669,7 +862,7 @@ export function programadoNuevo(reglas, base = {}, { horario = null, hoy = null 
     valor: base.valor ?? DISPAROS[disparo].valor.def,
     hora: esHora(base.hora) ? base.hora : "10:00",
     dias: Array.isArray(base.dias) ? base.dias : [],
-    texto: base.texto || DISPAROS[disparo].sugerencia,
+    texto: base.texto || (conPrograma(negocio) && DISPAROS[disparo].programa?.sugerencia) || DISPAROS[disparo].sugerencia,
     caduca: base.caduca !== false,
     cada: "vez",
     ...(base.fecha ? { fecha: base.fecha } : {}),
@@ -704,8 +897,8 @@ export function frecuenciaSemanal(dias, abiertos) {
 }
 
 /** Regla nueva de un disparo, lista para editar: su valor y su texto de partida. */
-export function reglaNueva(disparo, reglas) {
-  const d = DISPAROS[disparo];
+export function reglaNueva(disparo, reglas, negocio = null) {
+  const d = disparosDe(negocio).find((x) => x.key === disparo) ?? DISPAROS[disparo];
   return {
     id: idNuevo(disparo, reglas),
     nombre: d.label,
@@ -733,10 +926,10 @@ export const PLANTILLAS = [
 ];
 
 /** Etiqueta de un envío guardado: el grupo del CRM o el nombre de la regla automática. */
-export function etiquetaEnvio(grupo, reglas) {
+export function etiquetaEnvio(grupo, reglas, negocio = null) {
   const id = reglaDeGrupo(grupo);
   if (id) return reglas.find((r) => r.id === id)?.nombre || "Aviso automático";
   if (grupo === "todos") return "Promo para todos";
   if (grupo === "momento") return "Aviso de un día, para todos";
-  return LISTA_GRUPOS.find((g) => g.key === grupo)?.label || grupo;
+  return (conPrograma(negocio) && GRUPOS[grupo]?.programa?.label) || LISTA_GRUPOS.find((g) => g.key === grupo)?.label || grupo;
 }

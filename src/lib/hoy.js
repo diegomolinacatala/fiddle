@@ -1,4 +1,5 @@
 import { soloVisitas } from "./crm";
+import { clasificar } from "./actividad";
 import { relojLocal, sumarDias } from "./horario";
 
 // Las fechas son de la tienda: quitar 24 horas cambia de día al cambiar la hora.
@@ -19,7 +20,7 @@ export function resumenHoy(clientes, eventos, zona, ahora = Date.now()) {
   return {
     visitas: cuenta.get(fecha) || 0,
     altas: clientes.filter((c) => deHoy(c.creado)).length,
-    premios: historial.filter((e) => /^(canjear|usarGuardado)[23]?$/.test(e.tipo) && deHoy(e.ts)).length,
+    premios: historial.filter((e) => clasificar(e.tipo)?.clase === "premio" && deHoy(e.ts)).length,
     media,
   };
 }

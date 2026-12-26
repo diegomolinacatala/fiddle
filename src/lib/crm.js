@@ -21,6 +21,7 @@
 
 import { fechaLocal, sumarDias, abreEl, diaDeFecha, relojLocal, tramosDe, ZONA_POR_DEFECTO } from "./horario";
 import { cartillasDe, totalGuardados } from "./cartillas";
+import { conPrograma, contexto, crmDePrograma, debeDePrograma, estadoDePrograma, vistaDePrograma, VISITAS_DE_TIPOS } from "./tipos/motor";
 
 const HORA = 60 * 60 * 1000;
 const DIA = 24 * HORA;
@@ -29,6 +30,8 @@ const DIA = 24 * HORA;
 export const TIPOS_VISITA = [
   "sellar", "canjear", "confirmar", "sellar2", "canjear2", "sellar3", "canjear3",
   "guardar", "usarGuardado", "guardar2", "usarGuardado2", "guardar3", "usarGuardado3",
+  // Las de los tipos nuevos que cuentan como visita ("cashback.sumar"): lo dice cada acción.
+  ...VISITAS_DE_TIPOS,
 ];
 
 /**
@@ -139,13 +142,17 @@ export function perfilDe(cliente, negocio, ahora = Date.now(), { ritmoTienda = n
   const retraso = ritmo && diasSinVenir !== null ? diasSinVenir / ritmo : null;
 
   const esCupon = negocio?.tipo === "descuento";
+  // Un tipo nuevo (lib/tipos) no tiene cartilla: lo que tiene por recoger, si le falta
+  // poco y cómo va lo dice el tipo. El ritmo y el estado se miden igual que siempre.
+  const ctx = conPrograma(negocio) ? contexto(negocio, ahora) : null;
+  const suyo = ctx ? crmDePrograma(cliente, negocio, ctx) : null;
   // Las DOS cartillas si las hay, en todo: lo que la tienda debe, quién está
   // cerca del premio y quién lo tiene listo. Antes «Cerca del premio» y «Premio
   // pendiente» solo miraban la primera (en La Delicantería, las cookies y no los
   // cafés) y no cuadraban ni con «Premios por dar» ni con el aviso automático.
   const cartillas = esCupon ? [] : cartillasDe(cliente, negocio).filter((c) => c.meta > 0);
   const llenas = cartillas.filter((c) => c.completa).length;
-  const guardados = esCupon ? 0 : totalGuardados(cliente);
+  const guardados = esCupon || suyo ? 0 : totalGuardados(cliente);
   // La cartilla a medias a la que menos le falta (la misma que el aviso «a punto»,
   // lib/automatizaciones.js). Con todas llenas, no le falta nada: 0.
   const cercana = cartillas.filter((c) => !c.completa).reduce((m, c) => (!m || c.faltan < m.faltan ? c : m), null);
@@ -157,12 +164,12 @@ export function perfilDe(cliente, negocio, ahora = Date.now(), { ritmoTienda = n
     sellos: cliente.sellos || 0,
     faltan: cercana ? cercana.faltan : 0,
     // Alguna cartilla llena y sin canjear.
-    completa: llenas > 0,
+    completa: suyo ? suyo.listo : llenas > 0,
     // Premios que la tienda ya debe: los guardados y las cartillas llenas sin canjear.
-    porDar: guardados + llenas,
+    porDar: suyo ? Number(suyo.listo) : guardados + llenas,
     // ¿Llegó alguna vez al premio? Canjear y guardar vacían la cartilla: hay que
     // mirar también lo canjeado y lo guardado, no solo cómo va ahora.
-    llenoAlgunaVez: !esCupon && ((cliente.premios || 0) > 0 || guardados > 0 || llenas > 0),
+    llenoAlgunaVez: !esCupon && !suyo && ((cliente.premios || 0) > 0 || guardados > 0 || llenas > 0),
     esCupon,
     diasDesdeAlta: dias(alta, ahora),
     diasSinVenir,
@@ -178,11 +185,20 @@ export function perfilDe(cliente, negocio, ahora = Date.now(), { ritmoTienda = n
     // Dijo que no a las promos (docs/RGPD.md, 2.3): sigue con su tarjeta, pero
     // lo que escribe la tienda (promo, campañas, automáticos) ya no le llega.
     sinPromos: Boolean(cliente.promos_no),
+    // Solo en los tipos nuevos: cómo va en una línea ("12,85 € para gastar"), si le falta
+    // poco, su estado al día y lo que la tienda le debe (saldo en céntimos, usos). Falta poco
+    // PARA algo: en un bono o un saldo, `cerca` es que se le acaba, y eso ya es «por usar».
+    ...(suyo ? {
+      esPrograma: true, frase: suyo.frase,
+      cerca: suyo.cerca && (!suyo.listo || Boolean(vistaDePrograma(cliente, negocio, ctx).meta)),
+      programa: estadoDePrograma(cliente, negocio, ctx), debe: debeDePrograma(cliente, negocio, ctx),
+    } : {}),
   };
   // A quién le llega un aviso de la tienda: lo que cuentan Clientes y Avisos.
   perfil.avisable = perfil.contactable && !perfil.sinPromos;
   // Ni en el teléfono ni en caja: no cuenta como cliente en las cifras (metricas).
-  perfil.descartada = !visitas && !perfil.instalado && (perfil.diasDesdeAlta ?? 0) >= UMBRALES.descartadaDias;
+  // Con algo dentro (una tarjeta regalo cargada que aún no se ha usado) sí es de alguien.
+  perfil.descartada = !visitas && !perfil.instalado && !cliente.programa_v && (perfil.diasDesdeAlta ?? 0) >= UMBRALES.descartadaDias;
   perfil.estado = estadoDe(perfil);
   return perfil;
 }
@@ -300,14 +316,16 @@ export const esActivo = (p) => ESTADOS_ACTIVOS.includes(p?.estado);
 // ------------------------------------------------- los bloques (se solapan)
 // Cada grupo es una entrada con `incluye(perfil)`. Añadir uno nuevo = añadir
 // una entrada aquí: sale solo en el panel, en el selector de campañas y en la
-// exportación, sin tocar nada más.
+// exportación, sin tocar nada más. `programa`: lo que cambia de sus textos en una tienda
+// de un tipo nuevo (lib/tipos), o null si allí ese grupo no existe.
 export const GRUPOS = {
   a_punto: {
     label: "Cerca del premio",
     icon: "diana",
     descripcion: "Les faltan 2 puntos o menos para completar una cartilla.",
     idea: "Te falta 1 para tu {premio}",
-    incluye: (p) => !p.esCupon && p.visitas > 0 && p.faltan > 0 && p.faltan <= UMBRALES.aPuntoFaltan,
+    programa: { label: "Les falta poco", descripcion: "Les queda muy poco para lo siguiente de su tarjeta.", idea: "Te queda muy poco: mira tu tarjeta y pásate" },
+    incluye: (p) => (p.esPrograma ? p.cerca && p.visitas > 0 : !p.esCupon && p.visitas > 0 && p.faltan > 0 && p.faltan <= UMBRALES.aPuntoFaltan),
   },
   premio_listo: {
     label: "Premio pendiente",
@@ -315,6 +333,7 @@ export const GRUPOS = {
     // Lo mismo que «Premios por dar» y que el aviso «Tiene un premio sin recoger».
     descripcion: "Tienen un premio por recoger: una cartilla llena o un premio guardado.",
     idea: "Tu {premio} te está esperando",
+    programa: { label: "Con algo por usar", descripcion: "Tienen algo listo en la tarjeta y aún no lo han usado.", idea: "Tienes algo esperándote en tu tarjeta" },
     incluye: (p) => p.porDar > 0,
   },
   fieles_frios: {
@@ -357,6 +376,7 @@ export const GRUPOS = {
     icon: "cartera",
     descripcion: "Tienen la tarjeta pero nunca la han usado en caja.",
     idea: "Enseña esta tarjeta en caja y empieza a sumar",
+    programa: { idea: "Enseña esta tarjeta en caja la próxima vez que vengas" },
     // Los que ni la guardaron no son un grupo al que escribir: no les llegaría nada.
     incluye: (p) => p.visitas === 0 && !p.descartada,
   },
@@ -365,6 +385,8 @@ export const GRUPOS = {
     icon: "trofeo",
     descripcion: "Han canjeado 2 premios o más.",
     idea: "Gracias por tu fidelidad. En tu próxima visita tienes un detalle",
+    // Cuenta canjes de cartilla: en un tipo nuevo estaría siempre a cero.
+    programa: null,
     incluye: (p) => p.premios >= 2,
   },
 };
@@ -379,7 +401,7 @@ export const LISTA_GRUPOS = Object.entries(GRUPOS).map(([key, v]) => ({
  * esperando» le llegaba a quien tenía lleno el de cafés. Entonces, «tu premio».
  */
 export function ideaDeGrupo(idea, negocio) {
-  const premio = negocio?.cartillas?.length > 1 ? "premio" : negocio?.premio || "premio";
+  const premio = conPrograma(negocio) ? "premio" : negocio?.cartillas?.length > 1 ? "premio" : negocio?.premio || "premio";
   return (idea || "").replace("{premio}", premio);
 }
 
@@ -392,14 +414,17 @@ export const gruposDe = (p) => Object.keys(GRUPOS).filter((k) => GRUPOS[k].inclu
 /**
  * Cuántos hay en cada grupo y cuántos de ellos se pueden avisar. Lo segundo
  * importa tanto como lo primero: un grupo de 40 al que solo llegan 6 avisos no
- * es un grupo de 40.
+ * es un grupo de 40. `negocio` solo hace falta sin clientes todavía: con alguno, si la
+ * tienda es de un tipo nuevo ya lo dicen los perfiles.
  */
-export function conteoGrupos(perfiles) {
-  return Object.keys(GRUPOS).map((key) => {
+export function conteoGrupos(perfiles, negocio = null) {
+  const programa = conPrograma(negocio) || perfiles.some((p) => p.esPrograma);
+  return Object.keys(GRUPOS).filter((key) => !programa || GRUPOS[key].programa !== null).map((key) => {
     const dentro = perfiles.filter((p) => GRUPOS[key].incluye(p));
     return {
       key,
       ...LISTA_GRUPOS.find((g) => g.key === key),
+      ...(programa ? GRUPOS[key].programa : null),
       total: dentro.length,
       // Los que de verdad recibirían un aviso: con la tarjeta en el teléfono y sin
       // haber dicho que no a las promos.
@@ -593,12 +618,16 @@ export function curvaDeVuelta(clientes, eventos, { ahora = Date.now(), historial
  * usó el cupón y no volvió se caía del embudo y no cuadraba con la cifra de
  * «Cupones usados».
  *
+ * En un tipo nuevo (lib/tipos) acaba en volver: no hay cartilla que llenar, y lo que
+ * pasa con su saldo o sus premios tiene su propia tarjeta en el Resumen.
+ *
  * `de` es cómo se dice el escalón como origen del siguiente: «62 % de los que
  * la estrenaron». Así el porcentaje dice de qué es sin pasar el ratón.
  * @returns {{key:string, label:string, de:string, n:number, paso:number|null}[]} `paso` = % del anterior
  */
 export function embudo(todos) {
   const esCupon = todos.some((p) => p.esCupon);
+  const esPrograma = todos.some((p) => p.esPrograma);
   const sacaron = { key: "sacaron", label: "Sacaron la tarjeta", de: "la sacaron", incluye: () => true };
   const quedaron = { key: "quedaron", label: "Se la quedaron", de: "se la quedaron", incluye: (p) => !p.descartada };
   const estrenaron = { key: "estrenaron", label: "La estrenaron en caja", de: "la estrenaron", incluye: (p) => p.visitas >= 1 };
@@ -609,6 +638,7 @@ export function embudo(todos) {
   const llenaron = { key: "llenaron", label: "Llenaron una cartilla", de: "llenaron una cartilla", incluye: (p) => p.llenoAlgunaVez };
   const pasos = esCupon
     ? [sacaron, quedaron, estrenaron, canjearon, volvieron]
+    : esPrograma ? [sacaron, quedaron, estrenaron, volvieron]
     : [sacaron, quedaron, estrenaron, volvieron, llenaron, canjearon];
   let quedan = todos;
   let antes = null;
@@ -626,7 +656,7 @@ export function embudo(todos) {
  * a cartilla, separando a los que siguen viniendo de los que se están alejando.
  * Si los que se alejan se amontonan en los primeros sellos, la meta queda lejos.
  * Los que están a cero (empiezan o acaban de canjear) van aparte, en `enCero`:
- * no dicen dónde se para nadie. Sin cartillas (cupón), lista vacía.
+ * no dicen dónde se para nadie. Sin cartillas (cupón o un tipo nuevo), lista vacía.
  * @returns {{indice:number, nombre:string, meta:number, premio:string, filas:{sellos:number, siguen:number, alejan:number}[],
  *   enCero:number, conPuntos:number, mitad:number|null, alejanMediana:number|null}[]}
  */

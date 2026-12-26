@@ -27,6 +27,8 @@ import { tramosDe, fechaLocal, sumarDias, inicioDelDia, relojLocal, diaDeFecha }
 import { codigoLibre } from "./codigo";
 import { soloVisitas } from "./crm";
 import { TIPO_WEB } from "./push/suscripcion";
+import { azar, generarMuestras } from "./tiposDePrueba";
+import { generarClasicas } from "./clasicasDePrueba";
 
 // Un Pass Type ID que no es de nadie: el pase de Apple de mentira de los iPhone de dev.
 const PASS_TYPE_DEV = "pass.dev.fiddle.ejemplo";
@@ -69,18 +71,6 @@ const QUIEN = {
   jorge: "jorge001",   // suelto, por toda la semana; corrige más que nadie
   lucia: "lucia001",   // nueva: lleva cinco días
 };
-
-// Generador con semilla (mulberry32): mismos datos en cada arranque.
-function azar(semilla) {
-  let a = semilla >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const serialDe = (r) =>
   "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(r() * 16).toString(16));
@@ -414,9 +404,22 @@ function pruebasDeBarras(creado, ahora) {
   });
 }
 
+// Lo de siempre y, detrás, una tienda de muestra por cada tipo de tarjeta (tiposDePrueba.js, /muestras) y
+// las de la cartilla a pantalla completa (clasicasDePrueba.js).
+function sembrar() {
+  const ahora = Date.now(), base = generar(ahora), muestras = generarMuestras(ahora), clasicas = generarClasicas(ahora);
+  return {
+    negocios: { ...base.negocios, ...muestras.negocios, ...clasicas.negocios },
+    clientes: { ...base.clientes, ...muestras.clientes, ...clasicas.clientes },
+    eventos: [...base.eventos, ...muestras.eventos, ...clasicas.eventos].sort((a, b) => a.ts.localeCompare(b.ts)),
+    registros: [...base.registros, ...muestras.registros, ...clasicas.registros],
+    movimientos: muestras.movimientos,
+  };
+}
+
 /** Lo de partida para un fichero del modo demo, o undefined si no hay. */
 export function semillaDe(nombre) {
-  if (!activos() || !["negocios", "clientes", "eventos", "registros", "cartera", "cartera_actividad"].includes(nombre)) return undefined;
-  cache ||= generar();
+  if (!activos() || !["negocios", "clientes", "eventos", "registros", "movimientos", "cartera", "cartera_actividad"].includes(nombre)) return undefined;
+  cache ||= sembrar();
   return structuredClone(cache[nombre]);
 }
