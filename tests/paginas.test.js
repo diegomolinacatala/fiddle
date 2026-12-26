@@ -19,6 +19,7 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
     expect(paginaPorSlug("no-existe")).toBe(null);
     expect(nombreCorto(paginaPorSlug("tarjeta-fidelizacion-cafeterias-valencia"))).toBe("Valencia");
     expect(nombreCorto(paginaPorSlug("tarjeta-fidelizacion-panaderias"))).toBe("Panaderías");
+    expect(nombreCorto(paginaPorSlug("app-tarjetas-fidelizacion"))).toBe("App de tarjetas");
   });
 
   it("cada una con contenido propio, sin «sello» y con enlaces que existen", () => {
@@ -43,7 +44,7 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
 });
 
 describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async () => {
-  const { ALTERNATIVAS, PRECIOS, COMPROBADO } = await import("@/app/home/alternativas");
+  const { ALTERNATIVAS, PRECIOS } = await import("@/app/home/alternativas");
   const todas = [PRECIOS, ...ALTERNATIVAS];
 
   it("slugs únicos y que no chocan con las de ciudad y negocio", () => {
@@ -55,7 +56,8 @@ describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async
   it("cada comparativa dice de dónde salen los datos y cuándo, y Fiddle va primero", () => {
     for (const p of ALTERNATIVAS) {
       const fuente = p.bloques.find((b) => b.fuente);
-      expect(fuente?.fuente, p.slug).toContain(COMPROBADO);
+      expect(p.comprobado, p.slug).toMatch(/ de 20\d\d$/);
+      expect(fuente?.fuente, p.slug).toContain(p.comprobado);
       const tabla = p.bloques.find((b) => b.tabla).tabla;
       if (p.slug !== "alternativas") expect(tabla.cabecera[1]).toBe("Fiddle");
       else expect(tabla.filas[0][0]).toBe("Fiddle");

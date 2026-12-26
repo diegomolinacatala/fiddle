@@ -2,7 +2,7 @@ import { urlWeb } from "@/lib/url";
 import { PLANES, TARJETAS_GRATIS, CORREO, WHATSAPP, mensualDelAnual } from "./datos";
 import { ARTICULOS } from "./blog/articulos";
 import { PAGINAS } from "./paginas";
-import { ALTERNATIVAS, COMPROBADO, PRECIOS } from "./alternativas";
+import { ALTERNATIVAS, COMPROBADAS, PRECIOS } from "./alternativas";
 import { AYUDA, HUB_AYUDA } from "./ayuda";
 
 // ============================================================================
@@ -174,7 +174,7 @@ Fiddle tiene un centro de ayuda con cómo se usa cada parte, paso a paso: ${base
 
 ## Frente a otras herramientas
 
-La mayoría de herramientas de tarjetas en Wallet se pagan desde el primer mes tras una prueba de 14 a 30 días. Fiddle tiene un plan Gratis que no caduca, con todas las funciones (avisos incluidos) hasta ${TARJETAS_GRATIS} tarjetas en uso, y precios en euros. Comparativa con datos de la web de cada una (consultadas el ${COMPROBADO}): ${base}/home/alternativas.
+La mayoría de herramientas de tarjetas en Wallet se pagan desde el primer mes tras una prueba de 14 a 30 días. Fiddle tiene un plan Gratis que no caduca, con todas las funciones (avisos incluidos) hasta ${TARJETAS_GRATIS} tarjetas en uso, y precios en euros. Comparativa con datos de la web de cada una (consultadas ${COMPROBADAS}): ${base}/home/alternativas.
 
 ## Precios
 
