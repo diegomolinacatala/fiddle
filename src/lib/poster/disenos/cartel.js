@@ -34,8 +34,8 @@ export default {
     const parteUnidad = corta ? 0.42 : palabra ? 0.2 : 0;
     const uno = k.ancho(v.titular, { fuente: f, tam: 1 }) + (parteUnidad ? k.ancho(v.unidad, { fuente: f, tam: parteUnidad }) + 0.04 : 0);
     const baja = /[,;]/.test(v.titular) ? 0.17 : 0; // la coma cuelga: que no llegue al código
-    const tam = Math.min(158, 286 / uno, 112 / (0.7 + baja)), alto = k.alto({ fuente: f, tam }), ancho = uno * tam;
-    const base = 88 + (112 + alto - baja * tam) / 2, x = 179 - ancho / 2 - 2;
+    const tam = Math.min(158, 286 / uno, 106 / (0.7 + baja)), alto = k.alto({ fuente: f, tam }), ancho = uno * tam;
+    const base = 88 + (106 + alto - baja * tam) / 2, x = 179 - ancho / 2 - 2;
     const w = k.ancho(v.titular, { fuente: f, tam });
     // La cifra y su unidad, cada una a su tamaño (el trazo del eco se mide con él).
     const trozos = [{ t: v.titular, x, y: base, tam }];

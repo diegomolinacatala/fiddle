@@ -42,7 +42,7 @@ export default {
   },
 
   frente(v, k) {
-    const c = tintas(v, k), { CENTRO, ESCENA, n } = k, ancho = ESCENA.x1 - ESCENA.x0, fuente = "serifCursiva", y = 159, yl = 184;
+    const c = tintas(v, k), { CENTRO, ESCENA, n } = k, ancho = ESCENA.x1 - ESCENA.x0, fuente = "serifCursiva", y = 152, yl = 176;
     const unidad = v.unidad || "", corta = Array.from(unidad).length <= 2;
     // Una coma o una letra que baja no pueden pisar la línea: esas cifras van algo más pequeñas.
     const max = /[,;gjpqyçQ]/.test(v.titular) ? 120 : 138, fijo = corta ? 0 : k.ancho(unidad, { fuente, tam: 22 }) + 9;
@@ -60,8 +60,8 @@ export default {
       + (parte > 0 && !acabada ? `<path d="M${ESCENA.x0} ${yl} H${n(ESCENA.x0 + ancho * parte)}" stroke="${c.tinta}" stroke-width="2.6"/>` : "");
     const rotulo = { tam: 9, fuente: "sansGruesa", espaciado: 1.8 }, libre = ancho - k.ancho(v.etiqueta, rotulo) - 16;
     return impresa + (unidad ? k.texto(unidad, { x: x + w + (corta ? 7 : 9), y, tam: tu, fuente, color: acabada ? c.suave : c.tinta }) : "")
-      + linea + k.texto(v.etiqueta, { x: ESCENA.x0, y: 199, ...rotulo, color: c.tinta })
-      + k.texto(v.meta?.falta || v.detalle || "", { x: ESCENA.x1, y: 199, tam: 14.5, fuente, color: c.tinta, ancla: "fin", ancho: libre });
+      + linea + k.texto(v.etiqueta, { x: ESCENA.x0, y: 190, ...rotulo, color: c.tinta })
+      + k.texto(v.meta?.falta || v.detalle || "", { x: ESCENA.x1, y: 190, tam: 14.5, fuente, color: c.tinta, ancla: "fin", ancho: libre });
   },
 };
 

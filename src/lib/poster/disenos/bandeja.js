@@ -38,9 +38,9 @@ export default {
     // La caja se ajusta a lo que lleva: la rejilla que da los bombones más grandes y, a igual
     // tamaño, la más ancha, que es la que llena la tarjeta.
     let m = null;
-    for (let filas = 1; filas <= 4; filas++) { const cols = Math.ceil(total / filas), c = Math.min(274 / cols, 99 / filas, 56); if (!m || c > m.c * 1.08) m = { filas, cols, c }; }
-    // Acaba en y 202: más abajo, la banda la corta y en el póster se pega al código.
-    const { filas, cols, c } = m, cx = Math.min(274 / cols, c * 1.11), w = cols * cx + 10, h = filas * c + 10, x0 = 179 - w / 2, y0 = 144.5 - h / 2, R = c / 2 - 0.6, r = R * 0.8;
+    for (let filas = 1; filas <= 4; filas++) { const cols = Math.ceil(total / filas), c = Math.min(274 / cols, 97 / filas, 56); if (!m || c > m.c * 1.08) m = { filas, cols, c }; }
+    // Acaba en y 193: más abajo, en el póster se pega al código.
+    const { filas, cols, c } = m, cx = Math.min(274 / cols, c * 1.11), w = cols * cx + 10, h = filas * c + 10, x0 = 179 - w / 2, y0 = 139.5 - h / 2, R = c / 2 - 0.6, r = R * 0.8;
     const centros = Array.from({ length: total }, (_, i) => { const f = Math.floor(i / cols), en = Math.min(cols, total - f * cols); return [179 + (i % cols - (en - 1) / 2) * cx, y0 + 5 + (f + 0.5) * c]; });
 
     const papel = k.aclarar(p.fondo, 0.3), choco = p.acento, claro = k.mezcla(choco, "#ffffff", 0.3), hondo = k.oscurecer(choco, 0.5);

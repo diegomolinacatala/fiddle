@@ -28,7 +28,7 @@ export default {
   },
 
   fondo(v, k) {
-    const { p } = k, S = 204, uno = v.cartillas.length === 1, cx = uno ? 222 : 179, r = uno ? 92 : 150;
+    const { p } = k, S = 196, uno = v.cartillas.length === 1, cx = uno ? 222 : 179, r = uno ? 92 : 150;
     return k.defs(
       k.radial("luz", [[0, k.mezcla(p.fondo2, p.acento, 0.2), 1], [0.5, p.fondo2, 1], [1, p.fondo, 1]], { cx, cy: 120, r: 280, puntos: true }),
       // El disco de luz de detrás, como en un bodegón de estudio.
@@ -36,19 +36,19 @@ export default {
       k.lineal("mesa", [[0, k.mezcla(p.fondo2, p.acento, 0.12), 1], [0.3, k.mezcla(p.fondo, p.fondo2, 0.42), 1], [1, p.fondo, 1]], { x1: 0, y1: S, x2: 0, y2: 448, puntos: true }),
       k.lineal("canto", [[0, p.acento2, 0], [uno ? 0.64 : 0.5, p.acento2, 0.9], [1, p.acento2, 0.1]], { x1: 20, y1: 0, x2: 338, y2: 0, puntos: true }),
       k.recorte("pared", `<rect width="358" height="${S}"/>`),
-    ) + k.lleno(k.url("luz")) + `<g clip-path="${k.url("pared")}"><circle cx="${cx}" cy="${uno ? 128 : 214}" r="${r}" fill="${k.url("sol")}"/></g>`
+    ) + k.lleno(k.url("luz")) + `<g clip-path="${k.url("pared")}"><circle cx="${cx}" cy="${uno ? 124 : 206}" r="${r}" fill="${k.url("sol")}"/></g>`
       + `<rect y="${S}" width="358" height="${448 - S}" fill="${k.url("mesa")}"/><rect y="${S - 0.4}" width="358" height="0.9" fill="${k.url("canto")}"/>`
       + k.cabecera({ fuente: "sansGruesa", tam: 14.5 });
   },
 
   frente(v, k) {
-    const { p } = k, filas = v.cartillas, n = filas.length, uno = n === 1, S = 205;
+    const { p } = k, filas = v.cartillas, n = filas.length, uno = n === 1, S = 197;
     const liquidos = [p.acento, k.tono(p.acento, { giro: 165, l: 0.48, s: 0.8 }), k.tono(p.acento, { giro: 255, l: 0.58, s: 0.8 })];
     const luces = [p.acento2, k.aclarar(liquidos[1], 0.6), k.aclarar(liquidos[2], 0.6)];
     const defs = [k.difuminar("poco", 1.6), k.difuminar("vaho", 2.6)];
 
     const pieza = (c, i) => {
-      const ancho = uno ? 176 : n === 2 ? 122 : 88, alto = uno ? 146 : n === 2 ? 104 : 90, cx = uno ? 232 : 36 + (286 / n) * (i + 0.5);
+      const ancho = uno ? 176 : n === 2 ? 122 : 88, alto = uno ? 140 : n === 2 ? 98 : 88, cx = uno ? 232 : 36 + (286 / n) * (i + 0.5);
       const suya = k.caja({ cx, cy: 0, ancho, alto, marca: c.marca }), frasco = enFrasco(suya.nombre), tinta = frasco ? FRASCO : null;
       const t0 = frasco ? k.caja({ cx, cy: 0, ancho, alto, tinta }) : suya, cy = S - (t0.y1 - t0.y0) / 2, t = k.caja({ cx, cy, ancho, alto, marca: c.marca, tinta });
       const corte = VAHO[t.nombre], de512 = (y) => t.cy - t.lado / 2 + y * (t.lado / 512), y0 = frasco ? de512(FRASCO.techo) : corte ? t.cy - t.lado / 2 + (corte + 12) * (t.lado / 512) : t.y0, h = t.y1 - y0, w = t.x1 - t.x0, L = liquidos[i], C = luces[i], id = (x) => `${x}${i}`;

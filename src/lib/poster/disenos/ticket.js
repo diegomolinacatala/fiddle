@@ -34,7 +34,7 @@ export default {
     // Los que asoman detrás: cada uno un poco más lejos, y con más tickets, más prietos.
     const detras = Math.max(0, llenas - 1), subida = Math.min(47, detras * 8.6);
     const lejos = (i) => (detras ? subida * (1 - (1 - i / detras) ** 1.12) : 0);
-    const y0 = 127 + subida / 2 - H / 2, y1 = y0 + H, x0 = cx - W / 2, x1 = cx + W / 2, cy = (y0 + y1) / 2;
+    const y0 = 121 + subida / 2 - H / 2, y1 = y0 + H, x0 = cx - W / 2, x1 = cx + W / 2, cy = (y0 + y1) / 2;
 
     // Un ticket: esquinas mordidas y el canto de arriba perforado (por ahí iba unido al de detrás).
     const n = 56, q0 = (W - 2 * r) / n;

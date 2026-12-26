@@ -78,9 +78,9 @@ export default {
     };
     let cuerpo;
     if (!varias) {
-      cuerpo = k.texto(v.detalle, { x: 36, y: 69, tam: 21, fuente: "serifCursiva", color: p.tinta, ancho: 286 }) + fila(filas[0], 0, { x0: 36, y0: 80, x1: 322, y1: 205 }, filas[0].total > 30 ? 5 : 4);
+      cuerpo = k.texto(v.detalle, { x: 36, y: 67, tam: 21, fuente: "serifCursiva", color: p.tinta, ancho: 286 }) + fila(filas[0], 0, { x0: 36, y0: 76, x1: 322, y1: 194 }, filas[0].total > 30 ? 5 : 4);
     } else {
-      const alto = 152 / filas.length, tres = filas.length === 3;
+      const alto = 146 / filas.length, tres = filas.length === 3;
       cuerpo = filas.map((c, i) => {
         const y = 52 + alto * i, letra = tres ? 14.5 : 18, dice = c.completa ? `¡${c.premio}!` : c.guardados ? `${c.guardados} gratis` : `faltan ${c.faltan}`;
         return k.texto(c.nombre, { x: 36, y: y + (tres ? 11 : 15), tam: letra, fuente: "serif", color: p.tinta, ancho: 150 })

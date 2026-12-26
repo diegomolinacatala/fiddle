@@ -99,6 +99,6 @@ export default {
     const lista = (desde, hasta) => Array.from({ length: Math.max(0, hasta - desde) }, (_, i) => muesca(desde + i)).join("");
     const regla = `<path d="${lista(0, n + 1)}" transform="translate(0.8 0.8)" stroke="${m.luz}" stroke-width="1.4" stroke-opacity="0.7"/><path d="${lista(hechas, n + 1)}" stroke="${m.hondo}" stroke-width="1.2" stroke-opacity="0.55"/><path d="${lista(0, hechas + 1)}" stroke="${color}" stroke-width="2.4"/>`;
     return contrastes + letras + regla
-      + k.texto(v.detalle, { x: 36, y: 194, tam: 12, fuente: "sans", color: m.tinta, ancho: 286 });
+      + k.texto(v.detalle, { x: 36, y: 189, tam: 12, fuente: "sans", color: m.tinta, ancho: 286 });
   },
 };

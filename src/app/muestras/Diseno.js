@@ -12,14 +12,14 @@ import CaraAlLlegar from "./CaraAlLlegar";
  *
  * `apple`: false donde no hay certificado para firmar (en local): el botón daría error.
  */
-export default function Diseno({ diseno, serial, version, campos, qr, tienda, apple }) {
+export default function Diseno({ diseno, serial, version, campos, qr, codigo, tienda, apple }) {
   const [elegida, setElegida] = useState(diseno.paleta);
   const paleta = diseno.paletas.find((p) => p.id === elegida) || diseno.paletas[0];
   const pedido = new URLSearchParams({ diseno: diseno.id, paleta: paleta.id });
 
   return (
     <article aria-label={`Diseño ${diseno.nombre}`}>
-      <CaraAlLlegar src={`/api/poster/${serial}?v=${version}&${pedido}`} campos={campos} paleta={paleta.colores} qr={qr} nombre={tienda} ancho={350} />
+      <CaraAlLlegar src={`/api/poster/${serial}?v=${version}&${pedido}`} campos={campos} paleta={paleta.colores} qr={qr} codigo={codigo} nombre={tienda} ancho={350} />
       <div className="mu-pie">
         <div className="mu-fila">
           <h3>{diseno.nombre}</h3>

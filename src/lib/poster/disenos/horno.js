@@ -9,7 +9,7 @@ const DE_LA_MARCA = { pizza: "pizza", donut: "donut", roscon: "roscon", galleta:
 const queEs = (k, marca) => DE_LA_MARCA[k.caja({ cx: 0, cy: 0, ancho: 1, marca }).nombre] || "tarta";
 
 /** Dónde va cada cartilla: una, grande y a la derecha de la cuenta; dos o tres, en fila. */
-const sitios = (n) => (n === 1 ? [{ cx: 239, cy: 126, r: 73 }] : n === 2 ? [{ cx: 107, cy: 149, r: 51 }, { cx: 251, cy: 149, r: 51 }] : [78, 179, 280].map((cx) => ({ cx, cy: 150, r: 41 })));
+const sitios = (n) => (n === 1 ? [{ cx: 239, cy: 121, r: 69 }] : n === 2 ? [{ cx: 107, cy: 144, r: 48 }, { cx: 251, cy: 144, r: 48 }] : [78, 179, 280].map((cx) => ({ cx, cy: 146, r: 41 })));
 
 /** Los cacharros de la cocina, con su azar: manchas, contornos a mano y repartos parejos. */
 function cocina(k, semilla) {

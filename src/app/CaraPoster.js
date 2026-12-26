@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import QrImagen from "@/app/QrImagen";
-import { ANCHO, ALTO, VISIBLE, QR, PANEL } from "@/lib/poster/medidas";
+import { ANCHO, ALTO, CAMPOS, CENTRO, VISIBLE, QR, PANEL } from "@/lib/poster/medidas";
 
 // ============================================================================
 // LA CARA DE UNA TARJETA A PANTALLA COMPLETA
@@ -18,7 +18,7 @@ import { ANCHO, ALTO, VISIBLE, QR, PANEL } from "@/lib/poster/medidas";
 //            devuelve /api/poster/previa) o, tal cual, lo que da camposDelPoster()
 // `paleta`   { fondo, tinta, suave }: los colores con los que se dibujó el arte
 // `qr`       el texto del QR, o una imagen ya hecha (data:). Sin él, no sale la caja.
-// `codigo`   el de 3 letras, debajo del QR
+// `codigo`   el de 3 letras, dentro de la caja del QR (sin QR, no sale)
 // `nombre`   la tienda, para quien no ve la imagen (dibujada ya va en el arte)
 // `ancho`    lo más ancha que puede ser, en px. Todo lo de dentro encoge con ella.
 // ============================================================================
@@ -45,39 +45,45 @@ export default function CaraPoster({ src, campos, paleta, qr = null, codigo = nu
       <Arte src={src} />
       <div style={panel} />
 
-      <Campo f={cabecera} derecha={322} linea={19} tam={15} cabe={108} colores={c} />
+      <Campo f={cabecera} donde={CAMPOS.cabecera} aLaDerecha cabe={108} colores={c} />
       {qr && (
         <div style={cajaQr}>
           {String(qr).startsWith("data:")
-            ? <img src={qr} alt="Código QR" style={lleno} />
-            : <QrImagen texto={qr} lado={220} style={lleno} />}
+            ? <img src={qr} alt="Código QR" style={sitioQr(0)} />
+            : <QrImagen texto={qr} lado={220} style={sitioQr(BORDE_QR)} />}
+          {codigo && <div style={{ ...renglon, ...codigoQr }} aria-label={`Código ${String(codigo).split("").join(" ")}`}>{codigo}</div>}
         </div>
       )}
-      {codigo && <div style={{ ...letra, left: 0, right: 0, top: pt(354), textAlign: "center", fontSize: pt(8.5) }} aria-label={`Código ${String(codigo).split("").join(" ")}`}>{codigo}</div>}
-      <Campo f={uno} izquierda={36} linea={377} tam={16} cabe={dos ? 150 : 286} colores={c} />
-      <Campo f={dos} derecha={322} linea={377} tam={16} cabe={126} colores={c} />
+      <Campo f={uno} donde={CAMPOS.principal} cabe={dos ? 150 : LARGO} colores={c} />
+      <Campo f={dos} donde={CAMPOS.principal} aLaDerecha cabe={126} colores={c} />
       {/* El pie no encoge tanto: un mensaje largo se corta, como en Wallet (entero, debajo o en la ⓘ). */}
-      {pie && <div style={{ ...letra, left: x(36), width: pt(286), top: pt(421.5), fontSize: tamQueCabe(pie.value, 11.5, 286, PIE_MIN) }}>{pie.value}</div>}
+      {pie && <div style={{ ...letra, left: x(CAMPOS.izquierda), width: pt(LARGO), top: pt(CAMPOS.pie.valor - BASE * CAMPOS.pie.tam), fontSize: tamQueCabe(pie.value, CAMPOS.pie.tam, LARGO, PIE_MIN) }}>{pie.value}</div>}
     </article>
   );
 }
 
+/** De margen a margen. */
+const LARGO = CAMPOS.derecha - CAMPOS.izquierda;
+/** De lo alto de un renglón a su línea base, en partes del tamaño de la letra (con `renglon`). */
+const BASE = 0.94;
+
 /** El tamaño con el que un texto de una línea cabe en `cabe` puntos. */
 const PIE_MIN = 10;
 /** Cuántas letras del pie se leen enteras: lo que pase de aquí hay que enseñarlo en otro sitio. */
-export const LETRAS_DEL_PIE = Math.floor(286 / (PIE_MIN * LETRA));
+export const LETRAS_DEL_PIE = Math.floor(LARGO / (PIE_MIN * LETRA));
 
 const tamQueCabe = (texto, max, cabe, min = 7) => pt(Math.max(min, Math.min(max, cabe / (Math.max(1, String(texto ?? "").length) * LETRA))));
 
-/** Un campo de Wallet: la etiqueta y, debajo, el valor. `linea`: dónde se apoya la etiqueta. */
-function Campo({ f, izquierda = null, derecha = null, linea, tam, cabe, colores }) {
+/** Un campo de Wallet: la etiqueta y, debajo, el valor. `donde`: sus líneas base (CAMPOS). */
+function Campo({ f, donde, aLaDerecha = false, cabe, colores }) {
   if (!f || f.value == null || f.value === "") return null;
-  const lado = derecha == null ? { left: x(izquierda), textAlign: "left" } : { right: pt(VISIBLE.x1 - derecha), textAlign: "right" };
+  const { etiqueta, valor, tam } = donde, alto = pt(tam * 1.15);
+  const lado = { width: pt(cabe), ...(aLaDerecha ? { right: pt(VISIBLE.x1 - CAMPOS.derecha), textAlign: "right" } : { left: x(CAMPOS.izquierda), textAlign: "left" }) };
   return (
-    <div style={{ position: "absolute", width: pt(cabe), top: pt(linea - 8.5), ...lado }}>
-      <div style={{ ...renglon, fontSize: tamQueCabe(f.label, 9.5, cabe), color: colores.suave }}>{f.label}</div>
-      <div style={{ ...renglon, fontSize: tamQueCabe(f.value, tam, cabe), height: pt(tam * 1.15), lineHeight: pt(tam * 1.15), marginTop: pt(1.5) }}>{f.value}</div>
-    </div>
+    <>
+      <div style={{ ...letra, ...lado, top: pt(etiqueta - BASE * 9.5), fontSize: tamQueCabe(f.label, 9.5, cabe), color: colores.suave }}>{f.label}</div>
+      <div style={{ ...letra, ...lado, top: pt(valor - BASE * tam), fontSize: tamQueCabe(f.value, tam, cabe), height: alto, lineHeight: alto }}>{f.value}</div>
+    </>
   );
 }
 
@@ -131,9 +137,13 @@ const panel = {
 
 const cajaQr = {
   position: "absolute", left: x(QR.x0), top: pt(QR.y0), width: pt(QR.x1 - QR.x0), height: pt(QR.y1 - QR.y0),
-  padding: pt(4), borderRadius: pt(9), background: "#fff", boxSizing: "border-box",
+  borderRadius: pt(4), background: "#fff", color: "#000",
 };
-const lleno = { display: "block", width: "100%", height: "100%" };
+// El QR que hace QrImagen trae un borde blanco de un cuadradito: se pinta algo más grande para que el
+// dibujo mida lo que en el iPhone. La imagen ya hecha (primeros pasos) no lo trae.
+const BORDE_QR = 3.6;
+const sitioQr = (borde) => ({ position: "absolute", left: pt(CENTRO - QR.lado / 2 - QR.x0 - borde), top: pt(QR.arriba - QR.y0 - borde), width: pt(QR.lado + borde * 2), height: pt(QR.lado + borde * 2) });
+const codigoQr = { position: "absolute", left: 0, right: 0, top: pt(QR.codigo - QR.y0 - BASE * 12), textAlign: "center", fontSize: pt(12), fontFamily: "-apple-system, system-ui, sans-serif" };
 
 const renglon = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.15 };
 const letra = { ...renglon, position: "absolute" };

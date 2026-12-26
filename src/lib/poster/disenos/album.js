@@ -31,7 +31,7 @@ export default {
   frente(v, k) {
     const { p } = k, { total, dibujos, nombres } = v.piezas, d2 = k.n, letra = "estrechaCursiva";
     const orden = v.piezas.hechas || Array.from({ length: v.piezas.llenas }, (_, i) => i), hechas = new Set(orden), completa = hechas.size >= total, ultima = completa ? -1 : orden.at(-1);
-    const cols = total <= 4 ? 2 : total <= 6 ? 3 : total <= 12 ? 4 : Math.ceil(total / 4), filas = Math.ceil(total / cols), x0 = 114, an = 210 / cols, al = 150 / filas, h = al - 5, w = Math.min(an - 4.5, h);
+    const cols = total <= 4 ? 2 : total <= 6 ? 3 : total <= 12 ? 4 : Math.ceil(total / 4), filas = Math.ceil(total / cols), x0 = 114, an = 210 / cols, al = 143 / filas, h = al - 5, w = Math.min(an - 4.5, h);
 
     // El papel metalizado: un arcoíris que cambia con la luz, facetas y rayos desde el centro.
     const az = k.azar("cromo"), dorado = ["#fff6c4", "#f6cf5e", "#d8992a", "#fff0ad", "#eebb45", "#c9851e", "#ffe48a"];

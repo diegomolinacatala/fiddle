@@ -29,7 +29,7 @@ export default {
     // salir verde, y una luz verde afea lo que alumbra.
     const { p } = k, lampara = k.mezcla(p.acento, "#fff2d8", 0.72), { total, dibujos, nombres } = v.piezas, d2 = k.n;
     const hechas = new Set(v.piezas.hechas || Array.from({ length: v.piezas.llenas }, (_, i) => i)), completa = hechas.size >= total;
-    const filas = total <= 5 ? 1 : total <= 12 ? 2 : 3, cols = Math.ceil(total / filas), an = 290 / cols, al = 130 / filas;
+    const filas = total <= 5 ? 1 : total <= 12 ? 2 : 3, cols = Math.ceil(total / filas), an = 290 / cols, al = 125 / filas;
     const letra = "serif", tamN = 11, anchoN = an - 5;
     const rotulos = Array.from({ length: total }, (_, i) => { const t = nombres?.[i] || ""; return k.tam(t, { fuente: letra, max: tamN, ancho: anchoN }) >= 9.4 ? [t] : k.lineas(t, { fuente: letra, tam: 10, ancho: anchoN, max: 2 }); });
     const lineas = nombres ? Math.max(...rotulos.map((r) => r.length)) : 0, h = al - 5 - lineas * 10.5, w = Math.min(an - 9, h * 1.18);

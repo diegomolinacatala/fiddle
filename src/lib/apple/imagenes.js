@@ -179,6 +179,23 @@ function logoVacio() {
 }
 
 /**
+ * El logo de la tarjeta de respaldo (iOS 26 y anteriores) cuando va a pantalla completa: el dibujo con
+ * el nombre al lado, en una o dos líneas. El nombre no puede ir como `logoText`: es del pase entero y
+ * en iOS 27 caía encima del que ya lleva el arte. El póster no enseña este logo.
+ */
+async function logoConNombre(negocio, tinta, logo) {
+  const { dibujarTexto, anchoDe, lineasDe } = await import("../poster/texto");
+  const [w, h] = [160, TAM.logo], x = h + 6, cabe = w - x, fuente = "sansGruesa", nombre = negocio.nombre;
+  const una = Math.min(17, cabe / anchoDe(nombre, { fuente, tam: 1 }));
+  const lineas = una >= 13 ? [nombre] : lineasDe(nombre, { fuente, tam: 12.5, ancho: cabe, max: 2 }), tam = una >= 13 ? una : 12.5;
+  const letras = lineas.map((l, i) => dibujarTexto(l, { x, y: h / 2 + (i - (lineas.length - 1) / 2) * tam * 1.2, base: "centro", tam, fuente, color: tinta, ancho: cabe })).join("");
+  const hechas = await Promise.all([1, 2, 3].map(async (k) => sharp(await png(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="0 0 ${w} ${h}">${letras}</svg>`, w * k, h * k))
+    .composite([{ input: logo[k - 1], left: 0, top: 0 }]).png().toBuffer()));
+  return { "logo.png": hechas[0], "logo@2x.png": hechas[1], "logo@3x.png": hechas[2] };
+}
+const cacheNombres = new Map(); // como cacheFijas: la clave lleva la huella y la tinta
+
+/**
  * Todas las imágenes del pase, como { "icon.png": Buffer, ... }.
  * `poster`: el de posterDelPase, si quien llama ya lo tiene (firmar.js, por los colores).
  * @returns {Promise<Record<string, Buffer>>}
@@ -186,8 +203,10 @@ function logoVacio() {
 export async function imagenesDelPase(negocio, cliente, { estado = null, poster = null } = {}) {
   if (conPrograma(negocio) || conPosterClasico(negocio)) {
     const p = poster || await posterDelPase(cliente, negocio);
-    const partes = await Promise.all([fijas(negocio, p.paleta.tinta), logoVacio(), delPoster(p)]);
-    return Object.assign({}, ...partes);
+    const tinta = p.paleta.tinta, [base, ...partes] = await Promise.all([fijas(negocio, tinta), logoVacio(), delPoster(p)]);
+    const logo = logoAnchoDe(negocio.tema) ? {} : await cachear(cacheNombres, `${negocio.slug}:${versionDe(negocio)}:${tinta}:${negocio.nombre}`,
+      () => logoConNombre(negocio, tinta, [base["logo.png"], base["logo@2x.png"], base["logo@3x.png"]]));
+    return Object.assign({}, base, ...partes, logo);
   }
   const [a, b] = await Promise.all([fijas(negocio), strip(negocio, cliente, estado)]);
   return { ...a, ...b };

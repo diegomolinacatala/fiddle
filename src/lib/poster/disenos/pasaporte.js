@@ -37,8 +37,8 @@ export default {
     const hechas = new Set(v.piezas.hechas || Array.from({ length: v.piezas.llenas }, (_, i) => i)), completa = hechas.size >= total;
     // Dos filas; con cuatro, una sola a saltos, que si no los tampones quedan enanos. Sin nombres
     // (otros tipos de tarjeta), solo el dibujo, centrado.
-    const una = total <= 4, filas = una ? 1 : total > 12 ? 3 : 2, cols = Math.ceil(total / filas), an = 288 / cols, al = Math.min(134 / filas, an * 1.08 + 10);
-    const S = Math.min(an * 1.08, una ? 84 : 144 / filas), R = S / 2;
+    const una = total <= 4, filas = una ? 1 : total > 12 ? 3 : 2, cols = Math.ceil(total / filas), an = 288 / cols, al = Math.min(130 / filas, an * 1.08 + 10);
+    const S = Math.min(an * 1.08, una ? 84 : 138 / filas), R = S / 2;
     // Tintas que se leen en papel claro: el amarillo de una tienda, de tinta, no se vería.
     const tinta = (c) => { let t = c; while (k.contraste(t, p.fondo) < 4.9) t = k.oscurecer(t, 0.08); return t; }, roja = tinta(p.acento), otra = tinta(p.acento2);
     const letra = "estrecha", tintas = [p.tinta, roja, otra, roja, p.tinta, otra, roja];
@@ -67,7 +67,7 @@ export default {
     const casillas = [], tampones = [];
     for (let i = 0; i < total; i++) {
       const f = una ? 0 : Math.floor(i / cols), en = una ? total : Math.min(cols, total - f * cols);
-      const x = 179 + ((i % cols) - (en - 1) / 2) * an, y = una ? 135 + (i % 2 ? 23 : -23) : 134.5 + (f - (filas - 1) / 2) * al;
+      const x = 179 + ((i % cols) - (en - 1) / 2) * an, y = una ? 135 + (i % 2 ? 23 : -23) : 131.5 + (f - (filas - 1) / 2) * al;
       const nombre = String(nombres?.[i] || "").toUpperCase(), marca = dibujos?.[i] ?? null;
       const giro = (i % 2 ? 1 : -1) * (3 + az() * 11), dx = -3 + az() * 6, dy = -2 + az() * 4, r = R - 3, q = Math.min(an, una ? 74 : al) / 2 - 2.5;
       if (!hechas.has(i)) {

@@ -115,7 +115,7 @@ export default {
     const { p } = k, c = coloresDe(v, k), f = "redonda", cx = k.CENTRO, apagada = v.estado === "nueva" || v.estado === "gastada";
     const u = v.unidad ? 0.66 : 0, junta = 0.05;
     const mide = (t) => k.ancho(v.titular, { fuente: f, tam: t, espaciado: t * junta }) + (u ? t * 0.16 + k.ancho(v.unidad, { fuente: f, tam: t * u }) : 0);
-    const tam = Math.min(108, 262 / mide(1)), alto = k.alto({ fuente: f, tam }), base = 124 + alto / 2, x0 = cx - mide(tam) / 2;
+    const tam = Math.min(108, 262 / mide(1)), alto = k.alto({ fuente: f, tam }), base = 121 + alto / 2, x0 = cx - mide(tam) / 2;
     // Hinchada: la letra engordada con su propio trazo; `gordo`, en puntos.
     const letras = (color, gordo, dy = 0, trazo = color) => {
       const t = (s, x, cuerpo, g, esp) => k.texto(s, { x, y: base + dy, tam: cuerpo, fuente: f, color, espaciado: esp, extra: g ? `stroke="${trazo}" stroke-width="${k.n((g * 1000) / cuerpo)}" stroke-linejoin="round"` : "" });
@@ -139,6 +139,6 @@ export default {
       + cifra
       + (nieve ? [[1.7, k.mezcla("#ffffff", p.fondo2, 0.38)], [0, "#ffffff"]].map(([dy, tinta]) => `<g transform="translate(0 ${dy})" filter="${k.url("cuaja")}"><rect x="0" y="50" width="358" height="150" fill="${tinta}" mask="${k.url("posada")}"/></g>`).join("") : "")
       + k.texto(v.etiqueta, { x: cx, y: 68, tam: 10, fuente: "sansGruesa", color: p.tinta, ancla: "medio", espaciado: 2.2 })
-      + k.texto(v.detalle, { x: cx, y: 197, tam: 16, fuente: f, color: p.tinta, ancla: "medio", ancho: 200 });
+      + k.texto(v.detalle, { x: cx, y: 191, tam: 16, fuente: f, color: p.tinta, ancla: "medio", ancho: 200 });
   },
 };

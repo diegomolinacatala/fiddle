@@ -1,7 +1,7 @@
 // BILLETE — la tarjeta impresa como un billete: papel, dos tintas que se funden (la impresión en
 // iris), encajes de guilloche calculados y la cifra grabada a línea. A los lados del código, dos
 // medallones con el dibujo de la tienda, tramado como un retrato.
-const CX = 179, CY = 127;
+const CX = 179, CY = 123;
 
 // Un encaje: varias curvas que se cruzan entre dos límites. `f(t)` da el centro y el ancho de la
 // trenza en cada ángulo; las fases repartidas son las que tejen.
@@ -91,7 +91,7 @@ export default {
       + letra(p.fondo, { trazo: p.fondo, grosor: 9 })
       + (vacia ? "" : `<path d="${raya}" stroke="${p.acento}" stroke-width="0.85" mask="${k.url("sombra")}"/>` + letra(p.fondo, { trazo: p.fondo, grosor: 2.6 }))
       + (vacia ? letra(p.fondo, { trazo: p.tinta, grosor: 1.2 }) : letra(p.tinta) + `<g mask="${k.url("cuerpo")}" opacity="0.85">${hueco}</g>`)
-      + leer(v.etiqueta, { x: CX, y: 68, tam: 9.5, fuente: "sansGruesa", color: p.tinta, ancla: "medio", espaciado: 2.4 })
-      + leer(v.meta?.falta || v.detalle, { x: CX, y: 197, tam: k.tam(v.meta?.falta || v.detalle, { fuente: "serif", max: 14.5, ancho: 260 }), fuente: "serif", color: p.tinta, ancla: "medio" });
+      + leer(v.etiqueta, { x: CX, y: 65, tam: 9.5, fuente: "sansGruesa", color: p.tinta, ancla: "medio", espaciado: 2.4 })
+      + leer(v.meta?.falta || v.detalle, { x: CX, y: 192, tam: k.tam(v.meta?.falta || v.detalle, { fuente: "serif", max: 14.5, ancho: 260 }), fuente: "serif", color: p.tinta, ancla: "medio" });
   },
 };

@@ -78,6 +78,6 @@ export default {
     return pista + indices + cursor + marca
       + k.texto(v.unidad ? `${v.titular} ${v.unidad}` : v.titular, { x: CX, y: 165, tam: 31, fuente: "serif", color: p.tinta, ancla: "medio", ancho: 150 })
       + k.texto(v.meta?.falta && v.detalle.startsWith(v.meta.falta) ? "" : v.meta?.falta || (v.estado === "caducada" ? "Cuota por renovar" : v.estado === "nueva" ? "Se activa en la caja" : ""), { x: CX, y: 180, tam: 12, fuente: "sans", color: p.tinta, ancla: "medio", ancho: 150 })
-      + k.texto(v.detalle, { x: CX, y: 196, tam: 10.5, color: p.suave, ancla: "medio", ancho: 180 });
+      + k.texto(v.detalle, { x: CX, y: 194, tam: 10.5, color: p.suave, ancla: "medio", ancho: 180 });
   },
 };

@@ -60,9 +60,9 @@ export default {
       return puntos.map((q, j) => burbuja(q.x, q.y, lado, c, j < c.llenas, j === c.total - 1)).join("");
     };
     let cuerpo;
-    if (!varias) cuerpo = k.texto(v.detalle, { x: 36, y: 69, tam: 17.5, fuente: "redonda", color: p.tinta, ancho: 286 }) + fila(filas[0], { x0: 36, y0: 79, x1: 322, y1: 203 }, filas[0].total > 30 ? 5 : 4);
+    if (!varias) cuerpo = k.texto(v.detalle, { x: 36, y: 67, tam: 17.5, fuente: "redonda", color: p.tinta, ancho: 286 }) + fila(filas[0], { x0: 36, y0: 76, x1: 322, y1: 194 }, filas[0].total > 30 ? 5 : 4);
     else {
-      const alto = 151 / filas.length, tres = filas.length === 3;
+      const alto = 143 / filas.length, tres = filas.length === 3;
       cuerpo = filas.map((c, i) => {
         const y = 53 + alto * i, tam = tres ? 13.5 : 17, dice = c.completa ? `¡${c.premio}!` : c.guardados ? `${c.guardados} gratis` : `faltan ${c.faltan}`;
         return k.texto(c.nombre, { x: 36, y: y + (tres ? 10 : 14), tam, fuente: "redonda", color: p.tinta, ancho: 150 }) + k.texto(dice, { x: 322, y: y + (tres ? 10 : 14), tam: tam * 0.86, fuente: "redonda", color: p.suave, ancla: "fin", ancho: 130 })

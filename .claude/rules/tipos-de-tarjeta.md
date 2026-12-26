@@ -30,7 +30,11 @@ racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno
 - **La cartilla de siempre** entra por `lib/poster/clasicas.js` (no por el motor) y solo con un diseño elegido; el
   cupón, no. Lo que pinte una tarjeta entera pregunta `aPantallaCompleta(negocio)`, no `conPrograma`. Un diseño
   suyo vale para una, dos y tres cartillas y con cualquier icono, también uno subido por la tienda.
-- **Nada que cuente algo va debajo del QR** (x 109-248, y 211-350 del arte): lo tapa entero.
+- **Nada que cuente algo va debajo del QR** (x 111-247, y 201-350 del arte): lo tapa entero. Los diseños acaban
+  en y 196. Las medidas, en `lib/poster/medidas.js`, sacadas de una captura de un iPhone (26-12-2026): el código
+  de 3 letras va DENTRO de la caja blanca y la hace crecer hacia arriba.
+- **A pantalla completa el pase no lleva `logoText`**: el nombre ya va dibujado y Wallet lo escribía encima. En la
+  tarjeta de respaldo (iOS 26) lo lleva el logo (`logoConNombre`, `lib/apple/imagenes.js`).
 - **`lib/poster` es solo de servidor**: arrastra 600 KB de letras dibujadas. Al navegador van las
   imágenes de `/api/poster` y la lista de `catalogoDeDisenos`.
 - **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`). Antes: cerrar

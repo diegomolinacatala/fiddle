@@ -2,7 +2,8 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vite
 import { inflateRawSync } from "node:zlib";
 import sharp from "sharp";
 import { DISENOS } from "@/lib/poster/disenos";
-import { piezas, svgArte, svgBanda, vale } from "@/lib/poster/dibujar";
+import { QR } from "@/lib/poster/medidas";
+import { piezas, svgArte, svgBanda, svgFrente, vale } from "@/lib/poster/dibujar";
 import { catalogoDeDisenos } from "@/lib/poster/catalogo";
 import { contraste } from "@/lib/poster/lienzo";
 import { aPantallaCompleta, clasicaDe, conPosterClasico, detalleDeTarjeta, ejemplosClasicos, versionClasica, versionDeTarjeta, vistaClasica } from "@/lib/poster/clasicas";
@@ -11,7 +12,7 @@ import { componerNegocio, SEMILLAS } from "@/lib/negocios";
 import { patchNegocio } from "@/lib/validacion";
 import { patchDeTipo } from "@/app/api/admin/negocios/cambioDeTipo";
 import { construirPassJson } from "@/lib/apple/pase";
-import { posterDelPase } from "@/lib/apple/imagenes";
+import { imagenesDelPase, posterDelPase } from "@/lib/apple/imagenes";
 import { generarPkpass } from "@/lib/apple/firmar";
 import { CLAVES_CLASICAS, disenoClasico, disenosClasicos, generarClasicas, serialClasico, slugClasico, PRIMER_DISENO } from "@/lib/clasicasDePrueba";
 import { generarMuestras } from "@/lib/tiposDePrueba";
@@ -178,6 +179,31 @@ describe("cualquier icono, en los cinco", () => {
   });
   it.each(SUYOS)("%s: el que sube la tienda, en una cartilla y en la segunda de tres", (id) => {
     for (const marcas of [[SUBIDO], ["taza", SUBIDO, "galleta"]]) expect(dibujo(id, marcas), String(marcas)).toContain(PNG);
+  });
+});
+
+describe("lo que pone Wallet encima", () => {
+  // Con el código dentro, la caja del QR empieza 10 puntos más arriba de lo que se creía (un iPhone, 26-12-2026).
+  it.each(["lacre", "vaquero", "horno", "pop"])("%s: nada toca la caja del QR, con una, dos o tres cartillas", async (id) => {
+    for (const [nombre, [tipo, config]] of Object.entries(TIENDAS)) {
+      const n = tienda(tipo, config), d = DISENOS[id];
+      for (const e of ejemplosClasicos(n)) {
+        const svg = svgFrente(piezas({ diseno: d, paleta: d.paleta, tema: n.tema, nombre: n.nombre, vista: vistaClasica(cliente(e.cliente), n) }));
+        const { data, info } = await sharp(Buffer.from(svg)).ensureAlpha().extract({ left: QR.x0, top: QR.y0, width: QR.x1 - QR.x0, height: 10 }).raw().toBuffer({ resolveWithObject: true });
+        const pintados = Array.from({ length: info.width * info.height }, (_, i) => data[i * 4 + 3]).filter((a) => a > 128).length;
+        expect(pintados / (info.width * info.height), `${nombre}: ${e.nombre}`).toBeLessThan(0.03);
+      }
+    }
+  });
+  it("el nombre, una sola vez: dibujado; en la tarjeta de respaldo lo lleva el logo", async () => {
+    const con = tienda("sellos", { meta: 8, premio: "café gratis" }, { diseno: "lacre", paleta: null }), sin = tienda("sellos", { meta: 8, premio: "café gratis" }), c = cliente({ sellos: 3 });
+    expect(pase(c, con)).not.toHaveProperty("logoText");
+    expect(pase(c, sin).logoText).toBe(sin.nombre);
+    const medidas = async (n) => { const i = await imagenesDelPase(n, c), { width, height } = await sharp(i["logo@3x.png"]).metadata(); return [width, height]; };
+    expect(await medidas(con)).toEqual([480, 150]);
+    expect(await medidas(sin)).toEqual([150, 150]);
+    const otra = { ...con, nombre: "Otra" };
+    expect((await imagenesDelPase(otra, c))["logo.png"].equals((await imagenesDelPase(con, c))["logo.png"])).toBe(false);
   });
 });
 

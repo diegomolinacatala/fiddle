@@ -469,8 +469,10 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
     serialNumber: cliente.serial,
     organizationName: negocio.nombre,
     description: tipo ? `${tipo.nombre} de ${negocio.nombre}` : esCupon ? `Cupón de ${negocio.nombre}` : `Tarjeta de fidelización de ${negocio.nombre}`,
-    // Con logo ancho no va el nombre al lado: el logo ya lo dice (lib/logo.js).
-    ...(logoAnchoDe(t) ? {} : { logoText: negocio.nombre }),
+    // Con logo ancho no va el nombre al lado: el logo ya lo dice (lib/logo.js). A pantalla completa
+    // tampoco: va dibujado en el arte y Wallet lo escribía otra vez encima (visto en un iPhone el
+    // 26-12-2026). Vale para el pase entero, así que en la de respaldo lo lleva el logo (imagenes.js).
+    ...(logoAnchoDe(t) || aPantallaCompleta ? {} : { logoText: negocio.nombre }),
     backgroundColor: hex(colores?.fondo, t.cardBg),
     foregroundColor: hex(colores?.tinta, t.ink),
     labelColor: hex(colores?.suave, colorDelPase(t)),

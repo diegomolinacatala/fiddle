@@ -33,7 +33,7 @@ export async function caraDe(negocio, tipo, k) {
   const { headerFields, primaryFields, footerFields } = camposDelPoster(cliente, negocio);
   const suelto = (f) => (f ? { label: f.label ?? "", value: f.value } : null);
   return {
-    serial, version: versionDeTarjeta(cliente, negocio), qr: urlCaja(serial),
+    serial, version: versionDeTarjeta(cliente, negocio), qr: urlCaja(serial), codigo: cliente.codigo,
     campos: { cabecera: suelto(headerFields?.[0]), principales: primaryFields.map(suelto), pie: suelto(footerFields?.[0]) },
     colores: coloresDe(posterDe(cliente, negocio)),
   };

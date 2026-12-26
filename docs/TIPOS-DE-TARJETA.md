@@ -66,10 +66,12 @@ Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen
   cosa y callarían las otras (la vista va sin `titular` ni `piezas`).
 - **Suena lo mismo que en la tarjeta de siempre**: los mismos campos, con su clave y su `changeMessage`,
   colocados en los huecos del póster.
-- En iOS 26 y anteriores, la banda sale del diseño.
+- En iOS 26 y anteriores, la banda sale del diseño y el nombre de la tienda va dentro del logo: como texto
+  (`logoText`) es del pase entero, y en iOS 27 Wallet lo escribía encima del dibujado (visto el 26-12-2026).
 - La tarjeta web, la página de la tienda, la de Google (su imagen grande), los imprimibles y los primeros pasos
   llevan el mismo dibujo: preguntan `aPantallaCompleta(negocio)`.
-- **Falta** probarlos en un iPhone con iOS 27 de verdad.
+- Lacre se ha visto en un iPhone con iOS 27 (26-12-2026) y de ahí salen las medidas del QR y los campos. **Falta**
+  ver ahí los otros cuatro, el nombre ya sin repetir y la de respaldo en uno con iOS 26.
 
 ```powershell
 node scripts/ver-poster.mjs --tipo sellos3 --diseno horno

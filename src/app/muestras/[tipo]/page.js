@@ -34,7 +34,7 @@ export default async function MuestrasDeTipo({ params }) {
   const disenos = clasica ? disenosClasicos(tipo, catalogoDeDisenos) : catalogoDeDisenos(tipo, { programa: negocio.programa, tema: negocio.tema, negocio }).slice(0, MAX_DISENOS);
   const caras = await Promise.all(disenos.map((_, i) => caraDe(negocio, tipo, PRIMER_DISENO + i)));
   const pintar = (propio) => disenos.map((d, i) => d.propio === propio && caras[i] && (
-    <Diseno key={d.id} diseno={d} serial={caras[i].serial} version={caras[i].version} campos={caras[i].campos} qr={caras[i].qr} tienda={negocio.nombre} apple={apple} />
+    <Diseno key={d.id} diseno={d} serial={caras[i].serial} version={caras[i].version} campos={caras[i].campos} qr={caras[i].qr} codigo={caras[i].codigo} tienda={negocio.nombre} apple={apple} />
   )).filter(Boolean);
   // Los pensados para este tipo, delante; los demás también le valen y van al final.
   const suyos = pintar(true), otros = pintar(false);
@@ -69,7 +69,7 @@ export default async function MuestrasDeTipo({ params }) {
           <ul className="mu-estados">
             {estados.map((cara, i) => cara && (
               <li key={cara.serial}>
-                <CaraAlLlegar src={`/api/poster/${cara.serial}?v=${cara.version}`} campos={cara.campos} paleta={cara.colores} qr={cara.qr} nombre={negocio.nombre} ancho={232} />
+                <CaraAlLlegar src={`/api/poster/${cara.serial}?v=${cara.version}`} campos={cara.campos} paleta={cara.colores} qr={cara.qr} codigo={cara.codigo} nombre={negocio.nombre} ancho={232} />
                 <b>{ejemplos[i].nombre}</b>
                 <div className="mu-enlaces">
                   <a className="mu-web" href={`/p/${cara.serial}`}>Tarjeta</a>

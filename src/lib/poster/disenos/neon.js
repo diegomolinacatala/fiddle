@@ -72,7 +72,7 @@ export default {
     // Una raya no tiene alto: su filtro necesita la caja en puntos. Y detrás de las letras, sombra.
     return k.defs(filtro, `<filter id="${k.id("luz")}" filterUnits="userSpaceOnUse" x="20" y="130" width="318" height="70"><feGaussianBlur stdDeviation="5"/></filter>`, k.radial("sombraTexto", [[0, p.fondo, 0.78], [0.55, p.fondo, 0.55], [1, p.fondo, 0]]))
       + `<ellipse cx="${CX}" cy="190" rx="158" ry="31" fill="${k.url("sombraTexto")}"/>` + letrero + dias
-      + k.texto(v.unidad ? `${v.titular} ${v.unidad}` : v.meta?.falta || v.titular, { x: CX, y: 184, tam: 14.5, fuente: "redonda", color: p.tinta, ancla: "medio", ancho: 270 })
-      + k.texto(v.detalle, { x: CX, y: 199, tam: 11, color: k.mezcla(p.suave, p.tinta, 0.45), ancla: "medio", ancho: 280 });
+      + k.texto(v.unidad ? `${v.titular} ${v.unidad}` : v.meta?.falta || v.titular, { x: CX, y: 180, tam: 14.5, fuente: "redonda", color: p.tinta, ancla: "medio", ancho: 270 })
+      + k.texto(v.detalle, { x: CX, y: 193.5, tam: 11, color: k.mezcla(p.suave, p.tinta, 0.45), ancla: "medio", ancho: 280 });
   },
 };

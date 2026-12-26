@@ -120,17 +120,17 @@ export default {
 
   frente(v, k) {
     const { p } = k, papel = "#fbf6ea", tinta = k.mezcla(p.fondo, "#000000", 0.35), c = k.CENTRO, off = v.estado === "gastada", nueva = v.estado === "nueva";
-    const caja = `M${c - 24} 116h48l22 12h42a6 6 0 0 1 6 6v64a6 6 0 0 1 -6 6h-176a6 6 0 0 1 -6 -6v-64a6 6 0 0 1 6 -6h42z`;
+    const caja = `M${c - 24} 116h48l22 12h42a6 6 0 0 1 6 6v56a6 6 0 0 1 -6 6h-176a6 6 0 0 1 -6 -6v-56a6 6 0 0 1 6 -6h42z`;
     const u = v.unidad ? 0.62 : 0, mide = (t) => k.ancho(v.titular, { fuente: "sans", tam: t }) + (u ? t * 0.14 + k.ancho(v.unidad, { fuente: "sans", tam: t * u }) : 0);
-    const tam = Math.min(41, 160 / mide(1)), x0 = c - mide(tam) / 2;
+    const tam = Math.min(38, 160 / mide(1)), x0 = c - mide(tam) / 2;
     const trazo = nueva ? { color: "none", extra: `stroke="${tinta}" stroke-width="${k.n(2048 / tam)}"` } : { color: tinta };
     return k.defs(k.sombra("cae", { dx: 2, dy: 5, r: 4, a: 0.45 }))
       + `<g transform="rotate(-2.5 ${c} 127)"><g filter="${k.url("cae")}"><path d="${caja}" fill="${papel}"/></g>`
       + `<circle cx="${c}" cy="124" r="3.6" fill="${k.oscurecer(p.fondo, 0.3)}"/><circle cx="${c}" cy="124" r="4.6" fill="none" stroke="${p.acento2}" stroke-width="1.8"/>`
-      + k.texto(v.etiqueta, { x: c, y: 142, tam: 9, fuente: "sansGruesa", color: tinta, ancla: "medio", espaciado: 2 })
-      + k.texto(v.titular, { x: x0, y: 179, tam, fuente: "sans", ...trazo })
-      + (u ? k.texto(v.unidad, { x: x0 + k.ancho(v.titular, { fuente: "sans", tam }) + tam * 0.14, y: 179, tam: tam * u, fuente: "sans", ...trazo }) : "")
-      + k.texto(v.detalle, { x: c, y: 197, tam: 11, fuente: "sans", color: tinta, ancla: "medio", ancho: 170 })
+      + k.texto(v.etiqueta, { x: c, y: 141, tam: 9, fuente: "sansGruesa", color: tinta, ancla: "medio", espaciado: 2 })
+      + k.texto(v.titular, { x: x0, y: 174, tam, fuente: "sans", ...trazo })
+      + (u ? k.texto(v.unidad, { x: x0 + k.ancho(v.titular, { fuente: "sans", tam }) + tam * 0.14, y: 174, tam: tam * u, fuente: "sans", ...trazo }) : "")
+      + k.texto(v.detalle, { x: c, y: 189.5, tam: 11, fuente: "sans", color: tinta, ancla: "medio", ancho: 170 })
       + `</g><path d="M${c - 1.4} 123C${c - 7} 115 ${c - 5} 108 ${c - 3} 104M${c + 1.4} 123C${c + 5} 114 ${c + 7} 109 ${c + 4} 104" fill="none" stroke="${p.acento2}" stroke-width="1.4" stroke-linecap="round"/>`;
   },
 };

@@ -69,7 +69,9 @@ describe("pass.json de un tipo nuevo", () => {
     expect(p.posterGeneric.footerFields).toHaveLength(1);
     expect(p.storeCard.secondaryFields.length + p.storeCard.auxiliaryFields.length).toBe(2);
     expect(p).not.toHaveProperty("voided");
-    expect(p.logoText).toBe(negocio.nombre);
+    // Va dibujado en el arte: como texto, Wallet lo escribía otra vez encima.
+    expect(p).not.toHaveProperty("logoText");
+    expect(p.organizationName).toBe(negocio.nombre);
     expect(p.description).toBe(`${TIPOS[negocio.tipo].nombre} de Panadería Prueba`);
     // Ni el nombre del cliente ni la palabra que no se dice en pantalla.
     expect(JSON.stringify(p)).not.toContain("Marta");

@@ -76,7 +76,7 @@ export default {
     }).join("");
     const aro = (r, w) => Array.from({ length: 72 }, (_, i) => `<path d="${k.gajo(CX, CY, r - w, r, i * 5 - 0.3, i * 5 + 5.4)}" fill="${tonoDe(k, lamina, 0.32 + 0.6 * ((Math.cos(rad(i * 15 + 60)) + 1) / 2))}"/>`).join("");
     const marca = [[1.1, 1.4, lamina[0]], [-0.8, -0.9, lamina[2]], [0, 0, tonoDe(k, lamina, 0.6)]].map(([dx, dy, color]) => k.marca({ cx: CX + dx, cy: CY + dy, lado: 58, color })).join("");
-    const nombre = v.titular.toUpperCase(), y = 172, tam = k.tam(nombre, { fuente: "estrecha", max: 25, ancho: 210, espaciado: 5 }), ancho = k.ancho(nombre, { fuente: "estrecha", tam, espaciado: 5 });
+    const nombre = v.titular.toUpperCase(), y = 168, tam = k.tam(nombre, { fuente: "estrecha", max: 25, ancho: 210, espaciado: 5 }), ancho = k.ancho(nombre, { fuente: "estrecha", tam, espaciado: 5 });
     // A los lados del nombre, una raya por nivel: con lámina las ganadas.
     const medio = y - k.alto({ fuente: "estrecha", tam }) / 2, hueco = CX - ancho / 2 - 12;
     const rayas = Array.from({ length: total }, (_, i) => {
@@ -87,6 +87,6 @@ export default {
       + `<g filter="${k.url("cae")}">${rayos}</g>`
       + `<circle cx="${CX}" cy="${CY}" r="38" fill="${p.fondo}"/>` + aro(38, 4) + aro(31.8, 1) + marca + rayas
       + k.texto(nombre, { x: CX, y, tam, fuente: "estrecha", color: p.tinta, ancla: "medio", espaciado: 5 })
-      + k.texto(v.detalle, { x: CX, y: 189.5, tam: 11.5, color: p.suave, ancla: "medio", ancho: 280 });
+      + k.texto(v.detalle, { x: CX, y: 183, tam: 11.5, color: p.suave, ancla: "medio", ancho: 280 });
   },
 };

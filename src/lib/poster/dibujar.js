@@ -1,4 +1,4 @@
-import { ANCHO, ALTO, ESCENA, VISIBLE } from "./medidas";
+import { ANCHO, ALTO, BANDA, VISIBLE } from "./medidas";
 import { herramientas } from "./lienzo";
 import { paletaDe } from "./paletas";
 import { DISENOS } from "./disenos";
@@ -58,9 +58,9 @@ export const svgArte = (p) => svg(p.fondo() + p.frente());
  * fondo a lo ancho y el escenario encogido dentro, centrado.
  */
 export function svgBanda(p, [w, h]) {
-  const escala = (h * 0.98) / (ESCENA.y1 - ESCENA.y0);
+  const escala = (h * 0.98) / (BANDA.y1 - BANDA.y0);
   const anchoFondo = VISIBLE.x1 - VISIBLE.x0, altoFondo = (anchoFondo * h) / w;
-  const centroY = (ESCENA.y0 + ESCENA.y1) / 2;
+  const centroY = (BANDA.y0 + BANDA.y1) / 2;
   return svg(
     `<svg x="0" y="0" width="${w}" height="${h}" viewBox="${VISIBLE.x0} ${centroY - altoFondo / 2} ${anchoFondo} ${altoFondo}" preserveAspectRatio="xMidYMid slice">${p.fondo()}</svg>`
     + `<g transform="translate(${w / 2 - (ANCHO / 2) * escala} ${h / 2 - centroY * escala}) scale(${escala})">${p.frente()}</g>`,

@@ -37,7 +37,7 @@ export default async function Muestras() {
           {tipos.map(({ tipo, titulo, tienda, cara }) => (
             <li key={tipo}>
               <a className="mu-tipo" href={`/muestras/${tipo}`}>
-                {cara && <CaraAlLlegar src={`/api/poster/${cara.serial}?v=${cara.version}`} campos={cara.campos} paleta={cara.colores} qr={cara.qr} nombre={tienda} ancho={240} />}
+                {cara && <CaraAlLlegar src={`/api/poster/${cara.serial}?v=${cara.version}`} campos={cara.campos} paleta={cara.colores} qr={cara.qr} codigo={cara.codigo} nombre={tienda} ancho={240} />}
                 <b>{titulo}</b>
                 <span>{tienda}</span>
               </a>

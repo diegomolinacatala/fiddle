@@ -68,8 +68,8 @@ export default {
       return puntos.map((q, j) => (j < c.llenas ? chapa(q.x, q.y, lado, j + desde, c.marca, j === c.total - 1) : tiza(q.x, q.y, lado, j, j === c.total - 1))).join("");
     };
     const defs = k.defs(k.lineal("oro", [[0, "#fff3c9", 1], [0.3, "#e2ac48", 1], [0.5, "#fff0bd", 1], [0.72, "#b87a22", 1], [1, "#f0c564", 1]], { x1: 0, y1: 0, x2: 1, y2: 1 }), k.lineal("esmalte", [[0, "#ffffff", 0.26], [0.5, "#ffffff", 0], [1, "#000000", 0.28]], { x1: 0.2, y1: 0, x2: 0.7, y2: 1 }), k.difuminar("cae", 7));
-    if (!varias) return defs + k.texto(v.detalle, { x: 36, y: 69, tam: 17.5, fuente: "redonda", color: p.tinta, ancho: 286 }) + fila(filas[0], { x0: 36, y0: 78, x1: 322, y1: 201 }, filas[0].total > 30 ? 5 : 4);
-    const alto = 150 / filas.length, tres = filas.length === 3;
+    if (!varias) return defs + k.texto(v.detalle, { x: 36, y: 67, tam: 17.5, fuente: "redonda", color: p.tinta, ancho: 286 }) + fila(filas[0], { x0: 36, y0: 75, x1: 322, y1: 194 }, filas[0].total > 30 ? 5 : 4);
+    const alto = 143 / filas.length, tres = filas.length === 3;
     return defs + filas.map((c, i) => {
       const y = 53 + alto * i, tam = tres ? 13 : 16.5, dice = c.completa ? `¡${c.premio}!` : c.guardados ? `${c.guardados} gratis` : `faltan ${c.faltan}`;
       return k.texto(c.nombre, { x: 36, y: y + (tres ? 10 : 14), tam, fuente: "redonda", color: p.tinta, ancho: 150 }) + k.texto(dice, { x: 322, y: y + (tres ? 10 : 14), tam: tam * 0.86, fuente: "redonda", color: c.completa || c.guardados ? p.acento : p.suave, ancla: "fin", ancho: 130 })

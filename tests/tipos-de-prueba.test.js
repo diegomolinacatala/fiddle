@@ -140,7 +140,7 @@ describe("lo que leen las páginas de /muestras y cómo se entra en sus tiendas"
     for (const tipo of CLAVES_TIPOS) {
       const negocio = await tiendaDeMuestra(tipo);
       const cara = await caraDe(negocio, tipo, 11);
-      expect(Object.keys(cara).sort()).toEqual(["campos", "colores", "qr", "serial", "version"]);
+      expect(Object.keys(cara).sort()).toEqual(["campos", "codigo", "colores", "qr", "serial", "version"]);
       expect(cara.campos.principales[0].value).toBeTruthy();
       expect(cara.colores.fondo).toMatch(/^#/);
       expect(JSON.stringify(cara)).not.toContain(`"${(await getCliente(cara.serial)).nombre}"`);
