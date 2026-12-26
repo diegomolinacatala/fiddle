@@ -60,6 +60,8 @@ vuelve) para que Clientes → Resumen enseñe el puente de activos y la curva de
 
 ## Las muestras: `/muestras`
 
+Delante va la cartilla de siempre (una y tres en un pase, `lib/clasicasDePrueba.js`); detrás, los tipos nuevos.
+
 Para probar en un iPhone los tipos de tarjeta (`lib/tipos`) y los diseños a pantalla completa
 (`lib/poster`). Abrir <https://fiddle-dev.vercel.app/muestras>, elegir un tipo y añadir a la
 Cartera los diseños que se quieran. En producción da 404: solo existe con `DATOS_DE_PRUEBA=1`.

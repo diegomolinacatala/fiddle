@@ -27,6 +27,10 @@ racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno
   a la vez la línea del libro (`movimientos`). **El libro no se borra ni se corrige**: se anula con otra línea.
 - **En la caja NO se pinta antes de que conteste el servidor** (al revés que con los puntos): aquí hay
   dinero. Cada toque lleva su `idem`, y un reintento usa el mismo.
+- **La cartilla de siempre** entra por `lib/poster/clasicas.js` (no por el motor) y solo con un diseño elegido; el
+  cupón, no. Lo que pinte una tarjeta entera pregunta `aPantallaCompleta(negocio)`, no `conPrograma`. Un diseño
+  suyo vale para una, dos y tres cartillas y con cualquier icono, también uno subido por la tienda.
+- **Nada que cuente algo va debajo del QR** (x 109-248, y 211-350 del arte): lo tapa entero.
 - **`lib/poster` es solo de servidor**: arrastra 600 KB de letras dibujadas. Al navegador van las
   imágenes de `/api/poster` y la lista de `catalogoDeDisenos`.
 - **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`). Antes: cerrar

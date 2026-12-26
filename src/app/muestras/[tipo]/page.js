@@ -4,11 +4,13 @@ import { fuenteWeb } from "@/app/fuenteWeb";
 import { EJEMPLOS, MAX_DISENOS, PRIMER_DISENO } from "@/lib/tiposDePrueba";
 import { TIPOS, contexto, fraseDePrograma } from "@/lib/tipos/motor";
 import { catalogoDeDisenos } from "@/lib/poster/catalogo";
+import { disenosClasicos, muestraClasica } from "@/lib/clasicasDePrueba";
+import { ejemplosClasicos } from "@/lib/poster/clasicas";
 import { proveedorWallet } from "@/lib/wallet";
 import CaraAlLlegar from "../CaraAlLlegar";
 import { css } from "../estilo";
 import Diseno from "../Diseno";
-import { caraDe, soloEnPruebas, tiendaDeMuestra } from "../datos";
+import { caraDe, esClasica, soloEnPruebas, tiendaDeMuestra } from "../datos";
 
 // Un tipo de tarjeta entero: cómo funciona, sus diseños para instalar, sus estados y las
 // pantallas de su tienda de muestra. No sabe de ningún tipo: todo sale de lib/tipos y lib/poster.
@@ -19,22 +21,24 @@ export const viewport = { width: "device-width", initialScale: 1, viewportFit: "
 
 export async function generateMetadata({ params }) {
   const { tipo } = await params;
-  return { title: Object.hasOwn(TIPOS, tipo) ? `${TIPOS[tipo].nombre} · muestras` : "Muestras de tarjetas", robots: { index: false, follow: false } };
+  const nombre = Object.hasOwn(TIPOS, tipo) ? TIPOS[tipo].nombre : muestraClasica(tipo)?.titulo;
+  return { title: nombre ? `${nombre} · muestras` : "Muestras de tarjetas", robots: { index: false, follow: false } };
 }
 
 export default async function MuestrasDeTipo({ params }) {
   soloEnPruebas();
   const { tipo } = await params;
-  const negocio = await tiendaDeMuestra(tipo), def = TIPOS[tipo];
+  // La cartilla de siempre no es de lib/tipos: lo mismo, sacado de poster/clasicas.js.
+  const negocio = await tiendaDeMuestra(tipo), clasica = esClasica(tipo), def = clasica ? null : TIPOS[tipo];
   const apple = proveedorWallet() === "apple";
-  const disenos = catalogoDeDisenos(tipo, { programa: negocio.programa, tema: negocio.tema, negocio }).slice(0, MAX_DISENOS);
+  const disenos = clasica ? disenosClasicos(tipo, catalogoDeDisenos) : catalogoDeDisenos(tipo, { programa: negocio.programa, tema: negocio.tema, negocio }).slice(0, MAX_DISENOS);
   const caras = await Promise.all(disenos.map((_, i) => caraDe(negocio, tipo, PRIMER_DISENO + i)));
   const pintar = (propio) => disenos.map((d, i) => d.propio === propio && caras[i] && (
     <Diseno key={d.id} diseno={d} serial={caras[i].serial} version={caras[i].version} campos={caras[i].campos} qr={caras[i].qr} tienda={negocio.nombre} apple={apple} />
   )).filter(Boolean);
   // Los pensados para este tipo, delante; los demás también le valen y van al final.
   const suyos = pintar(true), otros = pintar(false);
-  const ejemplos = def.ejemplos(negocio.programa, contexto(negocio)).slice(0, EJEMPLOS);
+  const ejemplos = clasica ? ejemplosClasicos(negocio) : def.ejemplos(negocio.programa, contexto(negocio)).slice(0, EJEMPLOS);
   const estados = await Promise.all(ejemplos.map((_, i) => caraDe(negocio, tipo, i + 1)));
   const serial = estados[0]?.serial;
 
@@ -45,8 +49,8 @@ export default async function MuestrasDeTipo({ params }) {
         <a className="mu-fila" href="/muestras" style={{ minHeight: 44, marginLeft: -4, fontSize: 15, fontWeight: 560, width: "fit-content" }}>
           <Icono nombre="volver" tam={20} /> Todas
         </a>
-        <h1 style={{ marginTop: 16 }}>{def.nombre}</h1>
-        <p className="mu-frase">{fraseDePrograma(negocio)}</p>
+        <h1 style={{ marginTop: 16 }}>{clasica ? muestraClasica(tipo).titulo : def.nombre}</h1>
+        <p className="mu-frase">{clasica ? muestraClasica(tipo).frase : fraseDePrograma(negocio)}</p>
 
         <nav className="mu-saltos" aria-label="En esta página">
           <a href="#disenos">Diseños</a>

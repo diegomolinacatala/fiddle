@@ -80,7 +80,7 @@ export function patchNegocio(body, accionesValidas, { cartillasActuales = null, 
   if (b.poster === null) patch.poster = null;
   else if (b.poster !== undefined) {
     const { diseno, paleta = null } = typeof b.poster === "object" ? b.poster : {};
-    if (!dePrograma || typeof diseno !== "string" || (paleta !== null && typeof paleta !== "string") || !posterValido?.({ diseno, paleta })) return { error: "Ese diseño no existe" };
+    if (!(dePrograma || tipo === "sellos") || typeof diseno !== "string" || (paleta !== null && typeof paleta !== "string") || !posterValido?.({ diseno, paleta })) return { error: "Ese diseño no existe" };
     patch.poster = { diseno, paleta };
   }
   if (b.nombre !== undefined) {

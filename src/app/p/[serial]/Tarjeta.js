@@ -6,7 +6,7 @@ import { useConFotoBanda } from "@/app/fotoBanda";
 import { colorDelPase, esColorClaro } from "@/lib/apple/dibujo";
 import { estadoDe } from "@/lib/resumen";
 import { conAbierto } from "@/lib/planes";
-import { conPrograma } from "@/lib/tipos/motor";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { useTarjetaEnVivo } from "./telefono";
 import Acciones from "./Acciones";
 import Novedad from "./Novedad";
@@ -26,10 +26,10 @@ import TarjetaPoster from "./TarjetaPoster";
 
 const TITULOS = { sello: "Punto añadido", completa: "Cartilla completa", canje: "Premio canjeado", guardado: "Premio guardado" };
 
-/** La de puntos (o cupón) y la de pantalla completa de los tipos de lib/tipos: cada tienda, la suya. */
+/** La de la banda de siempre y la de pantalla completa: cada tienda, la suya. */
 export default function Tarjeta({ serial, inicial, pedido = "", ...resto }) {
   const vivo = useTarjetaEnVivo(serial, inicial, pedido);
-  const Cara = conPrograma(vivo.datos.negocio) ? TarjetaPoster : TarjetaDePuntos;
+  const Cara = aPantallaCompleta(vivo.datos.negocio) ? TarjetaPoster : TarjetaDePuntos;
   return <Cara serial={serial} vivo={vivo} pedido={pedido} {...resto} />;
 }
 

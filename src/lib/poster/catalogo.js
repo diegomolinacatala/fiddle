@@ -2,6 +2,7 @@ import { DISENOS } from "./disenos";
 import { disenosPara } from "./dibujar";
 import { paletaDeMarca } from "./paletas";
 import { TIPOS, contexto } from "../tipos/motor";
+import { CLASICAS, ejemplosClasicos, vistaClasica } from "./clasicas";
 
 // ============================================================================
 // QUÉ DISEÑOS SE PUEDEN ELEGIR (servidor)
@@ -19,10 +20,15 @@ const ficha = (d, tipo, tema) => ({
 });
 
 /**
- * Los diseños que valen para un tipo, primero los pensados para él.
+ * Los diseños que valen para un tipo, primero los pensados para él. En la cartilla de siempre
+ * (`sellos`) hace falta `negocio`: cuáles valen depende de cuántas cartillas lleva.
  * @returns {{id, nombre, idea, propio:boolean, paleta:string, paletas:{id, nombre, colores}[]}[]}
  */
 export function catalogoDeDisenos(tipo, { programa, tema = {}, negocio = null } = {}) {
+  if (Object.hasOwn(CLASICAS, String(tipo))) {
+    const suya = { ...negocio, tipo }, vista = negocio && vistaClasica(ejemplosClasicos(suya)[0].cliente, suya);
+    return vista ? disenosPara(tipo, vista).map((d) => ficha(d, tipo, tema)) : [];
+  }
   const t = TIPOS[tipo];
   if (!t) return [];
   const ctx = contexto(negocio), config = t.normalizar({ ...t.partida, ...(programa || {}) });

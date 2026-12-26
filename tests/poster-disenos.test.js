@@ -6,6 +6,7 @@ import { contraste } from "@/lib/poster/lienzo";
 import { catalogoDeDisenos, posterValido } from "@/lib/poster/catalogo";
 import { TIPOS, contexto, normalizarPrograma } from "@/lib/tipos/motor";
 import { temaPorDefecto } from "@/lib/negocios";
+import { CLASICAS } from "@/lib/poster/clasicas";
 
 const AHORA = Date.parse("2026-12-21T11:00:00Z");
 const tema = temaPorDefecto({ estilo: "coffee" });
@@ -16,12 +17,13 @@ const vistasDe = (clave) => {
 
 // Lo que cumple CUALQUIER diseño: uno nuevo pasa por aquí sin escribir un test. Que sea
 // bonito no lo ve un test: scripts/ver-poster.mjs.
+// Los de la cartilla de siempre se dibujan en poster-clasicas.test.js, con sus vistas.
 describe.each(Object.entries(DISENOS))("diseño %s", (id, d) => {
   it("está completo y sus colores se leen", () => {
     expect(d).toMatchObject({ id, nombre: expect.any(String), idea: expect.any(String), tono: expect.stringMatching(/^(oscura|clara)$/) });
     expect(Object.keys(d.paletas).length).toBeGreaterThanOrEqual(3);
     expect(d.paletas).toHaveProperty(d.paleta);
-    for (const t of d.tipos) expect(TIPOS).toHaveProperty(t);
+    for (const t of d.tipos) expect({ ...TIPOS, ...CLASICAS }).toHaveProperty(t);
     for (const [clave, p] of [...Object.entries(d.paletas), ["marca", paletaDe(d, "marca", tema)]]) {
       for (const k of CLAVES_PALETA) expect(p[k], `${clave}.${k}`).toMatch(/^#[0-9a-f]{6}$/i);
       if (d.colores) continue; // el material lo cambia: se mira abajo, con cada vista
@@ -30,7 +32,7 @@ describe.each(Object.entries(DISENOS))("diseño %s", (id, d) => {
     }
   });
 
-  it.each(d.tipos)("dibuja todos los estados de %s, también como banda", (tipo) => {
+  it.each(d.tipos.filter((t) => TIPOS[t]))("dibuja todos los estados de %s, también como banda", (tipo) => {
     const vistas = vistasDe(tipo).filter((v) => vale(d, v));
     expect(vistas.length).toBeGreaterThan(0);
     for (const vista of vistas) for (const paleta of [d.paleta, "marca"]) {

@@ -1,5 +1,6 @@
 import { activos } from "../datosDePrueba";
 import { disenoDeMuestra } from "../tiposDePrueba";
+import { disenoClasico } from "../clasicasDePrueba";
 import { normalizarPoster } from "../negocios";
 
 /**
@@ -22,6 +23,6 @@ export async function conDisenoInstalado(negocio, serial) {
   if (!activos()) return negocio;
   // Aquí dentro: arrastra las letras de todos los diseños, y esto lo cargan rutas de cualquier tienda.
   const { catalogoDeDisenos } = await import("./catalogo");
-  const d = disenoDeMuestra(serial, catalogoDeDisenos);
+  const d = disenoDeMuestra(serial, catalogoDeDisenos) || disenoClasico(serial, catalogoDeDisenos);
   return d ? { ...negocio, poster: normalizarPoster(d) } : negocio;
 }

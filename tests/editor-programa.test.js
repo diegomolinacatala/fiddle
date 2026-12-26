@@ -36,10 +36,13 @@ describe("lo que se puede guardar en una tienda con un tipo nuevo", () => {
     expect(patch).toEqual({});
   });
 
-  it("una tienda de siempre no admite config ni diseño de los nuevos, y lo suyo va igual", () => {
+  it("una tienda de siempre no admite config de los nuevos, sí un diseño a pantalla completa, y lo suyo va igual", () => {
     for (const tipo of ["sellos", "descuento", null, "constructor"]) {
       expect(patchNegocio({ programa: { porcentaje: 7 } }, ACCIONES, con({ tipo, programa: null })).error, tipo).toBeTruthy();
-      expect(patchNegocio({ poster: { diseno: "moneda" } }, ACCIONES, con({ tipo, programa: null })).error, tipo).toBeTruthy();
+      const r = patchNegocio({ poster: { diseno: "moneda" } }, ACCIONES, con({ tipo, programa: null }));
+      // La cartilla, desde el 23-12-2026 (lib/poster/clasicas.js). En producción lo corta la ruta.
+      if (tipo === "sellos") expect(r.patch.poster).toEqual({ diseno: "moneda", paleta: null });
+      else expect(r.error, tipo).toBeTruthy();
     }
     expect(patchNegocio({ meta: 6, premio: " café ", regalo: 2 }, ACCIONES, { tipo: "sellos" }).patch).toEqual({ meta: 6, premio: "café", regalo: 2 });
   });

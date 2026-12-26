@@ -41,7 +41,7 @@ const EditorPrograma = dynamic(() => import("./EditorPrograma"));
 // la cuenta (la contraseña de la caja) vive en Ajustes; lo que se les DICE a los
 // clientes, en Avisos; la lista de clientes, en Clientes. Cada cosa en un solo
 // sitio. Llega con el negocio ya cargado en el servidor (page.js).
-export default function PanelManager({ negocio, inicial, reloj = false, recorridoVisto, tarjetaDueno = null, tapUrl, hoy }) {
+export default function PanelManager({ negocio, inicial, reloj = false, recorridoVisto, tarjetaDueno = null, tapUrl, hoy, pantallaCompleta = false }) {
   const [n, setN] = useState(inicial);
   // Una sola ubicación (la tienda). Se guarda entera para no perder su `texto`.
   const guardada = n.ubicaciones?.[0] || null;
@@ -290,6 +290,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             estado={estadoReloj}
             onCerrar={() => setEditando(false)}
             onGuardado={confirmarDiseno}
+            pantallaCompleta={pantallaCompleta}
             onConfirmarDiseno={porConfirmar ? () => confirmarDiseno() : undefined}
           />
         )}

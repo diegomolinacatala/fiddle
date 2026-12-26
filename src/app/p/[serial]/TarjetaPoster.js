@@ -8,26 +8,25 @@ import { esColorClaro } from "@/lib/apple/dibujo";
 import { conAbierto, promoDe } from "@/lib/planes";
 import { versionDe } from "@/lib/rutasImagen";
 import { camposDelPoster, comoFunciona, llevaPin } from "@/lib/apple/pase";
-import { contexto, detalleDePrograma } from "@/lib/tipos/motor";
+import { detalleDeTarjeta, versionDeTarjeta } from "@/lib/poster/clasicas";
 import Acciones from "./Acciones";
 import Novedad from "./Novedad";
 
 // ============================================================================
-// LA TARJETA WEB DE LOS TIPOS A PANTALLA COMPLETA (lib/tipos)
+// LA TARJETA WEB A PANTALLA COMPLETA
 // ----------------------------------------------------------------------------
 // La misma regla que la de puntos: nada inventado. El dibujo es el del pase (/api/poster),
-// los campos los de camposDelPoster() y las listas las de detalleDePrograma(): no sabe si es
-// cashback, un bono o una tarjeta regalo. La página se pinta del color de la tarjeta.
+// los campos los de camposDelPoster() y las listas las de detalleDeTarjeta(): no sabe si es
+// cashback, un bono o una cartilla de puntos. La página se pinta del color de la tarjeta.
 // ============================================================================
 
 export default function TarjetaPoster({ serial, vivo, pedido = "", qrTexto, plataforma, appleUrl, googleUrl, clavePush, demo }) {
   const { datos: { cliente, negocio, paleta: p }, novedad, cerrarNovedad } = vivo;
-  const ctx = contexto(negocio);
-  const detalle = detalleDePrograma(cliente, negocio, ctx) || [];
+  const detalle = detalleDeTarjeta(cliente, negocio), como = comoFunciona(negocio);
   // El mensaje (el suyo o, si no, la promo de todos) va en el pie de la tarjeta. Aquí, entero, si allí se corta.
   const mensaje = cliente.promos_no ? null : cliente.mensaje || promoDe(negocio);
   // `v` cambia con cada movimiento y `h` con el diseño de la tienda: el navegador pide otra.
-  const src = `/api/poster/${serial}?v=${cliente.programa_v ?? 0}&h=${versionDe(negocio)}${pedido ? `&${pedido}` : ""}`;
+  const src = `/api/poster/${serial}?v=${versionDeTarjeta(cliente, negocio)}&h=${versionDe(negocio)}${pedido ? `&${pedido}` : ""}`;
   const colores = { "--t": p.tinta, "--s": p.suave, "--a": p.acento, "--velo": tinte(p.tinta, 8), "--raya": tinte(p.tinta, 14) };
 
   return (
@@ -66,10 +65,12 @@ export default function TarjetaPoster({ serial, vivo, pedido = "", qrTexto, plat
           </section>
         ))}
 
-        <section className="tp-bloque">
-          <h2>Cómo funciona</h2>
-          <p style={{ margin: "8px 0 0", fontSize: 14.5, lineHeight: 1.5, overflowWrap: "anywhere" }}>{comoFunciona(negocio)}</p>
-        </section>
+        {como && (
+          <section className="tp-bloque">
+            <h2>Cómo funciona</h2>
+            <p style={{ margin: "8px 0 0", fontSize: 14.5, lineHeight: 1.5, overflowWrap: "anywhere" }}>{como}</p>
+          </section>
+        )}
 
         {demo && (
           <p style={{ textAlign: "center", fontSize: 13, marginTop: 18 }}>

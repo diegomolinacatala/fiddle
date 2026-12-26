@@ -1,5 +1,5 @@
 import { aCentimos, euros, miles, numero } from "@/lib/tipos/contrato";
-import { normalizarPrograma } from "@/lib/tipos/motor";
+import { conPrograma, normalizarPrograma } from "@/lib/tipos/motor";
 import { logoAnchoDe, logoImagenDe } from "@/lib/logo";
 
 // ============================================================================
@@ -98,9 +98,16 @@ const temaDePrograma = (t) => ({
   marca: t.marca, texto: t.texto || "", logoImagen: logoImagenDe(t), logoAncho: logoAnchoDe(t),
 });
 
+// Una cartilla de puntos lleva sus reglas en la tienda. A medio escribir (un premio en blanco) no valdría
+// para guardar, pero la tarjeta se sigue viendo.
+const reglasDeCartilla = (d) => ({
+  meta: d.meta, premio: d.premio?.trim() || "tu premio",
+  cartillas: d.cartillas?.map(({ nombre, marca, meta, premio, modo, forma }) => ({ nombre: nombre?.trim() || "Puntos", marca, meta, premio: premio?.trim() || "tu premio", modo, forma })) ?? null,
+});
+
 /** Lo que cambia el dibujo: el cuerpo de /api/poster/previa. */
 export const cuerpoDePrevia = (slug, d, { ejemplo = 0, catalogo = false } = {}) => ({
-  negocio: slug, tipo: d.tipo, nombre: d.nombre, programa: d.programa, poster: d.poster ?? null, tema: temaDePrograma(d.tema),
+  negocio: slug, tipo: d.tipo, nombre: d.nombre, ...(conPrograma(d) ? { programa: d.programa } : reglasDeCartilla(d)), poster: d.poster ?? null, tema: temaDePrograma(d.tema),
   ejemplo, ...(catalogo ? { catalogo: true } : {}),
 });
 

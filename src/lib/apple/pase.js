@@ -7,6 +7,8 @@
 //
 // Estilos:  negocio "sellos"     -> storeCard (tarjeta de fidelización)
 //           negocio "descuento"  -> coupon    (queda "anulado" al usarse)
+//           (la cartilla lleva además posterGeneric si la tienda eligió un diseño a
+//           pantalla completa: lib/poster/clasicas.js)
 //           los demás tipos      -> posterGeneric (a pantalla completa, iOS 27) Y
 //           (lib/tipos)             storeCard en el mismo pase: el iPhone que no
 //                                   conoce el póster usa la de siempre
@@ -15,12 +17,13 @@
 // pantalla de bloqueo cuando cambian (p.ej. "Tienes 5 de 8 sellos").
 // ============================================================================
 
-import { cartillasDe, totalGuardados, gratisTexto } from "../cartillas";
+import { cartillasDe, cuentaCorta, totalGuardados, gratisTexto } from "../cartillas";
 import { enlacesDeContacto } from "../contacto";
 import { colorDelPase } from "./dibujo";
 import { promoDe, tiene } from "../planes";
 import { logoAnchoDe } from "../logo";
 import { regaloVisible, recienEmpezada, textoRegalo } from "../regalo";
+import { conPosterClasico } from "../poster/clasicas";
 import { tipoDe, camposDePrograma, fraseDePrograma, contexto } from "../tipos/motor";
 
 const MAX_UBICACIONES = 10; // límite de Apple
@@ -170,8 +173,8 @@ export function ubicacionesApple(negocio) {
 const MISMO_MOMENTO = 60_000;
 const acabaDeVenir = (c) => Math.abs(Date.parse(c.actualizado) - Date.parse(c.ultima_visita)) < MISMO_MOMENTO;
 
-/** «Cómo funciona» de un tipo nuevo: lo que la tienda escribió para ESE tipo o, si no, la frase que sale de su config. */
-export const comoFunciona = (negocio) => (negocio.tema?.atrasDe === negocio.tipo && negocio.tema.atras) || fraseDePrograma(negocio);
+/** «Cómo funciona»: el de una cartilla es suyo; el de un tipo nuevo, lo que la tienda escribió para ESE tipo o, si no, la frase que sale de su config. */
+export const comoFunciona = (negocio) => (!tipoDe(negocio) ? negocio.tema?.atras || "" : negocio.tema?.atrasDe === negocio.tipo && negocio.tema.atras) || fraseDePrograma(negocio);
 
 /** ¿Dice ese campo algo distinto que la última vez que vino, sin que la caja haya tocado nada? */
 function cambioSolo(cliente, negocio, campo) {
@@ -246,8 +249,33 @@ function camposDeRespaldo(cliente, negocio, opciones) {
  * @returns {{headerFields:object[], primaryFields:object[], footerFields:object[], backFields:object[]}}
  */
 export function camposDelPoster(cliente, negocio, opciones = {}) {
+  if (!tipoDe(negocio)) return camposClasicosDelPoster(cliente, negocio, opciones);
   const { cabecera, principales, aviso, reverso } = partesDeTipo(cliente, negocio, opciones);
   return { headerFields: cabecera, primaryFields: principales.slice(0, 2), footerFields: [aviso], backFields: reverso };
+}
+
+/**
+ * Lo mismo para una cartilla de puntos que va a pantalla completa (lib/poster/clasicas.js).
+ * Son los campos de SIEMPRE, con su clave, su texto y su `changeMessage`: suena lo que sonaba. Solo
+ * cambian de sitio: un mensaje largo (PARA TI, PROMO) no cabe arriba y va al pie, y entonces la cuenta
+ * vuelve a su hueco, callada. En la cabecera, los puntos: lo dibujado no lo lee VoiceOver.
+ */
+function camposClasicosDelPoster(cliente, negocio, opciones) {
+  const de = camposDelPase(cliente, negocio, opciones), { headerFields, backFields } = de;
+  const todos = [...de.primaryFields, ...de.secondaryFields, ...de.auxiliaryFields];
+  if (cliente.borrado_en || cliente.fusionado_en) return { headerFields, primaryFields: todos, footerFields: [], backFields };
+  const mensaje = todos.find((f) => f.label === "PARA TI" || f.label === "PROMO"), resto = todos.filter((f) => f !== mensaje);
+  const cuentas = mensaje && !resto.length
+    ? camposDelPase(cliente, negocio, { ...opciones, soloCuentas: true }).secondaryFields.map((f, i) => ({ key: `cuenta${i + 1}`, label: f.label, value: f.value }))
+    : resto;
+  const premio = cartillasDe(cliente, negocio).some((c) => c.completa || c.guardados > 0);
+  // La tercera cartilla va al pie, que en el póster sale sin su etiqueta: el nombre, dentro. Suena igual.
+  const tercera = cuentas[2] && { ...cuentas[2], value: `${negocio.cartillas?.[2]?.nombre}: ${cuentas[2].value}`, ...(cuentas[2].changeMessage ? { changeMessage: "%@" } : {}) };
+  const pie = mensaje || tercera || { key: "pie", label: "CÓMO SE USA", value: premio ? "Pídelo en la caja" : "Enseña el código en la caja" };
+  return {
+    headerFields: negocio.cartillas ? headerFields : [{ key: "puntos", label: "PUNTOS", value: cuentaCorta(cliente, negocio).replace("/", " de ") }],
+    primaryFields: cuentas.slice(0, 2), footerFields: [pie], backFields,
+  };
 }
 
 const enFrase = (s) => { const t = String(s || "").toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -414,7 +442,7 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
   }
   const t = negocio.tema;
   const esCupon = negocio.tipo === "descuento";
-  const tipo = tipoDe(negocio);
+  const tipo = tipoDe(negocio), aPantallaCompleta = Boolean(tipo) || conPosterClasico(negocio);
   const anulada = Boolean(cliente.fusionado_en || cliente.borrado_en);
   const hex = (c, porDefecto) => hexARgb(/^#[0-9a-f]{6}$/i.test(String(c || "")) ? c : porDefecto);
   // Al final del reverso: su página para dejar las promos, descargar sus datos o
@@ -463,7 +491,7 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
     ],
     [esCupon ? "coupon" : "storeCard"]: conPieLegal(camposDelPase(cliente, negocio, { pin })),
   };
-  if (tipo) {
+  if (aPantallaCompleta) {
     pase.posterGeneric = conPieLegal(camposDelPoster(cliente, negocio, { pin }));
     const acciones = anulada ? [] : accionesDestacadas(negocio);
     if (acciones.length) pase.featuredActions = acciones;

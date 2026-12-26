@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { getCliente, getNegocio } from "@/lib/store";
 import { clienteVigente } from "@/lib/unaTarjeta";
-import { conPrograma } from "@/lib/tipos/motor";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { posterDe, arteDe } from "@/lib/poster/render";
 import { VISIBLE, CABECERA } from "@/lib/poster/medidas";
 import { rutaImagenGrande } from "@/lib/google/pase";
@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // GET /api/poster/<serial>/google?v=<programa_v>&d=<huella> -> la imagen grande de la tarjeta
-// de Google Wallet (`heroImage`, 1032×812 PNG) en las tiendas con uno de los tipos de lib/tipos.
+// de Google Wallet (`heroImage`, 1032×812 PNG) en las tiendas con la tarjeta a pantalla completa.
 // Pública como /api/imagen: la descarga Google desde sus servidores, sin sesión. El serial es la
 // llave de la tarjeta y el dibujo no lleva el nombre de nadie.
 //
@@ -84,7 +84,7 @@ export async function GET(request, { params }) {
     if (pedida.borrado_en) return jsonError("Esta tarjeta se ha borrado", 410);
     const cliente = pedida.fusionado_en ? await clienteVigente(getCliente, serial) : pedida;
     const negocio = cliente ? await getNegocio(cliente.negocio) : null;
-    if (!negocio || !conPrograma(negocio)) return jsonError("Tarjeta no encontrada", 404);
+    if (!negocio || !aPantallaCompleta(negocio)) return jsonError("Tarjeta no encontrada", 404);
 
     const url = new URL(request.url);
     const imagen = await imagenDe(posterDe(cliente, negocio));

@@ -21,6 +21,7 @@ import { paletaDeTarjeta } from "@/app/api/poster/paleta";
 import { muestraDe } from "@/app/api/poster/muestra";
 import { camposDelPoster } from "@/lib/apple/pase";
 import { conPrograma, fraseDePrograma, tipoDe } from "@/lib/tipos/motor";
+import { aPantallaCompleta, versionDeTarjeta } from "@/lib/poster/clasicas";
 import { versionDe } from "@/lib/rutasImagen";
 import { urlCaja } from "@/lib/url";
 import { colorDelPase } from "@/lib/apple/dibujo";
@@ -111,7 +112,7 @@ function Bienvenida({ n, slug, nuevo, llena, paleta }) {
   }
   return (
     <>
-      {conPrograma(n) ? <Muestra n={n} paleta={paleta} /> : (
+      {aPantallaCompleta(n) ? <Muestra n={n} paleta={paleta} /> : (
         <header className="entra">
           <MarcaTienda tema={n.tema} tam={76} icono style={marca} />
           <h1 className="titulo" style={{ marginTop: 26 }}>{n.nombre}</h1>
@@ -132,8 +133,8 @@ function Bienvenida({ n, slug, nuevo, llena, paleta }) {
   );
 }
 
-// En los tipos a pantalla completa (lib/tipos): cómo es la tarjeta, con cifras de ejemplo, y
-// qué da, con la frase del tipo. Pequeña, para que el botón siga a la vista sin bajar.
+// En las tarjetas a pantalla completa: cómo es la tarjeta, con cifras de ejemplo, y
+// qué da, con la frase de su tipo. Pequeña, para que el botón siga a la vista sin bajar.
 function Muestra({ n, paleta }) {
   return (
     <header className="entra">
@@ -143,7 +144,7 @@ function Muestra({ n, paleta }) {
           paleta={paleta} nombre={n.nombre} ancho={200} />
         <figcaption>Ejemplo</figcaption>
       </figure>
-      <p className="promesa"><span>{fraseDePrograma(n)}</span></p>
+      <p className="promesa">{(conPrograma(n) ? [fraseDePrograma(n)] : promesa(n)).map((linea, i) => <span key={i}>{linea}</span>)}</p>
     </header>
   );
 }
@@ -161,8 +162,8 @@ function TuTarjeta({ n, cliente, paleta, plataforma }) {
     <>
       <h1 className="titulo entra">{cliente.nombre ? `Hola, ${cliente.nombre}` : n.nombre}</h1>
       <div className="pase sube">
-        {conPrograma(n)
-          ? <CaraPoster src={`/api/poster/${serial}?v=${deCliente.programa_v}&h=${versionDe(n)}`} campos={camposDelPoster(deCliente, deTienda)}
+        {aPantallaCompleta(n)
+          ? <CaraPoster src={`/api/poster/${serial}?v=${versionDeTarjeta(deCliente, deTienda)}&h=${versionDe(n)}`} campos={camposDelPoster(deCliente, deTienda)}
               paleta={paleta} qr={urlCaja(serial)} codigo={cliente.codigo} nombre={n.nombre} ancho={320} />
           : <CaraDelPase cliente={deCliente} negocio={deTienda} ancho={320} />}
       </div>

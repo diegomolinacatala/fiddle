@@ -11,7 +11,7 @@ import { logoAnchoDe } from "@/lib/logo";
 import { conFotoBanda } from "@/lib/propiosServidor";
 import { hojas, normalizarOpciones, nombreDeFichero, FORMATOS, DISENOS, TAMANOS, HOJAS, TEXTOS } from "@/lib/imprimibles/hojas";
 import { pdfDe, pngDe } from "@/lib/imprimibles/pdf";
-import { conPrograma } from "@/lib/tipos/motor";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { muestraDe } from "@/app/api/poster/muestra";
 
 export const runtime = "nodejs";
@@ -47,7 +47,7 @@ async function autorizado(request, slug) {
 const ESCALA_ARTE = { a6: 3, a5: 4, a4: 5.5 };
 
 /**
- * La tarjeta de ejemplo de una tienda con un tipo nuevo (lib/tipos), con el mismo dibujo que
+ * La tarjeta de ejemplo de una tienda que la lleva a pantalla completa, con el mismo dibujo que
  * su pase. En JPEG: un PNG de este tamaño pesa megas, y va dentro del SVG (dos veces, en la
  * hoja de dos A6). Las letras de los dibujos (600 KB) se cargan solo si hacen falta.
  */
@@ -93,7 +93,7 @@ export async function GET(request) {
       logoImagen: logo ? { href: `data:image/png;base64,${logo.toString("base64")}` } : null,
       logoAncho: logoAncho ? { href: `data:image/png;base64,${logoAncho.toString("base64")}`, ancho: logoAnchoDe(negocio.tema).ancho } : null,
       // «QR grande» no lleva la tarjeta: ahí no se dibuja.
-      ...(conPrograma(negocio) && opciones.diseno !== "grande" ? { arte: await arteDe(negocio, opciones) } : {}),
+      ...(aPantallaCompleta(negocio) && opciones.diseno !== "grande" ? { arte: await arteDe(negocio, opciones) } : {}),
     };
     const paginas = hojas(opciones, { negocio, url: urlTap(slug), recursos });
     const nombre = nombreDeFichero(slug, opciones);

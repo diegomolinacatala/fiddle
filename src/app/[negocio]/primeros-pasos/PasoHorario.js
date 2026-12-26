@@ -6,7 +6,7 @@ import Escena from "@/app/home/tarjeta/Escena";
 import { Grupo, Opcion } from "@/app/home/tarjeta/controles";
 import Icono from "@/app/Icono";
 import { DIAS, DIAS_CORTOS, normalizarDia, normalizarHorario, relojLocal, resumenHorario, estadoParaPase } from "@/lib/horario";
-import { conPrograma } from "@/lib/tipos/motor";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";
 import {
@@ -84,7 +84,7 @@ export default function PasoHorario() {
   return (
     <>
       <Escenario etiqueta="Tu tarjeta y tu semana" className="pp-escena-horario">
-        {conPrograma(n) ? <EscenaPoster n={n} qr={qr} /> : <Escena eleccion={{ estado }} armar={armar} qr={qr.src} aria-hidden="true" />}
+        {aPantallaCompleta(n) ? <EscenaPoster n={n} qr={qr} /> : <Escena eleccion={{ estado }} armar={armar} qr={qr.src} aria-hidden="true" />}
         <Tira horario={horario} hoy={hoy} />
       </Escenario>
       {editando ? (

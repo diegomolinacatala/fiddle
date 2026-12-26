@@ -6,6 +6,7 @@ import { logoAnchoDe } from "../logo";
 import { enlacesDeContacto } from "../contacto";
 import { conAbierto, promoDe, tiene } from "../planes";
 import { tipoDe, camposDePrograma, vistaDePrograma } from "../tipos/motor";
+import { aPantallaCompleta, conPosterClasico, versionDeTarjeta, vistaDeTarjeta } from "../poster/clasicas";
 
 // ============================================================================
 // GOOGLE WALLET — contenido del pase (LoyaltyClass + LoyaltyObject)
@@ -78,19 +79,19 @@ function huella(s) {
 }
 
 /**
- * La imagen grande de Google de una tarjeta de un tipo nuevo. `v` es la revisión de su
+ * La imagen grande de Google de una tarjeta a pantalla completa. `v` es la revisión de su
  * estado; `d`, la huella de lo que se dibuja: sin ella, cambiar de diseño o caducar el
  * saldo no cambiaría la dirección y Google enseñaría la imagen vieja.
  */
 export function rutaImagenGrande(cliente, negocio) {
-  const d = huella(`${versionDe(negocio)}${JSON.stringify(vistaDePrograma(cliente, negocio))}`);
-  return `/api/poster/${cliente.serial}/google?v=${cliente.programa_v || 0}&d=${d}`;
+  const d = huella(`${versionDe(negocio)}${JSON.stringify(vistaDeTarjeta(cliente, negocio))}`);
+  return `/api/poster/${cliente.serial}/google?v=${versionDeTarjeta(cliente, negocio)}&d=${d}`;
 }
 
 /**
  * @param {object} negocio  getNegocio()
  * @param {{issuerId:string, appUrl:string, color?:string|null}} opciones
- *   `color`: el fondo del diseño de un tipo nuevo. Lo da api.js: la paleta vive en
+ *   `color`: el fondo del diseño, en una tarjeta a pantalla completa. Lo da api.js: la paleta vive en
  *   lib/poster, que es solo de servidor, y este módulo también corre en el navegador
  */
 export function construirClase(negocio, { issuerId, appUrl, color = null }) {
@@ -103,7 +104,7 @@ export function construirClase(negocio, { issuerId, appUrl, color = null }) {
     programLogo: imagen(`${appUrl}${rutaLogo(negocio)}`, negocio.nombre),
     // Con logo ancho, Google lo pone arriba en vez del círculo (lib/logo.js).
     ...(logoAnchoDe(negocio.tema) ? { wideProgramLogo: imagen(`${appUrl}${rutaLogoAnchoGoogle(negocio)}`, negocio.nombre) } : {}),
-    hexBackgroundColor: tipo ? colorHex(color, fondoGoogle(negocio.tema)) : fondoGoogle(negocio.tema),
+    hexBackgroundColor: aPantallaCompleta(negocio) ? colorHex(color, fondoGoogle(negocio.tema)) : fondoGoogle(negocio.tema),
     reviewStatus: "UNDER_REVIEW",
     countryCode: "ES",
     // Un cliente, todos sus teléfonos. Pasarse la tarjeta a otro no tiene sentido, salvo
@@ -270,7 +271,7 @@ function cuerpoDeSiempre(cliente, negocio, e, appUrl) {
         ? { secondaryLoyaltyPoints: { label: "Premios guardados", balance: { int: totalGuardados(cliente) } } }
         : {}),
     heroImage: imagen(
-      `${appUrl}${rutaBanda(negocio, cliente)}`,
+      `${appUrl}${conPosterClasico(negocio) && !cliente.borrado_en && !cliente.fusionado_en ? rutaImagenGrande(cliente, negocio) : rutaBanda(negocio, cliente)}`,
       e.esCupon ? (e.usado ? "Cupón usado" : "Cupón válido") : describirBanda(cliente, negocio),
     ),
     textModulesData: [...principales, ...delReverso].map((f) => ({ id: f.key, header: capitalizar(f.label), body: String(f.value) })),

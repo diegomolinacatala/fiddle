@@ -5,6 +5,9 @@
 //   … --paleta noche --ejemplo 1 --marca taza --accent "#c2552d" --salida ruta.png --ancho 320
 //   … --banda                                                        la banda (iOS 26) y la de Google
 //   … --muestra                                                      con vistas de muestra (scripts/muestras-poster.mjs)
+//   node scripts/ver-poster.mjs --tipo sellos                         la cartilla de siempre: sellos, sellos2 y sellos3 (dos o
+//                                                                    tres cartillas en un pase)
+//   … --meta 12 --premio "corte gratis"                              solo en la de siempre
 //   … --arte                                                         solo el dibujo, sin lo de Wallet
 import { createServer } from "vite";
 import path from "node:path";
@@ -14,6 +17,13 @@ import { MUESTRAS } from "./muestras-poster.mjs";
 
 const args = process.argv.slice(2);
 const op = (n, def = null) => { const i = args.indexOf(`--${n}`); return i < 0 ? def : args[i + 1]?.startsWith("--") || args[i + 1] === undefined ? true : args[i + 1]; };
+
+const cartillas = [{ nombre: "Cookies", marca: "galleta", meta: 8, premio: "cookie gratis" }, { nombre: "Cafés", marca: "taza", meta: 8, premio: "café gratis" }, { nombre: "Bollería", marca: "croissant", meta: 10, premio: "croissant gratis" }];
+const DE_SIEMPRE = {
+  sellos: { tipo: "sellos", meta: 8, premio: "café gratis" },
+  sellos2: { tipo: "sellos", meta: 8, premio: "cookie gratis", cartillas: cartillas.slice(0, 2) },
+  sellos3: { tipo: "sellos", meta: 8, premio: "cookie gratis", cartillas },
+};
 
 const raiz = path.resolve(import.meta.dirname, "..");
 // Vite solo para resolver los imports como Next (sin extensión, con @/): no levanta nada.
@@ -30,10 +40,19 @@ try {
   const { vale } = await cargar("poster/dibujar.js");
   const { TIPOS, normalizarPrograma, camposDePrograma, contexto, vistaDePrograma } = await cargar("tipos/motor.js");
   const { temaPorDefecto } = await cargar("negocios.js");
+  const { vistaClasica, ejemplosClasicos } = await cargar("poster/clasicas.js");
+  const { camposDelPoster } = await cargar("apple/pase.js");
 
   const accent = op("accent", "#1f5c46"), marca = op("marca", "taza"), nombre = op("nombre", "Café Lumbre");
   const deTipo = (tipo) => {
     const tema = { ...temaPorDefecto({ estilo: "coffee" }), accent, marca };
+    if (DE_SIEMPRE[tipo]) {
+      const negocio = { slug: "muestra", nombre, tema, poster: { diseno: "x" }, ...DE_SIEMPRE[tipo], ...(op("meta") ? { meta: Number(op("meta")) } : {}), ...(op("premio") ? { premio: op("premio") } : {}) };
+      return ejemplosClasicos(negocio).map((e) => {
+        const cliente = { serial: "00000000-0000-4000-8000-000000000001", codigo: "K7M", ...e.cliente }, c = camposDelPoster(cliente, negocio);
+        return { negocio, ejemplo: e.nombre, vista: vistaClasica(cliente, negocio), campos: { cabecera: c.headerFields[0], principales: c.primaryFields, pie: c.footerFields[0] } };
+      });
+    }
     if (op("muestra") || !TIPOS[tipo]) return MUESTRAS[tipo].map(([ejemplo, vista, campos]) => ({ negocio: { slug: "muestra", nombre, tipo, tema }, ejemplo, vista, campos }));
     const negocio = { slug: "muestra", nombre, tipo, tema, programa: normalizarPrograma(tipo, null) };
     const ctx = contexto(negocio);

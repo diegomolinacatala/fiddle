@@ -27,10 +27,16 @@ import vitrina from "./vitrina";
 import album from "./album";
 import tinta from "./tinta";
 import ondas from "./ondas";
+import lacre from "./lacre";
+import vidrio from "./vidrio";
+import vaquero from "./vaquero";
+import horno from "./horno";
+import pop from "./pop";
 
 // Los diseños a pantalla completa. Un diseño nuevo = su fichero (ver moneda.js, que es el de
 // referencia) y su línea aquí. SOLO servidor: arrastran las letras dibujadas. En el orden en
-// que se ofrecen, tres por tipo; los dos últimos valen para casi todos.
+// que se ofrecen, tres por tipo; Tinta y Ondas valen para casi todos. Los cinco últimos son
+// los de la cartilla de puntos de siempre (../clasicas.js).
 export const DISENOS = Object.fromEntries([
   cumbre, orbita, cartel,
   moneda, marea, recibo,
@@ -42,4 +48,5 @@ export const DISENOS = Object.fromEntries([
   fuego, cadena, bloques,
   pasaporte, vitrina, album,
   tinta, ondas,
+  lacre, vidrio, vaquero, horno, pop,
 ].map((d) => [d.id, d]));

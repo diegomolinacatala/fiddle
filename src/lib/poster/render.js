@@ -3,6 +3,7 @@ import { ANCHO, ALTO } from "./medidas";
 import { piezas, svgFondo, svgFrente, svgBanda, disenoDe } from "./dibujar";
 import { tipoDe, vistaDePrograma, contexto } from "../tipos/motor";
 import { versionDe } from "../rutasImagen";
+import { clasicaDe, conPosterClasico, vistaClasica } from "./clasicas";
 
 // ============================================================================
 // DE SVG A PNG (servidor)
@@ -29,11 +30,11 @@ function recordar(mapa, tope, clave, crear) {
 // `density`: librsvg dibuja a 72 ppp; a 3×, 216. Así los trazos salen nítidos.
 const rasterizar = (svg, w, h, escala = ESCALA) => sharp(Buffer.from(svg), { density: 72 * escala, limitInputPixels: false }).resize(Math.round(w * escala), Math.round(h * escala), { fit: "fill" });
 
-/** Lo que hace falta para dibujar la tarjeta de un cliente en su tienda. */
+/** Lo que hace falta para dibujar la tarjeta de un cliente en su tienda. null en una de siempre que no va a pantalla completa. */
 export function posterDe(cliente, negocio, { ctx = contexto(negocio), diseno = null, paleta = null } = {}) {
-  const tipo = tipoDe(negocio);
+  const tipo = tipoDe(negocio) || (diseno || conPosterClasico(negocio) ? clasicaDe(negocio) : null);
   if (!tipo) return null;
-  const vista = vistaDePrograma(cliente, negocio, ctx);
+  const vista = tipoDe(negocio) ? vistaDePrograma(cliente, negocio, ctx) : vistaClasica(cliente, negocio);
   return posterConVista(negocio, vista, disenoDe(diseno ?? negocio.poster?.diseno, vista, tipo.diseno), paleta);
 }
 

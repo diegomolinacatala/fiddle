@@ -42,6 +42,39 @@ node scripts/ver-poster.mjs --diseno gema
 node scripts/ver-poster.mjs --tipo saldo --banda
 ```
 
+## La cartilla de siempre, a pantalla completa
+
+Desde el 23-12-2026 (lo pidió Víctor) también puede ir a pantalla completa. No es un tipo de `lib/tipos`: su caja,
+su CRM y sus avisos siguen con el código de siempre, y `lib/poster/clasicas.js` solo cuenta cómo va con la
+misma `vista` que dan los demás. El cupón se queda como estaba.
+
+Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen para una, dos o tres cartillas:
+
+| Diseño | Qué es | Qué hace con el icono |
+| --- | --- | --- |
+| Lacre | Lacre sobre papel | Estampado en cada lacre |
+| Vidrio | Algo de cristal que se llena | Su silueta en cristal; los finos y los subidos, blancos en un frasco |
+| Vaquero | Parches cosidos en un bolsillo | Bordado en cada parche |
+| Horno | Algo redondo que se corta en porciones | Pizza, galleta, donut, roscón y hogaza tienen su dibujo; los demás, en cacao sobre una tarta |
+| Pop | Troquelado, de colores | Un botón por punto |
+
+- **Se elige en Editar tarjeta → Puntos** («En la banda» o «A pantalla completa») y sus colores en Color: las paletas
+  del diseño o los de la tienda. Los premios, los iconos y el logo son los mismos y se cambian donde siempre.
+- **Solo si la tienda lo elige** (`negocio.poster.diseno`). Sin él, el pase de siempre, sin póster ni nada
+  distinto: hay un test. Va detrás de la misma llave que los tipos nuevos (`TIPOS_NUEVOS`): en producción, ni sale.
+- Con una sola cartilla valen además los diseños de los tipos nuevos. Con dos o tres, no: solo saben contar una
+  cosa y callarían las otras (la vista va sin `titular` ni `piezas`).
+- **Suena lo mismo que en la tarjeta de siempre**: los mismos campos, con su clave y su `changeMessage`,
+  colocados en los huecos del póster.
+- En iOS 26 y anteriores, la banda sale del diseño.
+- La tarjeta web, la página de la tienda, la de Google (su imagen grande), los imprimibles y los primeros pasos
+  llevan el mismo dibujo: preguntan `aPantallaCompleta(negocio)`.
+- **Falta** probarlos en un iPhone con iOS 27 de verdad.
+
+```powershell
+node scripts/ver-poster.mjs --tipo sellos3 --diseno horno
+```
+
 ## Dónde vive el dinero
 
 - `clientes.programa` es `{ "<tipo>": estado }` y `programa_v` su revisión: cambiar el tipo de una tienda no

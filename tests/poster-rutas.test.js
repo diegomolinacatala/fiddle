@@ -170,9 +170,38 @@ describe("la vista previa del dueño", () => {
     expect((await pedirla({ negocio: "nube", estado: { saldo: 1, x: "a".repeat(9000) } })).status).toBe(400);
   });
 
-  it("una tienda de puntos no tiene vista previa de esto", async () => {
-    expect((await pedirla({ negocio: "nube" })).status).toBe(400);
+  it("una cartilla de puntos, con sus reglas sin guardar; un cupón o un tipo inventado, no", async () => {
+    const d = await (await pedirla({ negocio: "nube", poster: { diseno: "horno", paleta: "mantel" }, meta: 12, premio: "tarta gratis", catalogo: true, cuentas: { sellos: 5 } })).json();
+    expect(d).toMatchObject({ diseno: "horno", paletaId: "mantel", campos: { cabecera: { value: "5 de 12" }, principales: [{ value: "Faltan 7 · tarta gratis" }] } });
+    expect(d.imagen).toMatch(/^data:image\/webp;base64,/);
+    expect(d.ejemplos).toContain("Premio listo");
+    expect(d.disenos.filter((x) => x.propio).map((x) => x.id)).toEqual(["lacre", "vidrio", "vaquero", "horno", "pop"]);
+    // Con tres en un pase, solo los que saben contarlas.
+    const cartillas = ["Cookies", "Cafés", "Tartas"].map((nombre) => ({ nombre, marca: "taza", meta: 8, premio: "algo gratis" }));
+    expect((await (await pedirla({ negocio: "nube", cartillas, catalogo: true })).json()).disenos.map((x) => x.id)).toEqual(["lacre", "vidrio", "vaquero", "horno", "pop"]);
+    expect((await pedirla({ negocio: "nube", cuentas: { sellos: "<svg>", guardados: -4, sellos2: 1e9 } })).status).toBe(200);
+    expect(await store.getNegocio("nube")).toMatchObject({ meta: 8, poster: null });
     expect((await pedirla({ negocio: "nube", tipo: "constructor" })).status).toBe(400);
+    expect((await pedirla({ negocio: "forno" }, ["forno", "manager"])).status).toBe(400);
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect((await pedirla({ negocio: "nube" })).status).toBe(400); // hasta abrirlo (TIPOS_NUEVOS)
+  });
+});
+
+describe("una cartilla a pantalla completa", () => {
+  it("su dibujo por el serial, y el de la tienda en su página, solo si la tienda lo eligió", async () => {
+    const { cliente } = await emitirPase("nube", {});
+    expect((await verTarjeta(cliente.serial)).status).toBe(404);
+    await store.saveNegocio("nube", { poster: { diseno: "vaquero", paleta: null } });
+    const antes = await verTarjeta(cliente.serial, "?v=0-0-0-0-0-0");
+    expect([antes.status, antes.headers.get("cache-control")]).toEqual([200, "private, max-age=300"]);
+    await store.saveCliente({ ...(await store.getCliente(cliente.serial)), sellos: 3 });
+    const despues = await verTarjeta(cliente.serial, "?v=0-0-0-0-0-0");
+    expect(despues.headers.get("cache-control")).toBe("private, no-store"); // ya no es la de ahora
+    expect(Buffer.from(await despues.arrayBuffer()).equals(Buffer.from(await antes.arrayBuffer()))).toBe(false);
+    const { paleta } = await (await tarjeta.GET(pedir(`/api/tarjeta/${cliente.serial}`), params(cliente.serial))).json();
+    expect(paleta.fondo).toMatch(/^#/);
+    expect((await deMuestra.GET(pedir("/api/poster/muestra?b=nube"))).status).toBe(308);
   });
 });
 

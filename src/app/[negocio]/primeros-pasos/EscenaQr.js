@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import CaraDelPase from "@/app/CaraDelPase";
 import Icono from "@/app/Icono";
-import { conPrograma } from "@/lib/tipos/motor";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { clienteDeEjemplo } from "./tienda";
 
 // Los tipos de tarjeta nuevos no son una cartilla de puntos: llevan su propia cara.
@@ -96,7 +96,7 @@ function Movil({ n, qr }) {
       <div className="pp-qr-pantalla">
         <div className="pp-qr-sale">
           <div className="pp-qr-tarjeta">
-            {conPrograma(n)
+            {aPantallaCompleta(n)
               ? <CaraDeLaTienda negocio={n} qr={qr.src} />
               : <CaraDelPase cliente={cliente} negocio={n} estado={null} qr={{ src: qr.src, codigo: cliente.codigo }} />}
           </div>

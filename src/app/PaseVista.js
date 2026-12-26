@@ -5,8 +5,11 @@ import QrImagen from "@/app/QrImagen";
 import { useConFotoBanda } from "@/app/fotoBanda";
 import CaraPoster from "@/app/CaraPoster";
 import { pedirPrevia } from "@/app/[negocio]/manager/VistaPrograma";
+import { cuerpoDePrevia } from "@/app/[negocio]/manager/programa";
+import { aPantallaCompleta, nombreDeTarjeta } from "@/lib/poster/clasicas";
+import { CONTADORES, GUARDADOS } from "@/lib/cartillas";
 import { camposDelPase, camposDelPoster } from "@/lib/apple/pase";
-import { conPrograma, tipoDe } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/motor";
 import { euros } from "@/lib/tipos/contrato";
 import { ANCHO as ANCHO_ARTE, ALTO as ALTO_ARTE, CABECERA, VISIBLE } from "@/lib/poster/medidas";
 import { svgBandaOpaca, stripDelPase, comoDataUri, colorDelPase } from "@/lib/apple/dibujo";
@@ -29,8 +32,8 @@ import { C } from "@/app/ui";
 //   dibujo -> stripDelPase() y svgLogo()  (el mismo SVG que va dentro del .pkpass)
 //   Google -> construirClase() y construirObjeto() (lo mismo que se manda a Google)
 //
-// Los tipos de lib/tipos (saldo, bonos, niveles…) no son una banda con puntos sino un dibujo a
-// pantalla completa: van por VistaPoster, abajo, con camposDelPoster() y el arte del servidor.
+// Los tipos de lib/tipos (saldo, bonos, niveles…) y la cartilla que lo elija no son una banda con
+// puntos sino un dibujo a pantalla completa: van por VistaPoster, abajo, con camposDelPoster() y el arte del servidor.
 //
 // Lo que NO decidimos nosotros es cómo lo coloca el teléfono. Eso se ha copiado
 // de capturas de pases de verdad (octubre 2026):
@@ -61,7 +64,7 @@ const FUENTE_GOOGLE = '"Google Sans", Roboto, system-ui, sans-serif';
 // `plataforma`: "apple" o "google" para enseñar solo esa (el editor pone las dos
 // una al lado de otra); sin ella, un conmutador.
 export default function PaseVista(props) {
-  return conPrograma(props.negocio) ? <VistaPoster {...props} /> : <VistaDePuntos {...props} />;
+  return aPantallaCompleta(props.negocio) ? <VistaPoster {...props} /> : <VistaDePuntos {...props} />;
 }
 
 function VistaDePuntos({ negocio: negocioGuardado, cliente, qrTexto, pie = null, notas = {}, onCampo = null, campoActivo = null, estado = null, cara: caraFuera, onCara, plataforma = null }) {
@@ -123,7 +126,7 @@ const VerInformacion = ({ onClick }) => (
   </div>
 );
 
-// ---------------------------------------------------------------- los tipos de lib/tipos
+// ---------------------------------------------------------------- a pantalla completa
 /**
  * Lo mismo para una tarjeta a pantalla completa. Los campos se calculan aquí con `cliente` y
  * `negocio` (así un aviso se ve mientras se escribe); el arte lo dibuja el servidor, que es
@@ -148,7 +151,7 @@ function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, car
           ? <PantallaGoogle negocio={{ ...negocio, estadoPase: estado?.texto ?? null }} cliente={cliente} qrTexto={qrTexto} arte={arte || {}} />
           : cara === "detras"
             ? <ReversoApple negocio={negocio} cliente={cliente} medir={medir} origen={String(qrTexto || "").split("/w/")[0]} onHecho={() => setCara("delante")}
-                campos={campos} titulo={`${tipoDe(negocio).nombre} de ${negocio.nombre}`} miniatura={delante} />
+                campos={campos} titulo={`${nombreDeTarjeta(negocio)} de ${negocio.nombre}`} miniatura={delante} />
             : <div style={{ width: ANCHO, margin: "0 auto" }}>{delante}<VerInformacion onClick={() => setCara("detras")} /></div>}
       </div>
       {error && <p role="status" style={{ fontSize: 12.5, color: C.mal, margin: "10px 0 0", textAlign: "center" }}>{error}</p>}
@@ -160,15 +163,21 @@ function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, car
 /** El dibujo y sus colores para esa tarjeta: `[{ imagen, paleta }|null, error|null]`. */
 function useArte(negocio, cliente) {
   const { slug, tipo, programa, poster } = negocio;
-  const pedido = JSON.stringify({ negocio: slug, tipo, programa, poster: poster ?? null, estado: cliente.programa?.[tipo] ?? null });
+  // La cartilla se enseña también MIENTRAS se edita: va entera, sin guardar, y con una pausa al teclear.
+  const pedido = JSON.stringify(conPrograma(negocio)
+    ? { negocio: slug, tipo, programa, poster: poster ?? null, estado: cliente.programa?.[tipo] ?? null }
+    : { ...cuerpoDePrevia(slug, negocio), cuentas: Object.fromEntries([...CONTADORES, ...GUARDADOS].map((k) => [k, cliente[k] || 0])) });
+  const primera = useRef(true);
   const [arte, setArte] = useState(null);
   const [error, setError] = useState(null);
   useEffect(() => {
     const corte = new AbortController();
-    pedirPrevia(JSON.parse(pedido), corte.signal)
+    const pedir = () => pedirPrevia(JSON.parse(pedido), corte.signal)
       .then((r) => { setArte({ imagen: r.imagen, paleta: r.paleta }); setError(null); })
       .catch((e) => { if (!corte.signal.aborted) setError(e.message); });
-    return () => corte.abort();
+    const espera = setTimeout(pedir, primera.current ? 0 : 350);
+    primera.current = false;
+    return () => { clearTimeout(espera); corte.abort(); };
   }, [pedido]);
   return [arte, error];
 }

@@ -28,6 +28,7 @@ import { codigoLibre } from "./codigo";
 import { soloVisitas } from "./crm";
 import { TIPO_WEB } from "./push/suscripcion";
 import { azar, generarMuestras } from "./tiposDePrueba";
+import { generarClasicas } from "./clasicasDePrueba";
 
 // Un Pass Type ID que no es de nadie: el pase de Apple de mentira de los iPhone de dev.
 const PASS_TYPE_DEV = "pass.dev.fiddle.ejemplo";
@@ -403,14 +404,15 @@ function pruebasDeBarras(creado, ahora) {
   });
 }
 
-// Lo de siempre y, detrás, una tienda de muestra por cada tipo de tarjeta (tiposDePrueba.js, /muestras).
+// Lo de siempre y, detrás, una tienda de muestra por cada tipo de tarjeta (tiposDePrueba.js, /muestras) y
+// las de la cartilla a pantalla completa (clasicasDePrueba.js).
 function sembrar() {
-  const ahora = Date.now(), base = generar(ahora), muestras = generarMuestras(ahora);
+  const ahora = Date.now(), base = generar(ahora), muestras = generarMuestras(ahora), clasicas = generarClasicas(ahora);
   return {
-    negocios: { ...base.negocios, ...muestras.negocios },
-    clientes: { ...base.clientes, ...muestras.clientes },
-    eventos: [...base.eventos, ...muestras.eventos].sort((a, b) => a.ts.localeCompare(b.ts)),
-    registros: [...base.registros, ...muestras.registros],
+    negocios: { ...base.negocios, ...muestras.negocios, ...clasicas.negocios },
+    clientes: { ...base.clientes, ...muestras.clientes, ...clasicas.clientes },
+    eventos: [...base.eventos, ...muestras.eventos, ...clasicas.eventos].sort((a, b) => a.ts.localeCompare(b.ts)),
+    registros: [...base.registros, ...muestras.registros, ...clasicas.registros],
     movimientos: muestras.movimientos,
   };
 }

@@ -7,7 +7,7 @@ import { FilaInterruptor } from "@/app/Interruptor";
 import Icono from "@/app/Icono";
 import { rutaLogoImagen, rutaLogoAncho, logoAnchoDe } from "@/lib/logo";
 import { versionDe } from "@/lib/rutasImagen";
-import { conPrograma } from "@/lib/tipos/motor";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import {
   FORMATOS, DISENOS, TAMANOS, HOJAS, textosDe, MAX_TITULO, MAX_TEXTO,
   normalizarOpciones, piezaSola, hojas, documento, nombreDeFichero,
@@ -75,7 +75,7 @@ export default function Imprimir({ slug, inicial, tapUrl }) {
         logoImagen: logo ? { href: logo } : null,
         logoAncho: ancho ? { href: ancho, ancho: logoAnchoDe(t).ancho } : null,
         // Un tipo nuevo de tarjeta la dibuja el servidor, el mismo arte que irá en el PDF.
-        ...(conPrograma(negocio) ? { arte: { href: `/api/poster/muestra?b=${slug}&v=${versionDe(negocio)}` } } : {}),
+        ...(aPantallaCompleta(negocio) ? { arte: { href: `/api/poster/muestra?b=${slug}&v=${versionDe(negocio)}` } } : {}),
       },
     };
   }, [negocio, tapUrl, slug]);

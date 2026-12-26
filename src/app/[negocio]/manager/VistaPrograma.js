@@ -8,7 +8,7 @@ import { C } from "@/app/ui";
 import { cuerpoDePrevia, limpio } from "./programa";
 
 // ============================================================================
-// CÓMO QUEDA LA TARJETA (los tipos nuevos)
+// CÓMO QUEDA LA TARJETA (a pantalla completa)
 // ----------------------------------------------------------------------------
 // El dibujo lo hace el servidor con las funciones del pase (/api/poster/previa) y se pinta con
 // CaraPoster, la misma cara que la tarjeta web. Nada de una maqueta aparte: mentiría.

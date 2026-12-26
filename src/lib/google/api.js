@@ -4,7 +4,7 @@ import { enlaceGestion } from "../gestion";
 import { appUrl as urlDeLaApp, urlWeb } from "../url";
 import { llevaPin } from "../apple/pase";
 import { pinDeTarjeta } from "../pinTarjeta";
-import { conPrograma } from "../tipos/motor";
+import { aPantallaCompleta } from "../poster/clasicas";
 import { versionDe } from "../rutasImagen";
 
 // ============================================================================
@@ -92,12 +92,12 @@ function exigirOk(r, contexto) {
 const claveFondo = (negocio) => `${negocio.slug}:${versionDe(negocio)}`;
 
 /**
- * El fondo del diseño de un tipo nuevo (lib/poster), que es el color de su clase. Se carga
+ * El fondo del diseño de una tarjeta a pantalla completa (lib/poster), que es el color de su clase. Se carga
  * solo si la tienda lo usa (arrastra las letras dibujadas) y se recuerda, para que
  * `enlaceGuardar`, que no puede esperar, lo tenga: siempre va detrás de una clase.
  */
 async function recordarFondo(negocio) {
-  if (!conPrograma(negocio) || fondos.has(claveFondo(negocio))) return;
+  if (!aPantallaCompleta(negocio) || fondos.has(claveFondo(negocio))) return;
   const { posterDe } = await import("../poster/render");
   fondos.set(claveFondo(negocio), posterDe(null, negocio).paleta.fondo);
 }
@@ -107,7 +107,7 @@ const base = (config, opciones, negocio, cliente = null) => {
   const web = opciones.appUrl || urlWeb();
   return {
     issuerId: config.issuerId, appUrl, web, enlaceDatos: cliente ? enlaceGestion(web, cliente) : null,
-    color: conPrograma(negocio) ? fondos.get(claveFondo(negocio)) || null : null,
+    color: aPantallaCompleta(negocio) ? fondos.get(claveFondo(negocio)) || null : null,
     pin: cliente && llevaPin(negocio) ? pinDeTarjeta(cliente) : null,
   };
 };

@@ -1,6 +1,6 @@
 import { ANCHO, ALTO, VISIBLE, CABECERA, ESCENA, QR, PANEL, CENTRO } from "./medidas";
 import { dibujarTexto, anchoDe, altoDe, tamQueCabe, lineasDe } from "./texto";
-import { piezaMarca } from "../apple/dibujo";
+import { piezaMarca, siluetaMarca, tintaDe } from "../apple/dibujo";
 
 // ============================================================================
 // LA CAJA DE HERRAMIENTAS DE UN DISEÑO A PANTALLA COMPLETA
@@ -140,6 +140,20 @@ export function herramientas({ tema, nombre, paleta, capa }) {
     /** El dibujo de la tienda (o el de `marca`, si es una de MARCAS), centrado en cx, cy. */
     marca: ({ cx, cy, lado, color, marca = null, opacidad = 1 }) =>
       `<g${opacidad < 1 ? ` opacity="${opacidad}"` : ""}>${piezaMarca(tema, color ?? paleta.tinta, cx, cy, lado, marca)}</g>`,
+    /**
+     * El mismo dibujo, pero centrado y medido por lo que se VE: su tinta cabe en `ancho` × `alto`. El
+     * lienzo de 512 trae aire distinto en cada marca y en fila se nota. Siempre de un color.
+     */
+    dibujo({ cx, cy, ancho, alto = ancho, color, marca = null, opacidad = 1 }) {
+      const t = k.caja({ cx, cy, ancho, alto, marca });
+      return `<g${opacidad < 1 ? ` opacity="${opacidad}"` : ""}>${siluetaMarca(tema, color ?? paleta.tinta, t.cx, t.cy, t.lado, marca)}</g>`;
+    },
+    /** Dónde cae: el centro y el lado de su lienzo, y los bordes de la tinta (x0, y0, x1, y1). `nombre`: qué marca es. `tinta`: la de otro molde que no es una marca. */
+    caja({ cx, cy, ancho, alto = ancho, marca = null, tinta = null }) {
+      const t = tinta || tintaDe(tema, marca), e = Math.min(ancho / (t.x1 - t.x0), alto / (t.y1 - t.y0));
+      const w = (t.x1 - t.x0) * e, h = (t.y1 - t.y0) * e;
+      return { nombre: t.nombre, cx: cx - ((t.x0 + t.x1) / 2 - 256) * e, cy: cy - ((t.y0 + t.y1) / 2 - 256) * e, lado: 512 * e, x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
+    },
     // Definiciones: devuelven el trozo de <defs>; se usan con k.url("nombre")
     id, url: (x) => `url(#${id(x)})`,
     lineal: (x, lista, { x1 = 0, y1 = 0, x2 = 0, y2 = 1, puntos = false, giro = null } = {}) =>

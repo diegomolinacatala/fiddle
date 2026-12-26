@@ -4,7 +4,7 @@ import { ANCHO_VISTO, CaraDeLaTienda } from "../manager/VistaPrograma";
 import { ALTO } from "@/lib/poster/medidas";
 
 // ============================================================================
-// LA TARJETA DE LOS TIPOS NUEVOS (lib/tipos), EN LA ESCENA DE UN PASO
+// UNA TARJETA A PANTALLA COMPLETA, EN LA ESCENA DE UN PASO
 // ----------------------------------------------------------------------------
 // Donde los demás pasos ponen Escena.js, que solo sabe pintar cartillas de puntos. La misma
 // cara que la vista previa de Tienda, tan grande como quepa en el hueco (que va de 250 a

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import SelectorColor from "@/app/SelectorColor";
 import Info from "@/app/Info";
 import Icono from "@/app/Icono";
@@ -26,6 +27,7 @@ import { confirmarTarjetas } from "./confirmarTarjetas";
 import { confirmar } from "@/app/Dialogo";
 import { FilaInterruptor } from "@/app/Interruptor";
 import { conAbierto } from "@/lib/planes";
+import { CLASICAS } from "@/lib/poster/clasicas";
 import { MAX_REGALO, regaloValido, regaloVigente, regalosDeEjemplo, CREADO_DE_EJEMPLO } from "@/lib/regalo";
 
 // ============================================================================
@@ -55,7 +57,15 @@ import { MAX_REGALO, regaloValido, regaloVigente, regalosDeEjemplo, CREADO_DE_EJ
 // sellos) y fotos para el fondo de la banda. Subir algo lo deja en «Tuyos» y
 // ya elegido; la tarjeta no cambia hasta «Guardar». Que nadie más lo use lo
 // comprueba el servidor al guardar.
+//
+// A PANTALLA COMPLETA (26-12-2026, `d.poster`, lib/poster/clasicas.js): se elige en Puntos, porque es
+// otra manera de contarlos. Con un diseño puesto, Puntos es su galería y Color sus paletas; los premios,
+// los dibujos de cada punto y el logo son los mismos. Solo si `pantallaCompleta` (lo dice el servidor).
 // ============================================================================
+
+// Solo se bajan si se eligen: a casi ninguna tienda le hacen falta.
+const DisenosDeCartilla = dynamic(() => import("./Disenos").then((m) => m.DisenosDeCartilla));
+const ColoresDeCartilla = dynamic(() => import("./Disenos").then((m) => m.ColoresDeCartilla));
 
 // La paleta del kit de la tienda, para cada selector de color sin pasarla a mano.
 const Paleta = createContext([]);
@@ -121,7 +131,7 @@ export default function EditorTarjeta(props) {
   return <LoDeLaTienda slug={props.slug}>{(lista) => <Editor {...props} lista={lista} />}</LoDeLaTienda>;
 }
 
-function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, onConfirmarDiseno }) {
+function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, onConfirmarDiseno, pantallaCompleta = false }) {
   // Qué pestaña se ve. Una sola manera de editar (18-12-2026): antes había un «paso a paso» y
   // una «personalización avanzada» que eran dos editores distintos de lo mismo.
   const [pestana, setPestana] = useState("premios");
@@ -135,6 +145,8 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
   const [error, setError] = useState(null);
   const [ancho, setAncho] = useState(1280);
   const lado = useRef("der");
+  const miniaturas = useRef({}); // las de los diseños, para no volver a dibujarlas al cambiar de pestaña
+  const ultimoDiseno = useRef(inicial.poster || null); // el que vuelve si se quita y se pone otra vez
   const tarjeta = useRef(null);
 
   const esCupon = d.tipo === "descuento";
@@ -302,6 +314,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
             : d.cartillas
               ? { cartillas: d.cartillas.map(({ nombre, marca, meta, premio, modo, forma }) => ({ nombre, marca, meta, premio, modo, forma })) }
               : { cartillas: null, cartillasAparcadas: d.cartillasAparcadas, meta: d.meta, premio: d.premio }),
+          ...(pantallaCompleta && !esCupon ? { poster: d.poster ?? null } : {}),
           // Acotado a la meta que se guarda: si bajó, el regalo ya no cabría.
           ...(esCupon ? {} : { regalo }),
         }),
@@ -317,7 +330,13 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
   }
 
   const kit = kitDe(slug);
-  const ctx = { d, set, setTema, setCartilla, ponCuenta, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
+  // De la banda a la pantalla completa y vuelta. Vuelve el que había; el primero, el de partida.
+  const ponPantalla = (entera) => setD((p) => {
+    if (p.poster) ultimoDiseno.current = p.poster;
+    return { ...p, poster: entera ? ultimoDiseno.current || { diseno: CLASICAS.sellos.diseno, paleta: null } : null };
+  });
+  const entero = Boolean(pantallaCompleta && !esCupon && d.poster);
+  const ctx = { pantallaCompleta, entero, ponPantalla, guardadas: miniaturas, d, set, setTema, setCartilla, ponCuenta, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
   const pestanas = PESTANAS.map(([id, nombre]) => [id, esCupon ? ({ premios: "Descuento", puntos: "Dibujo" }[id] || nombre) : nombre]);
   const seccionActiva = activo ? seccionDe(activo.clave) : null;
   // En los primeros pasos, sin nada que guardar, el botón confirma el diseño tal cual.
@@ -372,7 +391,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
           <div key={pestana} className="ed2-panel" role="tabpanel">
             {pestana === "premios" && <PanelPremios {...ctx} />}
             {pestana === "puntos" && <PanelPuntos {...ctx} />}
-            {pestana === "color" && <PanelColor {...ctx} />}
+            {pestana === "color" && (entero ? <ColoresDeCartilla {...ctx} /> : <PanelColor {...ctx} />)}
             {pestana === "marca" && (
               <>
                 <Nombre d={d} set={set} />
@@ -382,7 +401,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
             {pestana === "mas" && (
               <>
                 {["promo", "contador", "fijo"].includes(seccionActiva) && <Seccion cual={seccionActiva} clave={activo.clave} {...ctx} />}
-                <Apartado titulo="«Abierto ahora»"><PanelEstado d={d} setTema={setTema} estado={estado} slug={slug} /></Apartado>
+                {!entero && <Apartado titulo="«Abierto ahora»"><PanelEstado d={d} setTema={setTema} estado={estado} slug={slug} /></Apartado>}
                 <Apartado titulo="La información de la tarjeta" texto="Lo que lee el cliente al tocar la (i) en el iPhone o al abrir los detalles en Android.">
                   <Seccion cual="reverso" {...ctx} />
                   <Seccion cual="contacto" {...ctx} />
@@ -403,7 +422,7 @@ const PESTANAS = [["premios", "Premios"], ["puntos", "Puntos"], ["color", "Color
 const PESTANA_DE = { colores: "color", logo: "marca", nombre: "marca", sellos: "puntos", premio: "premios" };
 
 /** Lo que se guarda: para saber si hay algo que guardar. */
-const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta) });
+const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta), poster: n.poster ?? null });
 
 /** El contacto guardado, como textos de formulario (la web sin "https://"). */
 export const contactoEditable = (c) => ({
@@ -955,6 +974,23 @@ const BANDAS_OFRECIDAS = ["clara", "degradado"];
 const conLaPuesta = (lista, puesta, todas) => (puesta && !lista.includes(puesta) && todas.includes(puesta) ? [...lista, puesta] : lista);
 
 function PanelPuntos(props) {
+  const { d, esCupon, pantallaCompleta, entero, ponPantalla } = props;
+  if (esCupon || !pantallaCompleta) return <PuntosEnLaBanda {...props} />;
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Segmentos valor={entero ? "entera" : "banda"} opciones={[["banda", "En la banda"], ["entera", "A pantalla completa"]]} fuerte accent={d.tema.accent}
+            onChange={(v) => { ponPantalla(v === "entera"); apuntarUso(`Editor: ${v === "entera" ? "pantalla completa" : "banda"}`); }} />
+        </div>
+        <Info etiqueta="Qué es a pantalla completa">El dibujo ocupa la tarjeta entera, con tus iconos y tus premios. Se ve así en los iPhone con iOS 27; en los de antes, el mismo dibujo va en la banda.</Info>
+      </div>
+      {entero ? <DisenosDeCartilla {...props} /> : <PuntosEnLaBanda {...props} />}
+    </>
+  );
+}
+
+function PuntosEnLaBanda(props) {
   const { d, setTema, ponCuenta, esCupon, kit } = props;
   const t = d.tema;
   const { lista } = useContext(Propios);

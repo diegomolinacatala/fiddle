@@ -1,7 +1,7 @@
 import { camposDelPase } from "../apple/pase";
 import { stripDelPase, svgLogo, colorDelPase, temaDelPase } from "../apple/dibujo";
 import { WALLET as W, colocarFila } from "../vistaWallet";
-import { conPrograma } from "../tipos/motor";
+import { aPantallaCompleta } from "../poster/clasicas";
 import { ancho, linea } from "./texto";
 
 // ============================================================================
@@ -70,18 +70,18 @@ function arteSvg(arte, { anchoMm, prefijo }) {
   return { svg, alto: n(h * s) };
 }
 
-/** ¿Se puede dibujar su tarjeta en pequeño? La de un tipo nuevo, solo con su arte: sin él saldría una cartilla que no es la suya. */
-export const conTarjetaPequena = (negocio, recursos = {}) => !conPrograma(negocio) || Boolean(recursos?.arte);
+/** ¿Se puede dibujar su tarjeta en pequeño? La de pantalla completa, solo con su arte: sin él saldría una que no es la suya. */
+export const conTarjetaPequena = (negocio, recursos = {}) => !aPantallaCompleta(negocio) || Boolean(recursos?.arte);
 
 /**
  * La tarjeta, `anchoMm` de ancho, con la esquina de arriba a la izquierda en (0, 0).
  * `recursos.logoAncho` / `recursos.logoImagen`: { href, ancho? , opaco? } para las
  * imágenes que sube la tienda (data URI en el servidor, /api/logo en el navegador).
- * `recursos.arte`: { href }, la tarjeta de ejemplo de una tienda con un tipo nuevo.
+ * `recursos.arte`: { href }, la tarjeta de ejemplo de una tienda que la lleva a pantalla completa.
  * Devuelve { svg, alto }.
  */
 export function tarjetaSvg(negocio, { anchoMm, recursos = {}, prefijo = "t" }) {
-  if (conPrograma(negocio)) return arteSvg(recursos.arte, { anchoMm, prefijo });
+  if (aPantallaCompleta(negocio)) return arteSvg(recursos.arte, { anchoMm, prefijo });
   const t = negocio.tema || {};
   const s = anchoMm / W.ancho; // mm por punto de Wallet
   const p = (v) => n(v * s);

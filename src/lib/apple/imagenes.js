@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { conPosterClasico } from "../poster/clasicas";
 import { TAM, svgIcono, svgLogo, stripDelPase, temaDelPase, svgBandaOpaca } from "./dibujo";
 import { versionDe } from "../rutasImagen";
 import { bufferDeLogo, bufferDeLogoAncho, componerLogo, componerLogoAncho } from "../logoImagen";
@@ -136,12 +137,13 @@ const MAX_POSTERS = 40;
 const cachePosters = new Map(); // clave -> Promise<{strip*, artwork*}>
 
 /**
- * El dibujo de la tarjeta de un tipo nuevo (lib/poster/render.js), o null en las de siempre.
+ * El dibujo a pantalla completa (lib/poster/render.js): el de un tipo nuevo, o el de una cartilla
+ * de siempre cuya tienda lo eligió. null en las demás.
  * Una tarjeta borrada o pasada a otra ya no tiene estado, y el de partida enseñaría un saldo
  * de bienvenida que no existe: va solo el fondo, sin cifra.
  */
 export async function posterDelPase(cliente, negocio) {
-  if (!conPrograma(negocio)) return null;
+  if (!conPrograma(negocio) && !conPosterClasico(negocio)) return null;
   const { posterDe } = await import("../poster/render");
   const poster = posterDe(cliente, negocio);
   return cliente.borrado_en || cliente.fusionado_en
@@ -182,7 +184,7 @@ function logoVacio() {
  * @returns {Promise<Record<string, Buffer>>}
  */
 export async function imagenesDelPase(negocio, cliente, { estado = null, poster = null } = {}) {
-  if (conPrograma(negocio)) {
+  if (conPrograma(negocio) || conPosterClasico(negocio)) {
     const p = poster || await posterDelPase(cliente, negocio);
     const partes = await Promise.all([fijas(negocio, p.paleta.tinta), logoVacio(), delPoster(p)]);
     return Object.assign({}, ...partes);

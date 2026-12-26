@@ -8,6 +8,7 @@ import { enlaceGestion } from "../gestion";
 import { relojVivo } from "../relojAvisos";
 import { instalarFirmaNativa } from "./firmaNativa";
 import { tipoDe } from "../tipos/motor";
+import { conPosterClasico } from "../poster/clasicas";
 import { pinDeTarjeta } from "../pinTarjeta";
 
 // ============================================================================
@@ -54,17 +55,18 @@ function comprobarPase(pase, pedido) {
 export async function generarPkpass(cliente, negocio, config = configApple(negocio.slug)) {
   if (!config) throw new Error("Apple Wallet no está configurado (faltan variables APPLE_*)");
 
-  // Un tipo nuevo (lib/tipos): su dibujo a pantalla completa, los colores de ese diseño y,
-  // si guarda dinero que el cliente ha pagado, el PIN que le puede pedir la caja.
-  const tipo = tipoDe(negocio);
-  const poster = tipo ? await posterDelPase(cliente, negocio) : null;
+  // Un tipo nuevo (lib/tipos), o una cartilla de siempre con un diseño elegido: su dibujo a pantalla
+  // completa, los colores de ese diseño y, si guarda dinero que el cliente ha pagado, el PIN que le
+  // puede pedir la caja.
+  const aPantallaCompleta = Boolean(tipoDe(negocio)) || conPosterClasico(negocio);
+  const poster = aPantallaCompleta ? await posterDelPase(cliente, negocio) : null;
   const pin = llevaPin(negocio) ? pinDeTarjeta(cliente) : null;
 
   // "● Abierto hasta las 14:00" en lo alto de la banda, con la hora de la tienda
   // al firmar. Solo con el reloj en marcha: es el que hace que el iPhone vuelva a
   // pedir el pase al abrir y al cerrar. Sin él, diría "Abierto" toda la noche.
-  // Los tipos nuevos no la llevan: su banda es la del diseño.
-  const estado = !tipo && negocio.horario && (await relojVivo()) ? estadoDeTienda(negocio, Date.now()) : null;
+  // A pantalla completa no la lleva: su banda es la del diseño.
+  const estado = !aPantallaCompleta && negocio.horario && (await relojVivo()) ? estadoDeTienda(negocio, Date.now()) : null;
   const passJson = construirPassJson(cliente, negocio, {
     passTypeId: config.passTypeId,
     teamId: config.teamId,
@@ -84,6 +86,6 @@ export async function generarPkpass(cliente, negocio, config = configApple(negoc
       signerKeyPassphrase: config.passphrase,
     },
   );
-  if (tipo) comprobarPase(pase, passJson);
+  if (aPantallaCompleta) comprobarPase(pase, passJson);
   return pase.getAsBuffer();
 }

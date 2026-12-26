@@ -103,6 +103,8 @@ export function patchDeTipo(negocio, tipo, { sector = null } = {}) {
     if (negocio.poster && !vale.some((d) => d.id === negocio.poster.diseno)) patch.poster = null;
     return patch;
   }
+  // El diseño a pantalla completa era del otro tipo: en una de siempre solo va si se elige.
+  if (negocio.poster) patch.poster = null;
   const { regalos, regalo, atras, ...guardado } = negocio.programas?.[tipo] ?? {};
   return Object.assign(patch, DE_PARTIDA[tipo], guardado, { regalos: conRegalo(regalos ?? [], regalo ?? 0), tema: { atras: atras || ATRAS_DE_PARTIDA[tipo] } });
 }

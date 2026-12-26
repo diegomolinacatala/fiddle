@@ -231,6 +231,8 @@ export async function PUT(request) {
       tipo: actual.tipo, programa: actual.programa, posterValido,
     });
     if (r.error) return jsonError(r.error, 400);
+    // La cartilla a pantalla completa va detrás de la misma llave que los tipos nuevos.
+    if (r.patch.poster && !conTiposNuevos(actual)) return jsonError("Ese diseño aún no se puede elegir", 403);
     // Tampoco el admin le pone a una tienda lo de otra (lib/propiosServidor.js).
     const p = await prepararPropios(slug, r.patch, actual);
     if (p.error) return jsonError(p.error, 400);
