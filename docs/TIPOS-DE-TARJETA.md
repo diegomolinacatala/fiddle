@@ -93,6 +93,13 @@ node scripts/ver-poster.mjs --tipo sellos3 --diseno horno
 En la web de dev, `/muestras`: una tienda inventada por tipo, todos los diseños con sus colores y el botón de
 Apple Wallet. Ver [ENTORNOS.md](ENTORNOS.md). En producción esa página no existe.
 
+## Verlos todos: /admin → Tarjetas
+
+Todas las tarjetas en baldas, con tiendas inventadas: la de siempre y cada diseño a pantalla completa por tipo.
+Arriba se teclea el nombre de una tienda (y su icono y su color) y todas se ponen a su nombre: sirve para enseñarlas
+en una visita. Un diseño nuevo en `disenos/` sale solo en su balda. En producción solo lo ve el admin; que una
+tienda pueda elegirlos sigue detrás de `TIPOS_NUEVOS`.
+
 ## Antes de abrirlo a una tienda de verdad
 
 1. **Probar los pases en un iPhone con iOS 27**: que suene al cambiar, y que un pase ya instalado se actualice.

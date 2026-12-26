@@ -7,6 +7,8 @@ paths:
   - "src/app/muestras/**"
   - "src/app/w/*/CajaPrograma.js"
   - "src/app/*/manager/EditorPrograma.js"
+  - "src/app/admin/Tarjetas.js"
+  - "src/app/admin/tarjetasDeSiempre.js"
   - "scripts/ver-poster.mjs"
 ---
 
@@ -35,6 +37,10 @@ racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno
   de 3 letras va DENTRO de la caja blanca y la hace crecer hacia arriba.
 - **A pantalla completa el pase no lleva `logoText`**: el nombre ya va dibujado y Wallet lo escribía encima. En la
   tarjeta de respaldo (iOS 26) lo lleva el logo (`logoConNombre`, `lib/apple/imagenes.js`).
+- **/admin → Tarjetas es el escaparate** (26-12-2026, lo pidió Víctor): todos los diseños en baldas, también en
+  producción, donde es el único sitio que los enseña. No hay lista que mantener: `lib/poster/galeria.js` pone cada
+  diseño en la balda de su `tipos[0]` y `tarjetasDeSiempre.js` una por modo de la banda. No lee tiendas de la base.
+  Las ideas del hueco libre son tareas del tablero con «Tarjeta nueva · <balda>:» delante.
 - **`lib/poster` es solo de servidor**: arrastra 600 KB de letras dibujadas. Al navegador van las
   imágenes de `/api/poster` y la lista de `catalogoDeDisenos`.
 - **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`). Antes: cerrar

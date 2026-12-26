@@ -230,6 +230,10 @@ function clientela(ejemplos, r) {
 /** Las reglas de la tienda de muestra: las de su sector. */
 const programaDe = (tipo) => normalizarPrograma(tipo, TIPOS[tipo].sectores?.[REPARTO[tipo].sector]);
 
+/** Para la galería del admin (poster/galeria.js), que las enseña sin sembrarlas en ninguna base. */
+export const tiendaDeTipo = (tipo) => ({ nombre: REPARTO[tipo].nombre, tema: REPARTO[tipo].tema, programa: programaDe(tipo) });
+export const TIENDAS_DE_MUESTRA = TIENDAS;
+
 function generarMuestra(tipo, ahora) {
   const ficha = REPARTO[tipo], slug = slugDeMuestra(tipo), def = TIPOS[tipo];
   // La semilla sale del nombre del tipo: añadir otro no cambia los clientes de este.

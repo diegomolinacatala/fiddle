@@ -5,6 +5,7 @@ import SelectorColor from "@/app/SelectorColor";
 import Icono from "@/app/Icono";
 import MarcaTienda from "@/app/MarcaTienda";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
 import { ESTILOS_GENERALES, MARCAS, FORMAS, BANDAS, MODOS, temaPorDefecto } from "@/lib/negocios";
@@ -45,10 +46,13 @@ const fechaBorrado = (archivadoEn) =>
   new Date(Date.parse(archivadoEn) + DIAS_BAJA_TIENDA * 86400000).toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 
 const AZUL = "#2563eb";
+// Aparte: lleva las dos caras de la tarjeta y el QR, y casi nunca se abre.
+const Tarjetas = dynamic(() => import("@/app/admin/Tarjetas"), { ssr: false });
 
 // «activas» es Tiendas; las archivadas se abren desde dentro de Tiendas.
 const PESTANAS = [
   ["activas", "Tiendas"],
+  ["tarjetas", "Tarjetas"],
   ["planes", "Planes"],
   ["interesados", "Interesados"],
   ["web", "Web"],
@@ -76,7 +80,7 @@ export default function Admin() {
     // Quien entra aquí es Víctor o Diego: este navegador ya no cuenta en la web (lib/analitica.js).
     marcarYo(true);
     const desdeEnlace = window.location.hash.slice(1);
-    if (desdeEnlace === "planes") setPestana(desdeEnlace);
+    if (["planes", "tarjetas"].includes(desdeEnlace)) setPestana(desdeEnlace);
     if (desdeEnlace === "tareas") window.location.replace("/admin/tareas");
   }, []);
   const deTiendas = pestana === "activas" || pestana === "archivadas";
@@ -149,7 +153,7 @@ export default function Admin() {
   return (
     <main style={pagina}>
       <EstiloModerno />
-      <div style={{ width: "min(960px, 100%)" }}>
+      <div style={{ width: `min(${pestana === "tarjetas" ? 1240 : 960}px, 100%)` }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <h1 style={titulo}>Plataforma</h1>
           {/* `relative`: el desplegable del estado se coloca contra este grupo, no contra su
@@ -199,6 +203,7 @@ export default function Admin() {
           </div>
         )}
 
+        {pestana === "tarjetas" && <Tarjetas accent={AZUL} flash={flash} />}
         {pestana === "planes" && <Planes accent={AZUL} flash={flash} />}
         {pestana === "interesados" && <Interesados accent={AZUL} flash={flash} />}
         {pestana === "web" && <Web flash={flash} />}

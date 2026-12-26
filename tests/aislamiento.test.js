@@ -94,6 +94,8 @@ const DEL_ADMIN = [
   ["admin/accesos", "POST", () => "/api/admin/accesos", () => ({ slug: "nube", rol: "caja" })],
   ["admin/cifrar", "POST", () => "/api/admin/cifrar"],
   ["admin/crm", "GET", () => "/api/admin/crm"],
+  ["admin/disenos", "GET", () => "/api/admin/disenos"],
+  ["admin/disenos/imagen", "GET", () => "/api/admin/disenos/imagen?d=lacre&t=sellos"],
   ["admin/dueno", "GET", () => "/api/admin/dueno?slug=nube"],
   ["admin/dueno", "PUT", () => "/api/admin/dueno", () => ({ slug: "nube", activa: true })],
   ["admin/dueno", "POST", () => "/api/admin/dueno", () => ({ slug: "nube", accion: "llave" })],
