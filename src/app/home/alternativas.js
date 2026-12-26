@@ -18,6 +18,11 @@ import { PLANES, TARJETAS_GRATIS, mensualDelAnual } from "./datos";
 // ============================================================================
 
 export const COMPROBADO = "19 de diciembre de 2026";
+// Las que se añadieron después llevan su propio día (`comprobado`): decir el de las
+// demás sería mentir. Al volver a mirarlas todas, se quitan y queda uno.
+const COMPROBADO_NUEVAS = "26 de diciembre de 2026";
+/** Para lo que habla de todas a la vez (el índice, llms.txt). */
+export const COMPROBADAS = "entre el 19 y el 26 de diciembre de 2026";
 
 const gratis = PLANES.find((p) => !p.precio);
 const [basico, pro] = PLANES.filter((p) => p.precio);
@@ -47,7 +52,7 @@ const LO_DE_FIDDLE = [
 
 /**
  * Cada herramienta: lo comprobado en su web y las filas en las que Fiddle sale igual
- * o mejor. `filas`: [qué se compara, Fiddle, ellos].
+ * o mejor. `filas`: [qué se compara, Fiddle, ellos]. `comprobado`, si no es el de todas.
  */
 const HERRAMIENTAS = [
   {
@@ -237,21 +242,94 @@ const HERRAMIENTAS = [
       ["Clientes en el plan de pago", F.clientes, "1.000 clientes activos al mes en Starter"],
     ],
   },
+  {
+    // Google ya nos enseñaba por «alternativas omniwallet» sin tener página (Search Console, 26-12-2026).
+    id: "omniwallet",
+    nombre: "Omniwallet",
+    web: "omniwallet.net/precios",
+    comprobado: COMPROBADO_NUEVAS,
+    entrada: "Omniwallet es una plataforma española de fidelización omnicanal: une lo que cada cliente compra en la tienda y en la web, con integraciones para Shopify, WooCommerce, PrestaShop, TPV y CRM. Tiene un plan gratis de hasta 100 actividades al mes y planes de 39, 199 y 399 € al mes sin IVA. Si vendes sobre todo en el mostrador y no necesitas unir una tienda online, Fiddle es más sencillo de poner en marcha.",
+    resumen: "Sí: hasta 100 actividades al mes; al pasarlas, la cuenta se pausa hasta el mes siguiente",
+    filas: [
+      ["Límite del plan gratis", `${TARJETAS_GRATIS} tarjetas en uso, sin contar las visitas`, "100 actividades al mes: cada compra que suma o canje que resta puntos es una"],
+      ["Qué pasa al llegar al límite", "Las tarjetas que ya existen siguen sumando puntos; los clientes nuevos se apuntan a una lista de espera", "La cuenta se pausa y se reactiva al empezar el mes siguiente"],
+      ["Plan de pago más barato", `${basico.precio} €/mes sin IVA`, "39 €/mes sin IVA (Starter)"],
+      ["Grupos de clientes en los planes de pago", `En ${pro.nombre} (${pro.precio} €/mes sin IVA)`, "Segmentación desde Plus (199 €/mes sin IVA)"],
+      ["Avisos automáticos en los planes de pago", `En ${pro.nombre} (${pro.precio} €/mes sin IVA)`, "Automatización de campañas desde Advanced (399 €/mes sin IVA)"],
+    ],
+  },
+  {
+    id: "sumup-fidelidad",
+    nombre: "SumUp Fidelidad",
+    web: "sumup.com/es-es/programa-de-fidelidad-de-sumup",
+    comprobado: COMPROBADO_NUEVAS,
+    entrada: "SumUp Fidelidad es el programa de recompensas de SumUp, gratis para los negocios que ya usan SumUp: el cliente descarga la app SumUp Local, añade su tarjeta de pago y suma puntos al pagar con ella. Si cobras con otro sistema, o prefieres que el cliente no instale nada ni dé los datos de su tarjeta, Fiddle funciona aparte del cobro.",
+    resumen: "Gratis para los negocios que usan SumUp",
+    filas: [
+      ["Qué necesita la tienda", F.moviles, "Usar SumUp: se activa desde su panel de control"],
+      ["Qué hace el cliente para apuntarse", F.cliente, "Descarga la app SumUp Local y añade su tarjeta de pago"],
+      ["Cómo se suman los puntos", "Escaneando su tarjeta en la caja, pague como pague", "Al pagar con la tarjeta que añadió a la app"],
+      ["Dónde ve el cliente sus puntos", "En la tarjeta con tu logo y tus colores, en Apple Wallet o Google Wallet", "En la app SumUp Local"],
+    ],
+  },
+  {
+    id: "fideliya",
+    nombre: "Fideliya",
+    web: "fideliyapass.com/es/pricing",
+    comprobado: COMPROBADO_NUEVAS,
+    entrada: "Fideliya es una herramienta de tarjetas para Apple Wallet y Google Wallet en cinco idiomas, con un plan gratis de 20 clientes y un plan Pro de 49,99 € al mes (39,99 € pagando el año).",
+    resumen: "Sí: hasta 20 clientes y 1 envío de avisos al mes",
+    filas: [
+      ["Plan gratis", F.gratis, "20 clientes, 1 ubicación y 14 días de Pro incluidos"],
+      ["Avisos en el plan gratis", F.avisos, "1 envío al mes"],
+      ["Quién puede sumar puntos en el plan gratis", "La caja y el dueño, y tu equipo con su PIN", "Solo el propietario"],
+      ["Plan de pago más barato", `${basico.precio} €/mes sin IVA`, "49,99 €/mes, o 39,99 €/mes pagando el año (Pro)"],
+      ["Clientes en ese plan", "Sin límite", "2.500 clientes"],
+    ],
+  },
+  {
+    id: "loyalzoo",
+    nombre: "Loyalzoo",
+    web: "loyalzoo.com/pricing",
+    comprobado: COMPROBADO_NUEVAS,
+    entrada: "Loyalzoo es un programa de fidelización y suscripciones que se integra con TPV como Epos Now, Clover o Square, con planes de 77 y 167 $ al mes y 7 días de prueba.",
+    resumen: "No tiene plan gratis: 7 días de prueba",
+    filas: [
+      ["Plan gratis", F.gratis, "No: 7 días de prueba"],
+      ["Plan de pago más barato", `${basico.precio} €/mes`, "77 $/mes (Grow)"],
+      ["Moneda", F.euros, "Dólares"],
+    ],
+  },
+  {
+    id: "loyaltydog",
+    nombre: "LoyaltyDog",
+    web: "loyalty.dog/pricing",
+    comprobado: COMPROBADO_NUEVAS,
+    entrada: "LoyaltyDog es un programa de fidelización que se conecta con el TPV de Epos Now y con tiendas de Shopify y WooCommerce, por 29 $ al mes y local, con 30 días de prueba.",
+    resumen: "No tiene plan gratis: 30 días de prueba",
+    filas: [
+      ["Plan gratis", F.gratis, "No: 30 días de prueba"],
+      ["Moneda", F.euros, "Dólares"],
+    ],
+  },
 ];
 
 const slugDe = (h) => `alternativa-a-${h.id}`;
 
+const comprobadoDe = (h) => h.comprobado ?? COMPROBADO;
+
 const pagina = (h) => ({
+  comprobado: comprobadoDe(h),
   slug: slugDe(h),
   nombre: h.nombre,
   titulo: `Alternativa a ${h.nombre}: Fiddle, con plan gratis para siempre`,
-  descripcion: `Fiddle frente a ${h.nombre}: tarjeta de fidelización en Apple Wallet y Google Wallet, gratis hasta ${TARJETAS_GRATIS} tarjetas y sin app para el cliente. Datos de su web, ${COMPROBADO}.`.slice(0, 200),
+  descripcion: `Fiddle frente a ${h.nombre}: tarjeta de fidelización en Apple Wallet y Google Wallet, gratis hasta ${TARJETAS_GRATIS} tarjetas y sin app para el cliente. Datos de su web, ${comprobadoDe(h)}.`.slice(0, 200),
   bloques: [
     { p: h.entrada },
     { p: `Si buscas una alternativa a ${h.nombre}, Fiddle es una tarjeta de fidelización digital hecha en Valencia para cafeterías y pequeños comercios, con un plan gratis que no caduca.` },
     { h2: `Fiddle frente a ${h.nombre}` },
     { tabla: { cabecera: ["", "Fiddle", h.nombre], filas: h.filas } },
-    { fuente: `Lo de ${h.nombre} sale de su web (${h.web}), consultada el ${COMPROBADO}. Los precios y planes pueden haber cambiado desde entonces: míralos allí antes de decidir.` },
+    { fuente: `Lo de ${h.nombre} sale de su web (${h.web}), consultada el ${comprobadoDe(h)}. Los precios y planes pueden haber cambiado desde entonces: míralos allí antes de decidir.` },
     { h2: "Qué te da Fiddle" },
     { lista: LO_DE_FIDDLE },
     { h2: "Precio de Fiddle" },
@@ -263,10 +341,11 @@ const pagina = (h) => ({
 const HUB_SLUG = "alternativas";
 
 const HUB = {
+  comprobado: COMPROBADAS,
   slug: HUB_SLUG,
   nombre: "Todas",
   titulo: "Alternativas para la tarjeta de fidelización digital: comparativa 2026",
-  descripcion: `Fiddle frente a ${HERRAMIENTAS.length} herramientas de tarjetas de fidelización en Apple Wallet y Google Wallet: quién tiene plan gratis de verdad. Datos de sus webs, ${COMPROBADO}.`.slice(0, 200),
+  descripcion: `Fiddle frente a ${HERRAMIENTAS.length} herramientas de tarjetas de fidelización en Apple Wallet y Google Wallet: quién tiene plan gratis para siempre. Datos de sus webs, diciembre de 2026.`.slice(0, 200),
   bloques: [
     { p: "Hay muchas herramientas para pasar la tarjeta de puntos de cartón al móvil. Casi todas se pagan desde el primer mes, tras una prueba de unos días. Hemos mirado la página de precios de cada una para ver cómo se empieza." },
     { h2: "¿Quién tiene plan gratis para siempre?" },
@@ -276,7 +355,7 @@ const HUB = {
         filas: [["Fiddle", F.gratis], ...HERRAMIENTAS.map((h) => [h.nombre, h.resumen])],
       },
     },
-    { fuente: `Datos de la web de cada herramienta, consultadas el ${COMPROBADO}. Pueden haber cambiado desde entonces.` },
+    { fuente: `Datos de la web de cada herramienta, consultadas ${COMPROBADAS}. Pueden haber cambiado desde entonces.` },
     { h2: "Fiddle frente a cada una" },
     { lista: HERRAMIENTAS.map((h) => `[Alternativa a ${h.nombre}](/home/${slugDe(h)})`) },
     { h2: "Qué te da Fiddle" },
