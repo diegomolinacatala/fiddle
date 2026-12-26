@@ -39,6 +39,10 @@ const FEO = /undefined|NaN|\[object|\bsellos?\b/i;
 
 describe.each(Object.keys(TIPOS))("el CRM con el tipo %s", (clave) => {
   const tipo = TIPOS[clave], negocio = tienda(clave), ctx = contexto(negocio, AHORA);
+  // `saldoCorto` mira el reloj de verdad: sin pararlo en AHORA, el ejemplo «Socio hasta el
+  // 23 dic» empezó a fallar solo el 23 de diciembre.
+  beforeEach(() => { vi.useFakeTimers({ now: AHORA, toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
   const cliente = (estado, extra = {}) => ({
     serial: "s", codigo: "ABC", creado: new Date(AHORA - 40 * DIA).toISOString(), instalado: new Date(AHORA - 40 * DIA).toISOString(),
     visitas: 6, ultima_visita: new Date(AHORA - 2 * DIA).toISOString(), sellos: 0, guardados: 0, premios: 0, programa: { [clave]: estado }, ...extra,
