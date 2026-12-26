@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { LogoApple } from "@/app/LogoTienda";
 import { stripDelPase, svgBandaOpaca, comoDataUri } from "@/lib/apple/dibujo";
-import { ICONOS, PALETAS, MAX_NOMBRE, NOMBRE_POR_DEFECTO, tarjetaDe, formasDe } from "./opciones";
+import AMedida from "@/app/AMedida";
+import { ESPECIALES } from "@/lib/poster/especiales";
+import { ICONOS, PALETAS, MAX_NOMBRE, NOMBRE_POR_DEFECTO, tarjetaDe, formasDe, rutaDeEspecial } from "./opciones";
 import Colores from "./Colores";
 import { Opcion, Segmentos, Flecha } from "./controles";
 
@@ -30,8 +32,9 @@ const CUANTOS = [
  * @param {(id: string) => void}      props.elegirIcono      quien manda decide el hueco y si sigue
  * @param {(n: 1|2) => void}          props.elegirCuantos    uno o dos premios; quien manda vuelve al primer hueco
  * @param {() => void} [props.alIntro]  Enter en el nombre
+ * @param {boolean}  [props.especiales]  ¿se ofrecen las tarjetas ya dibujadas? (lib/poster/especiales.js)
  */
-export default function PasoDiseno({ id, e, nombre, hueco, tema, quieto, cambiar, escribirNombre, elegirYSeguir, elegirIcono, elegirCuantos, alIntro }) {
+export default function PasoDiseno({ id, e, nombre, hueco, tema, quieto, cambiar, escribirNombre, elegirYSeguir, elegirIcono, elegirCuantos, alIntro, especiales = false }) {
   const iconoDe = hueco === 0 ? e.icono : e.icono2;
 
   if (id === "icono") {
@@ -53,7 +56,11 @@ export default function PasoDiseno({ id, e, nombre, hueco, tema, quieto, cambiar
 
   if (id === "color") return <Color e={e} cambiar={cambiar} quieto={quieto} />;
 
-  if (id === "puntos") return <div className="prob-centro"><Formas e={e} alElegir={(modo) => elegirYSeguir({ modo })} /></div>;
+  if (id === "puntos") {
+    const formas = <Formas e={e} alElegir={(modo) => elegirYSeguir({ modo, diseno: null })} />;
+    if (!especiales) return <div className="prob-centro">{formas}</div>;
+    return <Estilos especiales={<Especiales e={e} alElegir={(diseno) => elegirYSeguir({ diseno })} />} clasicas={formas} />;
+  }
 
   if (id === "nombre") {
     return (
@@ -96,6 +103,41 @@ function Color({ e, cambiar, quieto }) {
   );
 }
 
+const CLASES = [{ id: "especial", nombre: "Especiales" }, { id: "clasica", nombre: "Clásicas" }];
+let ultima = "especial"; // la que se miraba, para al volver a este paso
+
+/**
+ * Las dos clases de tarjeta, y a pedir la que no está. Las especiales delante: son lo que nadie espera
+ * de una tarjeta de puntos, y con el color y el icono ya elegidos salen a su nombre desde el principio.
+ * La usan también los primeros pasos.
+ */
+export function Estilos({ especiales, clasicas, de = null }) {
+  const [clase, setClase] = useState(ultima);
+  return (
+    <div className="prob-estilos">
+      <Segmentos opciones={CLASES} valor={clase} alCambiar={(c) => { ultima = c; setClase(c); }} />
+      {clase === "especial" ? especiales : <>{clasicas}<AMedida de={de} className="prob-a-medida" clic="Tarjeta: a medida" /></>}
+    </div>
+  );
+}
+
+/** Las especiales, cada una con lo elegido. `fuentes`: { id: imagen } si no son las de la demo. */
+export function Especiales({ e, alElegir, fuentes = null, de = null }) {
+  return (
+    <div className="prob-especiales" role="radiogroup" aria-label="Especiales">
+      {ESPECIALES.map((x) => {
+        const src = fuentes ? fuentes[x.id] : rutaDeEspecial({ ...e, diseno: x.id });
+        return (
+          <Opcion key={x.id} activa={e.diseno === x.id} alElegir={() => alElegir(x.id)} etiqueta={x.nombre} clic={`Especial: ${x.nombre}`}>
+            <span className="prob-mini">{src && <img src={src} alt="" />}</span>
+          </Opcion>
+        );
+      })}
+      <AMedida de={de} className="prob-a-medida prob-a-medida-hueco" clic="Tarjeta: a medida" />
+    </div>
+  );
+}
+
 // Cómo se llena: cada forma, la banda de verdad de su tarjeta (stripDelPase, con su
 // color y sus iconos), sin el resto de la tarjeta: lo que cambia de una a otra es eso.
 function Formas({ e, alElegir }) {
@@ -110,7 +152,7 @@ function Formas({ e, alElegir }) {
   return (
     <div className="prob-rejilla prob-formas" role="radiogroup" aria-label="Cómo se llena">
       {fotos.map((f) => (
-        <Opcion key={f.id} activa={e.modo === f.id} alElegir={() => alElegir(f.id)} etiqueta={f.nombre} clic={`Forma: ${f.nombre}`}>
+        <Opcion key={f.id} activa={!e.diseno && e.modo === f.id} alElegir={() => alElegir(f.id)} etiqueta={f.nombre} clic={`Forma: ${f.nombre}`}>
           <img className="prob-banda" src={f.src} alt="" />
         </Opcion>
       ))}

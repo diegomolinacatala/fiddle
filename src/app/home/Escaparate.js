@@ -1,0 +1,51 @@
+import { enlaceAMedida } from "./datos";
+import Desfile from "./Desfile";
+import { Encabezado, Flecha, IconoMensaje } from "./Trozos";
+import { PALETA as P } from "./paleta";
+
+// ============================================================================
+// «SI TE LA IMAGINAS, LA DIBUJAMOS» (26-12-2026, lo pidió Víctor)
+// ----------------------------------------------------------------------------
+// Muchas de estas son raras a propósito: no están para que alguien las elija, sino para que vea hasta
+// dónde puede llegar la suya. Son tarjetas de verdad, dibujadas por lo mismo que arma el pase
+// (/api/poster/escaparate). Todas de «Tu tienda»: ninguna parece un cliente que no tenemos. Cambiar
+// las que salen = cambiar la lista; valen todos los ids de lib/poster/disenos.
+// ============================================================================
+
+const VITRINA = ["neon", "bandeja", "lacre", "gema", "horno", "fuego", "billete", "vaquero", "esfera", "pasaporte", "vidrio", "fiesta", "metal", "pop"];
+
+export default function Escaparate() {
+  return (
+    <section id="a-medida" className="esc" aria-labelledby="titulo-a-medida">
+      <div className="bloque esc-texto">
+        <Encabezado id="titulo-a-medida" titulo="Si te la imaginas, la dibujamos" centrado>
+          Estas tarjetas las hemos dibujado nosotros. La tuya puede ser otra cosa: el neón de tu barra, tu carta o la fachada de tu local.
+        </Encabezado>
+      </div>
+      <Desfile cuantas={VITRINA.length}>
+        {VITRINA.map((id) => (
+          <div key={id} className="cinta-tarjeta">
+            <img src={`/api/poster/escaparate?d=${id}&v=1`} alt="" width={318} height={448} loading="lazy" decoding="async" />
+          </div>
+        ))}
+      </Desfile>
+      <div className="esc-acciones">
+        <a data-clic="A medida: WhatsApp" className="boton" href={enlaceAMedida()} target="_blank" rel="noopener noreferrer"><IconoMensaje /> Cuéntanos tu idea</a>
+        <a data-clic="A medida: demo" className="boton-suave" href="/home/tarjeta">Prueba la demo <Flecha /></a>
+      </div>
+      <p className="esc-nota">Se ven enteras en los iPhone con iOS 27. En los demás móviles, el dibujo va dentro de la tarjeta.</p>
+    </section>
+  );
+}
+
+export const cssEscaparate = `
+.esc{overflow:hidden;padding-bottom:clamp(44px,6vw,84px)}
+.esc-texto{padding-bottom:clamp(18px,3vw,34px)!important}
+.esc .cinta{padding-bottom:44px}
+.esc .cinta-tarjeta{zoom:.72}
+.esc .cinta-tarjeta img{display:block;width:100%;height:auto;border-radius:18px;background:${P.avena};box-shadow:0 22px 38px -18px rgba(0,0,0,.45),0 3px 10px rgba(0,0,0,.1)}
+.esc-acciones{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 26px;padding:0 20px}
+.esc-acciones .boton{display:inline-flex;align-items:center;gap:9px}
+.esc-nota{margin:20px auto 0;padding:0 24px;max-width:46ch;text-align:center;font-size:14px;line-height:1.45;color:var(--tinta-2);text-wrap:balance}
+@media (max-width:759px){.esc .cinta-tarjeta{zoom:.6}}
+`;

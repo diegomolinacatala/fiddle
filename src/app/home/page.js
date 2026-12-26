@@ -24,6 +24,8 @@ import { cssMovil } from "./estiloMovil";
 import { cssComo } from "./estiloComo";
 import { cssVenta } from "./estiloVenta";
 import { cssScroll } from "./estiloScroll";
+import Escaparate, { cssEscaparate } from "./Escaparate";
+import { especialesActivos } from "@/lib/tipos/disponibles";
 
 // ============================================================================
 // LA WEB DE FIDDLE (/home)
@@ -62,7 +64,7 @@ export default async function Home() {
 
   return (
     <div className="home">
-      <style>{css + cssMovil + cssComo + cssVenta + cssScroll + cssPreguntas + cssDelBlog}</style>
+      <style>{css + cssMovil + cssComo + cssVenta + cssScroll + cssPreguntas + cssDelBlog + cssEscaparate}</style>
       {/* Para Google y los asistentes: quiénes somos y cuánto cuesta (seo.js). */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructurados()).replace(/</g, "\\u003c") }} />
       <a href="#contenido" className="saltar">Saltar al contenido</a>
@@ -122,6 +124,9 @@ export default async function Home() {
         <Cinta disenos={CINTAS[0]} />
 
         <ComoFunciona qr={qr} />
+
+        {/* La página es estática: se decide al desplegar (ESPECIALES, lib/tipos/disponibles.js). */}
+        {especialesActivos() && <Escaparate />}
 
         {/* Justo antes del precio: lo que ya ha pasado en una cafetería, con su nombre. */}
         <section id="cifras" className="bloque" aria-labelledby="titulo-cifras">

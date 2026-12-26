@@ -5,7 +5,7 @@ import { patchNegocio } from "@/lib/validacion";
 import { prepararPropios } from "@/lib/propiosServidor";
 import { camposDelPoster } from "@/lib/apple/pase";
 import { TIPOS, contexto, normalizarPrograma } from "@/lib/tipos/motor";
-import { conTiposNuevos } from "@/lib/tipos/disponibles";
+import { conEspeciales, conTiposNuevos } from "@/lib/tipos/disponibles";
 import { clasicaDe, ejemplosClasicos } from "@/lib/poster/clasicas";
 import { CONTADORES, GUARDADOS } from "@/lib/cartillas";
 import { posterDe } from "@/lib/poster/render";
@@ -51,7 +51,7 @@ export async function POST(request) {
     if (!actual) return jsonError("negocio desconocido", 404);
     const tipo = body.tipo === undefined ? actual.tipo : String(body.tipo);
     const clasica = tipo === actual.tipo && Boolean(clasicaDe(actual));
-    if (!(Object.hasOwn(TIPOS, tipo) || clasica) || !conTiposNuevos(actual)) return jsonError("Ese tipo de tarjeta no tiene vista previa", 400);
+    if (!(clasica ? conEspeciales(actual) : Object.hasOwn(TIPOS, tipo) && conTiposNuevos(actual))) return jsonError("Ese tipo de tarjeta no tiene vista previa", 400);
 
     const negocio = clasica ? await borradorDeCartilla(actual, body) : await borrador(actual, tipo, body);
     if (negocio.error) return jsonError(negocio.error, 400);

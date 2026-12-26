@@ -1,5 +1,6 @@
 import { ejemplo, CAFETERIA } from "../demo";
 import { regaloValido } from "@/lib/regalo";
+import { especialDe } from "@/lib/poster/especiales";
 
 // ============================================================================
 // LO QUE SE PUEDE ELEGIR EN «DISEÑA TU TARJETA» (/home/tarjeta)
@@ -144,6 +145,9 @@ export const INICIAL = {
   icono: "taza",
   icono2: "galleta",
   modo: "relleno",
+  // Una de las especiales (lib/poster/especiales.js) en vez de la clásica. `modo` se queda como está:
+  // es a lo que se vuelve.
+  diseno: null,
   fondo: "liso",
   cifras: "gruesas",
   // Los puntos de regalo (lib/regalo.js) ya no se eligen aquí (19-12-2026): la tarjeta
@@ -168,6 +172,7 @@ export function limpiar(e = {}) {
     icono,
     icono2,
     modo: modos.some((m) => m.id === e.modo) ? e.modo : INICIAL.modo,
+    diseno: especialDe(e.diseno)?.id ?? null,
     fondo: de(FONDOS, e.fondo).id,
     cifras: de(NUMEROS, e.cifras).id,
     regalo: regaloValido(e.regalo, META),
@@ -215,7 +220,18 @@ export function tarjetaDe(eleccion, { puntos = PUNTOS, promo = null, premios = 0
   const tienda = { ...CAFETERIA, slug: "tu-tarjeta", nombre, premio, tema: temaDe(e), regalo: e.regalo, ...(cartillas ? { cartillas } : {}), ...(promo ? { promo } : {}) };
   const llevados = Math.max(0, Math.min(META, Math.round(Number(puntos)) || 0));
   // `premios`: con alguno dado, sus puntos ya no son los de regalo (lib/regalo.js).
-  return ejemplo(tienda, llevados, { meta: META, sellos2: cartillas ? PUNTOS_2 : 0, premios });
+  const hecha = ejemplo(tienda, llevados, { meta: META, sellos2: cartillas ? PUNTOS_2 : 0, premios });
+  // La especial va con los colores elegidos, no con los suyos: quien pide rojo la quiere roja.
+  return e.diseno ? { ...hecha, negocio: { ...hecha.negocio, poster: { diseno: e.diseno, paleta: "marca" } } } : hecha;
+}
+
+/** El dibujo de una especial de la demo (/api/poster/demo). `v` se cambia si cambia cómo se dibujan. */
+export function rutaDeEspecial(eleccion, { puntos = PUNTOS, premios = 0 } = {}) {
+  const e = limpiar(eleccion), q = new URLSearchParams({ d: e.diseno, p: e.paleta, i: e.icono, s: String(puntos) });
+  if (e.cartillas === 2) q.set("j", e.icono2);
+  if (premios) q.set("x", "1");
+  if (e.nombre.trim()) q.set("n", e.nombre.trim());
+  return `/api/poster/demo?${q}&v=1`;
 }
 
 /** Cuántos puntos pide la tarjeta de la web y con cuántos empieza. */

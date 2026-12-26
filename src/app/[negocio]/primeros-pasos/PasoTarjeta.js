@@ -6,6 +6,7 @@ import Escena from "@/app/home/tarjeta/Escena";
 import Colores from "@/app/home/tarjeta/Colores";
 import { Opcion, Segmentos, Grupo } from "@/app/home/tarjeta/controles";
 import OpcionesRegalo from "@/app/home/tarjeta/Regalo";
+import { Estilos } from "@/app/home/tarjeta/PasoDiseno";
 import { PALETAS, ICONOS, FONDOS, MODOS } from "@/app/home/tarjeta/opciones";
 import { LogoApple } from "@/app/LogoTienda";
 import { stripDelPase, comoDataUri } from "@/lib/apple/dibujo";
@@ -15,10 +16,12 @@ import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda, clienteDeEjemplo } from "./tienda";
 import {
   MAX_PREMIO, paletaDe, iconoDe, fondoDe, modoDe, tienePremioUnico, metasPosibles, sugerenciasDePremio,
-  conCambio, negocioConCambios, regaloElegido, abiertoEncendido, pideNombre, estadoParaEscena, cuerpoDeGuardar,
+  disenoDe, conCambio, negocioConCambios, regaloElegido, abiertoEncendido, pideNombre, estadoParaEscena, cuerpoDeGuardar,
 } from "./tarjeta";
 
 const PasoTarjetaPrograma = dynamic(() => import("./PasoTarjetaPrograma"));
+const EspecialesDeTienda = dynamic(() => import("./Especiales"));
+const CaraDeSuTienda = dynamic(() => import("./Especiales").then((m) => m.CaraDeSuTienda));
 
 // ============================================================================
 // PASO 1: TU TARJETA
@@ -35,7 +38,7 @@ const PAUSA_AL_ELEGIR = 280; // ms: lo justo para ver el cambio en la tarjeta an
 
 const TEXTOS = {
   color: ["Tu color", "Desliza y mírala cambiar"],
-  icono: ["Tu icono", "El dibujo de tus sellos"],
+  icono: ["Tu icono", "El dibujo de cada punto"],
   premio: ["El premio", null],
   regalo: ["¿Les regalas puntos?", "Empezar con camino hecho hace que vuelvan"],
   puntos: ["Cómo se ven los puntos", null],
@@ -58,7 +61,7 @@ export default function PasoTarjeta() {
 }
 
 function PasoTarjetaPuntos() {
-  const { n, qr, quieto, seguir, guardar, setSub, setAtras } = usePasos();
+  const { n, qr, quieto, especiales, seguir, guardar, setSub, setAtras } = usePasos();
   const [cambios, setCambios] = useState({});
   const [i, setI] = useState(0);
   const [ocupado, setOcupado] = useState(false);
@@ -133,21 +136,25 @@ function PasoTarjetaPuntos() {
     premio: { texto: "Seguir", onClick: avanzar },
     extras: { texto: "Guardar mi tarjeta", onClick: enviar, ocupado },
   }[id] ?? null;
-  const [titulo, pistaDeSiempre] = TEXTOS[id];
+  const [titulo, pistaDeSiempre] = id === "puntos" && especiales ? ["¿Cómo la quieres?", "Ya dibujada, o la clásica a tu manera"] : TEXTOS[id];
+  const especial = Boolean(disenoDe(n, cambios));
   // Con dos cartillas cada una lleva su dibujo en los sellos: aquí solo cambia el de arriba.
   const pista = id === "icono" && !tienePremioUnico(n) ? "El dibujo de arriba" : pistaDeSiempre;
 
   return (
     <>
       <Escenario etiqueta="Vista previa de tu tarjeta">
-        <Escena ref={escena} eleccion={eleccion} armar={armar} qr={qr.src} puntos={id === "regalo" ? regaloElegido(n, cambios) : undefined} parte={PARTES[id]} alTocarParte={alTocarParte} aria-hidden="true" />
+        <Escena ref={escena} eleccion={eleccion} armar={armar} {...(especiales || especial ? { Cara: CaraDeSuTienda, especial } : {})} qr={qr.src} puntos={id === "regalo" ? regaloElegido(n, cambios) : undefined} parte={PARTES[id]} alTocarParte={alTocarParte} aria-hidden="true" />
       </Escenario>
       <Panel llave={id} titulo={titulo} pista={pista} principal={principal} error={error}>
         {id === "color" && <PantallaColor n={n} cambios={cambios} cambiar={cambiar} quieto={quieto} />}
         {id === "icono" && <PantallaIcono n={n} previo={previo} cambios={cambios} elegir={elegir} />}
         {id === "premio" && <PantallaPremio n={n} cambios={cambios} cambiar={cambiar} />}
         {id === "regalo" && <OpcionesRegalo valor={regaloElegido(n, cambios)} meta={cambios.meta ?? n.meta} alElegir={(r) => elegir("regalo", r)} />}
-        {id === "puntos" && <PantallaPuntos n={n} previo={previo} cambios={cambios} elegir={elegir} />}
+        {id === "puntos" && (especiales
+          ? <Estilos de={n.nombre} especiales={<EspecialesDeTienda previo={previo} elegida={disenoDe(n, cambios)} alElegir={(d) => elegir("diseno", d)} />}
+              clasicas={<PantallaPuntos n={n} previo={previo} cambios={cambios} elegir={(clave, valor) => { cambiar("diseno", null); elegir(clave, valor); }} />} />
+          : <PantallaPuntos n={n} previo={previo} cambios={cambios} elegir={elegir} />)}
         {id === "extras" && <PantallaExtras n={n} cambios={cambios} cambiar={cambiar} puedeAbierto={puedeAbierto} />}
       </Panel>
     </>
@@ -175,7 +182,7 @@ function PantallaColor({ n, cambios, cambiar, quieto }) {
     <>
       <Colores valor={cambios.paleta ?? actual ?? PALETAS[0].id} alCambiar={alCambiar} quieto={quieto} />
       {propio && <p className="pp-tarjeta-aviso">Ahora lleva tus colores propios.</p>}
-      {n.tema?.banda !== "foto" && (
+      {n.tema?.banda !== "foto" && !disenoDe(n, cambios) && (
         <Grupo titulo="Fondo de la banda">
           <Segmentos opciones={FONDOS} valor={cambios.fondo ?? fondoDe(n.tema)} alCambiar={(f) => cambiar("fondo", f)} />
         </Grupo>
@@ -246,7 +253,7 @@ function PantallaPuntos({ n, previo, cambios, elegir }) {
   const bandas = useMemo(() => Object.fromEntries(MODOS.map((m) => [
     m.id, comoDataUri(stripDelPase(negocioConCambios(n, { ...cambios, modo: m.id }), clienteDeEjemplo(previo)).svg),
   ])), [n, cambios, previo]);
-  const elegido = cambios.modo ?? modoDe(n.tema);
+  const elegido = disenoDe(n, cambios) ? null : cambios.modo ?? modoDe(n.tema);
   return (
     <div className="prob-rejilla prob-modos" role="radiogroup" aria-label="Cómo se cuentan los puntos">
       {MODOS.map((m) => (

@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
-import CaraDelPase from "@/app/CaraDelPase";
+import CaraDeDemo from "./CaraDeDemo";
 import { WALLET } from "@/lib/vistaWallet";
 import { tarjetaDe, encuadre, regionDe } from "./opciones";
 import { useInclinacion, useReducirMovimiento } from "./movimiento";
@@ -40,6 +40,9 @@ import { useInclinacion, useReducirMovimiento } from "./movimiento";
 //   armar         opcional: (eleccion, { puntos, promo, premios }) => { negocio, cliente, estado? }
 //                 para pintar otra tienda que no sea la de la demo (los primeros pasos
 //                 del dueño pintan la SUYA). Sin él, tarjetaDe() de opciones.js.
+//   Cara          opcional: con qué se pinta (los primeros pasos, con el dibujo de su tienda). Recibe
+//                 { eleccion, negocio, cliente, puntos, premios, estado, qr }
+//   especial      opcional: ¿es una de las ya dibujadas? (de partida, si `eleccion.diseno`)
 //
 // El `prob-halo` NO va aquí: es hermano de la escena (cubre toda la página, no solo
 // la escena), así que lo pone quien tenga la página.
@@ -51,15 +54,21 @@ const ARRASTRE = 6; // px de dedo o ratón a partir de los que no es un toque
 const RESOLUCION = 2; // el `zoom` de .prob-tarjeta en estilo.js
 
 const SIN_DESPLAZO = { x: 0, y: 0 };
+const ESPECIAL = "especial"; // la llave de su capa
 
-const Escena = forwardRef(function Escena({ eleccion, parte = "todo", qr, puntos, promo = null, premios = 0, escala = 1, desplaza = SIN_DESPLAZO, alTocarParte, armar = null, como: Raiz = "div", className = "", children, ...resto }, ref) {
+const Escena = forwardRef(function Escena({ eleccion, parte = "todo", qr, puntos, promo = null, premios = 0, escala = 1, desplaza = SIN_DESPLAZO, alTocarParte, armar = null, Cara = CaraDeDemo, especial = Boolean(eleccion.diseno), como: Raiz = "div", className = "", children, ...resto }, ref) {
   const quieto = useReducirMovimiento();
   const e = eleccion;
 
   // ---- capas: lo de antes se queda debajo mientras lo nuevo entra fundido.
   // El nombre no hace capa (se escribe letra a letra): se cambia en todas.
-  const llave = JSON.stringify({ ...e, nombre: "", puntos, promo, premios });
+  // Una especial es UNA capa que se pone al día sola: su dibujo llega de la red y, con una capa por
+  // cambio, cada una entraba en blanco (CaraPoster guarda la imagen de antes hasta que llega la nueva).
+  const llave = especial ? ESPECIAL : JSON.stringify({ ...e, nombre: "", puntos, promo, premios });
   const [capas, setCapas] = useState(() => [{ id: 0, llave, eleccion: e, puntos, promo, premios }]);
+  const deAhora = { eleccion: e, puntos, promo, premios };
+  const ultimaEspecial = useRef(deAhora); // la que se va fundiendo al volver a una clásica
+  if (especial) ultimaEspecial.current = deAhora;
   const siguienteId = useRef(1);
   useEffect(() => {
     setCapas((cs) => {
@@ -147,12 +156,11 @@ const Escena = forwardRef(function Escena({ eleccion, parte = "todo", qr, puntos
             <div className="prob-capas">
               {capas.map((c, i) => {
                 const arriba = i === capas.length - 1;
-                const { negocio, cliente, estado = null } = armar
-                  ? armar(c.eleccion, { puntos: c.puntos, promo: c.promo, premios: c.premios })
-                  : tarjetaDe({ ...c.eleccion, nombre: e.nombre }, { puntos: c.puntos, promo: c.promo, premios: c.premios });
+                const { eleccion: suya, ...prueba } = c.llave === ESPECIAL ? ultimaEspecial.current : { eleccion: { ...c.eleccion, nombre: e.nombre }, puntos: c.puntos, promo: c.promo, premios: c.premios };
+                const { negocio, cliente, estado = null } = armar ? armar(suya, prueba) : tarjetaDe(suya, prueba);
                 return (
                   <div key={c.id} ref={arriba ? capaArriba : undefined} className={`prob-capa${c.id ? " entra" : ""}`} aria-hidden={!arriba}>
-                    <CaraDelPase cliente={cliente} negocio={negocio} estado={estado} qr={{ src: qr, codigo: cliente.codigo }} />
+                    <Cara eleccion={suya} negocio={negocio} cliente={cliente} puntos={prueba.puntos} premios={prueba.premios} estado={estado} qr={qr} />
                   </div>
                 );
               })}

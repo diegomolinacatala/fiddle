@@ -37,13 +37,17 @@ racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno
   de 3 letras va DENTRO de la caja blanca y la hace crecer hacia arriba.
 - **A pantalla completa el pase no lleva `logoText`**: el nombre ya va dibujado y Wallet lo escribía encima. En la
   tarjeta de respaldo (iOS 26) lo lleva el logo (`logoConNombre`, `lib/apple/imagenes.js`).
+- **Los dueños eligen entre clásica y especial** (`lib/poster/especiales.js`, la lista que va al navegador; un test la
+  compara con los diseños de `tipos: ["sellos"]`): un diseño nuevo para la cartilla va en los dos sitios. Los de otros
+  tipos no se ofrecen a una cartilla aunque le valgan. Con la tarjeta de color entero, las paletas «marca» salen de
+  ESE color (`paletaDeMarca`). La demo los pide a `/api/poster/demo` (pública, a la CDN: todo por `limpiar`).
 - **/admin → Tarjetas es el escaparate** (26-12-2026, lo pidió Víctor): todos los diseños en baldas, también en
   producción, donde es el único sitio que los enseña. No hay lista que mantener: `lib/poster/galeria.js` pone cada
   diseño en la balda de su `tipos[0]` y `tarjetasDeSiempre.js` una por modo de la banda. No lee tiendas de la base.
   Las ideas del hueco libre son tareas del tablero con «Tarjeta nueva · <balda>:» delante.
 - **`lib/poster` es solo de servidor**: arrastra 600 KB de letras dibujadas. Al navegador van las
   imágenes de `/api/poster` y la lista de `catalogoDeDisenos`.
-- **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`). Antes: cerrar
+- **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`); las especiales, `ESPECIALES=1`. Antes: cerrar
   lo legal del dinero por adelantado y lo que dice `/privacidad` (docs, «Antes de abrirlo»).
 - **El orden de `indice.js` fija los seriales de las muestras** (`tiposDePrueba.js`): un tipo nuevo, al final.
 - El pase lleva `posterGeneric` (iOS 27) y `storeCard` de respaldo. passkit-generator tira el pase

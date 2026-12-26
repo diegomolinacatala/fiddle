@@ -881,9 +881,14 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
 Ver [.claude/rules/tipos-de-tarjeta.md](.claude/rules/tipos-de-tarjeta.md) (se carga sola al tocar sus ficheros) y
 [docs/TIPOS-DE-TARJETA.md](docs/TIPOS-DE-TARJETA.md). `negocio.tipo` ya no es solo `sellos` o `descuento`: lo que mire los
 puntos, la meta o las cartillas pregunta antes `conPrograma(negocio)` (`lib/tipos/motor.js`).
-La cartilla de siempre también puede ir a pantalla completa (23-12-2026; el cupón no), pero **solo si la tienda
-eligió un diseño** en Editar tarjeta → Puntos (`conPosterClasico`, `lib/poster/clasicas.js`): sin él, su pase no
-cambia en nada. Lo que pinte una tarjeta entera pregunta `aPantallaCompleta(negocio)`.
+**Un dueño ve DOS clases de tarjeta y nada más** (26-12-2026, `lib/poster/especiales.js`): la **clásica** (la de la
+banda, que se cambia pieza a pieza) y las **especiales** (ya dibujadas: se elige cuál y de qué color). Y la que no
+está, **a medida**: se pide por WhatsApp (`app/AMedida.js`). Es la misma pregunta en la demo de la web, el alta, los
+primeros pasos y el editor (con las dos, su pestaña «Puntos» se llama «Estilo»). Una especial no lleva ajustes
+propios: si hace falta uno, es otro diseño. La cartilla va a pantalla completa solo si la tienda eligió una
+(`conPosterClasico`; el cupón, nunca): sin ella, su pase no cambia en nada. Lo que pinte una tarjeta entera pregunta
+`aPantallaCompleta(negocio)`. En producción las especiales se encienden con `ESPECIALES=1` y los tipos con dinero, con
+`TIPOS_NUEVOS=1`: son dos decisiones (`lib/tipos/disponibles.js`). Todas se ven en /admin → Tarjetas.
 
 ## Imprimibles del mostrador (12-12-2026)
 

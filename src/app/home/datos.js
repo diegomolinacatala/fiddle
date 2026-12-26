@@ -14,6 +14,9 @@ const CUERPO = "Hola, me interesa fiddle para mi cafetería.";
 
 /** Abre WhatsApp (app en el móvil, web en el ordenador) con el mensaje ya escrito. */
 export const enlaceWhatsApp = (texto = CUERPO) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
+/** Para pedir una tarjeta hecha a medida (app/AMedida.js). `de`: quién escribe, si ya tiene tienda. */
+export const enlaceAMedida = (de = null) =>
+  enlaceWhatsApp(`Hola${de ? `, soy de ${de}` : ""}. Quiero una tarjeta hecha a medida. Me la imagino así: `);
 
 /** Abre la app de correo del teléfono (o la que tenga el ordenador) con el correo empezado. */
 export const enlaceCorreo = (asunto = ASUNTO, cuerpo = CUERPO) =>

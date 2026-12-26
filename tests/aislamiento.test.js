@@ -138,7 +138,7 @@ const DEL_ADMIN = [
 const PUBLICAS = [
   "stripe/webhook",
   "abierto/[id]", "ir/[id]", "correos/baja", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
-  "negocios", "pase/[serial]", "poster/[serial]", "poster/[serial]/google", "poster/muestra", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
+  "negocios", "pase/[serial]", "poster/[serial]", "poster/[serial]/google", "poster/muestra", "poster/demo", "poster/escaparate", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",
   "wallet/v1/devices/[dispositivo]/registrations/[passType]", "wallet/v1/log", "wallet/v1/passes/[passType]/[serial]",
 ];

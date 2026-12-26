@@ -91,6 +91,10 @@ contacto (`app/home/`). Estática: no lee la base ni la sesión.
   antes con ellos. Las `PALETAS` son colores con fuerza (19-12-2026, lo pidió Víctor:
   nada de pasteles ni de un punto dentro de la muestra) y se parte del verde. `PALETAS` e `ICONOS` los usan también
   los primeros pasos, el alta y el editor del dueño: lo que se añada sale en los tres.
+- **«¿Cómo la quieres?»** (26-12-2026): donde se ofrecen las especiales (`lib/poster/especiales.js`), el tercer paso
+  lleva dos pestañas, Especiales (delante) y Clásicas, y el último hueco pide una a medida. Van con el color, el icono
+  y el nombre ya elegidos. `e.diseno` manda sobre `e.modo`, que se queda para cuando se vuelve. La cara la pinta
+  `CaraDeDemo` en todas partes (escena, precios, alta, Interesados): nunca `CaraDelPase` a pelo con lo de la demo.
 - **La tarjeta del probador se pinta al doble y la cámara la encoge** (`RESOLUCION`, el `zoom` de
   `.prob-tarjeta`): un `transform` agranda lo ya pintado y se veía borroso. Y la sombra es UNA,
   fuera de las capas del fundido: con una por capa, al quitar la vieja saltaba de golpe.

@@ -14,7 +14,7 @@ const PAUSA_AL_ELEGIR = 280; // ms: lo justo para ver el cambio en la tarjeta an
 // el color (se desliza) y el nombre (se escribe), que llevan su botón. Con dos premios,
 // el icono se elige dos veces.
 export default function PasoElegir({ paso, ir, latido, quieto }) {
-  const { e, eleccion, tema, cambiar, escribirNombre } = useTarjeta();
+  const { e, eleccion, tema, especiales, cambiar, escribirNombre } = useTarjeta();
   const [hueco, setHueco] = useState(0); // con dos premios, de cuál se elige el icono
   const espera = useRef(0);
   useEffect(() => () => clearTimeout(espera.current), []);
@@ -44,13 +44,14 @@ export default function PasoElegir({ paso, ir, latido, quieto }) {
     elegirYSeguir(hueco === 0 ? { icono: id } : { icono2: id });
   };
 
-  const titulo = paso.id === "icono" && e.cartillas === 2 ? (hueco === 0 ? "El primer premio" : "Y el segundo") : seccion.titulo;
+  const conDos = especiales && paso.id === "puntos"; // las dos clases de tarjeta: no es solo cómo se llena
+  const titulo = paso.id === "icono" && e.cartillas === 2 ? (hueco === 0 ? "El primer premio" : "Y el segundo") : conDos ? "¿Cómo la quieres?" : seccion.titulo;
 
   return (
     <>
       <div className="exp-cuerpo">
         {/* La portada de la demo lleva el h1 de la página. */}
-        <Cabeza titulo={titulo} pista={seccion.pista} nivel={seccion.id === SECCIONES[0].id ? 1 : 2} />
+        <Cabeza titulo={titulo} pista={conDos ? "Ya dibujada, o la clásica a tu manera" : seccion.pista} nivel={seccion.id === SECCIONES[0].id ? 1 : 2} />
         <PasoDiseno
           id={seccion.id}
           e={e}
@@ -63,6 +64,7 @@ export default function PasoElegir({ paso, ir, latido, quieto }) {
           elegirYSeguir={elegirYSeguir}
           elegirIcono={elegirIcono}
           elegirCuantos={elegirCuantos}
+          especiales={especiales}
           alIntro={() => ir(siguiente)}
         />
       </div>

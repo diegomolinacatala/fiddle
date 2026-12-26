@@ -58,10 +58,14 @@ Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen
 | Horno | Algo redondo que se corta en porciones | Pizza, galleta, donut, roscón y hogaza tienen su dibujo; los demás, en cacao sobre una tarta |
 | Pop | Troquelado, de colores | Un botón por punto |
 
-- **Se elige en Editar tarjeta → Puntos** («En la banda» o «A pantalla completa») y sus colores en Color: las paletas
-  del diseño o los de la tienda. Los premios, los iconos y el logo son los mismos y se cambian donde siempre.
+- **Se elige entre clásica y especial** (26-12-2026) en la demo de la web, en los primeros pasos y en Editar tarjeta →
+  Estilo. En una especial solo se toca cuál es y de qué color (uno de la tienda o los que trae): con todos los ajustes
+  de siempre delante, el editor era un lío. Los premios, los iconos y el logo son los mismos y van donde siempre.
+- **La que no está, a medida**: el último hueco de cada galería abre WhatsApp, y la web lo cuenta en «Si te la
+  imaginas, la dibujamos» (`home/Escaparate.js`), con las más raras a propósito.
 - **Solo si la tienda lo elige** (`negocio.poster.diseno`). Sin él, el pase de siempre, sin póster ni nada
-  distinto: hay un test. Va detrás de la misma llave que los tipos nuevos (`TIPOS_NUEVOS`): en producción, ni sale.
+  distinto: hay un test. En producción no se ofrecen hasta poner `ESPECIALES=1` en Vercel y volver a desplegar: va
+  aparte de `TIPOS_NUEVOS` porque aquí no hay dinero de por medio, solo es cómo se ve.
 - Con una sola cartilla valen además los diseños de los tipos nuevos. Con dos o tres, no: solo saben contar una
   cosa y callarían las otras (la vista va sin `titular` ni `piezas`).
 - **Suena lo mismo que en la tarjeta de siempre**: los mismos campos, con su clave y su `changeMessage`,
