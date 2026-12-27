@@ -288,14 +288,16 @@ const webLimpia = (uri) => { try { const u = new URL(uri); return /^https?:$/.te
  * su contacto. El icono y el texto son de Apple, según `type`. Se comprueban aquí porque una
  * dirección mala no falla al instalar: hace que el iPhone rechace las actualizaciones. No
  * hay mapa: `place` pide un identificador de Apple Maps que la tienda no tiene.
+ * Caben dos, así que van por orden: reservar (si la tienda ha puesto su enlace), llamar y la web.
  */
 export function accionesDestacadas(negocio) {
   const uri = Object.fromEntries(enlacesDeContacto(negocio.contacto).map((e) => [e.id, e.uri]));
-  const web = webLimpia(uri.web);
+  const web = webLimpia(uri.web), reservas = webLimpia(uri.reservas);
   return [
+    ...(reservas ? [{ identifier: "reservar", type: "bookAppointment", url: reservas }] : []),
     ...(TELEFONO.test(uri.telefono || "") ? [{ identifier: "llamar", type: "call", url: uri.telefono }] : []),
     ...(web ? [{ identifier: "web", type: "shop", url: web }] : []),
-  ];
+  ].slice(0, 2);
 }
 
 /**
@@ -495,9 +497,11 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
   };
   if (aPantallaCompleta) {
     pase.posterGeneric = conPieLegal(camposDelPoster(cliente, negocio, { pin }));
-    const acciones = anulada ? [] : accionesDestacadas(negocio);
-    if (acciones.length) pase.featuredActions = acciones;
   }
+  // Los botones de iOS 27. En la tarjeta de siempre, solo si la tienda ha puesto su enlace para
+  // reservar: a las demás no les aparecen botones que no han pedido.
+  const acciones = !anulada && (aPantallaCompleta || negocio.contacto?.reservas) ? accionesDestacadas(negocio) : [];
+  if (acciones.length) pase.featuredActions = acciones;
 
   const ubicaciones = ubicacionesApple(negocio);
   if (ubicaciones.length) pase.locations = ubicaciones;

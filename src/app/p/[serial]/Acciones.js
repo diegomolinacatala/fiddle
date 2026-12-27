@@ -9,6 +9,7 @@ import { conPrograma } from "@/lib/tipos/motor";
 // ============================================================================
 // QUÉ PUEDE HACER EL CLIENTE CON SU TARJETA, SEGÚN SU TELÉFONO
 // ----------------------------------------------------------------------------
+//   todos    reservar, si la tienda ha puesto su enlace (lib/contacto.js)
 //   iPhone   Apple Wallet (ahí se actualiza y avisa sola)
 //   Android  Google Wallet si está activo · avisos del navegador · instalarla
 //   otro     las dos Wallet, por si es un iPad o un portátil
@@ -29,12 +30,20 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
   const conAvisos = !esIOS && avisos.estado !== "no-soportado";
   const conInstalar = !esIOS && !instalar.instalada;
 
-  if (!conApple && !conGoogle && !conAvisos && !conInstalar) return null;
+  const reservas = negocio.contacto?.reservas;
+
+  if (!conApple && !conGoogle && !conAvisos && !conInstalar && !reservas) return null;
 
   return (
     <section style={panel} aria-label="Guardar la tarjeta">
       {conApple && <BotonAppleWallet href={appleUrl} />}
       {conGoogle && <BotonGoogleWallet href={googleUrl} />}
+
+      {reservas && (
+        <Fila icono="calendario" accent={accent} titulo="Reservas" texto={`En la web de ${negocio.nombre}.`}>
+          <a href={reservas} target="_blank" rel="noopener noreferrer" style={{ ...botonAccion(accent), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Reservar</a>
+        </Fila>
+      )}
 
       {conAvisos && (
         <Fila icono={avisos.estado === "bloqueado" ? "campanaNo" : "campana"} accent={accent}

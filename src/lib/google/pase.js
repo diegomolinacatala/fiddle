@@ -124,10 +124,10 @@ export function construirClase(negocio, { issuerId, appUrl, color = null }) {
       .slice(0, 10)
       .map((u) => ({ latitude: u.lat, longitude: u.lng })),
   };
-  // Teléfono, web e Instagram: en Google son botones bajo la tarjeta.
+  // Reservar, teléfono, web e Instagram: en Google son botones bajo la tarjeta.
   const enlaces = enlacesDeContacto(negocio.contacto);
   if (enlaces.length) {
-    clase.linksModuleData = { uris: enlaces.map((e) => ({ id: e.id, uri: e.uri, description: `${e.etiqueta}: ${e.texto}` })) };
+    clase.linksModuleData = { uris: enlaces.map((e) => ({ id: e.id, uri: e.uri, description: e.boton || `${e.etiqueta}: ${e.texto}` })) };
   }
   return clase;
 }

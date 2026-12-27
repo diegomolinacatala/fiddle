@@ -14,7 +14,7 @@ import { apuntarUso } from "../UsoPanel";
 import { comoDataUri, colorDelPase, cifrasDe, BARRAS, barrasDe, piezasDeTema, modoDeCartilla, resolverModo } from "@/lib/apple/dibujo";
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
-import { normalizarContacto } from "@/lib/contacto";
+import { contactoEditable, normalizarContacto } from "@/lib/contacto";
 import { fondoGoogle } from "@/lib/google/pase";
 import { logoImagenDe, logoAnchoDe, LOGO_MIN } from "@/lib/logo";
 import { fotoDe, rutaFoto, marcaDeIcono, esMarcaPropia, idDeMarca, MAX_PROPIOS } from "@/lib/propios";
@@ -93,14 +93,14 @@ export function seccionDe(clave) {
   if (/^premio\d?$/.test(k) || k === "listo" || k === "descuento" || k === "reverso.premios") return "premio";
   if (k === "como" || k === "reverso.como") return "reverso";
   if (k === "promo" || k.startsWith("mensaje.")) return "promo";
-  if (/^(reverso|enlace)\.(telefono|web|instagram|contacto)$/.test(k)) return "contacto";
+  if (/^(reverso|enlace)\.(telefono|web|instagram|reservas|contacto)$/.test(k)) return "contacto";
   if (["canjeados", "guardados", "nivel", "reverso.guardadosDetalle"].includes(k)) return "contador";
   return "fijo"; // QR, código, titular, estado del cupón, privacidad
 }
 
 const TITULO = {
   colores: "Colores y plantilla", logo: "Logo", nombre: "Nombre de la tienda", sellos: "Cartillas y puntos",
-  estado: "«Abierto ahora»", premio: "Premio", reverso: "«Cómo funciona»", contacto: "Teléfono, web e Instagram",
+  estado: "«Abierto ahora»", premio: "Premio", reverso: "«Cómo funciona»", contacto: "Contacto y reservas",
   promo: "Promo", contador: "Premios del cliente", fijo: "Lo pone la tarjeta",
 };
 
@@ -426,13 +426,6 @@ const PESTANA_DE = { colores: "color", logo: "marca", nombre: "marca", sellos: "
 /** Lo que se guarda: para saber si hay algo que guardar. */
 const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta), poster: n.poster ?? null });
 
-/** El contacto guardado, como textos de formulario (la web sin "https://"). */
-export const contactoEditable = (c) => ({
-  telefono: c?.telefono || "",
-  web: c?.web ? c.web.replace(/^https?:\/\//i, "") : "",
-  instagram: c?.instagram ? `@${c.instagram}` : "",
-});
-
 // ------------------------------------------------------------ las secciones
 export function Seccion(props) {
   const { cual: seccion, clave, d, set, setTema, plantilla, esCupon, slug, estado } = props;
@@ -503,6 +496,9 @@ export function Seccion(props) {
         <input value={d.contacto.web} onChange={(e) => poner("web", e.target.value)} inputMode="url" placeholder="latienda.es" maxLength={120} style={campo} />
         <label style={etiqueta}>Instagram</label>
         <input value={d.contacto.instagram} onChange={(e) => poner("instagram", e.target.value)} placeholder="@latienda" maxLength={60} style={campo} />
+        <label style={etiqueta}>Enlace para reservar</label>
+        <input value={d.contacto.reservas} onChange={(e) => poner("reservas", e.target.value)} inputMode="url" placeholder="latienda.es/reservas" maxLength={300} style={campo} />
+        <p style={ayuda}>Si aceptas reservas por internet. En los iPhone con iOS 27 sale como un botón bajo la tarjeta, y el texto lo pone Apple.</p>
         {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
       </>
     );
