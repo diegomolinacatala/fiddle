@@ -172,12 +172,13 @@ reverso, cómo funciona y el código del cliente.
 **Ubicación:** en el manager → *Ubicación de la tienda* (o 📍 *Usar mi ubicación
 actual* estando en la tienda). El pase se sugiere en la pantalla de bloqueo al llegar.
 
-## El botón de reservar (iOS 27)
+## Los dos botones de debajo de la tarjeta (iOS 27)
 
-Si la tienda pone su «Enlace para reservar» (editor de la tarjeta → Contacto y reservas), el pase lleva
-`featuredActions` con `bookAppointment` y, al lado, el de llamar: son dos como mucho, y el texto y el icono
-los pone Apple. En iOS 26 y anteriores no salen: ahí queda el enlace en la información (la i). Abre la web
-de reservas en Safari; solo abriría la app de la tienda si su dominio publica `apple-app-site-association`.
+La tienda los pone en los recuadros con puntitos de debajo de su tarjeta (editor), y viven en
+`contacto.botones` (`lib/botones.js`). El pase los lleva en `featuredActions`: dos como mucho, cada uno con
+su tipo y su enlace o teléfono. El texto y el icono los pone Apple según el tipo, en el idioma del iPhone: no
+se puede escribir un título propio. En iOS 26 y anteriores no salen: ahí quedan como enlaces en la (i). Un
+enlace abre Safari; solo abriría la app de la tienda si su dominio publica `apple-app-site-association`.
 
 ## Los tipos de tarjeta nuevos: a pantalla completa
 

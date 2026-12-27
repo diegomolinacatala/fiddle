@@ -6,6 +6,9 @@ import Info from "@/app/Info";
 import { C, botonPrimario, botonSecundario, campo, etiqueta } from "@/app/ui";
 import { kitDe } from "@/lib/kits";
 import { contactoEditable, normalizarContacto } from "@/lib/contacto";
+import { recuadros } from "@/lib/botones";
+import BotonesBajoTarjeta from "@/app/BotonesBajoTarjeta";
+import PanelBoton from "./PanelBoton";
 import { tipoDe } from "@/lib/tipos/motor";
 import { apuntarUso } from "../UsoPanel";
 import { confirmarTarjetas } from "./confirmarTarjetas";
@@ -29,6 +32,7 @@ import { atrasPropio, cuerpoDeGuardar, huella, limpio } from "./programa";
 //   Diseño         la galería, dibujada con SU tarjeta y no con una de muestra
 //   Color          las paletas del diseño y «Los de tu tienda»
 //   Marca          el nombre, el dibujo de la tarjeta y el logo
+//   (recuadros)    los botones de debajo de la tarjeta (PanelBoton.js)
 //   Más            el «Cómo funciona» si lo quiere con sus palabras, y el contacto
 //
 // Tampoco sabe qué tipos existen: todo sale del tipo de la tienda (lib/tipos/motor.js). El
@@ -56,7 +60,11 @@ function Editor({ inicial, slug, origin, onCerrar, onGuardado, onConfirmarDiseno
 
   const programa = useMemo(() => limpio(d).programa, [d]);
   const cambiado = huella(d) !== huella(deInicio);
-  const contactoMal = normalizarContacto(d.contacto).error || null;
+  const { contacto: contactoLimpio = null, error: contactoMal = null } = normalizarContacto(d.contacto);
+  // Los dos recuadros de debajo de la tarjeta. En el móvil la tarjeta va recortada: salen bajo ella.
+  const casillas = recuadros(d.contacto.botones ? d.contacto : contactoLimpio, true);
+  const casilla = /^boton/.test(pestana) ? Number(pestana.slice(-1)) - 1 : null;
+  const losBotones = { recuadros: casillas, activo: casilla, onElegir: (i) => { setPestana(`boton${i + 1}`); apuntarUso(`Editor: boton${i + 1}`); } };
   const listo = cambiado && !contactoMal;
   // En los primeros pasos, sin nada que guardar, el botón confirma el diseño tal cual.
   const confirma = Boolean(onConfirmarDiseno) && !cambiado;
@@ -119,13 +127,15 @@ function Editor({ inicial, slug, origin, onCerrar, onGuardado, onConfirmarDiseno
           <div style={{ width: "min(360px, 100%)", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14 }}>
             <ElegirEjemplo nombres={nombres} valor={cual} onChange={(i) => { setEjemplo(i); apuntarUso("Editor: ejemplo"); }} />
             <CaraPrevia previa={previa} cargando={cargando} error={errorPrevia} nombre={d.nombre} qr={origin ? `${origin}/w/ejemplo-0000-0000-0000-000000000000` : null} codigo="ABC" ancho={360} />
+            <BotonesBajoTarjeta {...losBotones} className="ed2-solo-ancho" />
           </div>
           <button type="button" className="ed2-ver" onClick={() => setEntera((v) => !v)} style={chip}>{entera ? "Encoger" : "Ver entera"}</button>
         </section>
 
         <section className="ed2-controles">
+          <div className="ed2-solo-movil" style={{ margin: "-8px 0 14px" }}><BotonesBajoTarjeta {...losBotones} /></div>
           <div role="tablist" aria-label="Qué cambiar" className="ed2-pestanas" style={{ "--n": PESTANAS.length, "--i": PESTANAS.findIndex(([id]) => id === pestana) }}>
-            <span className="ed2-pildora" aria-hidden />
+            {casilla === null && <span className="ed2-pildora" aria-hidden />}
             {PESTANAS.map(([id, nombre]) => (
               <button key={id} type="button" role="tab" aria-selected={pestana === id} style={{ lineHeight: 1.15 }} onClick={() => { setPestana(id); apuntarUso(`Editor: ${id}`); }}>{nombre}</button>
             ))}
@@ -143,6 +153,10 @@ function Editor({ inicial, slug, origin, onCerrar, onGuardado, onConfirmarDiseno
             {pestana === "diseno" && <PanelDiseno {...ctx} guardadas={miniaturas} />}
             {pestana === "color" && <PanelColores {...ctx} />}
             {pestana === "marca" && <PanelMarca {...ctx} />}
+            {casilla !== null && (
+              <PanelBoton boton={casillas[casilla]} numero={casilla + 1} telefono={d.contacto.telefono}
+                onChange={(b) => set("contacto", { ...d.contacto, botones: casillas.map((c, i) => (i === casilla ? b : c)) })} />
+            )}
             {pestana === "mas" && (
               <Apartado titulo="La información de la tarjeta" texto="Lo que lee el cliente al tocar la (i) en el iPhone o al abrir los detalles en Android." sinRaya>
                 <ComoFunciona propio={d.atras} frase={tipo.frase(programa)} onChange={(v) => set("atras", v)} />

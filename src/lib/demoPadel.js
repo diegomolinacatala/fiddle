@@ -39,7 +39,8 @@ export const CONFIG_PADEL = {
   },
   horario: { zona: ZONA, semana: [...Array(5).fill(LABORABLE), FINDE, FINDE] },
   zona: ZONA,
-  contacto: { telefono: "+34 683 287 382", web: "https://www.playpadelcastellon.es", instagram: "playpadelindoor", reservas: "https://playpadelcastellon.es/Booking/Grid.aspx" },
+  contacto: { telefono: "+34 683 287 382", web: "https://www.playpadelcastellon.es", instagram: "playpadelindoor", 
+    botones: [{ tipo: "bookAppointment", destino: "https://playpadelcastellon.es/Booking/Grid.aspx" }, { tipo: "call", destino: "+34 683 287 382" }] },
   // Al llegar al club, la tarjeta sale sola en la pantalla de bloqueo del iPhone.
   ubicaciones: [{ lat: 39.9785909, lng: -0.0807995, texto: "¡A jugar! Enseña tu tarjeta y suma el partido." }],
   plan: "pro",

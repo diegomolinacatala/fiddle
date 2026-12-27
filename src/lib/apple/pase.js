@@ -19,6 +19,7 @@
 
 import { cartillasDe, cuentaCorta, totalGuardados, gratisTexto } from "../cartillas";
 import { enlacesDeContacto } from "../contacto";
+import { LLAMAR, TIPOS_DE_BOTON, botonesDe, uriDeBoton } from "../botones";
 import { colorDelPase } from "./dibujo";
 import { promoDe, tiene } from "../planes";
 import { logoAnchoDe } from "../logo";
@@ -284,20 +285,21 @@ const TELEFONO = /^tel:\+?\d{3,15}$/;
 /** La web en limpio (sin letras raras: passkit tira el pase entero por una dirección que no entiende), o null. */
 const webLimpia = (uri) => { try { const u = new URL(uri); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
 /**
- * Los dos botones que iOS 27 pone bajo la tarjeta, con lo que la tienda ya tiene escrito en
- * su contacto. El icono y el texto son de Apple, según `type`. Se comprueban aquí porque una
- * dirección mala no falla al instalar: hace que el iPhone rechace las actualizaciones. No
- * hay mapa: `place` pide un identificador de Apple Maps que la tienda no tiene.
- * Caben dos, así que van por orden: reservar (si la tienda ha puesto su enlace), llamar y la web.
+ * Los dos botones que iOS 27 pone bajo la tarjeta: los que ha elegido la tienda (lib/botones.js)
+ * o, a pantalla completa, los de su contacto. El icono y el texto son de Apple, según `type`. Se
+ * comprueban aquí porque una dirección mala no falla al instalar: hace que el iPhone rechace
+ * las actualizaciones.
  */
-export function accionesDestacadas(negocio) {
-  const uri = Object.fromEntries(enlacesDeContacto(negocio.contacto).map((e) => [e.id, e.uri]));
-  const web = webLimpia(uri.web), reservas = webLimpia(uri.reservas);
-  return [
-    ...(reservas ? [{ identifier: "reservar", type: "bookAppointment", url: reservas }] : []),
-    ...(TELEFONO.test(uri.telefono || "") ? [{ identifier: "llamar", type: "call", url: uri.telefono }] : []),
-    ...(web ? [{ identifier: "web", type: "shop", url: web }] : []),
-  ].slice(0, 2);
+export function accionesDestacadas(negocio, entera = true) {
+  const vistos = {};
+  return botonesDe(negocio.contacto, entera).flatMap((b) => {
+    const uri = uriDeBoton(b), url = b.tipo === LLAMAR ? (TELEFONO.test(uri) ? uri : null) : webLimpia(uri);
+    if (!url) return [];
+    // Dos del mismo tipo (reservar pista y reservar clase) no pueden compartir identificador.
+    const { id } = TIPOS_DE_BOTON[b.tipo];
+    vistos[id] = (vistos[id] || 0) + 1;
+    return [{ identifier: vistos[id] > 1 ? `${id}${vistos[id]}` : id, type: b.tipo, url }];
+  });
 }
 
 /**
@@ -498,9 +500,7 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
   if (aPantallaCompleta) {
     pase.posterGeneric = conPieLegal(camposDelPoster(cliente, negocio, { pin }));
   }
-  // Los botones de iOS 27. En la tarjeta de siempre, solo si la tienda ha puesto su enlace para
-  // reservar: a las demás no les aparecen botones que no han pedido.
-  const acciones = !anulada && (aPantallaCompleta || negocio.contacto?.reservas) ? accionesDestacadas(negocio) : [];
+  const acciones = anulada ? [] : accionesDestacadas(negocio, aPantallaCompleta);
   if (acciones.length) pase.featuredActions = acciones;
 
   const ubicaciones = ubicacionesApple(negocio);

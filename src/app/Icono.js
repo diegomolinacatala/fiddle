@@ -109,6 +109,8 @@ const TRAZOS = {
       <path d="M4 10h16M8.5 3v4M15.5 3v4" />
     </>
   ),
+  telefono: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+  bolsa: <path d="M5 8h14l1 12H4zM8.5 10.5V7a3.5 3.5 0 0 1 7 0v3.5" />,
   reloj: (
     <>
       <circle cx="12" cy="12" r="8.5" />
