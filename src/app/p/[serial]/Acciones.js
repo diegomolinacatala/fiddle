@@ -5,11 +5,12 @@ import { BotonAppleWallet, BotonGoogleWallet } from "@/app/BotonesWallet";
 import { useAvisos } from "./telefono";
 import { useInstalar } from "@/app/instalable";
 import { conPrograma } from "@/lib/tipos/motor";
+import { LLAMAR, TIPOS_DE_BOTON, destinoLegible, uriDeBoton } from "@/lib/botones";
 
 // ============================================================================
 // QUÉ PUEDE HACER EL CLIENTE CON SU TARJETA, SEGÚN SU TELÉFONO
 // ----------------------------------------------------------------------------
-//   todos    reservar, si la tienda ha puesto su enlace (lib/contacto.js)
+//   todos    los botones que haya puesto la tienda: reservar, llamar… (lib/botones.js)
 //   iPhone   Apple Wallet (ahí se actualiza y avisa sola)
 //   Android  Google Wallet si está activo · avisos del navegador · instalarla
 //   otro     las dos Wallet, por si es un iPad o un portátil
@@ -30,20 +31,21 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
   const conAvisos = !esIOS && avisos.estado !== "no-soportado";
   const conInstalar = !esIOS && !instalar.instalada;
 
-  const reservas = negocio.contacto?.reservas;
+  const botones = negocio.contacto?.botones || [];
 
-  if (!conApple && !conGoogle && !conAvisos && !conInstalar && !reservas) return null;
+  if (!conApple && !conGoogle && !conAvisos && !conInstalar && !botones.length) return null;
 
   return (
     <section style={panel} aria-label="Guardar la tarjeta">
       {conApple && <BotonAppleWallet href={appleUrl} />}
       {conGoogle && <BotonGoogleWallet href={googleUrl} />}
 
-      {reservas && (
-        <Fila icono="calendario" accent={accent} titulo="Reservas" texto={`En la web de ${negocio.nombre}.`}>
-          <a href={reservas} target="_blank" rel="noopener noreferrer" style={{ ...botonAccion(accent), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Reservar</a>
+      {botones.map((b, i) => (
+        <Fila key={i} icono={TIPOS_DE_BOTON[b.tipo].icono} accent={accent} titulo={TIPOS_DE_BOTON[b.tipo].titulo} texto={destinoLegible(b)}>
+          <a href={uriDeBoton(b)} {...(b.tipo === LLAMAR ? {} : { target: "_blank", rel: "noopener noreferrer" })} aria-label={`${TIPOS_DE_BOTON[b.tipo].titulo}: ${destinoLegible(b)}`}
+            style={{ ...botonAccion(accent), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>{b.tipo === LLAMAR ? "Llamar" : "Abrir"}</a>
         </Fila>
-      )}
+      ))}
 
       {conAvisos && (
         <Fila icono={avisos.estado === "bloqueado" ? "campanaNo" : "campana"} accent={accent}

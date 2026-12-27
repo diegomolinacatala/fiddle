@@ -15,6 +15,9 @@ import { LogoCabecera, LogoGoogle, LogoAnchoGoogle } from "@/app/LogoTienda";
 import { logoAnchoDe } from "@/lib/logo";
 import { construirClase, construirObjeto } from "@/lib/google/pase";
 import { enlacesDeContacto } from "@/lib/contacto";
+import { TIPOS_DE_BOTON, recuadros } from "@/lib/botones";
+import BotonesBajoTarjeta from "@/app/BotonesBajoTarjeta";
+import Icono from "@/app/Icono";
 import { WALLET, FUENTE_PASE, colocarFila, medirAprox } from "@/lib/vistaWallet";
 import { fuentePase } from "@/app/fuentePase";
 import { C } from "@/app/ui";
@@ -57,6 +60,7 @@ const FUENTE_GOOGLE = '"Google Sans", Roboto, system-ui, sans-serif';
  *                                     campo se puede tocar (comentar o editar).
  * @param {string} [props.campoActivo] clave del campo que se está tocando
  * @param {object} [props.estado]      la línea "● Abierto hasta las 14:00" (estadoParaPase)
+ * @param {React.ReactNode} [props.botones]  lo de debajo de la tarjeta de Apple; de partida, los botones que lleva
  * @param {"delante"|"detras"} [props.cara]  la tarjeta o su hoja de información (i), si quien la usa quiere mandar
  */
 // `plataforma`: "apple" o "google" para enseñar solo esa (el editor pone las dos
@@ -65,7 +69,7 @@ export default function PaseVista(props) {
   return aPantallaCompleta(props.negocio) ? <VistaPoster {...props} /> : <VistaDePuntos {...props} />;
 }
 
-function VistaDePuntos({ negocio: negocioGuardado, cliente, qrTexto, pie = null, notas = {}, onCampo = null, campoActivo = null, estado = null, cara: caraFuera, onCara, plataforma = null }) {
+function VistaDePuntos({ negocio: negocioGuardado, cliente, qrTexto, pie = null, notas = {}, onCampo = null, campoActivo = null, estado = null, cara: caraFuera, onCara, plataforma = null, botones = <BotonesBajoTarjeta recuadros={recuadros(negocioGuardado.contacto, false)} /> }) {
   // La foto de la banda (si la lleva) va DENTRO del SVG: se pide aquí una vez (fotoBanda.js).
   const negocio = useConFotoBanda(negocioGuardado);
   const [cualDentro, setCual] = useState("apple");
@@ -92,6 +96,7 @@ function VistaDePuntos({ negocio: negocioGuardado, cliente, qrTexto, pie = null,
             // Sin marco de teléfono: la tarjeta sola, como se la imagina el dueño.
             <div style={{ width: ANCHO, margin: "0 auto" }}>
               <TarjetaApple negocio={negocio} cliente={cliente} qrTexto={qrTexto} anota={anota} estado={estado} medir={medir} />
+              {botones}
               <VerInformacion onClick={() => setCara("detras")} />
             </div>
           ))
@@ -130,7 +135,7 @@ const VerInformacion = ({ onClick }) => (
  * `negocio` (así un aviso se ve mientras se escribe); el arte lo dibuja el servidor, que es
  * quien tiene las letras, y solo se vuelve a pedir si cambia lo que enseña.
  */
-function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, cara: caraFuera, onCara, plataforma = null }) {
+function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, cara: caraFuera, onCara, plataforma = null, botones = <BotonesBajoTarjeta recuadros={recuadros(negocio.contacto, true)} /> }) {
   const [cualDentro, setCual] = useState("apple");
   const [caraDentro, setCaraDentro] = useState("delante");
   const cual = plataforma || cualDentro, cara = caraFuera || caraDentro, setCara = onCara || setCaraDentro;
@@ -150,7 +155,7 @@ function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, car
           : cara === "detras"
             ? <ReversoApple negocio={negocio} cliente={cliente} medir={medir} origen={String(qrTexto || "").split("/w/")[0]} onHecho={() => setCara("delante")}
                 campos={campos} titulo={`${nombreDeTarjeta(negocio)} de ${negocio.nombre}`} miniatura={delante} />
-            : <div style={{ width: ANCHO, margin: "0 auto" }}>{delante}<VerInformacion onClick={() => setCara("detras")} /></div>}
+            : <div style={{ width: ANCHO, margin: "0 auto" }}>{delante}{botones}<VerInformacion onClick={() => setCara("detras")} /></div>}
       </div>
       {error && <p role="status" style={{ fontSize: 12.5, color: C.mal, margin: "10px 0 0", textAlign: "center" }}>{error}</p>}
       {pie && <p style={{ fontSize: 12, color: C.tenue, margin: "10px 0 0", textAlign: "center" }}>{pie}</p>}
@@ -412,8 +417,8 @@ function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado,
             : <Anotable key={f.key} clave={`apple.reverso.${f.key}`} etiqueta={f.label} anota={anota} estilo={{ margin: 0, padding: 0, borderRadius: 0 }}>{contenido}</Anotable>;
         })}
         {anota?.onCampo && !contactos.size && (
-          <Anotable clave="apple.reverso.contacto" etiqueta="Contacto y reservas" anota={anota} estilo={{ margin: 0, padding: 0, borderRadius: 0 }}>
-            <div style={{ ...filaApple(true), color: "#0a84ff", fontSize: 14 }}>+ Añadir teléfono, web o reservas</div>
+          <Anotable clave="apple.reverso.contacto" etiqueta="Contacto" anota={anota} estilo={{ margin: 0, padding: 0, borderRadius: 0 }}>
+            <div style={{ ...filaApple(true), color: "#0a84ff", fontSize: 14 }}>+ Añadir teléfono, web o Instagram</div>
           </Anotable>
         )}
       </div>
@@ -444,6 +449,8 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota, arte = null }) {
   const mensajes = [...(clase.messages || []), ...(objeto.messages || [])];
   const textos = [...clase.textModulesData, ...objeto.textModulesData];
   const enlaces = [...(clase.linksModuleData?.uris || []), ...(objeto.linksModuleData?.uris || [])];
+  // Los botones de la tienda (boton1, boton2), cada uno con el icono de su tipo.
+  const iconoDe = Object.fromEntries((negocio.contacto?.botones || []).map((b, i) => [`boton${i + 1}`, TIPOS_DE_BOTON[b.tipo].icono]));
   const cerca = (clase.merchantLocations || []).length > 0;
 
   return (
@@ -518,12 +525,12 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota, arte = null }) {
         <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
           {enlaces.map((u) => (
             <Anotable key={u.id} clave={`google.enlace.${u.id}`} etiqueta={u.description} anota={anota}>
-              <Boton caja={caja} icono={u.id}>{u.description}</Boton>
+              <Boton caja={caja} icono={u.id} propio={iconoDe[u.id]}>{u.description}</Boton>
             </Anotable>
           ))}
           {anota?.onCampo && !clase.linksModuleData && (
-            <Anotable clave="google.enlace.contacto" etiqueta="Contacto y reservas" anota={anota}>
-              <Boton caja={caja} icono="mas">Añadir teléfono, web o reservas</Boton>
+            <Anotable clave="google.enlace.contacto" etiqueta="Contacto" anota={anota}>
+              <Boton caja={caja} icono="mas">Añadir teléfono, web o Instagram</Boton>
             </Anotable>
           )}
           <div style={{ height: 4 }} />
@@ -580,13 +587,15 @@ function Modulo({ caja, titulo, cuerpo, nuevo = false, primero = false, ultimo =
   );
 }
 
-function Boton({ caja, icono, children, arriba = false, abajo = false }) {
+function Boton({ caja, icono, propio = null, children, arriba = false, abajo = false }) {
   const r = arriba ? "18px 18px 4px 4px" : abajo ? "4px 4px 18px 18px" : "18px";
   return (
     <div style={{ background: caja, borderRadius: r, padding: "13px 16px", display: "flex", alignItems: "center", gap: 14, fontSize: 13.5, fontWeight: 700 }}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
-        {ICONOS_GOOGLE[icono] || ICONOS_GOOGLE.tarjeta}
-      </svg>
+      {propio ? <Icono nombre={propio} tam={18} grosor={2} /> : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flexShrink: 0 }}>
+          {ICONOS_GOOGLE[icono] || ICONOS_GOOGLE.tarjeta}
+        </svg>
+      )}
       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{children}</span>
     </div>
   );
@@ -597,7 +606,6 @@ const ICONOS_GOOGLE = {
   web: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
   telefono: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
   instagram: <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r=".6" /></>,
-  reservas: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8.5 3v4M15.5 3v4" /></>,
   ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
   archivar: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M12 12v5M9.5 14.5L12 17l2.5-2.5" /></>,
   quitar: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />,

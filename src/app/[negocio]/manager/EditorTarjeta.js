@@ -15,6 +15,9 @@ import { comoDataUri, colorDelPase, cifrasDe, BARRAS, barrasDe, piezasDeTema, mo
 import { MARCAS, FORMAS, BANDAS, ESTILOS_GENERALES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia, temaPorDefecto } from "@/lib/negocios";
 import { kitDe } from "@/lib/kits";
 import { contactoEditable, normalizarContacto } from "@/lib/contacto";
+import { recuadros } from "@/lib/botones";
+import BotonesBajoTarjeta from "@/app/BotonesBajoTarjeta";
+import PanelBoton from "./PanelBoton";
 import { fondoGoogle } from "@/lib/google/pase";
 import { logoImagenDe, logoAnchoDe, LOGO_MIN } from "@/lib/logo";
 import { fotoDe, rutaFoto, marcaDeIcono, esMarcaPropia, idDeMarca, MAX_PROPIOS } from "@/lib/propios";
@@ -93,14 +96,15 @@ export function seccionDe(clave) {
   if (/^premio\d?$/.test(k) || k === "listo" || k === "descuento" || k === "reverso.premios") return "premio";
   if (k === "como" || k === "reverso.como") return "reverso";
   if (k === "promo" || k.startsWith("mensaje.")) return "promo";
-  if (/^(reverso|enlace)\.(telefono|web|instagram|reservas|contacto)$/.test(k)) return "contacto";
+  if (/boton\d$/.test(k)) return k.slice(-6); // "boton1" y "boton2": los de debajo de la tarjeta
+  if (/^(reverso|enlace)\.(telefono|web|instagram|contacto)$/.test(k)) return "contacto";
   if (["canjeados", "guardados", "nivel", "reverso.guardadosDetalle"].includes(k)) return "contador";
   return "fijo"; // QR, código, titular, estado del cupón, privacidad
 }
 
 const TITULO = {
   colores: "Colores y plantilla", logo: "Logo", nombre: "Nombre de la tienda", sellos: "Cartillas y puntos",
-  estado: "«Abierto ahora»", premio: "Premio", reverso: "«Cómo funciona»", contacto: "Contacto y reservas",
+  estado: "«Abierto ahora»", premio: "Premio", reverso: "«Cómo funciona»", contacto: "Contacto",
   promo: "Promo", contador: "Premios del cliente", fijo: "Lo pone la tarjeta",
 };
 
@@ -344,6 +348,11 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
   // En los primeros pasos, sin nada que guardar, el botón confirma el diseño tal cual.
   const confirma = Boolean(onConfirmarDiseno) && !cambiado;
 
+  // Los dos recuadros de debajo de la tarjeta de Apple. En el móvil la tarjeta va recortada: salen bajo ella.
+  const casillas = recuadros(d.contacto.botones ? d.contacto : vista.contacto, entero);
+  const casilla = /^boton/.test(pestana) ? Number(pestana.slice(-1)) - 1 : null;
+  const losBotones = <BotonesBajoTarjeta recuadros={casillas} activo={casilla} onElegir={(i) => abrir(`apple.boton${i + 1}`)} />;
+
   const tarjetaDe = (plataforma) => (
     <PaseVista
       negocio={vista}
@@ -353,6 +362,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
       onCampo={abrir}
       campoActivo={activo?.clave || null}
       plataforma={plataforma}
+      botones={disposicion === "movil" ? null : losBotones}
     />
   );
 
@@ -384,8 +394,9 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
         </section>
 
         <section className="ed2-controles">
+          {disposicion === "movil" && <div style={{ margin: "-8px 0 14px" }}>{losBotones}</div>}
           <div role="tablist" aria-label="Qué cambiar" className="ed2-pestanas" style={{ "--n": pestanas.length, "--i": Math.max(0, pestanas.findIndex(([id]) => id === pestana)) }}>
-            <span className="ed2-pildora" aria-hidden />
+            {casilla === null && <span className="ed2-pildora" aria-hidden />}
             {pestanas.map(([id, nombre]) => (
               <button key={id} type="button" role="tab" aria-selected={pestana === id} onClick={() => { setPestana(id); setActivo(null); apuntarUso(`Editor: ${id}`); }}>{nombre}</button>
             ))}
@@ -399,6 +410,10 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
                 <Nombre d={d} set={set} />
                 <Apartado titulo="Logo"><PanelLogo {...ctx} /></Apartado>
               </>
+            )}
+            {casilla !== null && (
+              <PanelBoton boton={casillas[casilla]} numero={casilla + 1} telefono={d.contacto.telefono}
+                onChange={(b) => set("contacto", { ...d.contacto, botones: casillas.map((c, i) => (i === casilla ? b : c)) })} />
             )}
             {pestana === "mas" && (
               <>
@@ -421,7 +436,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
 // qué color, de quién es. «Más» es lo que se pone una vez.
 const PESTANAS = [["premios", "Premios"], ["puntos", "Puntos"], ["color", "Color"], ["marca", "Marca"], ["mas", "Más"]];
 /** A qué pestaña lleva cada trozo de la tarjeta (las secciones de `seccionDe`). */
-const PESTANA_DE = { colores: "color", logo: "marca", nombre: "marca", sellos: "puntos", premio: "premios" };
+const PESTANA_DE = { colores: "color", logo: "marca", nombre: "marca", sellos: "puntos", premio: "premios", boton1: "boton1", boton2: "boton2" };
 
 /** Lo que se guarda: para saber si hay algo que guardar. */
 const lo = (n) => ({ nombre: n.nombre, meta: n.meta, premio: n.premio, cartillas: n.cartillas, tema: n.tema, contacto: n.contacto, regalo: regaloValido(n.regalo, n.meta), poster: n.poster ?? null });
@@ -496,9 +511,6 @@ export function Seccion(props) {
         <input value={d.contacto.web} onChange={(e) => poner("web", e.target.value)} inputMode="url" placeholder="latienda.es" maxLength={120} style={campo} />
         <label style={etiqueta}>Instagram</label>
         <input value={d.contacto.instagram} onChange={(e) => poner("instagram", e.target.value)} placeholder="@latienda" maxLength={60} style={campo} />
-        <label style={etiqueta}>Enlace para reservar</label>
-        <input value={d.contacto.reservas} onChange={(e) => poner("reservas", e.target.value)} inputMode="url" placeholder="latienda.es/reservas" maxLength={300} style={campo} />
-        <p style={ayuda}>Si aceptas reservas por internet. En los iPhone con iOS 27 sale como un botón bajo la tarjeta, y el texto lo pone Apple.</p>
         {error && <p style={{ ...ayuda, color: C.mal }}>{error}</p>}
       </>
     );
@@ -1450,7 +1462,9 @@ export const CSS = `
   .ed2-vista { position: sticky; }
   .ed2-controles { overflow: visible; border-left: 0; }
   .ed2-pestanas { top: 0; }
+  .ed2-solo-ancho { display: none !important; }
 }
+@media (min-width: 860px) { .ed2-solo-movil { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .ed2-panel { animation: none; } .ed2-pildora { transition: none; } }
 .ed-cuerpo { flex: 1; overflow-y: auto; display: grid; gap: 20px; padding: 20px 20px 40px; align-items: start; }
 .ed-doble { grid-template-columns: minmax(250px, 330px) minmax(0, 340px) minmax(0, 340px) minmax(250px, 330px); justify-content: center; }
