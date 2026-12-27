@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import CaraPoster from "@/app/CaraPoster";
 import { VISIBLE, ALTO } from "@/lib/poster/medidas";
-import { contexto, tipoDe } from "@/lib/tipos/motor";
+import { conPrograma, contexto, tipoDe } from "@/lib/tipos/motor";
+import { CONTADORES, GUARDADOS } from "@/lib/cartillas";
 import { C } from "@/app/ui";
 import { cuerpoDePrevia, limpio } from "./programa";
 
@@ -38,6 +39,28 @@ export async function pedirPrevia(cuerpo, signal) {
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(data.error || "No se ha podido dibujar la tarjeta."), { estado: r.status });
   return data;
+}
+
+/** El dibujo y los colores de UNA tarjeta a pantalla completa: `[{ imagen, paleta }|null, error|null]`. */
+export function useArte(negocio, cliente) {
+  const { slug, tipo, programa, poster } = negocio;
+  // La cartilla se enseña también MIENTRAS se edita: va entera, sin guardar, y con una pausa al teclear.
+  const pedido = JSON.stringify(conPrograma(negocio)
+    ? { negocio: slug, tipo, programa, poster: poster ?? null, estado: cliente.programa?.[tipo] ?? null }
+    : { ...cuerpoDePrevia(slug, negocio), cuentas: Object.fromEntries([...CONTADORES, ...GUARDADOS].map((k) => [k, cliente[k] || 0])) });
+  const primera = useRef(true);
+  const [arte, setArte] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    const corte = new AbortController();
+    const pedir = () => pedirPrevia(JSON.parse(pedido), corte.signal)
+      .then((r) => { setArte({ imagen: r.imagen, paleta: r.paleta }); setError(null); })
+      .catch((e) => { if (!corte.signal.aborted) setError(e.message); });
+    const espera = setTimeout(pedir, primera.current ? 0 : PAUSA);
+    primera.current = false;
+    return () => { clearTimeout(espera); corte.abort(); };
+  }, [pedido]);
+  return [arte, error];
 }
 
 /**

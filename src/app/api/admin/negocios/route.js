@@ -23,7 +23,7 @@ import { cortarSuscripcion } from "@/lib/facturacion";
 import { resumenDeTienda } from "@/lib/importanciaTiendas";
 import { posterValido } from "@/lib/poster/catalogo";
 import { esTipo, tipoDe } from "@/lib/tipos/motor";
-import { conTiposNuevos, tiposNuevosActivos } from "@/lib/tipos/disponibles";
+import { conEspeciales, conTiposNuevos, tiposNuevosActivos } from "@/lib/tipos/disponibles";
 import { avisosDelCambio, avisoDelBorrado, patchDeTipo } from "./cambioDeTipo";
 
 export const runtime = "nodejs";
@@ -232,7 +232,7 @@ export async function PUT(request) {
     });
     if (r.error) return jsonError(r.error, 400);
     // La cartilla a pantalla completa va detrás de la misma llave que los tipos nuevos.
-    if (r.patch.poster && !conTiposNuevos(actual)) return jsonError("Ese diseño aún no se puede elegir", 403);
+    if (r.patch.poster && !conEspeciales(actual)) return jsonError("Ese diseño aún no se puede elegir", 403);
     // Tampoco el admin le pone a una tienda lo de otra (lib/propiosServidor.js).
     const p = await prepararPropios(slug, r.patch, actual);
     if (p.error) return jsonError(p.error, 400);

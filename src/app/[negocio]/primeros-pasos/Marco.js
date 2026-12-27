@@ -24,6 +24,7 @@ import { enlaceWhatsApp } from "@/app/home/datos";
 //   tapUrl, qr     la URL del QR del mostrador y el QR ya hecho:
 //                  { src: data URI SVG, lado: módulos por lado, modulos: "0101…" fila a fila }
 //   quieto         «reducir movimiento»: nada se anima
+//   especiales     ¿puede elegir una tarjeta ya dibujada? (lib/tipos/disponibles.js)
 //   paso           el paso de la URL
 //   seguir()       lo da por hecho (POST /api/primeros-pasos) y pasa al siguiente
 //   saltar()       pasa al siguiente sin darlo por hecho («Ahora no»)

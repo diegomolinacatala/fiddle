@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import BuscarLocal from "./BuscarLocal";
 import Telefono from "./Telefono";
-import CaraDelPase from "@/app/CaraDelPase";
+import CaraDeDemo from "@/app/home/tarjeta/CaraDeDemo";
 import { tarjetaDe } from "@/app/home/tarjeta/opciones";
 import { leerAlta, MAX_DIRECCION, MAX_NOMBRE_TIENDA, MAX_NOMBRE_PERSONA } from "@/lib/alta";
 import { refGuardado, marcarMeta, apuntar } from "@/lib/analiticaCliente";
@@ -165,7 +165,7 @@ export default function Formulario({ cerca = null }) {
     <div className="alta-cols" ref={raiz}>
       {tarjeta && (
         <div className="alta-tarjeta" aria-hidden="true">
-          <div><CaraDelPase cliente={tarjeta.cliente} negocio={tarjeta.negocio} /></div>
+          <div><CaraDeDemo eleccion={{ ...eleccion, nombre: datos.tienda }} cliente={tarjeta.cliente} negocio={tarjeta.negocio} /></div>
         </div>
       )}
 

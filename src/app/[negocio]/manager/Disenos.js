@@ -6,7 +6,7 @@ import Info from "@/app/Info";
 import { C, botonSecundario, etiqueta } from "@/app/ui";
 import { plural } from "@/lib/tipos/contrato";
 import { apuntarUso } from "../UsoPanel";
-import { Apartado, ColorSolo, Segmentos, ayuda, opcion } from "./EditorTarjeta";
+import { Apartado, ColorSolo, Paletas, Segmentos, ayuda, opcion, ponerPaleta } from "./EditorTarjeta";
 import { pedirPrevia, usePrevia } from "./VistaPrograma";
 import { cuerpoDePrevia, limpio } from "./programa";
 
@@ -33,8 +33,29 @@ function ConPrevia({ children, ...props }) {
   if (!previa && error) return <p role="status" style={{ ...ayuda, color: C.mal }}>{error}</p>;
   return children({ ...props, ...elegidoDe(props.d, previa) });
 }
-export const DisenosDeCartilla = (props) => <ConPrevia {...props}>{(p) => <PanelDiseno {...p} />}</ConPrevia>;
-export const ColoresDeCartilla = (props) => <ConPrevia {...props}>{(p) => <PanelColores {...p} />}</ConPrevia>;
+// Solo las especiales (lib/poster/especiales.js): los diseños de otros tipos también le valdrían a una
+// cartilla, pero con todos delante no se elegía, se sufría. Uno de esos ya puesto sigue saliendo.
+export const DisenosDeCartilla = (props) => <ConPrevia {...props}>{(p) => <PanelDiseno {...p} disenos={p.disenos.filter((x) => x.propio || x.id === p.ficha?.id)} titulo="Ya dibujadas, con tu icono y tu premio" />}</ConPrevia>;
+export const ColoresDeCartilla = (props) => <ConPrevia {...props}>{(p) => <ColoresDeEspecial {...p} />}</ConPrevia>;
+
+/** Dos preguntas y no cinco: tu color, o los que trae el diseño. */
+function ColoresDeEspecial({ d, set, setTema, ficha, paleta }) {
+  if (!ficha) return <p style={ayuda}><span className="giro" /> Preparando los colores</p>;
+  const deMarca = paleta === "marca";
+  return (
+    <>
+      <Apartado titulo="Tu color" sinRaya>
+        <Paletas t={d.tema} apagadas={!deMarca} alElegir={(p) => { ponerPaleta(setTema, p); set("poster", { diseno: ficha.id, paleta: "marca" }); }} />
+        <div style={{ marginTop: 12 }}>
+          <ColorSolo titulo="Otro color" valor={d.tema.cardBg} onChange={(v) => { setTema("cardBg", v); set("poster", { diseno: ficha.id, paleta: "marca" }); }} />
+        </div>
+      </Apartado>
+      <Apartado titulo={`Los de ${ficha.nombre}`}>
+        <MuestrasDePaleta paletas={ficha.paletas.filter((x) => x.id !== "marca")} paleta={paleta} alElegir={(id) => set("poster", { diseno: ficha.id, paleta: id })} />
+      </Apartado>
+    </>
+  );
+}
 
 // ------------------------------------------------------------- diseño
 /**
@@ -44,7 +65,7 @@ export const ColoresDeCartilla = (props) => <ConPrevia {...props}>{(p) => <Panel
  * A la vista, los pensados para su tipo. Los demás también le valen, pero son más de quince: van
  * tras su botón, y hasta entonces ni se dibujan.
  */
-export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas }) {
+export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas, titulo: tituloPropios = "Pensados para esta tarjeta" }) {
   const [, repintar] = useState(0);
   const [todos, setTodos] = useState(false);
   useEffect(() => { if (ficha?.propio === false) setTodos(true); }, [ficha]); // con uno de los demás puesto, abiertos
@@ -82,7 +103,7 @@ export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas })
   }, [clave]);
 
   if (!disenos.length) return <p style={ayuda}><span className="giro" /> Preparando los diseños</p>;
-  const grupos = [["Pensados para esta tarjeta", propios], ["También le quedan bien", aLaVista === disenos ? otros : []]].filter(([, g]) => g.length);
+  const grupos = [[tituloPropios, propios], ["También le quedan bien", aLaVista === disenos ? otros : []]].filter(([, g]) => g.length);
   const galeria = grupos.map(([titulo, grupo], i) => (
     <Apartado key={titulo} titulo={titulo} sinRaya={i === 0}>
       <div role="radiogroup" aria-label={titulo} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(130px, 100%), 1fr))", gap: 10 }}>
@@ -112,6 +133,21 @@ export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas })
 }
 
 // ------------------------------------------------------------- color
+function MuestrasDePaleta({ paletas, paleta, alElegir }) {
+  return (
+    <div role="radiogroup" aria-label="Colores del diseño" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(104px, 100%), 1fr))", gap: 8 }}>
+      {paletas.map(({ id, nombre, colores: c }) => (
+        <button key={id} type="button" role="radio" aria-checked={id === paleta} onClick={() => { if (id !== paleta) alElegir(id); }} style={{ ...opcion(id === paleta), padding: 8 }}>
+          <span aria-hidden style={{ width: "100%", height: 44, borderRadius: 8, background: `linear-gradient(135deg, ${c.fondo}, ${c.fondo2})`, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: `1px solid ${C.borde}`, boxSizing: "border-box" }}>
+            {[c.acento, c.acento2, c.tinta].map((x, i) => <span key={i} style={{ width: 13, height: 13, borderRadius: "50%", background: x }} />)}
+          </span>
+          <span style={{ fontSize: 12.5, lineHeight: 1.25, fontWeight: id === paleta ? 650 : 500, color: C.texto }}>{nombre}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PanelColores({ d, set, setTema, ficha, paleta }) {
   const t = d.tema;
   if (!ficha) return <p style={ayuda}><span className="giro" /> Preparando los colores</p>;
@@ -119,16 +155,7 @@ export function PanelColores({ d, set, setTema, ficha, paleta }) {
   return (
     <>
       <Apartado titulo="Colores de la tarjeta" sinRaya>
-        <div role="radiogroup" aria-label="Colores de la tarjeta" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(104px, 100%), 1fr))", gap: 8 }}>
-          {ficha.paletas.map(({ id, nombre, colores: c }) => (
-            <button key={id} type="button" role="radio" aria-checked={id === paleta} onClick={() => { if (id !== paleta) set("poster", { diseno: ficha.id, paleta: id }); }} style={{ ...opcion(id === paleta), padding: 8 }}>
-              <span aria-hidden style={{ width: "100%", height: 44, borderRadius: 8, background: `linear-gradient(135deg, ${c.fondo}, ${c.fondo2})`, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, border: `1px solid ${C.borde}`, boxSizing: "border-box" }}>
-                {[c.acento, c.acento2, c.tinta].map((x, i) => <span key={i} style={{ width: 13, height: 13, borderRadius: "50%", background: x }} />)}
-              </span>
-              <span style={{ fontSize: 12.5, lineHeight: 1.25, fontWeight: id === paleta ? 650 : 500, color: C.texto }}>{nombre}</span>
-            </button>
-          ))}
-        </div>
+        <MuestrasDePaleta paletas={ficha.paletas} paleta={paleta} alElegir={(id) => set("poster", { diseno: ficha.id, paleta: id })} />
         {deMarca && (
           <>
             <label style={{ ...etiqueta, display: "flex", alignItems: "center", gap: 8 }}>

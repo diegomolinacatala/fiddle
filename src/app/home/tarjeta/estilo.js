@@ -104,6 +104,25 @@ export const cssPiezas = `
 .prob-formas{grid-template-columns:repeat(2,1fr)}
 .prob-formas .prob-opcion{min-width:0;padding:6px 6px 8px;gap:6px}
 .prob-banda{display:block;width:100%;aspect-ratio:375/123;border-radius:9px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+/* las dos clases de tarjeta: especiales (el trozo de arriba de cada dibujo, que es lo que cambia) y clásicas */
+.prob-estilos{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.prob-especiales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prob-especiales .prob-opcion{min-width:0;padding:6px 6px 8px;gap:6px}
+.prob-mini{position:relative;display:block;width:100%;aspect-ratio:318/186;border-radius:11px;overflow:hidden;background:var(--tono-2)}
+.prob-mini img{position:absolute;top:0;left:-6.3%;width:112.6%;max-width:none;display:block}
+.prob-a-medida{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 7px;padding:14px 12px;border-radius:16px;text-decoration:none;
+  border:1.5px dashed ${alfa(P.espresso, 0.28)};color:var(--tinta-2);font-size:14px;transition:border-color .25s,background-color .25s}
+.prob-a-medida b{font-weight:620;color:var(--tinta)}
+.prob-a-medida-hueco{align-content:center;text-align:center;border-radius:18px;padding:10px}
+@media (hover:hover){.prob-a-medida:hover{border-color:${alfa(P.espresso, 0.6)};background:#fff}}
+@media (max-width:899.98px){
+  /* En el móvil, de lado y en dos filas: en columna, el panel no dejaba ver más de dos. */
+  .prob-especiales{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:41%;gap:8px;overflow-x:auto;
+    scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -18px;padding:2px 18px;scroll-padding:18px}
+  .prob-especiales::-webkit-scrollbar{display:none}
+  .prob-especiales .prob-opcion{scroll-snap-align:start}
+  .prob-mini{aspect-ratio:318/202}
+}
 /* lo de un paso corto va en medio del hueco que deja el título, un poco por encima */
 .exp-cuerpo:has(> .prob-centro){grid-template-rows:auto 1fr}
 .prob-centro{align-self:center;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:8%}

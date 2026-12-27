@@ -18,6 +18,7 @@ import { cssQr } from "./estiloQr";
 import { cssHorario } from "./estiloHorario";
 import { cssPrueba } from "./PasoPrueba";
 import { cssCristal } from "./estiloCristal";
+import { conEspeciales } from "@/lib/tipos/disponibles";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Primeros pasos" };
@@ -57,7 +58,7 @@ export default async function Page({ params }) {
     <div className="home claro">
       <style>{css + cssPiezas + cssPagina + cssExperiencia + cssPrimerosPasos + cssTarjeta + cssQr + cssHorario + cssPrueba + cssCristal}</style>
       <main id="contenido">
-        <PrimerosPasos slug={slug} inicial={negocioDelPersonal(n)} tapUrl={tapUrl} qr={qr} />
+        <PrimerosPasos slug={slug} inicial={negocioDelPersonal(n)} tapUrl={tapUrl} qr={qr} especiales={conEspeciales(n)} />
       </main>
     </div>
   );

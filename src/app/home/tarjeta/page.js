@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { comoDataUri } from "@/lib/apple/dibujo";
 import { urlWeb } from "@/lib/url";
+import { especialesActivos } from "@/lib/tipos/disponibles";
 import { ProveedorTarjeta } from "../experiencia/Tarjeta";
 import Experiencia from "../experiencia/Experiencia";
 import { css } from "../estilo";
@@ -42,7 +43,7 @@ export default async function DisenaTuTarjeta() {
     <div className="home">
       <style>{css + cssMovil + cssPiezas + cssPagina + cssExperiencia + cssFinal}</style>
       <main id="contenido">
-        <ProveedorTarjeta qr={comoDataUri(svg)}>
+        <ProveedorTarjeta qr={comoDataUri(svg)} especiales={especialesActivos()}>
           <Experiencia />
         </ProveedorTarjeta>
       </main>

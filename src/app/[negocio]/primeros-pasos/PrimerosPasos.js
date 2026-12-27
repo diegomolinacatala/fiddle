@@ -34,7 +34,7 @@ import PasoHola from "./PasoHola";
 const PANTALLAS = { [INICIO]: PasoHola, tarjeta: PasoTarjeta, qr: PasoQr, prueba: PasoPrueba, horario: PasoHorario, [FINAL]: PasoListo };
 const SUB_DE_PARTIDA = { i: 0, total: 1 };
 
-export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
+export default function PrimerosPasos({ slug, inicial, tapUrl, qr, especiales = false }) {
   const [n, setN] = useState(inicial);
   const [paso, setPaso] = useState(null); // hasta leer la URL, nada (el servidor no la ve)
   const [sub, setSubEstado] = useState(SUB_DE_PARTIDA);
@@ -133,9 +133,9 @@ export default function PrimerosPasos({ slug, inicial, tapUrl, qr }) {
 
   const hechos = avanceDe(n)?.hechos ?? [];
   const valor = useMemo(() => ({
-    n, setN, slug, fila, accent: n.tema.accent, tapUrl, qr, quieto, paso, hechos, sub,
+    n, setN, slug, fila, accent: n.tema.accent, tapUrl, qr, quieto, especiales, paso, hechos, sub,
     seguir, saltar, atras, guardar, setSub, setAtras, ir,
-  }), [n, slug, tapUrl, qr, quieto, paso, hechos, sub, seguir, saltar, atras, guardar, setSub, setAtras, ir]);
+  }), [n, slug, tapUrl, qr, quieto, especiales, paso, hechos, sub, seguir, saltar, atras, guardar, setSub, setAtras, ir]);
 
   const Pantalla = paso ? PANTALLAS[paso] : null;
   return (

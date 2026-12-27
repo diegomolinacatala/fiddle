@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import QrImagen from "@/app/QrImagen";
 import { useConFotoBanda } from "@/app/fotoBanda";
 import CaraPoster from "@/app/CaraPoster";
-import { pedirPrevia } from "@/app/[negocio]/manager/VistaPrograma";
-import { cuerpoDePrevia } from "@/app/[negocio]/manager/programa";
+import { useArte } from "@/app/[negocio]/manager/VistaPrograma";
 import { aPantallaCompleta, nombreDeTarjeta } from "@/lib/poster/clasicas";
-import { CONTADORES, GUARDADOS } from "@/lib/cartillas";
 import { camposDelPase, camposDelPoster } from "@/lib/apple/pase";
 import { conPrograma } from "@/lib/tipos/motor";
 import { euros } from "@/lib/tipos/contrato";
@@ -158,28 +156,6 @@ function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, car
       {pie && <p style={{ fontSize: 12, color: C.tenue, margin: "10px 0 0", textAlign: "center" }}>{pie}</p>}
     </div>
   );
-}
-
-/** El dibujo y sus colores para esa tarjeta: `[{ imagen, paleta }|null, error|null]`. */
-function useArte(negocio, cliente) {
-  const { slug, tipo, programa, poster } = negocio;
-  // La cartilla se enseña también MIENTRAS se edita: va entera, sin guardar, y con una pausa al teclear.
-  const pedido = JSON.stringify(conPrograma(negocio)
-    ? { negocio: slug, tipo, programa, poster: poster ?? null, estado: cliente.programa?.[tipo] ?? null }
-    : { ...cuerpoDePrevia(slug, negocio), cuentas: Object.fromEntries([...CONTADORES, ...GUARDADOS].map((k) => [k, cliente[k] || 0])) });
-  const primera = useRef(true);
-  const [arte, setArte] = useState(null);
-  const [error, setError] = useState(null);
-  useEffect(() => {
-    const corte = new AbortController();
-    const pedir = () => pedirPrevia(JSON.parse(pedido), corte.signal)
-      .then((r) => { setArte({ imagen: r.imagen, paleta: r.paleta }); setError(null); })
-      .catch((e) => { if (!corte.signal.aborted) setError(e.message); });
-    const espera = setTimeout(pedir, primera.current ? 0 : 350);
-    primera.current = false;
-    return () => { clearTimeout(espera); corte.abort(); };
-  }, [pedido]);
-  return [arte, error];
 }
 
 /** Cuánto hay que encoger la pantalla para que quepa en su columna. */

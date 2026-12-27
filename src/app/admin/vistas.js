@@ -76,7 +76,7 @@ export const ROTULO = {
   pizza: "Porción de pizza", burger: "Hamburguesa", croissant: "Croissant", galleta: "Galleta", helado: "Helado", tarta: "Tarta", trozo: "Trozo de tarta",
   arbol: "Árbol de Navidad", roscon: "Roscón",
   copa: "Copa", jarra: "Jarra de cerveza",
-  corazon: "Corazón", estrella: "Estrella", huella: "Huella", pesa: "Pesa", flor: "Flor", libro: "Libro",
+  corazon: "Corazón", estrella: "Estrella", huella: "Huella", pesa: "Pesa", pala: "Pala de pádel", pelota: "Pelota", flor: "Flor", libro: "Libro",
   bote: "Bote de proteína", shaker: "Shaker", manzana: "Manzana", rayo: "Rayo",
   texto: "Letras o números",
   // las de los kits de marca (lib/kits.js) y sus diseños

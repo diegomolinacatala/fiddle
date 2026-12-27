@@ -4,13 +4,29 @@ import { regaloVigente, regaloDeAlta, regaloVisible } from "@/lib/regalo";
 import { clienteDeEjemplo } from "@/app/[negocio]/primeros-pasos/tienda";
 import {
   paletaDe, iconoDe, fondoDe, negocioConCambios, cuerpoDeGuardar, conCambio,
-  metasPosibles, estadoParaEscena, sugerenciasDePremio, regaloElegido,
+  metasPosibles, estadoParaEscena, sugerenciasDePremio, regaloElegido, disenoDe,
 } from "@/app/[negocio]/primeros-pasos/tarjeta";
 
 const tienda = (extra = {}) => ({
   slug: "cafe", nombre: "Café", meta: 8, premio: "café gratis", pedirNombre: false,
   tema: { estilo: "coffee", cardBg: "#4c7d4f", ink: "#ffffff", accent: "#35603a", detalle: "#ffffff", marca: "taza", modo: "relleno", banda: "clara" },
   ...extra,
+});
+
+describe("clásica o especial", () => {
+  const LACRE = { diseno: "lacre", paleta: "marca" };
+  it("elegir una especial la pone con los colores de la tienda, en la escena y al guardar", () => {
+    expect(negocioConCambios(tienda(), { diseno: "lacre" }).poster).toEqual(LACRE);
+    expect(cuerpoDeGuardar(tienda(), { diseno: "lacre" })).toEqual({ poster: LACRE });
+  });
+  it("volver a la clásica la quita; sin tocarlo, ni se manda", () => {
+    const con = tienda({ poster: LACRE });
+    expect([disenoDe(con), disenoDe(con, { diseno: null }), disenoDe(tienda())]).toEqual(["lacre", null, null]);
+    expect(cuerpoDeGuardar(con, { diseno: null, modo: "barra" })).toMatchObject({ poster: null, tema: { modo: "barra" } });
+    expect(cuerpoDeGuardar(con, { meta: 10 })).toEqual({ meta: 10 });
+    expect(cuerpoDeGuardar(con, { diseno: "lacre" })).toBeNull();
+    expect(negocioConCambios(con, {}).poster).toEqual(LACRE);
+  });
 });
 
 describe("lo que la tienda es hoy", () => {

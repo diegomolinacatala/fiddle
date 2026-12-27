@@ -295,6 +295,19 @@ const DIBUJOS = {
       <rect x="74" y="184" width="58" height="144" rx="20"/><rect x="380" y="184" width="58" height="144" rx="20"/>
       <rect x="36" y="214" width="40" height="84" rx="16"/><rect x="436" y="214" width="40" height="84" rx="16"/>
     </g>`,
+  // La pala de pádel: cabeza de gota con sus agujeros, el hueco del corazón y el puño corto.
+  // Los agujeros la separan de una raqueta de ping-pong; más de siete se emborronan a 30 px.
+  pala: (c) => `
+    <g transform="translate(-21 12) rotate(38 256 256)" fill="${c}">
+      <path fill-rule="evenodd" d="M256 24 C346 24 400 90 400 168 C400 244 344 288 300 338 L212 338 C168 288 112 244 112 168 C112 90 166 24 256 24 Z
+        ${[[256, 84], [194, 116], [318, 116], [256, 150], [194, 182], [318, 182], [256, 216]].map(([x, y]) => elipse(x, y, 19, 19, 0)).join(" ")}
+        M228 312 L284 312 L256 266 Z"/>
+      <rect x="226" y="354" width="60" height="134" rx="24"/>
+    </g>`,
+  // La pelota, con las dos costuras en hueco: sin ellas es un círculo cualquiera.
+  pelota: (c) => `
+    <path fill="${c}" d="M196 85 A181 181 0 0 1 316 85 C268 190 268 322 316 427 A181 181 0 0 1 196 427 C244 322 244 190 196 85 Z"/>
+    <path fill="${c}" d="M166 98 A181 181 0 0 0 166 414 C208 316 208 196 166 98 Z M346 98 A181 181 0 0 1 346 414 C304 316 304 196 346 98 Z"/>`,
   // Seis pétalos que no llegan al centro y el botón en medio: los huecos la hacen flor y no trébol.
   flor: (c) => `
     <g fill="${c}">
@@ -345,6 +358,7 @@ const CAJA = {
   boba: [19, 466, 126, 386], zumo: [39, 464, 160, 408], botella: [46, 462, 178, 334], coctel: [38, 442, 106, 406],
   pan: [114, 398, 68, 444], donut: [66, 446, 66, 446], cupcake: [52, 464, 128, 384], taco: [162, 387, 42, 470],
   patatas: [65, 466, 128, 385], ramen: [68, 448, 70, 442], sushi: [148, 386, 69, 443],
+  pala: [52, 459, 78, 435], pelota: [75, 436, 73, 438],
   croissant: [128, 389, 91, 421], huella: [94, 437, 79, 433], flor: [50, 462, 72, 440], estrella: [89, 403, 93, 419],
 };
 const CAJA_POR_DEFECTO = [40, 472, 40, 472];

@@ -28,6 +28,7 @@ import { confirmar } from "@/app/Dialogo";
 import { FilaInterruptor } from "@/app/Interruptor";
 import { conAbierto } from "@/lib/planes";
 import { CLASICAS } from "@/lib/poster/clasicas";
+import AMedida from "@/app/AMedida";
 import { MAX_REGALO, regaloValido, regaloVigente, regalosDeEjemplo, CREADO_DE_EJEMPLO } from "@/lib/regalo";
 
 // ============================================================================
@@ -58,9 +59,9 @@ import { MAX_REGALO, regaloValido, regaloVigente, regalosDeEjemplo, CREADO_DE_EJ
 // ya elegido; la tarjeta no cambia hasta «Guardar». Que nadie más lo use lo
 // comprueba el servidor al guardar.
 //
-// A PANTALLA COMPLETA (26-12-2026, `d.poster`, lib/poster/clasicas.js): se elige en Puntos, porque es
-// otra manera de contarlos. Con un diseño puesto, Puntos es su galería y Color sus paletas; los premios,
-// los dibujos de cada punto y el logo son los mismos. Solo si `pantallaCompleta` (lo dice el servidor).
+// CLÁSICA O ESPECIAL (26-12-2026, `d.poster`, lib/poster/especiales.js): se elige en su pestaña, que con las
+// dos se llama «Estilo». Con una especial, Estilo es su galería y Color las paletas: nada más que tocar. Los
+// premios, los dibujos de cada punto y el logo son los mismos. Solo si `pantallaCompleta` (lo dice el servidor).
 // ============================================================================
 
 // Solo se bajan si se eligen: a casi ninguna tienda le hacen falta.
@@ -333,11 +334,12 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
   // De la banda a la pantalla completa y vuelta. Vuelve el que había; el primero, el de partida.
   const ponPantalla = (entera) => setD((p) => {
     if (p.poster) ultimoDiseno.current = p.poster;
-    return { ...p, poster: entera ? ultimoDiseno.current || { diseno: CLASICAS.sellos.diseno, paleta: null } : null };
+    return { ...p, poster: entera ? ultimoDiseno.current || { diseno: CLASICAS.sellos.diseno, paleta: "marca" } : null };
   });
   const entero = Boolean(pantallaCompleta && !esCupon && d.poster);
   const ctx = { pantallaCompleta, entero, ponPantalla, guardadas: miniaturas, d, set, setTema, setCartilla, ponCuenta, plantilla, esCupon, slug, elegida: cual, setElegida: setCual, aCuantas, inicial, estado, kit, cliente };
-  const pestanas = PESTANAS.map(([id, nombre]) => [id, esCupon ? ({ premios: "Descuento", puntos: "Dibujo" }[id] || nombre) : nombre]);
+  // Con las dos clases de tarjeta, «Puntos» es más que cómo se cuentan: ahí se elige cuál.
+  const pestanas = PESTANAS.map(([id, nombre]) => [id, esCupon ? ({ premios: "Descuento", puntos: "Dibujo" }[id] || nombre) : id === "puntos" && pantallaCompleta ? "Estilo" : nombre]);
   const seccionActiva = activo ? seccionDe(activo.clave) : null;
   // En los primeros pasos, sin nada que guardar, el botón confirma el diseño tal cual.
   const confirma = Boolean(onConfirmarDiseno) && !cambiado;
@@ -542,14 +544,34 @@ const colorDelPaseA = (t, setTema) => (v) => setTema(t.detalle ? "detalle" : "ac
 // eran lo peor del editor). En su sitio, las paletas de «Diseña tu tarjeta» (/home/tarjeta): un
 // toque pone fondo, texto y color de la tienda que se leen bien juntos. Los diseños del kit de
 // marca de una tienda siguen arriba, y los colores sueltos, plegados para quien los busque.
+/** Pone en el tema una de las PALETAS de la web. */
+export const ponerPaleta = (setTema, p) => { setTema("cardBg", p.cardBg); setTema("ink", p.ink); setTema("accent", p.accent); setTema("detalle", p.detalle || null); };
+
+/** Las PALETAS de la web, a un toque. `apagadas`: la tarjeta va ahora con otros colores (los de un diseño). */
+export function Paletas({ t, alElegir, apagadas = false }) {
+  const igual = (x, y) => String(x || "").toLowerCase() === String(y || "").toLowerCase();
+  return (
+    <div role="radiogroup" aria-label="Color de la tarjeta" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(44px, 1fr))", gap: 8 }}>
+      {PALETAS.map((p) => {
+        const puesta = !apagadas && igual(t.cardBg, p.cardBg) && igual(t.accent, p.accent);
+        return (
+          <button key={p.id} type="button" role="radio" aria-checked={puesta} aria-label={p.nombre} title={p.nombre} onClick={() => alElegir(p)} className="ed2-color"
+            style={{ background: p.cardBg, color: p.ink, boxShadow: puesta ? `0 0 0 2px ${C.fondo}, 0 0 0 4px ${C.texto}` : `inset 0 0 0 1px ${C.bordeFuerte}` }}>
+            {puesta ? "✓" : ""}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function PanelColor({ d, setTema, plantilla, kit, slug, cliente }) {
   const t = d.tema;
   const { lista } = useContext(Propios);
   const google = t.google || "acento";
   const fondoG = fondoGoogle(t);
   const aparte = Boolean(t.detalle);
-  const igual = (x, y) => String(x || "").toLowerCase() === String(y || "").toLowerCase();
-  const poner = (p) => { setTema("cardBg", p.cardBg); setTema("ink", p.ink); setTema("accent", p.accent); setTema("detalle", p.detalle || null); };
+  const poner = (p) => ponerPaleta(setTema, p);
   return (
     <>
       {kit && (
@@ -558,17 +580,7 @@ function PanelColor({ d, setTema, plantilla, kit, slug, cliente }) {
         </Apartado>
       )}
       <Apartado titulo="Color" sinRaya={!kit}>
-        <div role="radiogroup" aria-label="Color de la tarjeta" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(44px, 1fr))", gap: 8 }}>
-          {PALETAS.map((p) => {
-            const puesta = igual(t.cardBg, p.cardBg) && igual(t.accent, p.accent);
-            return (
-              <button key={p.id} type="button" role="radio" aria-checked={puesta} aria-label={p.nombre} title={p.nombre} onClick={() => poner(p)} className="ed2-color"
-                style={{ background: p.cardBg, color: p.ink, boxShadow: puesta ? `0 0 0 2px ${C.fondo}, 0 0 0 4px ${C.texto}` : `inset 0 0 0 1px ${C.bordeFuerte}` }}>
-                {puesta ? "✓" : ""}
-              </button>
-            );
-          })}
-        </div>
+        <Paletas t={t} alElegir={poner} />
         <details className="ed2-plegado">
           <summary>Elegir cada color</summary>
           <Color titulo="Fondo" valor={t.cardBg} onChange={(v) => setTema("cardBg", v)} />
@@ -973,6 +985,10 @@ const FORMAS_OFRECIDAS = ["circulo", "redondeado"];
 const BANDAS_OFRECIDAS = ["clara", "degradado"];
 const conLaPuesta = (lista, puesta, todas) => (puesta && !lista.includes(puesta) && todas.includes(puesta) ? [...lista, puesta] : lista);
 
+/**
+ * Las dos clases de tarjeta (lib/poster/especiales.js). La clásica se cambia pieza a pieza; la
+ * especial ya está dibujada: se elige cuál y nada más. Y la que no está, se pide.
+ */
 function PanelPuntos(props) {
   const { d, esCupon, pantallaCompleta, entero, ponPantalla } = props;
   if (esCupon || !pantallaCompleta) return <PuntosEnLaBanda {...props} />;
@@ -980,12 +996,13 @@ function PanelPuntos(props) {
     <>
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Segmentos valor={entero ? "entera" : "banda"} opciones={[["banda", "En la banda"], ["entera", "A pantalla completa"]]} fuerte accent={d.tema.accent}
-            onChange={(v) => { ponPantalla(v === "entera"); apuntarUso(`Editor: ${v === "entera" ? "pantalla completa" : "banda"}`); }} />
+          <Segmentos valor={entero ? "especial" : "clasica"} opciones={[["clasica", "Clásica"], ["especial", "Especial"]]} fuerte accent={d.tema.accent}
+            onChange={(v) => { ponPantalla(v === "especial"); apuntarUso(`Editor: ${v === "especial" ? "especial" : "clásica"}`); }} />
         </div>
-        <Info etiqueta="Qué es a pantalla completa">El dibujo ocupa la tarjeta entera, con tus iconos y tus premios. Se ve así en los iPhone con iOS 27; en los de antes, el mismo dibujo va en la banda.</Info>
+        <Info etiqueta="Clásica o especial">La clásica la cambias pieza a pieza. Las especiales ya están dibujadas: eliges una y sale con tu nombre, tu icono y tu premio. Ocupan la tarjeta entera en los iPhone con iOS 27; en los de antes, el mismo dibujo va en la banda.</Info>
       </div>
       {entero ? <DisenosDeCartilla {...props} /> : <PuntosEnLaBanda {...props} />}
+      <AMedida de={d.nombre} className="ed2-medida" clic="Editor: a medida" />
     </>
   );
 }
@@ -1424,6 +1441,8 @@ export const CSS = `
 @keyframes ed2-entra { from { opacity: 0; transform: translateY(6px); } }
 .ed2-color { height: 44px; border-radius: 50%; border: 0; cursor: pointer; font-size: 16px; font-weight: 700; transition: transform .15s, box-shadow .15s; }
 .ed2-color:hover { transform: scale(1.08); }
+.ed2-medida { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 7px; margin-top: 18px; padding: 14px 12px; border-radius: 12px; border: 1.5px dashed ${C.bordeFuerte}; color: ${C.suave}; font-size: 14px; text-decoration: none; }
+.ed2-medida b { color: ${C.texto}; font-weight: 640; }
 .ed2-plegado { margin-top: 14px; }
 .ed2-plegado summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--c-suave); padding: 6px 0; }
 .ed2-sin-etiqueta > div > label { display: none; }

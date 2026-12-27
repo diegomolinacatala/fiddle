@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import CaraDelPase from "@/app/CaraDelPase";
+import CaraDeDemo from "../tarjeta/CaraDeDemo";
 import Icono from "@/app/Icono";
 import LogoFiddle from "@/app/LogoFiddle";
 import Planes from "../Planes";
@@ -53,7 +53,7 @@ export default function Final({ alVolver }) {
 }
 
 function Estado({ guardada, alVolver }) {
-  const { tarjeta, tema, qr } = useTarjeta();
+  const { e, tarjeta, tema, qr } = useTarjeta();
   const titulo = useRef(null);
 
   // El formulario que se tocó ya no existe: el foco pasa al título.
@@ -69,7 +69,7 @@ function Estado({ guardada, alVolver }) {
       <div className="fin-escena">
         <div className="fin-halo" aria-hidden="true" />
         <div className="fin-tarjeta">
-          <CaraDelPase cliente={tarjeta.cliente} negocio={tarjeta.negocio} qr={{ src: qr, codigo: tarjeta.cliente.codigo }} />
+          <CaraDeDemo eleccion={e} cliente={tarjeta.cliente} negocio={tarjeta.negocio} qr={qr} />
         </div>
       </div>
 

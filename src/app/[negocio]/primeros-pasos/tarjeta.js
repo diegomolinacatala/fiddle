@@ -8,7 +8,7 @@ import { regaloValido, regaloVigente, regalosDeEjemplo } from "@/lib/regalo";
 // ----------------------------------------------------------------------------
 // El dueño ya tiene tarjeta (la semilla de su plantilla, a veces con colores o un
 // logo propios). Este paso solo guarda lo que ELLA TOCA: `cambios` lleva una clave
-// por cada cosa tocada (paleta, fondo, icono, meta, premio, modo, abierto,
+// por cada cosa tocada (paleta, fondo, icono, meta, premio, modo, diseno, abierto,
 // pedirNombre, regalo) y nada más. Lo no tocado no se manda NUNCA: así quien tiene un
 // color de kit o un logo suyo no los pierde por pasar por aquí.
 //
@@ -50,6 +50,9 @@ export function fondoDe(tema) {
 
 /** Cómo cuenta los puntos hoy (con el valor de siempre si el tema no lo dice). */
 export const modoDe = (tema) => piezasDeTema(tema || {}).modo;
+
+/** La tarjeta especial que lleva (lib/poster/especiales.js), o null si va con la clásica. */
+export const disenoDe = (n, cambios = {}) => (cambios.diseno !== undefined ? cambios.diseno : n?.poster?.diseno ?? null);
 
 /** Con dos cartillas o de cupón, el premio y los puntos no se tocan aquí. */
 export const tienePremioUnico = (n) => !n?.cartillas && n?.tipo !== "descuento";
@@ -99,6 +102,9 @@ function piezasTocadas(cambios) {
   };
 }
 
+/** Va con los colores de la tienda, los que acaba de elegir. */
+const posterDe = ({ diseno }) => (diseno ? { diseno, paleta: "marca" } : null);
+
 /**
  * La tienda con lo tocado encima: es lo que pinta la escena. No muta `n`.
  * Con dos cartillas o de cupón, meta y premio no se tocan.
@@ -109,6 +115,7 @@ export function negocioConCambios(n, cambios = {}) {
   return {
     ...n,
     tema: { ...n.tema, ...piezasTocadas(cambios) },
+    ...(cambios.diseno !== undefined ? { poster: posterDe(cambios) } : {}),
     ...(unico && Number.isFinite(cambios.meta) ? { meta: cambios.meta } : {}),
     ...(unico && premio ? { premio } : {}),
     ...(typeof cambios.pedirNombre === "boolean" ? { pedirNombre: cambios.pedirNombre } : {}),
@@ -164,6 +171,7 @@ export function cuerpoDeGuardar(n, cambios = {}) {
   const premio = typeof cambios.premio === "string" ? cambios.premio.trim().slice(0, MAX_PREMIO) : "";
   const cuerpo = {
     ...(Object.keys(tema).length ? { tema } : {}),
+    ...(cambios.diseno !== undefined && cambios.diseno !== disenoDe(n) ? { poster: posterDe(cambios) } : {}),
     ...(unico && Number.isFinite(cambios.meta) && cambios.meta !== n.meta ? { meta: cambios.meta } : {}),
     ...(unico && premio && premio !== n.premio ? { premio } : {}),
     ...(typeof cambios.pedirNombre === "boolean" && cambios.pedirNombre !== (n.pedirNombre === true) ? { pedirNombre: cambios.pedirNombre } : {}),

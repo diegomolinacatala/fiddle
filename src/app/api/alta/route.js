@@ -1,3 +1,4 @@
+import { especialesActivos } from "@/lib/tipos/disponibles";
 import { NextResponse, after } from "next/server";
 import { conRegalo, regaloValido } from "@/lib/regalo";
 import { crearNegocio, archivarNegocio } from "@/lib/store";
@@ -41,7 +42,9 @@ function disenoDe(eleccion) {
   const premio = ICONOS.find((i) => i.id === e.icono)?.premio || PREMIO_DE_PARTIDA;
   // Los puntos de regalo que eligió en la demo (lib/regalo.js), desde ya.
   const regalo = regaloValido(e.regalo, META);
-  return { premio, tema: temaDe(e), ...(regalo ? { regalos: conRegalo([], regalo) } : {}) };
+  // La especial que eligió, con sus colores. Solo si se ofrecen: la elección llega del navegador.
+  const poster = e.diseno && especialesActivos() ? { diseno: e.diseno, paleta: "marca" } : null;
+  return { premio, tema: temaDe(e), ...(poster ? { poster } : {}), ...(regalo ? { regalos: conRegalo([], regalo) } : {}) };
 }
 
 // Crea la tienda con el primer slug libre: «cafe», «cafe-2», «cafe-3»… `extra`
@@ -83,6 +86,7 @@ export async function POST(request) {
     const negocio = await crearConSlugLibre(datos.tienda, diseno, {
       plan: PLAN_DEL_ALTA,
       ...(diseno.regalos ? { regalos: diseno.regalos } : {}),
+      ...(diseno.poster ? { poster: diseno.poster } : {}),
       // Lo que la web promete en Gratis: el equipo con su PIN. Sin nadie en la
       // plantilla la caja funciona como siempre (lib/plantilla.js). Los avisos
       // automáticos van con el plan y cada meta nace apagada (lib/metasAvisos.js);

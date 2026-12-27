@@ -14,7 +14,7 @@ import { listClientes, listEventosDeNegocio } from "@/lib/store";
 import { resumenHoy } from "@/lib/hoy";
 import { zonaDe } from "@/lib/actividad";
 import { tiene } from "@/lib/planes";
-import { conTiposNuevos } from "@/lib/tipos/disponibles";
+import { conEspeciales } from "@/lib/tipos/disponibles";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +64,7 @@ export default async function Page({ params }) {
     <PanelManager
       hoy={hoy}
       negocio={slug} inicial={negocioDelPersonal(n)} reloj={reloj} recorridoVisto={visto}
-      tarjetaDueno={tarjetaParaElPanel(n)} tapUrl={urlTap(slug)} pantallaCompleta={conTiposNuevos(n)}
+      tarjetaDueno={tarjetaParaElPanel(n)} tapUrl={urlTap(slug)} pantallaCompleta={conEspeciales(n)}
     />
   );
 }

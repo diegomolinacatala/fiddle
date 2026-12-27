@@ -83,6 +83,19 @@ Cartera los diseños que se quieran. En producción da 404: solo existe con `DAT
 - Lo que se toca no dura, como todo en dev: al rato la tarjeta vuelve a lo de partida.
 - Los enlaces para un informe o un QR: `enlacesDeMuestras(catalogoDeDisenos)`.
 
+## La demo de Play Padel: `/playpadel`
+
+Para la visita al club de pádel de Castellón (`lib/demoPadel.js`, 27-12-2026). Dos cartillas, partidos y
+bebidas, y unos 50 jugadores inventados con dos meses de caja: tardes llenas y mañanas flojas, para que
+Clientes → Resumen lo diga solo. Premios y promo son propuestas nuestras, no del club.
+
+- La tarjeta de la visita, a un partido del premio: `/p/00000000-0000-4000-8000-000000095001`. La recién
+  sacada, con sus 2 puntos de regalo: la misma acabada en `95002`.
+- En local, `playpadel` el dueño y `playpadel-caja` la caja (la contraseña es el usuario). En la web de
+  dev, con la cuenta de admin.
+- `CONFIG_PADEL` es lo que habría que ponerle si se monta de verdad en `/admin`. Pasada la visita, el
+  fichero y su línea en `datosDePrueba.js` se pueden quitar; la pala y la pelota se quedan.
+
 ## Lo que NUNCA se le da a dev
 
 - **`SUPABASE_URL` / `SUPABASE_SERVICE_KEY`**: con ellas, dev escribe en los clientes

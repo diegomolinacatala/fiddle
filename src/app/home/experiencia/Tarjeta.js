@@ -40,7 +40,8 @@ function apuntar(eleccion) {
   }
 }
 
-export function ProveedorTarjeta({ qr, children }) {
+// `especiales`: ¿se ofrecen las ya dibujadas? Lo dice el servidor (lib/tipos/disponibles.js).
+export function ProveedorTarjeta({ qr, especiales = false, children }) {
   const [eleccion, setEleccion] = useState(INICIAL);
   const [recuperada, setRecuperada] = useState(false);
   // Puntos, premios, promoción y último aviso van juntos: un toque los mueve a la vez.
@@ -76,9 +77,10 @@ export function ProveedorTarjeta({ qr, children }) {
   }, []);
 
   const valor = useMemo(() => {
-    const e = limpiar(eleccion);
+    const e = limpiar(especiales ? eleccion : { ...eleccion, diseno: null });
     return {
       qr,
+      especiales,
       eleccion, // tal cual se escribe (el nombre, con sus espacios)
       e, // lo elegido, ya limpio
       tema: temaDe(e),
@@ -94,7 +96,7 @@ export function ProveedorTarjeta({ qr, children }) {
       guardada,
       guardar: setGuardada,
     };
-  }, [qr, eleccion, puntos, premios, promo, aviso, guardada, cambiar, escribirNombre, sumar, enviarPromo]);
+  }, [qr, especiales, eleccion, puntos, premios, promo, aviso, guardada, cambiar, escribirNombre, sumar, enviarPromo]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

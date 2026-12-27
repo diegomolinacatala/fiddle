@@ -157,6 +157,13 @@ describe("POST /api/alta", () => {
   });
 
   it("con un diseño elegido, lleva su color y el premio de su icono", async () => {
+    // La especial que eligió en la demo, solo donde se ofrecen (lib/tipos/disponibles.js).
+    for (const [entorno, poster] of [["preview", { diseno: "horno", paleta: "marca" }], ["production", null]]) {
+      vi.stubEnv("VERCEL_ENV", entorno);
+      const especial = await llamar({ ...bueno, tienda: `Especial ${entorno}`, lugar: { ...bueno.lugar, lat: entorno === "preview" ? 40.1 : 41.1 }, eleccion: { diseno: "horno", icono: "galleta" } });
+      expect((await store.getNegocio((await especial.json()).slug)).poster, entorno).toEqual(poster);
+    }
+    vi.stubEnv("VERCEL_ENV", "");
     const r = await llamar({ ...bueno, eleccion: { cartillas: 2, paleta: "rojo", icono: "galleta" } });
     const tienda = await store.getNegocio((await r.json()).slug);
     expect(tienda.tema.cardBg).toBe("#c4293a");

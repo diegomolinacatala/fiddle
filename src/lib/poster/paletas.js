@@ -1,4 +1,4 @@
-import { mezcla, luz, tono, contraste } from "./lienzo";
+import { mezcla, luz, tono, contraste } from "./color";
 
 // ============================================================================
 // LOS COLORES DE UNA TARJETA A PANTALLA COMPLETA
@@ -20,14 +20,27 @@ const HEX = /^#[0-9a-f]{6}$/i;
 /**
  * La paleta de la tienda. `tonoFondo`: "oscura" o "clara", lo que el diseño necesita
  * debajo para lucir (un neón no se ve sobre crema).
+ *
+ * Con la tarjeta de color entero (casi todas las PALETAS de la web), manda ESE color: quien elige
+ * rojo espera una tarjeta roja, y antes salía casi negra con un toque rojo.
  */
 export function paletaDeMarca(tema = {}, tonoFondo = "oscura") {
   const accent = HEX.test(String(tema.accent)) ? tema.accent : "#1f5c46";
   const detalle = HEX.test(String(tema.detalle || "")) ? tema.detalle : accent;
+  const entero = HEX.test(String(tema.cardBg)) && luz(tema.cardBg) >= 0.08 && luz(tema.cardBg) <= 0.6 ? tema.cardBg : null;
+  if (tonoFondo === "clara" && entero) {
+    const fondo = mezcla(entero, "#ffffff", 0.88), tinta = tono(entero, { l: 0.13 });
+    return { fondo, fondo2: mezcla(fondo, entero, 0.2), tinta, suave: mezcla(tinta, fondo, 0.35), acento: contraste(entero, fondo) > 2.6 ? entero : accent, acento2: tono(entero, { giro: 28, l: 0.55 }) };
+  }
   if (tonoFondo === "clara") {
     const fondo = HEX.test(String(tema.cardBg)) && luz(tema.cardBg) > 0.55 ? tema.cardBg : mezcla(accent, "#ffffff", 0.92);
     const tinta = HEX.test(String(tema.ink)) && contraste(tema.ink, fondo) > 6 ? tema.ink : tono(accent, { l: 0.12 });
     return { fondo, fondo2: mezcla(fondo, accent, 0.12), tinta, suave: mezcla(tinta, fondo, 0.35), acento: accent, acento2: tono(accent, { giro: 28, l: 0.55 }) };
+  }
+  if (entero) {
+    // El blanco se tiene que leer encima: un naranja o un mostaza bajan hasta que se lea.
+    const base = contraste("#ffffff", entero) >= 4.6 ? entero : tono(entero, { l: 0.3 }), fondo = tono(base, { l: 0.24 });
+    return { fondo, fondo2: base, tinta: "#ffffff", suave: mezcla("#ffffff", base, 0.25), acento: tono(base, { s: 0.85, l: 0.78 }), acento2: "#ffd98a" };
   }
   const oscuro = HEX.test(String(tema.cardBg)) && luz(tema.cardBg) < 0.08 ? tema.cardBg : tono(accent, { s: 0.55, l: 0.09 });
   // Un acento apagado sobre fondo oscuro no luce: se sube la luz hasta que se lea.

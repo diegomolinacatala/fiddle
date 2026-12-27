@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import CaraDelPase from "@/app/CaraDelPase";
+import CaraDeDemo from "@/app/home/tarjeta/CaraDeDemo";
 import { confirmar } from "@/app/Dialogo";
 import { tarjetaDe } from "@/app/home/tarjeta/opciones";
 import { C, panel, botonSecundario } from "@/app/ui";
@@ -49,7 +49,7 @@ export default function Interesados({ accent, flash }) {
         return (
           <div key={i.id} style={{ ...panel, display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
             <div style={{ width: 360, zoom: 0.42, flexShrink: 0 }} aria-hidden="true">
-              <CaraDelPase cliente={cliente} negocio={negocio} />
+              <CaraDeDemo eleccion={i.eleccion} cliente={cliente} negocio={negocio} />
             </div>
             <div style={{ flex: 1, minWidth: 180 }}>
               {i.email && (

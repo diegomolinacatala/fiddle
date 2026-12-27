@@ -54,7 +54,7 @@ export default function WorkerActions({
   return (
     <div style={{ marginTop: 12 }}>
       <style>{CSS_CAJA}</style>
-      <div style={{ display: "grid", gap: 10 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
         {bloques.map((b) => (
           <Bloque key={b.c.indice} {...b} tema={tema} accent={accent} ejecutar={ejecutar} alto={alto} grande={grande} unica={cartillas.length === 1} />
         ))}

@@ -88,6 +88,14 @@ export function baldas() {
 /** Tiendas inventadas para el «Sorpréndeme». */
 export const sorpresas = () => TIENDAS_DE_MUESTRA.map(({ nombre, tema }) => ({ nombre, marca: tema.marca, accent: tema.accent }));
 
+/** Una tarjeta entera para la web (/api/poster/escaparate): de «Tu tienda», nunca un nombre que parezca un cliente. */
+export function escaparateDe(diseno) {
+  const d = Object.hasOwn(DISENOS, String(diseno)) ? DISENOS[diseno] : null;
+  if (!d) return null;
+  const [e] = estadosDe(d, d.tipos[0], { nombre: "Tu tienda" });
+  return { poster: { ...posterDe(e.cliente, e.negocio, { diseno: d.id, paleta: d.paleta }), clave: `escaparate:${d.id}` }, campos: camposDe(e) };
+}
+
 const HEX = /^#[0-9a-f]{6}$/i;
 /**
  * El dibujo de una carta, listo para pintar (webpDe). null si no existe. Todo llega de una
