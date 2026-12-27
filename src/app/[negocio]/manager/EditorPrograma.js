@@ -5,13 +5,13 @@ import { confirmar } from "@/app/Dialogo";
 import Info from "@/app/Info";
 import { C, botonPrimario, botonSecundario, campo, etiqueta } from "@/app/ui";
 import { kitDe } from "@/lib/kits";
-import { normalizarContacto } from "@/lib/contacto";
+import { contactoEditable, normalizarContacto } from "@/lib/contacto";
 import { tipoDe } from "@/lib/tipos/motor";
 import { apuntarUso } from "../UsoPanel";
 import { confirmarTarjetas } from "./confirmarTarjetas";
 import {
   Apartado, ElegirDibujo, LoDeLaTienda, Nombre, PanelLogo, Seccion,
-  CSS, ayuda, barra, cajaSuave, capa, chip, conIconos, contactoEditable,
+  CSS, ayuda, barra, cajaSuave, capa, chip, conIconos,
 } from "./EditorTarjeta";
 import FormularioAjustes from "./FormularioAjustes";
 import { CaraPrevia, ElegirEjemplo, nombresDeEjemplos, usePrevia } from "./VistaPrograma";

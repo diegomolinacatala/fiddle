@@ -60,7 +60,7 @@ const PAGINAS = [
       { h2: "Color y Marca" },
       { p: "Paletas pensadas para que todo se lea bien, fondo liso o en degradado, y tu logo, cuadrado o ancho. Lo que subes (logo, icono o una foto para la banda) se encuadra antes, como la foto de un perfil: arrastras, acercas y ves debajo cómo quedará." },
       { h2: "Más" },
-      { p: "Lo que sale en la información de la tarjeta (la «i» de Apple Wallet y el detalle de Google Wallet): cómo funciona, tu teléfono, tu web y tu Instagram." },
+      { p: "Lo que sale en la información de la tarjeta (la «i» de Apple Wallet y el detalle de Google Wallet): cómo funciona, tu teléfono, tu web, tu Instagram y, si aceptas reservas por internet, el enlace para reservar." },
       { h2: "Guardar" },
       { p: "Antes de guardar te lo pregunta, porque guardar pone al día la tarjeta de todos tus clientes en sus móviles. Se hace en silencio: no les suena ningún aviso por un cambio de diseño." },
       { p: "¿Quieres verlo antes de darte de alta? [Diseña tu tarjeta en la web](/home/tarjeta), sin registrarte." },

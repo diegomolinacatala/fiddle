@@ -103,6 +103,12 @@ const TRAZOS = {
     </>
   ),
   alerta: <path d="M12 4l9 16H3zM12 10v4.5M12 17.2v.3" />,
+  calendario: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M8.5 3v4M15.5 3v4" />
+    </>
+  ),
   reloj: (
     <>
       <circle cx="12" cy="12" r="8.5" />

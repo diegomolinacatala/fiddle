@@ -412,8 +412,8 @@ function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado,
             : <Anotable key={f.key} clave={`apple.reverso.${f.key}`} etiqueta={f.label} anota={anota} estilo={{ margin: 0, padding: 0, borderRadius: 0 }}>{contenido}</Anotable>;
         })}
         {anota?.onCampo && !contactos.size && (
-          <Anotable clave="apple.reverso.contacto" etiqueta="Teléfono, web e Instagram" anota={anota} estilo={{ margin: 0, padding: 0, borderRadius: 0 }}>
-            <div style={{ ...filaApple(true), color: "#0a84ff", fontSize: 14 }}>+ Añadir teléfono, web o Instagram</div>
+          <Anotable clave="apple.reverso.contacto" etiqueta="Contacto y reservas" anota={anota} estilo={{ margin: 0, padding: 0, borderRadius: 0 }}>
+            <div style={{ ...filaApple(true), color: "#0a84ff", fontSize: 14 }}>+ Añadir teléfono, web o reservas</div>
           </Anotable>
         )}
       </div>
@@ -522,8 +522,8 @@ function PantallaGoogle({ negocio, cliente, qrTexto, anota, arte = null }) {
             </Anotable>
           ))}
           {anota?.onCampo && !clase.linksModuleData && (
-            <Anotable clave="google.enlace.contacto" etiqueta="Teléfono, web e Instagram" anota={anota}>
-              <Boton caja={caja} icono="mas">Añadir teléfono, web o Instagram</Boton>
+            <Anotable clave="google.enlace.contacto" etiqueta="Contacto y reservas" anota={anota}>
+              <Boton caja={caja} icono="mas">Añadir teléfono, web o reservas</Boton>
             </Anotable>
           )}
           <div style={{ height: 4 }} />
@@ -597,6 +597,7 @@ const ICONOS_GOOGLE = {
   web: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
   telefono: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
   instagram: <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r=".6" /></>,
+  reservas: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8.5 3v4M15.5 3v4" /></>,
   ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
   archivar: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M12 12v5M9.5 14.5L12 17l2.5-2.5" /></>,
   quitar: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />,

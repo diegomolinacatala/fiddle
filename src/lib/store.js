@@ -857,7 +857,7 @@ function fusionarConfig(actual, patch) {
     plantillaActiva: patch.plantillaActiva ?? actual.plantillaActiva,
     // Grupo de comparación de los avisos (lib/comparacion.js): solo lo cambia el admin.
     comparacion: patch.comparacion !== undefined ? patch.comparacion : actual.comparacion,
-    // Teléfono, web e Instagram del reverso (lib/contacto.js). null lo quita.
+    // Teléfono, web, Instagram y reservas del reverso (lib/contacto.js). null lo quita.
     contacto: patch.contacto !== undefined ? patch.contacto : actual.contacto,
     // El último "ABIERTO hasta 14:00" que el reloj empujó a los pases (lib/motorAvisos.js).
     estadoPase: patch.estadoPase !== undefined ? patch.estadoPase : actual.estadoPase,

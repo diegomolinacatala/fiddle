@@ -518,9 +518,12 @@ Ver [docs/ANDROID.md](docs/ANDROID.md) y [docs/GOOGLE-WALLET.md](docs/GOOGLE-WAL
 - **Qué suena en Android lo decide `avisoDeCambio(antes, después)`** en `lib/avisos.js`.
   Por eso `notificarCliente` recibe `{ antes }`: sin él no se sabe si fue un sello o
   una corrección, y no suena.
-- **El reverso es de las dos**: `negocio.contacto` (teléfono, web, Instagram; `lib/contacto.js`)
+- **El reverso es de las dos**: `negocio.contacto` (teléfono, web, Instagram, reservas; `lib/contacto.js`)
   sale en los `backFields` de Apple y en `linksModuleData` de la clase de Google. La vista
   previa enseña la cara y la información (la i) de las dos, y todo se edita desde ahí.
+- **El enlace para reservar** (`contacto.reservas`) es, además, un botón bajo la tarjeta en iOS 27
+  (`featuredActions`, `bookAppointment`: texto e icono de Apple, dos botones como mucho). En la
+  tarjeta clásica esos botones salen SOLO si la tienda ha puesto ese enlace.
 - **Ningún canal tumba la acción.** Apple, web push y Google se llaman después de
   guardar y nunca lanzan hacia fuera.
 - **Endpoints de push**: solo servicios reales (`push/suscripcion.js`). Aflojar esa

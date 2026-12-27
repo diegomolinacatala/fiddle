@@ -349,6 +349,19 @@ describe("el .pkpass", () => {
     expect(Object.keys(z).filter((f) => /artwork|primaryLogo/.test(f))).toEqual([]);
     expect(p.sharingProhibited).toBe(true);
   });
+
+  it("con enlace para reservar, la cartilla firmada lleva sus dos botones y no pierde nada más", async () => {
+    const c = { ...tarjeta("sellos", null), negocio: "nube", sellos: 3 };
+    const contacto = { telefono: "+34 600 00 00 00", web: "https://club.example", reservas: "https://club.example/Booking/Grid.aspx?a=1&b=2" };
+    const firmado = async (extra) => JSON.parse(leerZip(await generarPkpass(c, { ...SEMILLAS.nube, promo: null, ubicaciones: [], ...extra }))["pass.json"].toString("utf8"));
+    const [p, antes] = [await firmado({ contacto }), await firmado({ contacto: null })];
+    expect(p.featuredActions).toEqual([
+      { identifier: "reservar", type: "bookAppointment", url: contacto.reservas },
+      { identifier: "llamar", type: "call", url: "tel:+34600000000" },
+    ]);
+    expect(Object.keys(p).filter((k) => k !== "featuredActions").sort()).toEqual(Object.keys(antes).sort());
+    expect(p.storeCard.backFields).toHaveLength(antes.storeCard.backFields.length + 3);
+  });
 });
 
 // ------------------------------------------------------------------ Google
