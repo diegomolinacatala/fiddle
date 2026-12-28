@@ -322,7 +322,7 @@ Nunca devuelven la huella; el token solo sale del POST.
 ```json
 // GET: pendiente (sin usar ni caducar), el último caducado sin usar, cuándo se usó el último
 { "pendiente": { "creado": "2026-10-15T…", "caduca": "2026-10-22T…" } | null, "caducada": {…} | null,
-  "ultimaUsada": "2026-10-03T…" | null, "fiable": true, "base": "https://fiddle-zeta.vercel.app" }
+  "ultimaUsada": "2026-10-03T…" | null, "fiable": true, "base": "https://www.fiddle.es" }
 // POST
 { "url": "https://…/invitacion#<token>", "token": "<token>", "caduca": "2026-10-01T…", "alcance": "alta", "dias": 7, "fiable": true,
   "nombre": "Nube Café", "usuarios": { "manager": "nube", "caja": "nube-caja" } }

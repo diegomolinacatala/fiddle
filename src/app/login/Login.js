@@ -97,7 +97,7 @@ export default function Login({ next = null, logo, demo = false }) {
       <EstiloModerno />
       <div style={{ width: "min(400px, 100%)" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <h1 style={{ margin: "0 0 10px", fontSize: "inherit" }}>
+          <h1 style={{ margin: "0 0 10px", fontSize: "inherit", display: "flex", justifyContent: "center" }}>
             {logo}
           </h1>
           <p style={{ color: C.suave, fontSize: 14, margin: 0 }}>
