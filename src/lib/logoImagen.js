@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { createHash } from "crypto";
 import { LOGO_MIN, LOGO_LADO, ANCHO_MIN, ANCHO_MAX, logoImagenDe, logoAnchoDe } from "./logo";
 import { leerLogo } from "./store";
+import { esImagenDePixeles } from "./formatoImagen";
 
 // ============================================================================
 // LOGO PROPIO: PREPARARLO Y PONERLO EN CADA SITIO (servidor, sharp)
@@ -27,6 +28,7 @@ const MAX_PIXELES = 40_000_000; // una foto de 40 Mpx; más es un intento de rev
  * @returns {Promise<{png:Buffer, id:string, opaco:boolean, ancho:number} | {error:string}>}
  */
 export async function procesarLogo(entrada, { encuadrada = false } = {}) {
+  if (!esImagenDePixeles(entrada)) return { error: "No es una imagen que se pueda leer (vale PNG, JPG o WebP)" };
   let base;
   try {
     base = sharp(entrada, { limitInputPixels: MAX_PIXELES, failOn: "error" }).rotate();
