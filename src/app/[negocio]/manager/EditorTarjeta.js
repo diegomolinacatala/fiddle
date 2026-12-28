@@ -256,20 +256,37 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
   // Con el panel de sellos o de premio abierto y un regalo puesto, la tarjeta de ejemplo es
   // una recién sacada (lleva justo el regalo): así se ve «N PUNTOS DE REGALO» en el pase.
   const verRegalo = regalo > 0 && pestana === "premios";
-  const cliente = useMemo(() => {
+  const deEjemplo = (conRegalo) => {
     const aMedias = (meta) => Math.max(1, Math.round((meta || 1) * 0.6));
     return {
       serial: "ejemplo-0000-0000-0000-000000000000",
       codigo: "ABC",
       nombre: "Cliente",
-      sellos: verRegalo ? regalo : aMedias(d.cartillas?.[0]?.meta ?? d.meta),
+      sellos: conRegalo ? regalo : aMedias(d.cartillas?.[0]?.meta ?? d.meta),
       sellos2: d.cartillas?.[1] ? aMedias(d.cartillas[1].meta) - 1 : 0,
       sellos3: d.cartillas?.[2] ? Math.max(1, aMedias(d.cartillas[2].meta) - 2) : 0,
       // El 1 enseña el contador de premios; con regalo, la tarjeta es de alguien sin ninguno.
       premios: regalo > 0 ? 0 : 1,
       ...(regalo > 0 ? { creado: CREADO_DE_EJEMPLO } : {}),
     };
-  }, [d.meta, d.cartillas, regalo, verRegalo]);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cliente = useMemo(() => deEjemplo(verRegalo), [d.meta, d.cartillas, regalo, verRegalo]);
+
+  // La galería de especiales son cinco dibujos del servidor: se va pidiendo al abrir el editor (si ya lleva una)
+  // o al acercarse a su pestaña, y al llegar está puesta.
+  const adelantada = useRef(false);
+  const adelantar = () => {
+    if (!pantallaCompleta || esCupon || adelantada.current) return;
+    adelantada.current = true;
+    import("./Disenos").then((m) => m.adelantarDisenos({ slug, guardada: inicial, cliente: deEjemplo(false) })).catch(() => {});
+  };
+  useEffect(() => {
+    if (!inicial.poster) return undefined;
+    const t = setTimeout(adelantar, 400);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   void lado; void apuntar;
 
   function abrir(clave) {
@@ -398,7 +415,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
           <div role="tablist" aria-label="Qué cambiar" className="ed2-pestanas" style={{ "--n": pestanas.length, "--i": Math.max(0, pestanas.findIndex(([id]) => id === pestana)) }}>
             {casilla === null && <span className="ed2-pildora" aria-hidden />}
             {pestanas.map(([id, nombre]) => (
-              <button key={id} type="button" role="tab" aria-selected={pestana === id} onClick={() => { setPestana(id); setActivo(null); apuntarUso(`Editor: ${id}`); }}>{nombre}</button>
+              <button key={id} type="button" role="tab" aria-selected={pestana === id} onPointerEnter={id === "puntos" ? adelantar : undefined} onClick={() => { setPestana(id); setActivo(null); apuntarUso(`Editor: ${id}`); }}>{nombre}</button>
             ))}
           </div>
           <div key={pestana} className="ed2-panel" role="tabpanel">

@@ -16,6 +16,9 @@ export const VISIBLE = { x0: 20, x1: 338, y0: 0, y1: 448 };
 /** El campo de cabecera lo pone Wallet a la derecha; a la izquierda dibujamos la tienda. */
 export const CABECERA = { x0: 36, x1: 322, y0: 0, y1: 45, corte: 210 };
 
+/** Hasta dónde llega la tinta de la cabecera (icono y nombre) en cualquier diseño. A 1,4 y a 2 da píxeles enteros. */
+export const ALTO_CABECERA = 55;
+
 /** El escenario: lo que cuenta la tarjeta (cifra, progreso, medallón) cabe aquí, sin tocar el QR. */
 export const ESCENA = { x0: 36, x1: 322, y0: 52, y1: 196 };
 

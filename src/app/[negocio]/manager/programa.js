@@ -106,9 +106,9 @@ const reglasDeCartilla = (d) => ({
 });
 
 /** Lo que cambia el dibujo: el cuerpo de /api/poster/previa. */
-export const cuerpoDePrevia = (slug, d, { ejemplo = 0, catalogo = false } = {}) => ({
+export const cuerpoDePrevia = (slug, d, { ejemplo = 0, catalogo = false, dibujo = true } = {}) => ({
   negocio: slug, tipo: d.tipo, nombre: d.nombre, ...(conPrograma(d) ? { programa: d.programa } : reglasDeCartilla(d)), poster: d.poster ?? null, tema: temaDePrograma(d.tema),
-  ejemplo, ...(catalogo ? { catalogo: true } : {}),
+  ejemplo, ...(catalogo ? { catalogo: true } : {}), ...(dibujo ? {} : { dibujo }),
 });
 
 /** El texto de «Cómo funciona» que escribió la tienda, o null si lleva el nuestro. */

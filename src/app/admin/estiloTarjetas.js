@@ -32,7 +32,8 @@ export const css = `
 .tj-fila li{flex:0 0 clamp(172px,46vw,224px);min-width:0}
 .tj-fila .tj-resto{flex:1 0 0}
 .tj-resto .tj-etiqueta{visibility:hidden}
-.tj-cara{display:block;width:calc(100% - 26px)!important;margin:0 auto -3px;padding:0;border:0;background:none;text-align:left;box-sizing:border-box;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.2,.9,.3,1.25);animation:tj-asoma .5s cubic-bezier(.2,.9,.3,1.2) backwards}
+/* will-change: cada tarjeta, en su propia capa. Van torcidas, y sin esto el navegador volvía a pintar entera cada una mientras se desliza la página. */
+.tj-cara{will-change:transform;display:block;width:calc(100% - 26px)!important;margin:0 auto -3px;padding:0;border:0;background:none;text-align:left;box-sizing:border-box;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.2,.9,.3,1.25);animation:tj-asoma .5s cubic-bezier(.2,.9,.3,1.2) backwards}
 .tj-fila li:nth-child(4n+1) .tj-cara{rotate:-1.5deg}
 .tj-fila li:nth-child(4n+2) .tj-cara{rotate:.9deg}
 .tj-fila li:nth-child(4n+3) .tj-cara{rotate:-.5deg}

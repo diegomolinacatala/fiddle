@@ -6,8 +6,10 @@
 // ============================================================================
 
 const HEX = /^#[0-9a-f]{6}$/i;
-const partes = (hex) => (HEX.test(String(hex)) ? hex.slice(1).match(/../g).map((x) => parseInt(x, 16)) : [128, 128, 128]);
-const aHex = (rgb) => `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
+// Un diseño con volumen (Lazo, Cumbre, Gema) mezcla colores miles de veces por dibujo: nada de cadenas de por medio.
+const partes = (hex) => { if (!HEX.test(hex)) return [128, 128, 128]; const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const acotado = (v) => Math.max(0, Math.min(255, Math.round(v)));
+const aHex = (rgb) => `#${(0x1000000 + acotado(rgb[0]) * 65536 + acotado(rgb[1]) * 256 + acotado(rgb[2])).toString(16).slice(1)}`;
 
 /** Mezcla dos colores: t=0 es `a`, t=1 es `b`. */
 export const mezcla = (a, b, t = 0.5) => { const A = partes(a), B = partes(b); return aHex(A.map((v, i) => v + (B[i] - v) * t)); };

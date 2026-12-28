@@ -34,6 +34,7 @@ const objeto = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : nul
 //     meta, premio, cartillas, cuentas       en una cartilla de puntos: sus reglas y lo que lleva la tarjeta
 //                                            ({sellos, sellos2, guardados…}; sin ellas, el ejemplo)
 //     catalogo                               además, los diseños que valen para ese tipo
+//     dibujo                                 false: sin imagen (se quiere el catálogo, y dibujarla es lo que tarda)
 //   -> { imagen, campos, paleta, diseno, paletaId, ejemplos, disenos? }
 //
 // Lo que llega se limpia igual que al guardar (lib/validacion.js): colores solo #rrggbb,
@@ -65,11 +66,11 @@ export async function POST(request) {
       cliente = { ...cliente, programa: { [tipo]: objeto(body.estado) } };
     }
     const poster = posterDe(cliente, negocio, { ctx });
-    const imagen = await webpDe(poster, ESCALA_VISTA);
+    const imagen = body.dibujo === false ? null : await webpDe(poster, ESCALA_VISTA);
     // Los del pase de verdad: con una promo puesta, el pie es la promo.
     const { headerFields: [cabecera = null], primaryFields: principales, footerFields: [pie = null], backFields: reverso } = camposDelPoster(cliente, negocio);
     return NextResponse.json({
-      imagen: `data:image/webp;base64,${imagen.toString("base64")}`,
+      imagen: imagen && `data:image/webp;base64,${imagen.toString("base64")}`,
       campos: { cabecera, principales, pie, reverso },
       paleta: coloresDe(poster),
       diseno: poster.diseno.id,

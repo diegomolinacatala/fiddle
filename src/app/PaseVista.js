@@ -61,6 +61,7 @@ const FUENTE_GOOGLE = '"Google Sans", Roboto, system-ui, sans-serif';
  * @param {string} [props.campoActivo] clave del campo que se está tocando
  * @param {object} [props.estado]      la línea "● Abierto hasta las 14:00" (estadoParaPase)
  * @param {React.ReactNode} [props.botones]  lo de debajo de la tarjeta de Apple; de partida, los botones que lleva
+ * @param {boolean} [props.guardada]  `negocio` es la tienda tal como está guardada, no un borrador: su dibujo sale de la CDN
  * @param {"delante"|"detras"} [props.cara]  la tarjeta o su hoja de información (i), si quien la usa quiere mandar
  */
 // `plataforma`: "apple" o "google" para enseñar solo esa (el editor pone las dos
@@ -135,11 +136,11 @@ const VerInformacion = ({ onClick }) => (
  * `negocio` (así un aviso se ve mientras se escribe); el arte lo dibuja el servidor, que es
  * quien tiene las letras, y solo se vuelve a pedir si cambia lo que enseña.
  */
-function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, cara: caraFuera, onCara, plataforma = null, botones = <BotonesBajoTarjeta recuadros={recuadros(negocio.contacto, true)} /> }) {
+function VistaPoster({ negocio, cliente, qrTexto, pie = null, estado = null, cara: caraFuera, onCara, plataforma = null, guardada = false, botones = <BotonesBajoTarjeta recuadros={recuadros(negocio.contacto, true)} /> }) {
   const [cualDentro, setCual] = useState("apple");
   const [caraDentro, setCaraDentro] = useState("delante");
   const cual = plataforma || cualDentro, cara = caraFuera || caraDentro, setCara = onCara || setCaraDentro;
-  const [arte, error] = useArte(negocio, cliente);
+  const [arte, error] = useArte(negocio, cliente, guardada);
   const medir = useMedir();
   const [caja, escala] = useEscala();
   const campos = camposDelPoster(cliente, negocio);

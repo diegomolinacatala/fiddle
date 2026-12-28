@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
 import { C, campo, botonSecundario } from "@/app/ui";
@@ -34,12 +34,15 @@ const tituloDe = (balda, idea) => `${IDEA} · ${balda.titulo}: ${idea}`.replace(
 const deBalda = (tareas, balda) => tareas.filter((t) => t.titulo.startsWith(`${IDEA} · ${balda.titulo}: `) && t.columna !== "hecha" && !t.archivada)
   .map((t) => ({ id: t.id, texto: t.nota || t.titulo.slice(`${IDEA} · ${balda.titulo}: `.length) }));
 
-const direccion = (carta, { estado = 0, paleta = null, grande = false, prueba = null, version }) => {
+// El dibujo llega en dos imágenes: la tarjeta sin el nombre y, con `cabecera`, el icono y el nombre (que es
+// lo único que cambia al teclear el de otra tienda: las tarjetas ni se vuelven a pedir).
+const direccion = (carta, { estado = 0, paleta = null, grande = false, prueba = null, version, cabecera = false }) => {
   const q = new URLSearchParams({ d: carta.id, t: carta.tipo, e: String(estado), v: version });
   const p = paleta || (prueba?.accent ? "marca" : null);
   if (p) q.set("p", p);
   if (grande) q.set("g", "1");
-  if (prueba?.nombre) q.set("n", prueba.nombre);
+  if (cabecera) q.set("c", "1");
+  if (cabecera && prueba?.nombre) q.set("n", prueba.nombre);
   if (prueba?.marca) q.set("m", prueba.marca);
   if (prueba?.accent) q.set("a", prueba.accent);
   return `/api/admin/disenos/imagen?${q}`;
@@ -53,15 +56,16 @@ function camposDe(carta, estado, marca) {
   return { ...campos, principales: campos.principales.map((f) => ({ ...f, value: String(f.value).split(carta.premio).join(premioDeMarca(marca)) })) };
 }
 
-/** Una carta, sea de la banda o a pantalla completa. */
-function Cara({ carta, estado = 0, paleta = null, grande = false, prueba, version, qr }) {
+/** Una carta, sea de la banda o a pantalla completa. `memo`: coger una no vuelve a pintar las otras cincuenta. */
+const Cara = memo(function Cara({ carta, estado = 0, paleta = null, grande = false, prueba, version, qr }) {
   if (carta.deSiempre) {
     const { negocio, cliente } = caraDeSiempre(carta, estado, prueba);
     return <CaraDelPase negocio={negocio} cliente={cliente} qr={{ src: qr, codigo: cliente.codigo }} />;
   }
-  const props = { src: direccion(carta, { estado, paleta, grande, prueba, version }), campos: camposDe(carta, estado, prueba?.marca), paleta: coloresDe(carta, paleta, prueba), qr, codigo: "K7M", nombre: prueba?.nombre || carta.tienda, ancho: 400 };
+  const que = { estado, paleta, grande, prueba, version };
+  const props = { src: direccion(carta, que), encima: direccion(carta, { ...que, cabecera: true }), campos: camposDe(carta, estado, prueba?.marca), paleta: coloresDe(carta, paleta, prueba), qr, codigo: "K7M", nombre: prueba?.nombre || carta.tienda, ancho: 400 };
   return grande ? <CaraPoster {...props} /> : <CaraAlLlegar {...props} />;
-}
+});
 
 export default function Tarjetas({ accent, flash }) {
   const [datos, setDatos] = useState(null);
@@ -149,11 +153,11 @@ function Mostrador({ prueba, setPrueba, sorpresas, accent, cuantas }) {
   const ultima = useRef("");
   const poner = (cambio) => setPrueba((p) => { const n = { ...p, ...cambio }; return Object.values(n).some(Boolean) ? n : null; });
 
-  // Con una pausa al teclear: cada nombre son treinta dibujos en el servidor.
+  // Con una pausa al teclear: cada nombre son treinta cabeceras en el servidor.
   useEffect(() => {
     const limpio = nombre.trim();
     if (limpio === ultima.current) return;
-    const t = setTimeout(() => { ultima.current = limpio; poner({ nombre: limpio || null }); }, 700);
+    const t = setTimeout(() => { ultima.current = limpio; poner({ nombre: limpio || null }); }, 250);
     return () => clearTimeout(t);
   }, [nombre]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -229,6 +233,9 @@ function Mesa({ lista, i, ir, cerrar, prueba, setPrueba, sorpresas, version, qr 
   const { carta, balda } = lista[i];
   const [estado, setEstado] = useState(0);
   const [paleta, setPaleta] = useState(null);
+  // Un diseño con versiones (Pista: partidos, o partidos y cervezas) es UNA tarjeta: se cambia aquí, sin perder cómo va.
+  const actual = carta.estados[estado] || carta.estados[0], versiones = [...new Set(carta.estados.map((e) => e.version).filter(Boolean))];
+  const ponVersion = (v) => setEstado(Math.max(0, carta.estados.findIndex((e) => e.version === v && e.nombre === actual.nombre)));
   const dialogo = useRef(null), mano = useRef(null);
   const mover = useCallback((d) => ir((x) => (x + d + lista.length) % lista.length), [ir, lista.length]);
 
@@ -274,7 +281,8 @@ function Mesa({ lista, i, ir, cerrar, prueba, setPrueba, sorpresas, version, qr 
           <p className="tj-de">{balda.titulo}</p>
           <h2>{carta.nombre}</h2>
           <p className="tj-frase">{carta.idea}</p>
-          <Grupo titulo="Cómo va">{carta.estados.map((e, k) => <button key={e.nombre} type="button" className="tj-opcion" aria-pressed={k === estado} onClick={() => setEstado(k)}>{e.nombre}</button>)}</Grupo>
+          {versiones.length > 1 && <Grupo titulo="Qué cuenta">{versiones.map((v) => <button key={v} type="button" className="tj-opcion" aria-pressed={v === actual.version} onClick={() => ponVersion(v)}>{v}</button>)}</Grupo>}
+          <Grupo titulo="Cómo va">{carta.estados.map((e, k) => e.version === actual.version && <button key={k} type="button" className="tj-opcion" aria-pressed={k === estado} onClick={() => setEstado(k)}>{e.nombre}</button>)}</Grupo>
           {carta.paletas && (
             <Grupo titulo="Colores">
               {carta.paletas.map((p) => (

@@ -243,7 +243,7 @@ function EditorProgramado({ inicial, negocio, grupos, contextos, envios, topes, 
 
         <div>
           <label style={{ ...etiqueta, marginTop: 0 }}>Cómo lo verá</label>
-          <PaseVista negocio={negocio} cliente={clienteVista} qrTexto={`/w/${clienteVista.serial}`} />
+          <PaseVista guardada negocio={negocio} cliente={clienteVista} qrTexto={`/w/${clienteVista.serial}`} />
           <div style={{ ...cuenta, borderColor: `${accent}40` }}>
             <strong style={{ fontSize: 22, fontWeight: 650 }}>{llegan.length}</strong>
             <span style={{ fontSize: 13, color: C.suave }}>

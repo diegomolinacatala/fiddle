@@ -133,7 +133,7 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
                 <summary style={{ cursor: "pointer", fontWeight: 600, fontSize: 14 }}>Ver tarjeta</summary>
                 {verPase && (
                   <div style={{ marginTop: 12 }}>
-                    <PaseVista negocio={datos.tarjeta} cliente={datos.cliente} estado={datos.estado}
+                    <PaseVista guardada negocio={datos.tarjeta} cliente={datos.cliente} estado={datos.estado}
                       qrTexto={`${window.location.origin}/w/${serial}`} />
                   </div>
                 )}

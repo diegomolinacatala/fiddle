@@ -1,5 +1,6 @@
 import { cartillasDe, totalGuardados } from "../cartillas";
 import { regaloVisible } from "../regalo";
+import { versionDe } from "../rutasImagen";
 import { corto, queQuepa } from "../tipos/contrato";
 import { conPrograma, contexto, detalleDePrograma, tipoDe, vistaDePrograma } from "../tipos/motor";
 
@@ -90,6 +91,23 @@ export function vistaClasica(cliente, negocio) {
 
 /** Lo que cambia la imagen de una tarjeta de siempre, para pedirla otra vez (`programa_v` no se mueve en ellas). */
 export const versionClasica = (c) => [c.sellos, c.sellos2, c.sellos3, c.guardados, c.guardados2, c.guardados3].map((x) => x || 0).join("-");
+
+/** Al revés: las cuentas de «5-0-0-1-0-0», dentro de lo que cabe en las cartillas de esa tienda. */
+export function cuentasDeVersion(version, negocio) {
+  const n = String(version).split("-").map((x) => Math.max(0, Math.floor(Number(x)) || 0)), metas = negocio.cartillas ? negocio.cartillas.map((c) => c.meta) : [negocio.meta];
+  const sellos = [0, 1, 2].map((i) => Math.min(n[i] || 0, metas[i] || 0)), guardados = [3, 4, 5].map((i) => (metas[i - 3] ? Math.min(n[i] || 0, 99) : 0));
+  return { sellos: sellos[0], sellos2: sellos[1], sellos3: sellos[2], guardados: guardados[0], guardados2: guardados[1], guardados3: guardados[2] };
+}
+
+/**
+ * De dónde se saca el dibujo de una cartilla YA GUARDADA con esas cuentas (/api/poster/muestra): sin serial, y a
+ * la CDN. Con `poster` ({diseno, paleta}), cómo quedaría con esa especial: la galería del editor.
+ */
+export const rutaDeVista = (cliente, negocio, poster = null) =>
+  `/api/poster/muestra?${new URLSearchParams({
+    b: negocio.slug, v: versionDe(negocio), s: versionClasica(cuentasDeVersion(versionClasica(cliente), negocio)),
+    ...(poster ? { diseno: poster.diseno, ...(poster.paleta ? { paleta: poster.paleta } : {}) } : {}),
+  })}`;
 
 /** Clientes de ejemplo para elegir un diseño y para las muestras: el primero, el que mejor luce. */
 export function ejemplosClasicos(negocio) {

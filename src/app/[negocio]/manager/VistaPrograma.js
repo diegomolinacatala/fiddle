@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CaraPoster from "@/app/CaraPoster";
 import { VISIBLE, ALTO } from "@/lib/poster/medidas";
 import { conPrograma, contexto, tipoDe } from "@/lib/tipos/motor";
+import { conPosterClasico, rutaDeVista } from "@/lib/poster/clasicas";
 import { CONTADORES, GUARDADOS } from "@/lib/cartillas";
 import { C } from "@/app/ui";
 import { cuerpoDePrevia, limpio } from "./programa";
+import { ESPERA_LIMITE, arteDe, pedirPrevia } from "./previas";
 
 // ============================================================================
 // CÓMO QUEDA LA TARJETA (a pantalla completa)
@@ -25,41 +27,37 @@ import { cuerpoDePrevia, limpio } from "./programa";
 export const ANCHO_VISTO = VISIBLE.x1 - VISIBLE.x0;
 
 const PAUSA = 350; // ms sin tocar nada antes de pedir otra
-const ESPERA_LIMITE = 6000; // el servidor deja 120 al minuto: con prisa se espera y se repite
 
-/** POST /api/poster/previa. Lanza un Error con el texto para enseñar y `estado` (429, 0 sin red). */
-export async function pedirPrevia(cuerpo, signal) {
-  let r;
-  try {
-    r = await fetch("/api/poster/previa", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo), signal });
-  } catch (e) {
-    if (e?.name === "AbortError") throw e;
-    throw Object.assign(new Error("Sin conexión: la vista previa no se ha podido poner al día."), { estado: 0 });
-  }
-  const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.error || "No se ha podido dibujar la tarjeta."), { estado: r.status });
-  return data;
-}
-
-/** El dibujo y los colores de UNA tarjeta a pantalla completa: `[{ imagen, paleta }|null, error|null]`. */
-export function useArte(negocio, cliente) {
+/** Lo que se manda para el dibujo de UNA tarjeta. La cartilla se enseña también MIENTRAS se edita: va entera, sin guardar. */
+export const cuerpoDeArte = (negocio, cliente) => {
   const { slug, tipo, programa, poster } = negocio;
-  // La cartilla se enseña también MIENTRAS se edita: va entera, sin guardar, y con una pausa al teclear.
-  const pedido = JSON.stringify(conPrograma(negocio)
+  return conPrograma(negocio)
     ? { negocio: slug, tipo, programa, poster: poster ?? null, estado: cliente.programa?.[tipo] ?? null }
-    : { ...cuerpoDePrevia(slug, negocio), cuentas: Object.fromEntries([...CONTADORES, ...GUARDADOS].map((k) => [k, cliente[k] || 0])) });
+    : { ...cuerpoDePrevia(slug, negocio), cuentas: Object.fromEntries([...CONTADORES, ...GUARDADOS].map((k) => [k, cliente[k] || 0])) };
+};
+
+/**
+ * El dibujo y los colores de UNA tarjeta a pantalla completa: `[{ imagen, paleta }|null, error|null]`.
+ * @param {boolean} [guardada]  `negocio` es la tienda tal como está guardada (nada a medio editar): el dibujo
+ *   de una cartilla sale entonces de la CDN (rutaDeVista), sin que lo vuelva a hacer cada visita.
+ */
+export function useArte(negocio, cliente, guardada = false) {
+  const pedido = JSON.stringify(cuerpoDeArte(negocio, cliente));
+  const ruta = guardada && conPosterClasico(negocio) ? rutaDeVista(cliente, negocio) : null;
   const primera = useRef(true);
-  const [arte, setArte] = useState(null);
+  const [arte, setArte] = useState(() => arteDe(ruta || pedido));
   const [error, setError] = useState(null);
   useEffect(() => {
-    const corte = new AbortController();
-    const pedir = () => pedirPrevia(JSON.parse(pedido), corte.signal)
-      .then((r) => { setArte({ imagen: r.imagen, paleta: r.paleta }); setError(null); })
+    const corte = new AbortController(), hecha = arteDe(ruta || pedido);
+    const poner = ({ imagen, paleta }) => { setArte({ imagen, paleta }); setError(null); };
+    const traer = () => pedirPrevia(JSON.parse(pedido), corte.signal, ruta).then(poner)
       .catch((e) => { if (!corte.signal.aborted) setError(e.message); });
-    const espera = setTimeout(pedir, primera.current ? 0 : PAUSA);
+    let espera;
+    if (hecha) poner(hecha);
+    else espera = setTimeout(traer, primera.current ? 0 : PAUSA);
     primera.current = false;
     return () => { clearTimeout(espera); corte.abort(); };
-  }, [pedido]);
+  }, [pedido, ruta]);
   return [arte, error];
 }
 
@@ -67,12 +65,12 @@ export function useArte(negocio, cliente) {
  * La vista previa de una tienda (o de su borrador `d`), siempre la última buena.
  * @returns {{previa: object|null, error: string|null, cargando: boolean}}
  */
-export function usePrevia(slug, d, { ejemplo = 0, catalogo = false } = {}) {
+export function usePrevia(slug, d, { ejemplo = 0, catalogo = false, dibujo = true } = {}) {
   const [previa, setPrevia] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(true);
   const primera = useRef(true);
-  const cuerpo = useMemo(() => JSON.stringify(cuerpoDePrevia(slug, limpio(d), { ejemplo, catalogo })), [slug, d, ejemplo, catalogo]);
+  const cuerpo = useMemo(() => JSON.stringify(cuerpoDePrevia(slug, limpio(d), { ejemplo, catalogo, dibujo })), [slug, d, ejemplo, catalogo, dibujo]);
 
   useEffect(() => {
     const corte = new AbortController();
