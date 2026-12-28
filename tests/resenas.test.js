@@ -167,6 +167,16 @@ describe("con el motor de verdad", () => {
     expect(await pedidas()).toEqual([vieja]);
   });
 
+  it("quien dijo que no a las promos lo sigue diciendo al juntar su tarjeta con otra", async () => {
+    const vieja = await cliente(TRES, { promosNo: true }), nueva = await cliente([]);
+    const [v, u, t] = [await store.getCliente(vieja), await store.getCliente(nueva), await store.getNegocio(SLUG)];
+    const { fusionar } = await import("@/lib/unaTarjeta");
+    await store.fusionarClientes(v, u, fusionar(v, u, t));
+    expect((await store.getCliente(nueva)).promos_no).toBe(v.promos_no);
+    await pasada("2026-09-04", "08:10");
+    expect(await pedidas()).toEqual([]);
+  });
+
   it("a unos pocos al día, y sin apartar a nadie para comparar ni contar como «¿volvieron?»", async () => {
     await store.saveNegocio(SLUG, { comparacion: { activo: true, porcentaje: 50 } });
     for (let i = 0; i < RESENA.alDia + 3; i++) await cliente(TRES);
@@ -180,7 +190,10 @@ describe("con el motor de verdad", () => {
     vi.setSystemTime(valencia("2026-09-20", "10:00"));
     const datos = await motor.datosAvisos(SLUG);
     expect(datos.comparacion.filas).toEqual([]);
-    expect(datos.historial.some((h) => h.etiqueta === "Que te dejen una reseña en Google")).toBe(true);
+    // En Enviados, todas en una línea: salen unas pocas cada día y taparían lo demás.
+    expect(datos.historial).toHaveLength(1);
+    expect(datos.historial[0]).toMatchObject({ etiqueta: "Que te dejen una reseña en Google", destinatarios: RESENA.alDia + 3, sinVuelta: true });
+    expect(datos.historial[0]).not.toHaveProperty("volvieron");
   });
 
   it("respeta la pausa: con otro aviso esta semana, espera", async () => {

@@ -393,10 +393,10 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     contactables: contextos.filter((x) => x.perfil.avisable).length,
     // Con la comparación encendida, un envío automático puede quedarse sin nadie que
     // lo reciba (todos apartados): no es un envío que enseñar, solo cuenta para comparar.
-    historial: campanas.filter((c) => c.seriales?.length).slice(0, 40).map((c) => ({
+    historial: enUnaLinea(campanas.filter((c) => c.seriales?.length), sinVuelta(todas)).slice(0, 40).map((c) => ({
       id: c.id, grupo: c.grupo, etiqueta: etiquetaEnvio(c.grupo, todas, negocio), automatico: c.grupo.startsWith("auto:"),
       texto: c.texto, creado: c.creado, destinatarios: c.destinatarios, avisados: c.avisados,
-      objetivo: c.objetivo, hasta: c.hasta, ...efectoCampana(c, eventos, campanas, ahora),
+      objetivo: c.objetivo, hasta: c.hasta, ...(c.sinVuelta ? { sinVuelta: true } : efectoCampana(c, eventos, campanas, ahora)),
     })),
     reloj: { ultimo },
     // Arriba de Enviados (lib/comparacion.js), solo cuentas, ningún serial: con la
@@ -406,10 +406,24 @@ export async function datosAvisos(slug, ahora = Date.now()) {
   };
 }
 
+/** Los envíos que no buscan que vuelvan (pedir una reseña): no salen en «¿cuántos volvieron?». */
+const sinVuelta = (reglas) => new Set(reglas.filter((r) => DISPAROS[r.disparo]?.sinComparar).map((r) => grupoDeRegla(r.id)));
+
+/** En Enviados, esos van en una sola línea, la última vez: salen unos pocos cada día y taparían lo demás. */
+function enUnaLinea(campanas, grupos) {
+  const lineas = new Map(), lista = [];
+  for (const c of campanas) { // de la más reciente a la más vieja
+    const linea = lineas.get(c.grupo);
+    if (linea) { linea.destinatarios += c.destinatarios || 0; linea.avisados += c.avisados || 0; continue; }
+    const suya = grupos.has(c.grupo) ? { ...c, sinVuelta: true } : c;
+    if (suya !== c) lineas.set(c.grupo, suya);
+    lista.push(suya);
+  }
+  return lista;
+}
+
 function cifrasDeEnviados(negocio, todas, eventos, clientes, reglas, ahora) {
-  // Lo que no busca que vuelvan (pedir una reseña) no sale en «¿cuántos volvieron?».
-  const aparte = new Set(reglas.filter((r) => DISPAROS[r.disparo]?.sinComparar).map((r) => grupoDeRegla(r.id)));
-  const campanas = todas.filter((c) => !aparte.has(c.grupo));
+  const aparte = sinVuelta(reglas), campanas = todas.filter((c) => !aparte.has(c.grupo));
   const opciones = {
     etiqueta: (grupo) => etiquetaEnvio(grupo, reglas, negocio),
     vigentes: new Set(clientes.map((c) => c.serial)),
