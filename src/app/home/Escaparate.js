@@ -19,7 +19,7 @@ export default function Escaparate() {
     <section id="a-medida" className="esc" aria-labelledby="titulo-a-medida">
       <div className="bloque esc-texto">
         <Encabezado id="titulo-a-medida" titulo="Si te la imaginas, la dibujamos" centrado>
-          Estas tarjetas las hemos dibujado nosotros. La tuya puede ser otra cosa: el neón de tu barra, tu carta o la fachada de tu local.
+          Estas tarjetas las hemos dibujado nosotros. La tuya puede ser otra cosa: el neón de tu barra, tu carta o la fachada de tu local. Va incluida en el <a data-clic="A medida: precios" href="#precios" className="esc-pro">plan Pro</a>.
         </Encabezado>
       </div>
       <Desfile cuantas={VITRINA.length}>
@@ -44,6 +44,7 @@ export const cssEscaparate = `
 .esc .cinta{padding-bottom:44px}
 .esc .cinta-tarjeta{zoom:.72}
 .esc .cinta-tarjeta img{display:block;width:100%;height:auto;border-radius:18px;background:${P.avena};box-shadow:0 22px 38px -18px rgba(0,0,0,.45),0 3px 10px rgba(0,0,0,.1)}
+.esc-pro{color:inherit;font-weight:600;text-underline-offset:3px}
 .esc-acciones{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 26px;padding:0 20px}
 .esc-acciones .boton{display:inline-flex;align-items:center;gap:9px}
 .esc-nota{margin:20px auto 0;padding:0 24px;max-width:46ch;text-align:center;font-size:14px;line-height:1.45;color:var(--tinta-2);text-wrap:balance}

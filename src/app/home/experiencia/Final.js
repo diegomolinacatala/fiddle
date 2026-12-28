@@ -95,6 +95,7 @@ function Estado({ guardada, alVolver }) {
 }
 
 function Precios() {
+  const { especiales } = useTarjeta();
   return (
     <section id="precios" className="fin-precios" aria-labelledby="fin-titulo-precios">
       <div className="encabezado encabezado-centro">
@@ -104,7 +105,7 @@ function Precios() {
         <p className="entradilla">Empiezas gratis y con todo. Pagas cuando tengas muchos clientes.</p>
       </div>
 
-      <Planes />
+      <Planes aMedida={especiales} />
       <p className="planes-nota">
         ¿Tienes más de un local? <a href={enlaceWhatsApp("Hola, tengo más de un local y me interesa fiddle.")} target="_blank" rel="noopener noreferrer">Escríbenos</a> y lo vemos.
       </p>

@@ -1010,7 +1010,7 @@ function PanelPuntos(props) {
         <Info etiqueta="Clásica o especial">La clásica la cambias pieza a pieza. Las especiales ya están dibujadas: eliges una y sale con tu nombre, tu icono y tu premio. Ocupan la tarjeta entera en los iPhone con iOS 27; en los de antes, el mismo dibujo va en la banda.</Info>
       </div>
       {entero ? <DisenosDeCartilla {...props} /> : <PuntosEnLaBanda {...props} />}
-      <AMedida de={d.nombre} className="ed2-medida" clic="Editor: a medida" />
+      <AMedida de={d.nombre} plan={d.planBase} className="ed2-medida" clic="Editor: a medida" />
     </>
   );
 }

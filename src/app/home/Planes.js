@@ -1,12 +1,13 @@
 import Icono from "@/app/Icono";
 import Aparece from "./Aparece";
 import Indicador from "./Indicador";
-import { PLANES, enlaceWhatsApp, mensajeDePlan } from "./datos";
+import { PLANES, enlaceWhatsApp, incluyeDe, mensajeDePlan } from "./datos";
 
 // Las tarjetas de los planes, una sola vez para la web y para el final del recorrido:
 // si se separan, un precio se cambia en un sitio y se queda viejo en el otro.
 // Gratis va a /alta (se da de alta sola); Básico y Pro, a WhatsApp con el plan ya escrito.
-export default function Planes() {
+// `aMedida`: ¿se ofrecen ya las tarjetas a medida? (van en Pro)
+export default function Planes({ aMedida = false }) {
   return (
     <>
       <Indicador objetivo="planes" nombre="Planes" tipo="pestanas" etiquetas={PLANES.map((p) => `${p.nombre} ${p.precio} €`)} />
@@ -29,7 +30,7 @@ export default function Planes() {
             )}
             {plan.nota && <p className="plan-nota">{plan.nota}</p>}
             <ul className="plan-lista">
-              {plan.incluye.map((linea, j) => (
+              {incluyeDe(plan, { aMedida }).map((linea, j) => (
                 <li key={linea} style={{ "--j": j }}>
                   <Icono nombre="check" tam={18} grosor={2.2} />
                   <span>{linea}</span>
