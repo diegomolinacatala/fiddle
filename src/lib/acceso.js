@@ -46,6 +46,10 @@ import { RESERVADOS } from "./negocios";
 //                                          el plan Gratis (lib/alta.js), con límite
 //   /api/espera                            el correo de quien quiere tarjeta de una
 //                                          tienda llena (lib/listaDeEspera.js)
+//   /conectar                              el dueño deja entrar a Claude en su tienda
+//   /.well-known/oauth-…  /api/oauth/…     (lib/conector): dónde se pide permiso y los
+//   /api/mcp                               tokens. /api/mcp pide el suyo en Authorization.
+//                                          El «Permitir» (/api/oauth/permiso) sí es con sesión
 //   /api/web                               la cuenta de visitas de la web de fiddle
 //                                          (lib/analitica.js): sin datos personales
 //   /api/abierto/<id>                      el píxel de un correo que mandamos a mano
@@ -79,6 +83,10 @@ const PUBLICAS = [
   /^\/api\/interesados$/,
   /^\/api\/espera$/,
   /^\/api\/alta$/,
+  /^\/conectar$/,
+  /^\/\.well-known\/oauth-(protected-resource|authorization-server)(\/.*)?$/,
+  /^\/api\/oauth\/(token|registro|revocar)$/,
+  /^\/api\/mcp$/,
   /^\/api\/login$/,
   /^\/api\/logout$/,
   /^\/api\/tap$/,
@@ -150,6 +158,8 @@ export function reglaDeRuta(pathname, params, method = "GET") {
   if (["/api/dueno/pase", "/api/dueno/vista", "/api/dueno/prueba", "/api/dueno/recibir", "/api/dueno/enlace"].includes(pathname)) {
     return { tipo: "negocio", slug: b, rol: "manager" };
   }
+  // Lo de Claude en Ajustes (lib/conector): cortarle el paso.
+  if (pathname === "/api/conector") return { tipo: "negocio", slug: b, rol: "manager" };
   if (pathname === "/api/facturacion" || pathname === "/api/propios") return { tipo: "negocio", slug: b, rol: "manager" };
   // Los imprimibles del mostrador: con la sesión del dueño O con la llave de la API
   // (`Authorization: Bearer`, sin cookie). La ruta mira las dos (api/imprimir/route.js).
