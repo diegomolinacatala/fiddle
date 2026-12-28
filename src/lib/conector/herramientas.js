@@ -464,7 +464,7 @@ export const HERRAMIENTAS = [
           sin_la_tarjeta_en_el_movil: alcance.sinTarjetaEnElMovil || null, no_quieren_promos: alcance.noQuierenPromos || null, avisados_hace_poco: alcance.avisadosHacePoco || null,
         }) } : {}),
         dura: DURA[a.destino] ?? "Se queda en su tarjeta hasta que vuelva.",
-        ...(a.cuando ? { ojo: ["A quién le llega se calcula al mandarlo, no ahora."] }
+        ...(a.cuando ? { ojo: [`A quién le llega se calcula al mandarlo, no ahora.${alcance.llegaria ? "" : " Si todo sigue igual, no le llegará a nadie."}`] }
           : estadoAhora(n.horario, Date.now())?.abierta === false ? { ojo: [`La tienda está cerrada y son las ${aHora(relojLocal(Date.now(), zonaDe(n)).minutos)}: les sonará ahora mismo.`] } : {}),
         ...(a.destino === TODOS && n.promo ? { sustituye_a: n.promo } : {}),
         confirmacion: await nuevaConfirmacion({ conexion, para: "aviso", contenido: a.contenido, antes: a.antes }),
