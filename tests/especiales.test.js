@@ -8,7 +8,7 @@ import { conEspeciales, conTiposNuevos, especialesActivos, tiposNuevosActivos } 
 import { PALETAS, INICIAL, limpiar, tarjetaDe, temaDe, rutaDeEspecial } from "@/app/home/tarjeta/opciones";
 import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { posterDe } from "@/lib/poster/render";
-import { enlaceAMedida } from "@/app/home/datos";
+import { A_MEDIDA, PLANES, enlaceAMedida, incluyeDe } from "@/app/home/datos";
 import * as demo from "@/app/api/poster/demo/route";
 import * as escaparate from "@/app/api/poster/escaparate/route";
 
@@ -82,6 +82,33 @@ describe("el escaparate de la web", () => {
   it("«a medida» abre WhatsApp con la frase empezada", () => {
     expect(decodeURIComponent(enlaceAMedida("Bar Ñ"))).toMatch(/^https:\/\/wa\.me\/\d+\?text=Hola, soy de Bar Ñ\. Quiero una tarjeta hecha a medida/);
     expect(decodeURIComponent(enlaceAMedida())).toContain("Hola. Quiero");
+  });
+});
+
+describe("a medida va incluida en Pro", () => {
+  const lineas = (o) => Object.fromEntries(PLANES.map((p) => [p.id, incluyeDe(p, o)]));
+  it("solo en Pro, y solo donde se ofrece", () => {
+    const con = lineas({ aMedida: true }), sin = lineas({ aMedida: false });
+    expect(con.pro).toContain(A_MEDIDA);
+    expect(con.pro.filter((l) => l !== A_MEDIDA)).toEqual(sin.pro);
+    expect([con.gratis, con.basico]).toEqual([sin.gratis, sin.basico]);
+    expect(JSON.stringify(sin)).not.toMatch(/medida/);
+  });
+  it("quien la pide dice de qué plan viene", () => {
+    expect(decodeURIComponent(enlaceAMedida("Bar Ñ", "pro"))).toContain("soy de Bar Ñ (plan Pro).");
+    expect(decodeURIComponent(enlaceAMedida("Bar Ñ", "plus"))).toContain("soy de Bar Ñ. Quiero");
+  });
+  // Lo que se promete tiene que salir en todas partes a la vez, o en ninguna: las condiciones remiten a la web.
+  it.each([["production", "", false], ["production", "1", true], ["preview", "", true]])("%s con ESPECIALES=«%s»: preguntas, precios y ayuda lo cuentan: %s", async (entorno, llave, sale) => {
+    vi.stubEnv("VERCEL_ENV", entorno);
+    vi.stubEnv("ESPECIALES", llave);
+    vi.resetModules();
+    const [{ PREGUNTAS }, { PRECIOS }, ayuda] = await Promise.all([import("@/app/home/seo"), import("@/app/home/alternativas"), import("@/app/home/ayuda")]);
+    expect(PREGUNTAS.some((p) => /plan Pro va incluida/.test(p.respuesta))).toBe(sale);
+    expect(JSON.stringify(PRECIOS).includes(A_MEDIDA)).toBe(sale);
+    const texto = JSON.stringify(ayuda);
+    expect(texto.includes("Premios, Estilo, Color")).toBe(sale);
+    expect(texto.includes("Premios, Puntos, Color")).toBe(!sale);
   });
 });
 

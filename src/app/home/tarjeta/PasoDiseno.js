@@ -111,18 +111,18 @@ let ultima = "especial"; // la que se miraba, para al volver a este paso
  * de una tarjeta de puntos, y con el color y el icono ya elegidos salen a su nombre desde el principio.
  * La usan también los primeros pasos.
  */
-export function Estilos({ especiales, clasicas, de = null }) {
+export function Estilos({ especiales, clasicas, de = null, plan = null }) {
   const [clase, setClase] = useState(ultima);
   return (
     <div className="prob-estilos">
       <Segmentos opciones={CLASES} valor={clase} alCambiar={(c) => { ultima = c; setClase(c); }} />
-      {clase === "especial" ? especiales : <>{clasicas}<AMedida de={de} className="prob-a-medida" clic="Tarjeta: a medida" /></>}
+      {clase === "especial" ? especiales : <>{clasicas}<AMedida de={de} plan={plan} className="prob-a-medida" clic="Tarjeta: a medida" /></>}
     </div>
   );
 }
 
 /** Las especiales, cada una con lo elegido. `fuentes`: { id: imagen } si no son las de la demo. */
-export function Especiales({ e, alElegir, fuentes = null, de = null }) {
+export function Especiales({ e, alElegir, fuentes = null, de = null, plan = null }) {
   return (
     <div className="prob-especiales" role="radiogroup" aria-label="Especiales">
       {ESPECIALES.map((x) => {
@@ -133,7 +133,7 @@ export function Especiales({ e, alElegir, fuentes = null, de = null }) {
           </Opcion>
         );
       })}
-      <AMedida de={de} className="prob-a-medida prob-a-medida-hueco" clic="Tarjeta: a medida" />
+      <AMedida de={de} plan={plan} className="prob-a-medida prob-a-medida-hueco" clic="Tarjeta: a medida" />
     </div>
   );
 }

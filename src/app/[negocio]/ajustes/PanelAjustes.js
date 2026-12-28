@@ -278,9 +278,13 @@ function mejoraDe(plan, tienda) {
 // lista de espera. Básico y Pro: sin límite; Básico dice lo que no lleva. Si falta el
 // proveedor de correo lo sabemos nosotros, no el dueño: a él le basta saber que se
 // les escribirá.
-function textoDelPlan({ id, nombre, cupo, esperan, faltan }, slug) {
+function textoDelPlan({ id, base, nombre, cupo, esperan, faltan, aMedida }, slug) {
   const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "basico" ? " (van en Pro)" : ""}.` : null;
-  if (!cupo) return { resumen: faltan.length ? "Tarjetas sin límite" : "Tarjetas sin límite y todo incluido", ayuda: noLleva };
+  // Va con el plan que se PAGA: unas semanas de Pro de regalo no llevan un dibujo.
+  const dibujo = !aMedida ? null : base === "pro"
+    ? "Incluye una tarjeta dibujada a medida: pídela en Editar tarjeta → Estilo."
+    : "En Pro, además, te dibujamos una tarjeta a medida.";
+  if (!cupo) return { resumen: faltan.length ? "Tarjetas sin límite" : "Tarjetas sin límite y todo incluido", ayuda: [noLleva, dibujo].filter(Boolean).join(" ") || null };
   // Las que lleva ruedan desde las que vio aquí la última vez (app/useVisto.js).
   const cuenta = <><NumeroVisto id={`${slug}:emitidas`} valor={cupo.emitidas} /> de {cupo.max.toLocaleString("es")} tarjetas en uso</>;
   const lista = esperan > 0 ? `${esperan} en lista de espera` : null;
@@ -290,6 +294,7 @@ function textoDelPlan({ id, nombre, cupo, esperan, faltan }, slug) {
     esperan > 0 && !lleno ? "A los de la lista de espera les llega su tarjeta por correo en cuanto pases a un plan de pago." : null,
     "Las tarjetas que nadie guardó ni usó no cuentan; las que ya tienen siguen funcionando siempre.",
     noLleva,
+    dibujo,
   ].filter(Boolean).join(" ");
   const rojo = lleno || cupo.estado === "cerca";
   return {

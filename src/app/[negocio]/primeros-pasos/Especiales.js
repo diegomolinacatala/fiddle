@@ -30,7 +30,7 @@ export default function EspecialesDeTienda({ previo, elegida, alElegir }) {
     return () => corte.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
-  return <Especiales e={{ diseno: elegida }} alElegir={alElegir} fuentes={fuentes} de={previo.nombre} />;
+  return <Especiales e={{ diseno: elegida }} alElegir={alElegir} fuentes={fuentes} de={previo.nombre} plan={previo.planBase} />;
 }
 
 /** Con qué pinta la escena su tarjeta (Escena.js, `Cara`): la de la banda aquí, la especial con su dibujo. */

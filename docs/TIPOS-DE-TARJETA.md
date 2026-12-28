@@ -62,7 +62,8 @@ Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen
   Estilo. En una especial solo se toca cuál es y de qué color (uno de la tienda o los que trae): con todos los ajustes
   de siempre delante, el editor era un lío. Los premios, los iconos y el logo son los mismos y van donde siempre.
 - **La que no está, a medida**: el último hueco de cada galería abre WhatsApp, y la web lo cuenta en «Si te la
-  imaginas, la dibujamos» (`home/Escaparate.js`), con las más raras a propósito.
+  imaginas, la dibujamos» (`home/Escaparate.js`), con las más raras a propósito. **Va incluida en Pro**, una por
+  tienda (28-12-2026); con otro plan se da precio.
 - **Solo si la tienda lo elige** (`negocio.poster.diseno`). Sin él, el pase de siempre, sin póster ni nada
   distinto: hay un test. En producción no se ofrecen hasta poner `ESPECIALES=1` en Vercel y volver a desplegar: va
   aparte de `TIPOS_NUEVOS` porque aquí no hay dinero de por medio, solo es cómo se ve.

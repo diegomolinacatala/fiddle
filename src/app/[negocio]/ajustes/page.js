@@ -1,3 +1,4 @@
+import { conEspeciales } from "@/lib/tipos/disponibles";
 import { notFound, redirect } from "next/navigation";
 import { negocioDePeticion, sesionDePeticion } from "../negocioDePeticion";
 import { puedeAcceder } from "@/lib/auth";
@@ -51,6 +52,8 @@ export default async function Page({ params }) {
     regaloHasta: cortesiaVigente(n)?.hasta ?? null,
     cupo: n.cupo ? cupoDe(n, emitidas) : null,
     esperan: espera?.esperan ?? 0,
+    // ¿Se ofrecen las tarjetas a medida? Van en Pro (app/home/datos.js).
+    aMedida: conEspeciales(n),
     // Lo que su plan no lleva (Básico), para decir qué ganaría pasando a Pro.
     faltan: FUNCIONES.filter((f) => n.funciones?.[f.id] === false).map((f) => f.nombre),
   };
