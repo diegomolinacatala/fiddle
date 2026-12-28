@@ -45,6 +45,7 @@ export const FUNCIONES = [
   { id: "abierto", nombre: "«Abierto hasta…»", texto: "En la tarjeta de Apple, Google y la web." },
   { id: "ubicacion", nombre: "Aviso al pasar cerca", texto: "El iPhone saca la tarjeta al pasar por la puerta." },
   { id: "claude", nombre: "Conector de Claude", texto: "El dueño cambia su tienda hablando con su Claude (Ajustes → Claude), donde está encendido." },
+  { id: "amigos", nombre: "Invita a un amigo", texto: "Cada cliente comparte su enlace y los dos ganan puntos. Se enciende en Ajustes." },
 ];
 const IDS_FUNCION = FUNCIONES.map((f) => f.id);
 

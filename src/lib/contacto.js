@@ -2,7 +2,8 @@
 // CONTACTO DE LA TIENDA (reverso de la tarjeta)
 // ----------------------------------------------------------------------------
 // Teléfono, web, Instagram y los botones de la tarjeta (lib/botones.js): lo que el cliente
-// busca al darle la vuelta. Se escribe en el editor del manager y sale en los dos sitios:
+// busca al darle la vuelta. Se escribe en el editor del manager (el enlace de las reseñas de
+// Google, en Avisos: lib/resenas.js) y sale en los dos sitios:
 //   Apple   backFields, con enlace (attributedValue) que iOS deja tocar. Los botones, además,
 //           van bajo la tarjeta en iOS 27 (accionesDestacadas, apple/pase.js)
 //   Google  linksModuleData de la clase: botones de "Llamar", "Web"…
@@ -11,12 +12,13 @@
 // ============================================================================
 
 import { LLAMAR, TIPOS_DE_BOTON, destinoLegible, normalizarBotones, telefonoLimpio, uriDeBoton, urlDeWeb } from "./botones";
+import { ERROR_RESENA, TEXTO_RESENA, enlaceDeResena } from "./resenas";
 
 const MAX_WEB = 120;
 
 /**
  * Lo que escribe el manager, limpio. Vacío = no se pone.
- * @returns {{contacto: {telefono?:string, web?:string, instagram?:string, botones?:{tipo:string, destino:string}[]} | null} | {error:string}}
+ * @returns {{contacto: {telefono?:string, web?:string, instagram?:string, resena?:string, botones?:{tipo:string, destino:string}[]} | null} | {error:string}}
  */
 export function normalizarContacto(entrada) {
   if (entrada === null || entrada === undefined) return { contacto: null };
@@ -45,6 +47,12 @@ export function normalizarContacto(entrada) {
     out.instagram = usuario;
   }
 
+  if (typeof entrada.resena === "string" && entrada.resena.trim()) {
+    const enlace = enlaceDeResena(entrada.resena);
+    if (!enlace) return { error: ERROR_RESENA };
+    out.resena = enlace;
+  }
+
   // Hasta el 27-12-2026 solo había un «enlace para reservar», con el de llamar al lado.
   const deAntes = entrada.reservas ? [{ tipo: "bookAppointment", destino: entrada.reservas }, { tipo: LLAMAR, destino: out.telefono || "" }] : null;
   const puestos = entrada.botones ?? deAntes;
@@ -65,6 +73,7 @@ export const contactoEditable = (c) => ({
   telefono: c?.telefono || "",
   web: c?.web ? c.web.replace(/^https?:\/\//i, "") : "",
   instagram: c?.instagram ? `@${c.instagram}` : "",
+  resena: c?.resena || "",
   // null: nadie ha tocado los recuadros, y la tarjeta lleva los de partida (botonesDe).
   botones: c?.botones?.map((b) => ({ ...b, destino: b.destino.replace(/^https:\/\//i, "") })) ?? null,
 });
@@ -80,6 +89,7 @@ export function enlacesDeContacto(contacto) {
   if (contacto.telefono) out.push({ id: "telefono", etiqueta: "Teléfono", texto: contacto.telefono, uri: `tel:${contacto.telefono.replace(/\s/g, "")}` });
   if (contacto.web) out.push({ id: "web", etiqueta: "Web", texto: webLegible(contacto.web), uri: contacto.web });
   if (contacto.instagram) out.push({ id: "instagram", etiqueta: "Instagram", texto: `@${contacto.instagram}`, uri: `https://instagram.com/${contacto.instagram}` });
+  if (contacto.resena) out.push({ id: "resena", etiqueta: "Reseñas de Google", texto: TEXTO_RESENA, uri: contacto.resena, boton: `${TEXTO_RESENA} en Google` });
   // Los botones, los primeros. El que repite el teléfono o la web de abajo no sale dos veces.
   const ya = new Set(out.map((e) => e.uri));
   const botones = (contacto.botones || []).map((b, i) => {
