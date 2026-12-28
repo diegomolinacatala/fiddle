@@ -42,7 +42,15 @@ export async function POST(request) {
     const r = await deshacerCambios(cliente, antes, { actor: sesion.rol, empleado: quien?.id ?? null, toques: Number.isInteger(toques) ? toques : 0 });
     if (!r.ok) {
       return NextResponse.json(
-        { ok: false, mensaje: "Otra caja acaba de tocar a este cliente. Míralo y vuelve a intentarlo.", cliente: clientePublico(await getCliente(serial)) },
+        {
+          ok: false,
+          // Junta con la de antes no hay vuelta atrás: el botón se quita (`caducada`), que reintentar daría lo mismo.
+          ...(r.junta ? { caducada: true } : {}),
+          mensaje: r.junta
+            ? `Esta tarjeta acaba de juntarse con la que el cliente tenía antes: ya no se puede deshacer. ${conPrograma(negocio) ? "Usa «Corregir»." : "Corrígelo con «−»."}`
+            : "Otra caja acaba de tocar a este cliente. Míralo y vuelve a intentarlo.",
+          cliente: clientePublico(await getCliente(serial)),
+        },
         { status: 409 },
       );
     }

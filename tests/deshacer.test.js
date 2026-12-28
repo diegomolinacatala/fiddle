@@ -147,3 +147,24 @@ describe("deshacer cambios", () => {
     expect(await store.getCliente(SERIAL)).toMatchObject({ sellos: 1 });
   });
 });
+
+describe("si la tarjeta se junta con la de antes mientras la ficha está abierta", () => {
+  it("no se deshace: los puntos que trajo la otra no pueden perderse", async () => {
+    // Un cliente nuevo en el mostrador: la caja abre su tarjeta y suma; él la guarda en el iPhone
+    // y ahí se le recuperan los puntos de la que ya tuvo.
+    const vieja = "8a1f6c2e-0000-4000-8000-000000000009";
+    await store.crearCliente({ serial: vieja, negocio: "nube", authToken: "v".repeat(32) });
+    await store.saveCliente({ ...(await store.getCliente(vieja)), sellos: 6 });
+    await store.apuntarTarjetaDeDispositivo({ dispositivo: "iphone", negocio: "nube", serial: vieja });
+    const foto = await abrirFicha();
+    await hacer("sellar");
+    const { unificarTarjeta } = await import("@/lib/unaTarjeta");
+    await unificarTarjeta({ ...store, notificarCliente: async () => {} }, { dispositivo: "iphone", negocio: "nube", serial: SERIAL });
+    expect(await store.getCliente(SERIAL)).toMatchObject({ sellos: 7 });
+
+    const { status, data } = await deshacerCon(foto);
+    expect(status).toBe(409);
+    expect(data.cliente).toMatchObject({ sellos: 7 });
+    expect(await store.getCliente(SERIAL)).toMatchObject({ sellos: 7 });
+  });
+});
