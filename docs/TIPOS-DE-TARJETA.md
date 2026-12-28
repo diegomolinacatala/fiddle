@@ -81,6 +81,28 @@ Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen
 node scripts/ver-poster.mjs --tipo sellos3 --diseno horno
 ```
 
+## Las de pádel
+
+Desde el 28-12-2026, seis diseños pensados para un club (`sector: "padel"`), con la pala y la pelota dibujadas en
+`lib/poster/padel.js`. Un punto por partido y, al final, el premio con su dibujo (una jarra, una hamburguesa…).
+
+| Diseño | Qué es | Cartillas |
+| --- | --- | --- |
+| Pista | La pista desde arriba, una pelota por partido | 1 a 3 |
+| Pala | Cada partido encaja una pelota en un agujero | 1 |
+| Caña | La cerveza sube y la pelota flota en la espuma | 1 |
+| Marcador | El marcador luminoso; a uno del premio, «punto de oro» | 1 a 3 |
+| Globo | Un cartel antiguo: la pelota cruza el cielo hasta el premio | 1 |
+| Dobles | El club a un lado y el premio al otro, para colaborar con otro negocio | 1 |
+
+- **No se ofrecen a los demás dueños**: salen en /admin → Tarjetas, en su balda, y en la tienda que ya lleva uno.
+  Otro sector = su `sector` en el diseño, su tienda inventada en `DE_SECTOR` y su balda (`galeria.js`).
+- En Dobles no va el logo de nadie: un acuerdo con otra marca lo cierra el club, y su logo lo dan ellos.
+
+```powershell
+node scripts/ver-poster.mjs --diseno pala --tipo sellos --marca jarra --premio "caña gratis"
+```
+
 ## Dónde vive el dinero
 
 - `clientes.programa` es `{ "<tipo>": estado }` y `programa_v` su revisión: cambiar el tipo de una tienda no

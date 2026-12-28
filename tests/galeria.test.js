@@ -14,8 +14,8 @@ describe("las baldas", () => {
   it("cada diseño, en una y solo una: uno nuevo sale sin apuntarlo en ningún sitio", () => {
     expect(cartas.map((c) => c.id).sort()).toEqual(Object.keys(DISENOS).sort());
   });
-  it("una por tipo de tarjeta, además de la cartilla y los comodines, todas con algo", () => {
-    expect(lista.map((b) => b.id)).toEqual(["sellos", ...Object.keys(TIPOS), "comodines"]);
+  it("una por tipo de tarjeta, además de la cartilla, el pádel y los comodines, todas con algo", () => {
+    expect(lista.map((b) => b.id)).toEqual(["sellos", "padel", ...Object.keys(TIPOS), "comodines"]);
     for (const b of lista) { expect(b.titulo, b.id).toBeTruthy(); expect(b.frase, b.id).toBeTruthy(); expect(b.cartas.length, b.id).toBeGreaterThan(0); }
   });
   it("cada carta trae sus paletas y lo que pone Wallet en cada estado; nunca «sello»", () => {

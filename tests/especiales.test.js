@@ -19,8 +19,8 @@ afterEach(() => vi.unstubAllEnvs());
 const pedir = (ruta, url) => ruta.GET(new Request(`http://x${url}`, { headers: { "x-forwarded-for": `10.0.0.${Math.floor(Math.random() * 250)}` } }));
 
 describe("la lista que va al navegador", () => {
-  it("son los diseños de la cartilla, con su nombre y su tono", () => {
-    const suyos = Object.values(DISENOS).filter((d) => d.tipos.length === 1 && d.tipos[0] === "sellos");
+  it("son los diseños de la cartilla, con su nombre y su tono, sin los de un sector", () => {
+    const suyos = Object.values(DISENOS).filter((d) => d.tipos.length === 1 && d.tipos[0] === "sellos" && !d.sector);
     expect(ESPECIALES).toEqual(suyos.map(({ id, nombre, tono }) => ({ id, nombre, tono })));
   });
   it("sus colores en el navegador son los del dibujo", () => {
