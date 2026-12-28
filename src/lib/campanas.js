@@ -177,10 +177,15 @@ async function retirar(negocio, { texto, seriales }) {
  * historial dirá lo que llegó).
  */
 export async function enviarPendientes(negocio, ahora = Date.now()) {
-  const { tocan, esperan } = repartirPendientes(negocio.enviosProgramados, ahora);
+  if (!repartirPendientes(negocio.enviosProgramados, ahora).tocan.length) return [];
+  // La tienda se leyó al empezar la pasada, antes de atender a las demás: se vuelve a leer, que en
+  // ese rato el dueño pudo cancelar un envío o programar otro.
+  const actual = await getNegocio(negocio.slug);
+  if (!actual) return [];
+  const { tocan, esperan } = repartirPendientes(actual.enviosProgramados, ahora);
   if (!tocan.length) return [];
-  await saveNegocio(negocio.slug, { enviosProgramados: esperan });
-  const fresco = { ...negocio, enviosProgramados: esperan };
+  await saveNegocio(actual.slug, { enviosProgramados: esperan });
+  const fresco = { ...actual, enviosProgramados: esperan };
   const hechos = [];
   for (const p of tocan) {
     try {
