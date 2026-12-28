@@ -320,6 +320,9 @@ si la tienda lo quiere. Un botón nuevo de la caja = una fila en `filasDeCaja`, 
   `ultimoSelloTexto`), discreto, bajo las visitas: zanja el «no me has sellado» sin
   depender del historial (que la tienda puede apagar). Solo el cuándo (la cuenta la enseña
   la tarjeta) y sin nombre de quién lo dio: al navegador de la caja nunca va eso.
+- **La ficha `/w/…` lleva el manifest de su caja** (`lib/fichaCaja.js`): guardada en la pantalla
+  de inicio abre el escáner. En Forn Almenar el icono abría la tarjeta de prueba y se llevaba los
+  puntos de otros. Una tarjeta borrada o que no existe devuelve a la caja con un aviso.
 
 ## La plantilla: quién atiende la caja
 
