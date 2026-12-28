@@ -89,4 +89,5 @@ pase. Cambiar `AUTH_SECRET` deja sin promesa los enlaces ya compartidos (dan una
 como en `lib/unaTarjeta.js`). Lo acotan el tope, que hace falta venir y que la caja sume un punto de verdad.
 
 **Sin la tabla `amigos`** (el código antes que el SQL): todo se lee vacío, la caja funciona igual y Ajustes
-no deja encenderlo (503). El diagnóstico de `/admin` dirá que falta la tabla.
+no deja encenderlo (503). No cuenta en el diagnóstico (`TABLAS` en `store.js`): a la base no le falta nada
+que se use hasta que una tienda lo encienda.
