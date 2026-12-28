@@ -2693,7 +2693,7 @@ export async function fusionarClientes(viejo, nuevo, campos) {
   const anulada = { fusionado_en: nuevo.serial, codigo: nuevo.codigo, actualizado: ts, mensaje: null, nombre: null, nota: null, programa: null };
   for (const k of SALDO) anulada[k] = 0;
   const patch = { actualizado: ts };
-  for (const k of [...SALDO, "codigo", "visitas", "ultima_visita", "instalado", "origen", "creado"]) {
+  for (const k of [...SALDO, "codigo", "visitas", "ultima_visita", "instalado", "origen", "creado", "promos_no"]) {
     if (k in campos) patch[k] = campos[k];
   }
   for (const k of PERSONALES) patch[k] = cifrarCampo(nuevo.serial, k, campos[k] ?? null);
@@ -2705,8 +2705,10 @@ export async function fusionarClientes(viejo, nuevo, campos) {
     const db = supa();
     let q = db.from("clientes").update(anulada).eq("serial", viejo.serial).is("fusionado_en", null).eq("programa_v", viejo.programa_v || 0);
     for (const k of SALDO) q = q.eq(k, viejo[k] || 0);
-    const reclamada = sinError(await q.select("serial"), "anular tarjeta fusionada");
+    const reclamada = sinError(await q.select("serial, ultima_reserva_promo"), "anular tarjeta fusionada");
     if (!reclamada?.length) return false;
+    // Cuándo se le mandó lo último: la pausa entre avisos es de la persona, no de la tarjeta.
+    if (reclamada[0].ultima_reserva_promo) patch.ultima_reserva_promo = reclamada[0].ultima_reserva_promo;
     // La vieja ya está a cero: si la nueva no se puede guardar, sus sellos se perderían. Se deja como estaba.
     const devolverVieja = async () => {
       const deshacer = { fusionado_en: null, codigo: viejo.codigo, actualizado: ts, mensaje: viejo.mensaje ?? null, programa: viejo.programa ?? null };
@@ -2730,6 +2732,7 @@ export async function fusionarClientes(viejo, nuevo, campos) {
   return enFila(async () => {
     const all = await leer("clientes", {});
     const v = all[viejo.serial];
+    if (v?.ultima_reserva_promo) patch.ultima_reserva_promo = v.ultima_reserva_promo;
     const movida = (guardada, leida) => (guardada.programa_v || 0) !== (leida.programa_v || 0) || SALDO.some((k) => (guardada[k] || 0) !== (leida[k] || 0));
     if (!v || v.fusionado_en || !all[nuevo.serial] || movida(v, viejo) || movida(all[nuevo.serial], nuevo)) return false;
     await escribir("clientes", {

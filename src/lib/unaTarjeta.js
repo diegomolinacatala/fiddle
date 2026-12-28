@@ -81,6 +81,8 @@ export function fusionar(viejo, nuevo, negocio, { yaJunta = false } = {}) {
     creado: primera(viejo.creado, nuevo.creado),
     instalado: primera(viejo.instalado, nuevo.instalado),
     origen: viejo.origen ?? nuevo.origen ?? null,
+    // Dejó las promos en cualquiera de las dos: sigue sin recibirlas (docs/RGPD.md, 2.3).
+    promos_no: viejo.promos_no ?? nuevo.promos_no ?? null,
   };
 }
 

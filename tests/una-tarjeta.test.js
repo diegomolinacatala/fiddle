@@ -159,6 +159,26 @@ describe("unificarTarjeta con el store", () => {
     expect(await store.getCliente("nueva")).toMatchObject({ sellos: 6 });
   });
 
+  it("quien dijo que no a las promos sigue sin recibirlas en la tarjeta nueva", async () => {
+    await alta("vieja");
+    await store.guardarPromos("vieja", false);
+    const cuando = (await store.getCliente("vieja")).promos_no;
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "vieja" });
+    await alta("nueva");
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "nueva" });
+    expect((await store.getCliente("nueva")).promos_no).toBe(cuando);
+    expect(await store.guardarMensajes(["nueva"], "2x1")).toBe(0);
+  });
+
+  it("y a quien le acaba de llegar un aviso no le llega otro por sacar la tarjeta otra vez", async () => {
+    await alta("vieja");
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "vieja" });
+    expect(await store.reservarPromociones("nube", ["vieja"], 7)).toEqual(["vieja"]);
+    await alta("nueva");
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "nueva" });
+    expect(await store.reservarPromociones("nube", ["nueva"], 7)).toEqual([]);
+  });
+
   // Registrar de verdad (tabla `registros`), como hace el web service al añadirla.
   const enWallet = (dispositivo, serial) =>
     store.registrarPase({ dispositivo, pushToken: "ab".repeat(16), passType: "pass.x", serial, negocio: "nube" });
