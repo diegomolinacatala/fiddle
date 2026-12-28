@@ -5,7 +5,7 @@ import path from "path";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { SEMILLAS, componerNegocio, configInicial, esSlug } from "./negocios";
-import { codigoDesdeSerial, codigoLibre, normalizarCodigo } from "./codigo";
+import { codigoAleatorio, codigoDesdeSerial, codigoLibre, normalizarCodigo } from "./codigo";
 import { cifrar, descifrar, estaCifrado, estadoClaveCifrado } from "./cifrado";
 import { UMBRALES } from "./crm";
 import { semillaDe } from "./datosDePrueba";
@@ -1191,6 +1191,27 @@ export const clientePublico = (c) =>
  *   `nombre`: el que escribe el cliente al sacarla. Se guarda cifrado, como siempre.
  *   `sellos`: con cuántos puntos nace (los de regalo de la tienda, lib/regalo.js).
  */
+/**
+ * Un código de 3 letras que no tenga nadie en la tienda. Se pregunta solo por unos cuantos (el que
+ * sale de su serial y otros al azar), no por todos los de la tienda: con más de mil tarjetas la
+ * lista llegaba cortada sin avisar (ver porPaginas) y dos clientes podían acabar con el mismo.
+ */
+async function codigoParaNueva(negocio, serial) {
+  const usados = async (filtrar) => new Set((await porPaginas(
+    () => filtrar(supa().from("clientes").select("serial, codigo").eq("negocio", negocio)).order("serial"),
+    "leer códigos del negocio",
+  )).map((c) => c.codigo || codigoDesdeSerial(c.serial)));
+  for (let intento = 0; intento < 5; intento++) {
+    const candidatos = [...new Set([codigoDesdeSerial(serial), ...Array.from({ length: 24 }, codigoAleatorio)])];
+    // Las de antes de guardarlo (sin `codigo`) también cuentan: el suyo sale de su serial.
+    const cogidos = await usados((q) => q.or(`codigo.in.(${candidatos.join(",")}),codigo.is.null`));
+    const libre = candidatos.find((c) => !cogidos.has(c));
+    if (libre) return libre;
+  }
+  // Una tienda casi sin códigos libres: con todos delante.
+  return codigoLibre(await usados((q) => q), serial);
+}
+
 export async function crearCliente({ serial, negocio, authToken, origen = null, nombre = null, avisoVersion = null, sellos = 0, programa = null }) {
   const ts = ahoraISO();
   const base = {
@@ -1207,11 +1228,7 @@ export async function crearCliente({ serial, negocio, authToken, origen = null, 
   // El código corto solo tiene que ser único DENTRO del negocio: se mira qué
   // códigos tiene ya esta tienda, no la plataforma entera.
   if (hasSupabase()) {
-    const usados = sinError(
-      await supa().from("clientes").select("serial, codigo").eq("negocio", negocio),
-      "leer códigos del negocio",
-    ) || [];
-    const fila = { ...base, codigo: codigoLibre(new Set(usados.map((c) => c.codigo || codigoDesdeSerial(c.serial))), serial) };
+    const fila = { ...base, codigo: await codigoParaNueva(negocio, serial) };
     sinError(await supa().from("clientes").insert(fila), "crear cliente");
     return normalizarCliente(fila);
   }
@@ -2331,13 +2348,14 @@ export async function pasesDeDispositivo({ dispositivo, passType }) {
  */
 export async function destinosDeAviso({ seriales, negocio, passType }) {
   if (hasSupabase()) {
-    const consulta = async (lote) => {
+    // A páginas: sin ellas, un aviso a toda la tienda se quedaba en los mil primeros teléfonos.
+    const consulta = (lote) => porPaginas(() => {
       let q = supa().from("registros").select("serial, dispositivo, dispositivos(push_token)");
       if (lote) q = q.in("serial", lote);
       if (negocio) q = q.eq("negocio", negocio);
       if (passType) q = q.eq("pass_type", passType);
-      return sinError(await q, "leer push tokens") || [];
-    };
+      return q.order("serial").order("dispositivo").order("pass_type");
+    }, "leer push tokens");
     const filas = [];
     if (seriales) for (const lote of enLotes(seriales)) filas.push(...await consulta(lote));
     else filas.push(...await consulta(null));

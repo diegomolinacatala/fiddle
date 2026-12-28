@@ -20,6 +20,7 @@ function consulta(tabla) {
 
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from: (t) => consulta(t) }) }));
 const store = await import("@/lib/store");
+const { codigoDesdeSerial } = await import("@/lib/codigo");
 
 const encolar = (tabla, ...rs) => respuestas.set(tabla, [...(respuestas.get(tabla) || []), ...rs]);
 const metodos = (i) => llamadas[i].cadena.map((c) => c[0]);
@@ -66,8 +67,13 @@ describe("store con Supabase", () => {
 
   it("crearCliente mira los códigos del negocio e inserta; saveCliente marca actualizado", async () => {
     await store.crearCliente({ serial: "s1", negocio: "nube", authToken: "t".repeat(48) });
-    // Antes de insertar pregunta qué códigos cortos tiene YA ese negocio (y solo ese).
-    expect(llamadas[0].cadena).toEqual([["select", "serial, codigo"], ["eq", "negocio", "nube"]]);
+    // Antes de insertar pregunta, solo en ese negocio, cuáles de unos cuantos códigos están
+    // cogidos. Nunca la lista entera: con más de mil tarjetas llegaba cortada.
+    expect(llamadas[0].cadena).toEqual([
+      ["select", "serial, codigo"], ["eq", "negocio", "nube"],
+      ["or", expect.stringMatching(new RegExp(`^codigo\\.in\\.\\(${codigoDesdeSerial("s1")}(,[A-Z2-9]{3}){10,24}\\),codigo\\.is\\.null$`))],
+      ["order", "serial"], ["range", 0, 999],
+    ]);
     expect(llamadas[1].cadena[0][1]).toMatchObject({
       serial: "s1", negocio: "nube", auth_token: "t".repeat(48), sellos: 0, codigo: expect.any(String),
     });
@@ -79,6 +85,18 @@ describe("store con Supabase", () => {
     expect(update[1]).not.toHaveProperty("nombre");
     expect(eq).toEqual(["eq", "serial", "s1"]);
     expect(select).toEqual(["select", "serial"]);
+  });
+
+  it("crearCliente no repite el código de otro, tampoco el de una tarjeta de antes de guardarlo", async () => {
+    const suyo = codigoDesdeSerial("s1");
+    encolar("clientes", { data: [{ serial: "otro", codigo: suyo }], error: null });
+    const nueva = await store.crearCliente({ serial: "s1", negocio: "nube", authToken: "t".repeat(48) });
+    expect(nueva.codigo).toMatch(/^[A-Z2-9]{3}$/);
+    expect(nueva.codigo).not.toBe(suyo);
+    // Sin `codigo` guardado, el suyo sale de su serial: también está cogido.
+    respuestas.clear();
+    encolar("clientes", { data: [{ serial: "s1", codigo: null }], error: null });
+    expect((await store.crearCliente({ serial: "s1", negocio: "nube", authToken: "t".repeat(48) })).codigo).not.toBe(suyo);
   });
 
   it("saveCliente optimista filtra por el estado leído y detecta conflicto", async () => {
@@ -131,7 +149,17 @@ describe("store con Supabase", () => {
 
     encolar("registros", { data: [{ dispositivos: { push_token: "a" } }, { dispositivos: { push_token: "a" } }, { dispositivos: null }], error: null });
     expect(await store.pushTokens({ negocio: "nube" })).toEqual(["a"]);
-    expect(llamadas[1].cadena).toEqual([["select", "serial, dispositivo, dispositivos(push_token)"], ["eq", "negocio", "nube"]]);
+    expect(llamadas[1].cadena).toEqual([
+      ["select", "serial, dispositivo, dispositivos(push_token)"], ["eq", "negocio", "nube"],
+      ["order", "serial"], ["order", "dispositivo"], ["order", "pass_type"], ["range", 0, 999],
+    ]);
+  });
+
+  it("un aviso a toda la tienda llega también a los teléfonos que pasan de mil", async () => {
+    const telefonos = (n, desde) => Array.from({ length: n }, (_, i) => ({ serial: `s${desde + i}`, dispositivo: `d${desde + i}`, dispositivos: { push_token: `t${desde + i}` } }));
+    encolar("registros", { data: telefonos(1000, 0), error: null }, { data: telefonos(94, 1000), error: null });
+    expect(await store.pushTokens({ negocio: "nube", passType: "pass.x" })).toHaveLength(1094);
+    expect(llamadas.map((l) => l.cadena.at(-1))).toEqual([["range", 0, 999], ["range", 1000, 1999]]);
   });
 
   it("borrarDispositivos borra por id (los registros caen en cascada)", async () => {
@@ -151,6 +179,7 @@ describe("store con Supabase", () => {
       .toEqual([{ serial: "s1", dispositivo: "web-1", token: "{}" }]);
     expect(llamadas[0].cadena).toEqual([
       ["select", "serial, dispositivo, dispositivos(push_token)"], ["in", "serial", ["s1", "s2"]], ["eq", "pass_type", "web"],
+      ["order", "serial"], ["order", "dispositivo"], ["order", "pass_type"], ["range", 0, 999],
     ]);
   });
 
