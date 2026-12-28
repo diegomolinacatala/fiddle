@@ -11,7 +11,7 @@ Esquema: [`supabase/schema.sql`](../supabase/schema.sql) (idempotente, con RLS).
 |-------|------|-------|
 | `slug` | text PK | `delicanteria` (su semilla vive en `negocios.js`) |
 | `nombre`, `tipo` | text | copia informativa del preset |
-| `config` | jsonb | `{ meta, premio, acciones, promo, ubicaciones, tema, brief, notas, archivado, archivadoEn, cartillas, cartillasAparcadas, horario, automatizaciones, pausaAvisos, limiteAvisosDia, avisosActivos, avisosAvanzados, enviosProgramados, estadoPase, caja, contacto, legal, propios, pedirNombre, plantilla, plantillaActiva }` |
+| `config` | jsonb | `{ meta, premio, acciones, promo, ubicaciones, tema, brief, notas, archivado, archivadoEn, cartillas, cartillasAparcadas, horario, automatizaciones, pausaAvisos, limiteAvisosDia, avisosActivos, avisosAvanzados, enviosProgramados, estadoPase, caja, contacto, amigos, legal, propios, pedirNombre, plantilla, plantillaActiva }` |
 
 `tema` (colores, emoji y las piezas del dibujo: `marca` · `texto` · `forma` ·
 `banda` · `modo`, ver [`dibujo.js`](../src/lib/apple/dibujo.js)), `brief` (texto libre para Claude), `notas`
@@ -47,7 +47,7 @@ hay un test que fija que el SVG que sale es idéntico al de antes.
 | `creado` | timestamptz | |
 | `visitas`, `ultima_visita` | int · timestamptz? | **resumen del historial**, mantenido al vuelo por `registrarVisita`. Sin esto, agrupar clientes por comportamiento obligaría a recorrer `eventos` entero en cada pantalla |
 | `instalado`, `desinstalado` | timestamptz? | cuándo entró el pase en un Wallet y cuándo salió del último iPhone. Lo apunta el web service de Apple, que es el único que se entera |
-| `origen` | text? | `tap` (tag NFC) · `manager` (mostrador) |
+| `origen` | text? | `tap` (tag NFC) · `manager` (mostrador) · `amigo` (la invitación de otro cliente) |
 | `mensaje` | text? | aviso personal que sale EN el pase (campañas). Gana a `promo` del negocio |
 | `nota` | text? | lo que la tienda apunta a mano, **cifrada**. **No** sale en el pase |
 | `fusionado_en` | text? | serial de la tarjeta que la sustituyó en el mismo iPhone ([`unaTarjeta.js`](../src/lib/unaTarjeta.js)). Con él ya no es un cliente |
@@ -59,7 +59,8 @@ hay un test que fija que el SVG que sale es idéntico al de antes.
 `id` · `serial` · `negocio` · `tipo` · `mensaje` · `actor` · `empleado` · `ts`
 
 `tipo` es una clave de acción (`sellar`, `canjear`…) o uno de los que pasan solos:
-`alta` (pase emitido), `instalado` / `desinstalado` (Wallet) y `campana`.
+`alta` (pase emitido), `instalado` / `desinstalado` (Wallet), `campana` y `amigo` (puntos por una
+invitación: no es un punto de la caja ni una visita).
 `actor` dice desde dónde: `caja`, `manager`, `admin`, `tap`, `apple`. `empleado` es el id
 de quien atendía (de `config.plantilla` de la tienda, [`plantilla.js`](../src/lib/plantilla.js)),
 o null: antes de la plantilla, el dueño desde su cuenta, o no fue la caja. De ahí salen
@@ -134,6 +135,12 @@ Cada permiso que da un dueño (`usuario`, `cliente`, `destino`, `recurso`, `crea
 enseña una vez, guardado como huella: `tipo` = `codigo` | `acceso` | `refresco` | `confirmacion`, con `caduca` y `usado`.
 Caen con su tienda y, caducadas, en la pasada diaria. Ver [CONECTOR.md](CONECTOR.md).
 
+### `amigos` — quién sacó su tarjeta con la invitación de quién
+`serial` (la del amigo) · `de` (la de quien le invitó) · `negocio` · `puntos` (lo que se les prometió ese
+día) · `creado` · `contado` (cuándo vino por primera vez) · `puntos_de` (lo que se le dio a quien invitó; 0
+si ya estaba en su tope). Los dos seriales pasan a null cuando su tarjeta se borra: la fila sigue, que
+cuenta para el tope. Ver [RESENAS-Y-AMIGOS.md](RESENAS-Y-AMIGOS.md).
+
 ### `movimientos` — el libro del dinero y los usos pagados
 Cada recarga, pago, bono vendido o cuota de los tipos de [TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md): `tipo`, `concepto`,
 `centimos` (lo que cambia el saldo), `cobrado` (lo que entró en la caja), `unidades`, quién y cuándo. Una fila no se
@@ -169,6 +176,8 @@ RGPD:         guardarPromos(serial, quiere) · marcarBorrado · borradosPendient
               contarSinCifrar · cifrarPendientes
 Una tarjeta:  tarjetaDeDispositivo · apuntarTarjetaDeDispositivo · dispositivosDeTarjeta
               fusionarClientes  (ver unaTarjeta.js)
+Amigos:       getAmigo(serial) · apuntarAmigo · contarAmigo(serial, puntosDe) -> bool · descontarAmigo
+              amigosPremiados(de) · amigosDeTienda(slug) · quitarAmigos · pasarAmigos · hayTablaAmigos
 Accesos:      getAcceso(usuario) · accesosDeNegocio(slug) · guardarAcceso({usuario, negocio, rol, hash})
 Invitaciones: crearInvitacion({huella, negocio, caduca}) · getInvitacion(huella)
               gastarInvitacion(huella) -> bool   (condicional: solo la primera vez)

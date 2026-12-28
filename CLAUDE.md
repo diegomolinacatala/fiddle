@@ -897,6 +897,17 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   dijimos» (`enviosDe` → `porRegla`): si no, la siguiente pasada se lo mandaría. La promo para
   todos no compara: va en todas las tarjetas a la vez.
 
+## Reseñas en Google e invitar a un amigo (28-12-2026)
+
+Ver [docs/RESENAS-Y-AMIGOS.md](docs/RESENAS-Y-AMIGOS.md). Las dos, **apagadas de partida**.
+
+- **La reseña** es la última meta de Automáticos (`lib/resenas.js`): tras la tercera visita, UNA vez en la
+  vida (`unaVez`), y es promo. Google no deja dar nada por ella ni pedirla solo a los contentos: nunca suma
+  puntos ni se pregunta antes qué tal. Su enlace (`contacto.resena`) se pone ahí y solo vale de Google.
+- **Invitar** (`lib/amigos.js`, interruptor en Ajustes): los puntos llegan a los dos con el PRIMER PUNTO del
+  amigo en la caja, nunca al sacar la tarjeta. El enlace lleva una llave (`lib/llaveDeAmigo.js`), nunca el
+  serial, y abrirlo no crea nada. Lo que junte, borre o deshaga tarjetas mira también la tabla `amigos`.
+
 ## Los tipos de tarjeta nuevos y la pantalla completa (22-12-2026)
 
 Ver [.claude/rules/tipos-de-tarjeta.md](.claude/rules/tipos-de-tarjeta.md) (se carga sola al tocar sus ficheros) y

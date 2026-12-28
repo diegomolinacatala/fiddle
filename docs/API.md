@@ -14,6 +14,7 @@ sesión sea **del negocio del recurso** (`403` si no).
 | `/`, `/<negocio>`, `/login`, `/privacidad`, `/api/login`, `/api/logout`, `/api/manifest`, `/api/negocios`, `/api/salud` | público |
 | `/invitacion`, `POST /api/invitacion` | público (vale el token del enlace de invitación; la página lo guarda en la pestaña y acepta el código pegado) |
 | `/api/tutorial` | cualquier sesión (cada uno ve y marca lo suyo) |
+| `/invita/<llave>` | público (la página desde la que un cliente comparte su invitación; la llave no es su serial) |
 | `GET /api/tap`, `/p/<serial>`, `/p/<serial>/listo`, `GET /api/pase/<serial>` | público (emitir y ver/descargar el propio pase) |
 | `GET /api/tarjeta/<serial>`, `/api/push/<serial>`, `GET /api/google/guardar/<serial>`, `GET /api/imagen/<tipo>`, `GET /api/logo`, `GET /api/fondo` | público (la tarjeta de Android: el serial es la llave) |
 | `/p/<serial>/datos`, `POST /api/tarjeta/<serial>/datos` | público, pero con la llave del pase (tras `#`) o la cookie del tap |
@@ -131,12 +132,14 @@ manager en Tienda; por defecto, apagado):
 
 `nuevo=1` pide otra aunque ya tenga una.
 
-### `POST /api/tap?b=<negocio>[&nuevo=1]` · `{ "nombre": "Marta" }`
+### `POST /api/tap?b=<negocio>[&nuevo=1][&amigo=<llave>]` · `{ "nombre": "Marta" }`
 Lo manda el formulario de `/<negocio>`. Crea la tarjeta con ese nombre (cifrado) y
 deja la cookie. En JSON responde `{ "ok": true, "ir": "/<negocio>" }`; como formulario
 normal (sin JavaScript), `303` a `ir`.
 - Si la cookie ya tiene tarjeta de la tienda, no crea otra: devuelve esa.
 - Sin nombre solo vale si la tienda no lo pide (`pedirNombre` apagado).
+- `amigo`: viene del enlace de un cliente ([RESENAS-Y-AMIGOS.md](RESENAS-Y-AMIGOS.md)). Se apunta quién le
+  invitó si la llave vale y ese móvil no tenía ya tarjeta de la tienda; si no, la tarjeta sale igual.
 - `400` sin nombre (si se pide) · `403` si viene de otra web (`Sec-Fetch-Site: cross-site`) ·
   `404` si la tienda no existe · `429` si una misma IP saca más de 30 en 10 min.
 
