@@ -49,6 +49,26 @@ async function disponibles(negocio, seriales) {
   return campanas.length >= 1000 ? [] : sinAvisoReciente(seriales, campanas, negocio, ahora);
 }
 
+/**
+ * A cuántos llegaría si se mandara ahora, sin mandar nada: la vista previa del conector de
+ * Claude (lib/conector). Las mismas cuentas que `ponerPromo` y `mandarMensaje`. Solo números.
+ */
+export async function alcanceDe(negocio, destino) {
+  const [clientes, registrados] = await Promise.all([listClientes(negocio.slug), serialesRegistrados(negocio.slug)]);
+  const { perfiles } = perfilesDe(clientes.map((c) => ({ ...c, instalado: c.instalado || (registrados.has(c.serial) ? c.creado : null) })), negocio);
+  const dentro = clientes.filter((c, i) => incluyeDestino(destino, perfiles[i]));
+  const enMovil = dentro.filter((c) => registrados.has(c.serial));
+  const quieren = enMovil.filter((c) => !c.promos_no);
+  const libres = await disponibles(negocio, quieren.map((c) => c.serial));
+  return {
+    total: dentro.length,
+    sinTarjetaEnElMovil: dentro.length - enMovil.length,
+    noQuierenPromos: enMovil.length - quieren.length,
+    avisadosHacePoco: quieren.length - libres.length,
+    llegaria: esPromo(destino) ? libres.length : Math.min(libres.length, MAX_DESTINO),
+  };
+}
+
 export async function ponerPromo(slug, texto, { objetivo } = {}) {
   const promo = textoDeEnvio("todos", texto);
   const tienda = await getNegocio(slug);
