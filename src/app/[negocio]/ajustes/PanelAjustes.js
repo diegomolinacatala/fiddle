@@ -5,6 +5,7 @@ import { NumeroVisto } from "@/app/useVisto";
 import ClaveNueva from "@/app/ClaveNueva";
 import CambiarClave from "./CambiarClave";
 import Cobro from "./Cobro";
+import ConClaude from "./ConClaude";
 import Bloque from "../Bloque";
 import { avanceDe } from "@/lib/primerosPasos";
 import { C, panel, etiqueta } from "@/app/ui";
@@ -27,7 +28,7 @@ import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 // dentro del horario ni al fondo del editor de la tarjeta.
 // ============================================================================
 
-export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false }) {
+export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false, claude = null }) {
   const esPrograma = conPrograma(n);
   const abiertoEnPlan = tiene(n, "abierto");
   const [enPase, setEnPase] = useState(n.tema.abierto !== false);
@@ -234,6 +235,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             ayuda="Abre este enlace en el móvil del mostrador y entra con el usuario de la caja."
             accion={{ texto: "Copiar enlace", icono: "copiar", onClick: copiarCaja }}
           />
+          {claude && <ConClaude slug={slug} accent={accent} {...claude} flash={flash} />}
           <Bloque
             accent={accent} icono="cerrar" titulo="Cerrar todas las sesiones"
             ayuda="Para un ordenador ajeno donde se quedó abierta o un móvil perdido: salen todos a la vez, la caja también. Las contraseñas no cambian y aquí sigues dentro."

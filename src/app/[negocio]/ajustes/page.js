@@ -13,6 +13,8 @@ import { enPruebas, habilitado, admiteAltas, fichaDe } from "@/lib/facturacion";
 import { planesGlobales, contarTarjetas } from "@/lib/store";
 import { cupoDe, FUNCIONES, cortesiaVigente } from "@/lib/planes";
 import { estadoEspera } from "@/lib/listaDeEspera";
+import { conectorActivo } from "@/lib/conector/disponible";
+import { conexionesDe, recurso } from "@/lib/conector/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,8 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "negocios")} />;
   }
   if (!n) notFound();
+  // Claude (docs/CONECTOR.md): apagado, no hay fila. Si sus tablas fallan, la fila lo dice y Ajustes abre igual.
+  const conexiones = conectorActivo() ? conexionesDe(n).catch((e) => { console.error(`[ajustes ${slug}] conector:`, e); return null; }) : null;
   // «Tu plan» (lib/planes.js): su nombre y, si tiene límite, cuántas tarjetas lleva
   // y cuántos esperan en la lista (lib/listaDeEspera.js). Solo se cuenta con
   // límite: a las demás no les cuesta nada.
@@ -62,6 +66,7 @@ export default async function Page({ params }) {
       slug={slug} negocio={negocioDelPersonal(n)} plan={plan}
       usuarios={usuariosDeEntrada(accesos)}
       esAdmin={sesion.rol === "admin"} reloj={reloj}
+      claude={conexiones && { direccion: recurso(), conexiones: await conexiones }}
     />
   );
 }
