@@ -7,12 +7,14 @@ import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { auditar } from "@/lib/auditoria";
 import { conAvisosAutomaticos } from "@/lib/planes";
 import { validarCambioDeMetas, reglasAbsorbidas } from "@/lib/metasAvisos";
+import { empaquetarDatos } from "@/lib/empaquetar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Los avisos automáticos de una tienda. Solo su manager (lo exige también el middleware).
-//   GET  ?b=<slug>                                  -> lo que pinta la pestaña Avisos
+//   GET  ?b=<slug>                                  -> lo que pinta la pestaña Avisos (con &e=1, sus
+//        listas largas empaquetadas, como /api/crm)
 //   PUT  ?b=<slug>  { metas?, automatizaciones?, pausaAvisos?, avisosActivos? } -> guarda (no toca los pases)
 //        `metas`: {clave: {activa?, texto?}}, solo lo que cambia (lib/metasAvisos.js)
 //   POST ?b=<slug>  { regla }                        -> "Enviar ahora": esa regla a medida, ya
@@ -28,12 +30,13 @@ async function tienda(request, slug) {
 }
 
 export async function GET(request) {
-  const slug = new URL(request.url).searchParams.get("b");
+  const { searchParams } = new URL(request.url), slug = searchParams.get("b");
   const { respuesta } = await tienda(request, slug);
   if (respuesta) return respuesta;
   try {
     const datos = await datosAvisos(slug);
-    return datos ? NextResponse.json(datos) : jsonError("Ese negocio no existe", 404);
+    if (!datos) return jsonError("Ese negocio no existe", 404);
+    return NextResponse.json(searchParams.get("e") === "1" ? empaquetarDatos(datos) : datos);
   } catch (e) {
     return errorInterno("automatizaciones GET", e);
   }

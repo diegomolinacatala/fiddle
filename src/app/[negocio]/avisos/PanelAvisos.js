@@ -92,7 +92,7 @@ export default function PanelAvisos({ slug, datos }) {
 
   async function recargar() {
     try {
-      const r = await fetch(`/api/automatizaciones?b=${slug}`);
+      const r = await fetch(`/api/automatizaciones?b=${slug}&e=1`);
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "No se pudo cargar");
       setD(abrirDatos(data));
