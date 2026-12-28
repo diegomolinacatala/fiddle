@@ -55,6 +55,11 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
     const destino = q.get("volver");
     setVolver(destino && /^\/w\/[0-9a-f-]{36}$/i.test(destino) ? destino : null);
     setPerdido(q.get("perdido") === "1");
+    // La ficha de una tarjeta que ya no existe manda aquí (lib/fichaCaja.js): se dice una vez.
+    if (q.get("sintarjeta") === "1") {
+      setError("Esa tarjeta ya no existe. Escanea la del cliente o, si no tiene, que saque una nueva.");
+      window.history.replaceState(null, "", `/${negocio}/caja`);
+    }
     if (conPlantilla) cargarQuien(q.get("quien") === "1");
   }, [negocio, conPlantilla]);
 

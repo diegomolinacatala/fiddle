@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCliente, getNegocio, listEventos, ultimoEvento, clientePublico } from "@/lib/store";
@@ -9,6 +10,7 @@ import { ultimoSelloTexto, fechaHoraTexto, fechaHoraCorta, zonaDe, TIPOS_SELLO }
 import { hayQueElegir, plantillaDeCaja, COOKIE_QUIEN } from "@/lib/plantilla";
 import { leerQuien } from "@/lib/quien";
 import { firmarInstantanea } from "@/lib/deshacer";
+import { cajaSinTarjeta, manifestDeFicha } from "@/lib/fichaCaja";
 import { conPrograma, VISITAS_DE_TIPOS } from "@/lib/tipos/motor";
 import TarjetaCaja from "./TarjetaCaja";
 import { negocioDeTarjeta } from "@/lib/tarjeta";
@@ -19,19 +21,34 @@ import EstiloModerno from "@/app/EstiloModerno";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Cliente · caja", robots: { index: false, follow: false } };
+
+// La misma lectura para la página y sus metadatos.
+const leerCliente = cache(getCliente);
+
+// Con el manifest de la caja: quien guarde esta ficha en la pantalla de inicio tiene
+// el escáner, no a este cliente (lib/fichaCaja.js).
+export async function generateMetadata({ params }) {
+  const { serial } = await params;
+  const cliente = await leerCliente(serial).catch(() => null);
+  return { title: "Cliente · caja", robots: { index: false, follow: false }, manifest: manifestDeFicha(cliente) };
+}
 
 // Vista del TRABAJADOR (lo que abre el QR del pase). Perfil + acciones.
 // El middleware ya exige sesión; aquí se comprueba que sea del negocio del cliente.
 // La banda es la misma que ve el cliente en su tarjeta: caja y cliente miran lo mismo.
 export default async function Page({ params }) {
   const { serial } = await params;
-  const cliente = await getCliente(serial);
+  const cliente = await leerCliente(serial);
   // El QR de una tarjeta antigua (fusionada en la nueva): a la buena, sin preguntar.
   if (cliente?.fusionado_en) {
     const vigente = await clienteVigente(getCliente, serial);
     if (vigente) redirect(`/w/${vigente.serial}`);
   }
+  const jar = await cookies();
+  const sesion = await sesionDeCookie(jar.get(COOKIE)?.value);
+  // No existe o se borró: la caja vuelve al escáner, que lo dice. Aquí no había salida.
+  const aLaCaja = !cliente || cliente.borrado_en ? cajaSinTarjeta(sesion) : null;
+  if (aLaCaja) redirect(aLaCaja);
   if (!cliente) {
     return (
       <main style={pagina}>
@@ -49,8 +66,6 @@ export default async function Page({ params }) {
     );
   }
 
-  const jar = await cookies();
-  const sesion = await sesionDeCookie(jar.get(COOKIE)?.value);
   // Sin sesión vigente (le cambiaron la contraseña, la tienda se archivó): a entrar,
   // no a "es de otra tienda", que no es verdad.
   if (!sesion) redirect(`/login?b=${cliente.negocio}&next=/w/${serial}`);
