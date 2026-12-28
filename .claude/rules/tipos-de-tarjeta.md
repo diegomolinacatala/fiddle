@@ -21,6 +21,8 @@ racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno
 - **Un tipo = un fichero en `lib/tipos/`** con el contrato de `contrato.js` y su línea en `indice.js`.
   La caja, los pases, el editor, el CRM y los avisos preguntan al motor (`motor.js`); nunca
   `if (tipo === "saldo")` fuera de su fichero. `tests/tipos-motor.test.js` prueba cualquiera.
+  Quien solo pregunta qué tipo es (`conPrograma`, `esTipo`, `contexto`) importa de `cual.js`: el motor arrastra
+  el código de los nueve (32 KB comprimidos) hasta el móvil de una tienda de puntos. Sus claves van a mano, con test.
 - **Un diseño = un fichero en `lib/poster/disenos/`** y su línea en `disenos/index.js`. Dibuja una `vista`, no un tipo:
   por eso uno vale para varios. Fondo (se guarda) y frente (de cada cliente) aparte. No hay `<text>`.
   Mirarlo siempre: `node scripts/ver-poster.mjs --diseno <id>` lo pinta como en el iPhone.

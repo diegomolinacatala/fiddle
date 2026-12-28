@@ -1,13 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import VistaTarjetaDueno from "./VistaTarjetaDueno";
 import Icono from "@/app/Icono";
 import { Interruptor } from "@/app/Interruptor";
 import AnadirEnIphone from "./AnadirEnIphone";
 import { EsqueletoGestion, Hueso } from "@/app/Esqueleto";
+import { aparte } from "@/app/aparte";
 import { recibirDe, resumenRecibir, TOPE_SEMANA } from "@/lib/dueno/recibir";
 import { C, panel, botonPequeno, etiqueta, RADIO, legible, tinte } from "@/app/ui";
+
+// Solo al abrirla: lleva el lacre dibujado y su letra.
+const HuecoVista = () => (
+  <EsqueletoGestion margen={0}>
+    <Hueso w="min(360px, 100%)" h="auto" r={13} style={{ aspectRatio: "360 / 290" }} />
+  </EsqueletoGestion>
+);
+const VistaTarjetaDueno = aparte(() => import("./VistaTarjetaDueno"), { hueco: HuecoVista });
 
 // ============================================================================
 // TU TARJETA DE DUEÑO (Tienda, bajo el QR del mostrador)
@@ -181,11 +189,7 @@ export default function TarjetaDueno({ slug, negocio, tarjeta, accent, flash }) 
             {verTarjeta && (
               <div style={{ width: "100%" }}>
                 {vista && <VistaTarjetaDueno informe={vista.informe} aviso={vista.aviso} negocio={negocio} />}
-                {!vista && !error && (
-                  <EsqueletoGestion margen={0}>
-                    <Hueso w="min(360px, 100%)" h="auto" r={13} style={{ aspectRatio: "360 / 290" }} />
-                  </EsqueletoGestion>
-                )}
+                {!vista && !error && <HuecoVista />}
                 {error && (
                   <div style={{ display: "grid", gap: 6, justifyItems: "start" }}>
                     <span role="status" style={{ fontSize: 12.5, color: C.suave }}>No se pudo cargar la vista previa.</span>

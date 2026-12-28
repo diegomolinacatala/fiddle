@@ -26,7 +26,7 @@
 // ============================================================================
 
 import { CONTADORES, GUARDADOS, cartillasDe } from "./cartillas";
-import { conPrograma } from "./tipos/motor";
+import { conPrograma } from "./tipos/cual";
 
 /** Meta, premio y columnas de la cartilla `i` de este negocio. */
 function cartilla(n, i) {

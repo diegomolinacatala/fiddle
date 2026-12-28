@@ -5,16 +5,17 @@ import { useParams, useRouter } from "next/navigation";
 import QrScanner from "./QrScanner";
 import QuienAtiende from "./QuienAtiende";
 import LogoutButton from "@/app/LogoutButton";
-import MarcaTienda from "@/app/MarcaTienda";
 import Icono from "@/app/Icono";
-import Recorrido from "@/app/Recorrido";
+import { aparte } from "@/app/aparte";
 import Novedad, { BotonNovedad } from "@/app/Novedad";
 import AjustesRapidos from "./AjustesRapidos";
 import { useInstalar } from "@/app/instalable";
 import { normalizarCodigo } from "@/lib/codigo";
-import { conPrograma, daPremios } from "@/lib/tipos/motor";
 import { C, pagina, panel, titulo, subtitulo, botonSecundario, aviso, legible } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
+
+// Sale una vez en la vida de cada usuario: aparte, para que la caja de siempre no se lo baje.
+const Recorrido = aparte(() => import("@/app/Recorrido"), { opcional: true });
 
 // App de CAJA de un negocio (móvil, instalable). Escanea el pase; si el QR no se
 // deja leer, se teclea el código de 3 caracteres que el cliente ve en su pase.
@@ -31,11 +32,11 @@ import EstiloModerno from "@/app/EstiloModerno";
 // La tienda, si hay alguien en la plantilla y si ya vio el recorrido llegan de la
 // página (en el servidor). Antes la caja los pedía al abrirse: tres funciones de
 // Vercel más cada vez, y la caja se abre tras cada cliente.
-export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVista = true, destello = false, cupo = null }) {
+// `tienda` ({ nombre, accent, esPrograma, daPremios }) es lo justo, y `marca`, su icono ya pintado.
+export default function Caja({ tienda, marca = null, reglasPin, conPlantilla, recorridoVisto, novedadVista = true, destello = false, cupo = null }) {
   const { negocio } = useParams();
   const router = useRouter();
-  const n = inicial;
-  const esPrograma = conPrograma(n);
+  const { nombre, esPrograma } = tienda;
   const [valor, setValor] = useState("");
   const [error, setError] = useState(null);
   const [quien, setQuien] = useState(null); // lo que dice /api/plantilla/quien
@@ -105,7 +106,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
     if (!codigo) return setError("El código son 3 letras o números, los de debajo del QR.");
     try {
       const res = await fetch(`/api/clientes?b=${negocio}&codigo=${codigo}`);
-      if (!res.ok) return setError(`Ningún pase de ${n?.nombre || "esta tienda"} con el código ${codigo}.`);
+      if (!res.ok) return setError(`Ningún pase de ${nombre || "esta tienda"} con el código ${codigo}.`);
       const cliente = await res.json();
       router.push(`/w/${cliente.serial}`);
     } catch {
@@ -113,7 +114,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
     }
   }
 
-  const accent = n?.tema?.accent || C.texto;
+  const accent = tienda.accent || C.texto;
   const atiende = quien?.empleado || null;
   const hoy = quien?.hoy || null;
 
@@ -123,9 +124,9 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
       <div style={{ width: "min(430px, 100%)" }}>
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-            {n?.tema && <MarcaTienda tema={n.tema} tam={32} icono />}
+            {marca}
             <div style={{ minWidth: 0 }}>
-              <h1 style={{ ...titulo, fontSize: 18 }}>{n?.nombre || "Caja"}</h1>
+              <h1 style={{ ...titulo, fontSize: 18 }}>{nombre || "Caja"}</h1>
               {/* Solo con plantilla: quién atiende y el relevo. Sin ella, nada que decir. */}
               {atiende && !eligiendo && (
                 <p style={{ ...subtitulo, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -161,7 +162,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
               </div>
             )}
             {/* Con «Cambiar» ya hay alguien: a la lista directa, no a proponer al mismo. */}
-            <QuienAtiende programa={esPrograma} plantilla={quien.plantilla} ultimo={atiende ? null : quien.ultimo} accent={accent} onEnviar={enviar} ocupado={guardando} />
+            <QuienAtiende programa={esPrograma} plantilla={quien.plantilla} ultimo={atiende ? null : quien.ultimo} accent={accent} onEnviar={enviar} ocupado={guardando} reglas={reglasPin} />
             {error && <div role="alert" style={{ ...aviso(false), marginTop: 10 }}>{error}</div>}
             {atiende && (
               <button type="button" onClick={() => setEligiendo(false)} style={{ ...botonSecundario, width: "100%", marginTop: 10 }}>
@@ -206,7 +207,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
                 <span style={{ fontSize: 11, fontWeight: 600, color: C.tenue, textTransform: "uppercase", letterSpacing: 0.8 }}>Hoy, {atiende.nombre}</span>
                 <Cuenta n={hoy.sellos} uno={esPrograma ? "operación" : "punto"} varios={esPrograma ? "operaciones" : "puntos"} accent={accent} />
                 <Cuenta n={hoy.clientes} uno="cliente" varios="clientes" />
-                {(!esPrograma || daPremios(inicial)) && <Cuenta n={hoy.premios} uno={esPrograma ? "canje" : "premio"} varios={esPrograma ? "canjes" : "premios"} />}
+                {tienda.daPremios && <Cuenta n={hoy.premios} uno={esPrograma ? "canje" : "premio"} varios={esPrograma ? "canjes" : "premios"} />}
                 {hoy.quitados > 0 && <Cuenta n={hoy.quitados} uno="quitado" varios="quitados" color={C.mal} />}
               </div>
             )}
@@ -219,7 +220,7 @@ export default function Caja({ inicial, conPlantilla, recorridoVisto, novedadVis
           </>
         )}
         {/* El recorrido espera a que se elija quién atiende: sin escáner no hay nada que señalar. */}
-        {!eligiendo && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} programa={esPrograma} />}
+        {!eligiendo && recorridoVisto !== true && <Recorrido recorrido="caja" accent={accent} visto={recorridoVisto} programa={esPrograma} />}
         {/* No sale sola: en el mostrador hay un cliente delante. La abre el destello de arriba. */}
         <Novedad pantalla="caja" accent={accent} vista={novedadVista} />
       </div>

@@ -8,7 +8,7 @@ import { TIPOS, contexto, normalizarPrograma } from "@/lib/tipos/motor";
 import { conEspeciales, conTiposNuevos } from "@/lib/tipos/disponibles";
 import { clasicaDe, ejemplosClasicos } from "@/lib/poster/clasicas";
 import { CONTADORES, GUARDADOS } from "@/lib/cartillas";
-import { posterDe } from "@/lib/poster/render";
+import { posterDe } from "@/lib/poster/armar";
 import { catalogoDeDisenos, posterValido } from "@/lib/poster/catalogo";
 import { limiteEnMemoria } from "@/lib/limitador";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";

@@ -29,24 +29,35 @@ self.addEventListener("activate", (e) =>
 // avisos, pero sin el "no veo mis cambios" mientras se desarrolla.
 const EN_LOCAL = ["localhost", "127.0.0.1"].includes(self.location.hostname);
 
+// El código de la app (/_next/static): cada fichero lleva en el nombre la huella de lo que
+// lleva dentro, así que uno guardado vale siempre. Sale de lo guardado y no se vuelve a
+// escribir: con la red primero, la caja reescribía en el móvil todos los suyos tras cada
+// cliente. Y lo que ya se bajó sigue ahí aunque se despliegue otra versión con la caja abierta.
+const FIJO = /^\/_next\/static\//;
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (EN_LOCAL || request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api")) return;
   if (DEL_PERSONAL.test(url.pathname)) return;
 
-  event.respondWith(
-    fetch(request)
-      .then((res) => {
-        if (res.ok) {
-          const copia = res.clone();
-          caches.open(CACHE).then((c) => c.put(request, copia)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() => caches.match(request)),
-  );
+  if (FIJO.test(url.pathname)) {
+    // Si el almacén falla (sin sitio), a la red como siempre.
+    event.respondWith(caches.match(request).catch(() => null).then((guardado) => guardado || pedirYGuardar(request)));
+    return;
+  }
+  event.respondWith(pedirYGuardar(request).catch(() => caches.match(request)));
 });
+
+function pedirYGuardar(request) {
+  return fetch(request).then((res) => {
+    if (res.ok) {
+      const copia = res.clone();
+      caches.open(CACHE).then((c) => c.put(request, copia)).catch(() => {});
+    }
+    return res;
+  });
+}
 
 // Avisa a las pestañas abiertas de la tarjeta para que se pongan al día ya.
 async function avisarPestanas(serial) {

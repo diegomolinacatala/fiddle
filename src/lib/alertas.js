@@ -1,6 +1,8 @@
 import { contarIntentosPorPrefijo, ultimoIntento, registrarIntento, hasSupabase } from "./store";
 import { diagnosticoSupabase } from "./diagnostico";
 
+const CADA_REPASO_MS = 20 * 60 * 60 * 1000; // una vez al día, con margen, como la limpieza
+
 // ============================================================================
 // ALERTAS (docs/RGPD.md, 8.1)
 // ----------------------------------------------------------------------------
@@ -44,10 +46,24 @@ async function avisar(tipo, texto, { ahora, f }) {
 }
 
 /**
+ * La base, vista por el reloj. Que RESPONDE se sabe con una consulta, en cada pasada; que están
+ * todas las tablas solo cambia con un despliegue: se mira tras cada uno y una vez al día. Antes
+ * eran 23 consultas cada 15 minutos. Si la consulta falla, el repaso entero dice qué pasa.
+ */
+export async function diagnosticoDelReloj(ahora = Date.now(), completo = diagnosticoSupabase) {
+  const clave = `reloj:tablas:${process.env.VERCEL_DEPLOYMENT_ID || "local"}`;
+  const ultima = await ultimoIntento(clave).catch(() => null);
+  if (ultima && ahora - Date.parse(ultima) < CADA_REPASO_MS) return { ok: true };
+  const r = await completo();
+  if (r.ok) await registrarIntento(clave).catch(() => {});
+  return r;
+}
+
+/**
  * Una pasada: mira y, si hace falta, avisa. Nunca lanza.
  * @returns {Promise<{enviadas:string[], loginFallidos:number|null, baseDatos:boolean}>}
  */
-export async function vigilar({ ahora = Date.now(), fetch: f = fetch, diagnostico = diagnosticoSupabase } = {}) {
+export async function vigilar({ ahora = Date.now(), fetch: f = fetch, diagnostico = () => diagnosticoDelReloj(ahora) } = {}) {
   const r = { enviadas: [], loginFallidos: null, baseDatos: true };
   const intentar = async (tipo, texto) => {
     try {

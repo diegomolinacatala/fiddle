@@ -303,7 +303,8 @@ export default function CajaPrograma({ serial, inicial, negocio, demo = false, v
 
   return (
     <div style={{ "--caja-accent": accent, "--caja-letra": legible(accent) }}>
-      <style>{CSS_CAJA}{CSS_PROGRAMA}</style>
+      {/* En UN texto: con dos, React no encontraba lo que pintó el servidor y rehacía la ficha entera. */}
+      <style>{CSS_CAJA + CSS_PROGRAMA}</style>
       {alLlegar && <EnSuTarjeta mensaje={alLlegar} accent={accent} />}
       <Estado vista={vista} tema={negocio.tema} accent={accent} grande={grande} breve={Boolean(elegido) && conImporte} />
 

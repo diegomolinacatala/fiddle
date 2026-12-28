@@ -7,6 +7,7 @@ import { estadoDeTienda } from "../horario";
 import { enlaceGestion } from "../gestion";
 import { relojVivo } from "../relojAvisos";
 import { instalarFirmaNativa } from "./firmaNativa";
+import { empaquetar } from "./zip";
 import { tipoDe } from "../tipos/motor";
 import { conPosterClasico } from "../poster/clasicas";
 import { pinDeTarjeta } from "../pinTarjeta";
@@ -15,12 +16,13 @@ import { pinDeTarjeta } from "../pinTarjeta";
 // APPLE WALLET — firma del .pkpass
 // ----------------------------------------------------------------------------
 // pass.json + imágenes -> manifest (SHA-1 de cada fichero) -> firma PKCS#7 con el
-// certificado del Pass Type ID + intermedio WWDR -> zip. Lo hace passkit-generator.
+// certificado del Pass Type ID + intermedio WWDR -> zip. Lo hace passkit-generator, con el
+// crypto de Node debajo (firmaNativa.js) y nuestro zip (zip.js).
 // ============================================================================
 
 export const MIME_PKPASS = "application/vnd.apple.pkpass";
 
-// El RSA de la firma, con OpenSSL y la clave descifrada una sola vez (firmaNativa.js).
+// El RSA y los resúmenes de la firma, con OpenSSL, y la clave descifrada una sola vez (firmaNativa.js).
 instalarFirmaNativa();
 
 /**
@@ -87,5 +89,5 @@ export async function generarPkpass(cliente, negocio, config = configApple(negoc
     },
   );
   if (aPantallaCompleta) comprobarPase(pase, passJson);
-  return pase.getAsBuffer();
+  return empaquetar(pase);
 }

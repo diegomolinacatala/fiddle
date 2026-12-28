@@ -6,6 +6,7 @@ import { clienteVigente } from "@/lib/unaTarjeta";
 import { cookieAbierto } from "@/lib/todoListo";
 import { conDisenoPedido } from "@/lib/poster/pedido";
 import { jsonError, errorInterno } from "@/lib/http";
+import { todas } from "@/lib/aLaVez";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,12 +24,12 @@ export async function GET(request, { params }) {
     // El enlace de una tarjeta ya fusionada da la vigente: con ella están los sellos.
     const cliente = await clienteVigente(getCliente, serial);
     if (!cliente) return jsonError("Pase no encontrado", 404);
-    const negocio = await getNegocio(cliente.negocio);
+    const [negocio, instalados] = await todas([getNegocio(cliente.negocio), tiposDePaseInstalados(cliente.serial)]);
     if (!negocio) return jsonError("Negocio no encontrado", 404);
 
     // Con el Pass Type ID con que ya la tiene: si no, el iPhone la toma por otra
     // y se queda con dos tarjetas iguales (ver configDeDescarga).
-    const config = configDeDescarga(negocio.slug, await tiposDePaseInstalados(cliente.serial));
+    const config = configDeDescarga(negocio.slug, instalados);
     const cabeceras = new Headers({
       "content-type": MIME_PKPASS,
       "content-disposition": `attachment; filename="${negocio.slug}.pkpass"`,

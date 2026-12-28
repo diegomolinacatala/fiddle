@@ -22,9 +22,19 @@ import { crearCamaraCaja } from "@/lib/camaraCaja";
 // ============================================================================
 
 const ANCHO_JSQR = 640; // jsQR sobre la imagen entera de una cámara 1080p va a tirones
+// Como mucho un fotograma leído cada tanto: seguidos, el lector no paraba nunca, y en el móvil del
+// mostrador la cámara se queda abierta esperando al siguiente cliente (se calentaba y gastaba
+// batería). Doce por segundo se notan igual de inmediatos.
+const CADA_LECTURA_MS = 80;
+
+// jsQR solo se descarga donde hace falta (iPhone, Firefox): en Android no pesa nada. Se pide
+// antes de que haya imagen, para que el primer fotograma no espere a la descarga.
+const hayDetector = () => "BarcodeDetector" in window;
+const pedirJsQR = () => import("jsqr").then((m) => m.default);
+const adelantarJsQR = () => { if (!hayDetector()) pedirJsQR().catch(() => {}); };
 
 async function crearDetector() {
-  if (!("BarcodeDetector" in window)) return null;
+  if (!hayDetector()) return null;
   try {
     const formatos = await window.BarcodeDetector.getSupportedFormats();
     return formatos.includes("qr_code") ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
@@ -39,6 +49,7 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
   const bucleRef = useRef(null);
+  const ultimaRef = useRef(0); // cuándo se empezó a leer el último fotograma
   const detectorRef = useRef(null);
   const jsQRRef = useRef(null);
   const aperturaManual = useRef(false);
@@ -48,10 +59,13 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   const [ajeno, setAjeno] = useState(false);
 
   const [camara] = useState(() => crearCamaraCaja({
-    pedir: () => navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false,
-    }),
+    pedir: () => {
+      adelantarJsQR(); // mientras se abre la cámara
+      return navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+    },
     preparar, limpiar, fallo,
   }));
   const { abrir: empezar, parar } = camara;
@@ -85,8 +99,7 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
       const codigos = await detectorRef.current.detect(v);
       return codigos[0]?.rawValue || null;
     }
-    // jsQR solo se descarga donde hace falta (iPhone, Firefox): en Android no pesa nada.
-    jsQRRef.current ||= (await import("jsqr")).default;
+    jsQRRef.current ||= await pedirJsQR();
     const c = canvasRef.current;
     const escala = Math.min(1, ANCHO_JSQR / v.videoWidth);
     c.width = Math.round(v.videoWidth * escala);
@@ -98,8 +111,10 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
   }
 
   function bucle(vigente) {
-    bucleRef.current = requestAnimationFrame(async () => {
+    bucleRef.current = requestAnimationFrame(async (ahora) => {
       if (!vigente()) return;
+      if (ahora - ultimaRef.current < CADA_LECTURA_MS) return bucle(vigente);
+      ultimaRef.current = ahora;
       try {
         const texto = await leerFotograma();
         if (vigente() && texto && leido(texto)) return;
@@ -175,6 +190,12 @@ export default function QrScanner({ accent = C.texto, autoabrir = false }) {
       parar();
     };
   }, [camara, empezar, parar]);
+
+  // Con la pantalla ya lista y sin que nadie espere, para cuando se toque «Escanear».
+  useEffect(() => {
+    const t = setTimeout(adelantarJsQR, 1200);
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (!ajeno) return;

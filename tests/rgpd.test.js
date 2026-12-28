@@ -18,7 +18,7 @@ const { construirObjeto } = await import("@/lib/google/pase");
 const { cambiarPromos, borrarCliente, datosDeCliente } = await import("@/lib/derechos");
 const { llaveDe, enlaceGestion, accesoATarjeta } = await import("@/lib/gestion");
 const { limpiezaDiaria } = await import("@/lib/limpieza");
-const { vigilar, cuerpoDeAlerta } = await import("@/lib/alertas");
+const { vigilar, cuerpoDeAlerta, diagnosticoDelReloj } = await import("@/lib/alertas");
 const { normalizarLegal, legalCompleto, limiteSinUso, VERSION_AVISO } = await import("@/lib/legal");
 const { perfilDe } = await import("@/lib/crm");
 const { elegibles } = await import("@/lib/automatizaciones");
@@ -408,6 +408,27 @@ describe("alertas", () => {
     expect(r).toMatchObject({ loginFallidos: 31, enviadas: ["login"] });
     expect(f.mock.calls[0][1].body).toContain("31 contraseñas falladas");
     expect((await vigilar({ fetch: f })).enviadas).toEqual([]);
+  });
+
+  it("el reloj repasa las tablas tras cada despliegue y una vez al día, no en cada pasada", async () => {
+    const completo = vi.fn(async () => ({ ok: true, detalle: "bien" }));
+    vi.stubEnv("VERCEL_DEPLOYMENT_ID", "dpl_1");
+    expect((await diagnosticoDelReloj(Date.now(), completo)).ok).toBe(true);
+    expect((await diagnosticoDelReloj(Date.now(), completo)).ok).toBe(true);
+    expect(completo).toHaveBeenCalledTimes(1);
+    vi.stubEnv("VERCEL_DEPLOYMENT_ID", "dpl_2");
+    await diagnosticoDelReloj(Date.now(), completo);
+    expect(completo).toHaveBeenCalledTimes(2);
+    await diagnosticoDelReloj(Date.now() + 21 * 60 * 60 * 1000, completo);
+    expect(completo).toHaveBeenCalledTimes(3);
+  });
+
+  it("si falta algo lo sigue mirando (y avisando) en cada pasada", async () => {
+    const roto = vi.fn(async () => ({ ok: false, detalle: "Falta la tabla" }));
+    vi.stubEnv("VERCEL_DEPLOYMENT_ID", "dpl_roto");
+    expect((await diagnosticoDelReloj(Date.now(), roto)).ok).toBe(false);
+    expect((await diagnosticoDelReloj(Date.now(), roto)).ok).toBe(false);
+    expect(roto).toHaveBeenCalledTimes(2);
   });
 
   it("cada servicio con su formato", () => {

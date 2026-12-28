@@ -8,7 +8,7 @@ import { ACCIONES, premiosDe, tieneDeshacer, SEGUNDOS_DESHACER } from "@/lib/acc
 import { filasDeCaja, normalizarCaja } from "@/lib/caja";
 import { stripDelPase, comoDataUri, svgBandaOpaca } from "@/lib/apple/dibujo";
 import { estadoDe } from "@/lib/resumen";
-import { cartillasDe, cuentaCorta, describirBanda, CONTADORES, GUARDADOS } from "@/lib/cartillas";
+import { cartillasDe, cuentaCorta, describirPuntos, CONTADORES, GUARDADOS } from "@/lib/cartillas";
 import { crearFila } from "@/lib/filaCaja";
 import WorkerActions from "./WorkerActions";
 import VueltaSinTocar from "./VueltaSinTocar";
@@ -286,7 +286,7 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
       <div style={{ ...panel, padding: 0, overflow: "hidden", borderColor: `${accent}66` }}>
         <img
           src={comoDataUri(svgBandaOpaca(banda.svg, negocio.tema.cardBg))}
-          alt={e.esCupon ? (e.usado ? "Cupón usado" : "Cupón válido") : describirBanda(cliente, negocio)}
+          alt={e.esCupon ? (e.usado ? "Cupón usado" : "Cupón válido") : describirPuntos(cliente, negocio)}
           style={{ display: "block", width: "100%", height: "auto", aspectRatio: `${banda.ancho} / ${banda.alto}` }}
         />
         {/* La cuenta de cada cartilla va en su fila de abajo (WorkerActions): aquí, solo el cupón. */}

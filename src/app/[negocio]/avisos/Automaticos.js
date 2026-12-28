@@ -5,10 +5,11 @@ import { useMemo, useState } from "react";
 import Icono from "@/app/Icono";
 import Regla, { gruposDe } from "./Regla";
 import { FilaInterruptor } from "@/app/Interruptor";
-import { disparosDe, MAX_REGLAS, RELOJ_VIVO_MIN, reglaNueva, esProgramado } from "@/lib/automatizaciones";
+import { disparosDe, MAX_REGLAS, reglaNueva, esProgramado } from "@/lib/automatizaciones";
 import Limites from "./Limites";
+import EstadoReloj, { lineaHorario } from "./EstadoReloj";
 import { resumenHorario } from "@/lib/horario";
-import { C, panel, h2, botonSecundario, botonPequeno, aviso, RADIO, legible } from "@/app/ui";
+import { C, panel, h2, botonSecundario, botonPequeno, RADIO, legible } from "@/app/ui";
 import { confirmar } from "@/app/Dialogo";
 
 // ============================================================================
@@ -197,29 +198,6 @@ export default function Automaticos({ slug, datos, onDatos, flash }) {
   );
 }
 
-/** `aMano`: si en esa pantalla hay «Enviar ahora» (las reglas a medida sí; las metas no). */
-export function EstadoReloj({ ultimo, aMano = true }) {
-  const minutos = ultimo ? Math.round((Date.now() - Date.parse(ultimo)) / 60000) : null;
-  if (minutos !== null && minutos <= RELOJ_VIVO_MIN) {
-    return (
-      <p style={{ ...lineaHorario, color: C.ok, background: C.okFondo, borderColor: C.okBorde }}>
-        <Icono nombre="check" tam={16} />
-        Funcionando · último repaso {minutos < 1 ? "hace un momento" : `hace ${minutos} min`}.
-      </p>
-    );
-  }
-  return (
-    <div style={{ ...aviso(false), display: "flex", gap: 10, alignItems: "flex-start" }}>
-      <Icono nombre="alerta" tam={18} style={{ marginTop: 1 }} />
-      <span>
-        {minutos === null
-          ? `Todavía no están saliendo: falta conectar el reloj que los revisa cada 15 minutos. Es un paso de una sola vez que hace fiddle.${aMano ? " Mientras, puedes prepararlos y mandar cualquiera con «Enviar ahora»." : ""}`
-          : `El reloj no pasa desde hace ${minutos < 120 ? `${minutos} minutos` : `${Math.round(minutos / 60)} horas`}: los avisos automáticos están parados. Avisa a fiddle.`}
-      </span>
-    </div>
-  );
-}
-
 /** "Enviado a 4 · avisados: 3 iPhone, 1 Android". */
 function resumenEnvio(e) {
   if (!e) return "Enviado";
@@ -232,10 +210,6 @@ function resumenEnvio(e) {
   return `Enviado a ${e.destinatarios}${sonaron.length ? ` · avisados: ${sonaron.join(", ")}` : ""}${apartados}`;
 }
 
-const lineaHorario = {
-  display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", margin: 0, fontSize: 13.5, color: C.suave,
-  padding: "10px 13px", border: `1px solid ${C.borde}`, borderRadius: RADIO.boton, background: C.panel,
-};
 const opcionDisparo = {
   display: "flex", flexDirection: "column", alignItems: "flex-start", padding: "12px 14px", borderRadius: RADIO.fila,
   border: `1px solid ${C.borde}`, background: C.panel, cursor: "pointer", font: "inherit", color: C.texto,

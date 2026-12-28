@@ -14,10 +14,11 @@ export async function POST(request) {
   if (!esSlug(slug)) return jsonError("Falta o no existe ?b=<negocio>", 400);
   const { respuesta } = await exigirNegocio(request, slug, "manager");
   if (respuesta) return respuesta;
-  if (!(await getNegocio(slug))) return jsonError("Ese negocio no existe", 404);
+  const tienda = await getNegocio(slug);
+  if (!tienda) return jsonError("Ese negocio no existe", 404);
 
   try {
-    const r = await emitirPase(slug, { origen: "manager" });
+    const r = await emitirPase(slug, { origen: "manager", tienda });
     return NextResponse.json({
       serial: r.cliente.serial,
       codigo: r.cliente.codigo,

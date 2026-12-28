@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import Icono from "@/app/Icono";
-import { PIN_MIN, PIN_MAX, HORAS_PIN } from "@/lib/plantilla";
 import { C, panel, campo, botonPrimario, botonSecundario, aviso, RADIO, legible } from "@/app/ui";
 
 // ============================================================================
@@ -21,9 +20,12 @@ import { C, panel, campo, botonPrimario, botonSecundario, aviso, RADIO, legible 
 //
 // `onEnviar({ id, pin })` o `onEnviar({ id, nuevoPin })` devuelve el error en
 // texto, o null si entró.
+// `reglas`: las de lib/plantilla.js. Las pasa la página, en el servidor: importarlas de
+// allí bajaba al móvil las cuentas de la plantilla y del CRM enteras por tres números.
 // ============================================================================
 
-export default function QuienAtiende({ programa = false, plantilla, ultimo, accent, onEnviar, ocupado = false }) {
+export default function QuienAtiende({ programa = false, plantilla, ultimo, accent, onEnviar, ocupado = false, reglas }) {
+  const { PIN_MIN, PIN_MAX, HORAS_PIN } = reglas;
   const [elegido, setElegido] = useState(ultimo || null);
   const [pin, setPin] = useState("");
   const [pin2, setPin2] = useState("");

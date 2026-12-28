@@ -6,7 +6,6 @@ import {
 import { notificarCliente } from "../wallet";
 import { unificarTarjeta } from "../unaTarjeta";
 import { configApple, configsDeTienda } from "./config";
-import { generarPkpass } from "./firmar";
 import { conDisenoInstalado } from "../poster/pedido";
 
 /**
@@ -30,7 +29,12 @@ export function depsServicio() {
       getCliente, getNegocio, tarjetaDeDispositivo, apuntarTarjetaDeDispositivo,
       dispositivosDeTarjeta, fusionarClientes, addEvento, notificarCliente,
     }, datos),
-    generarPkpass: async (cliente, negocio, ...resto) => generarPkpass(cliente, await conDisenoInstalado(negocio, cliente.serial), ...resto),
+    // Aquí dentro: passkit y sharp son dos tercios de lo que tarda en arrancar una función, y de las
+    // cinco rutas del iPhone solo firma una. Registrarse o preguntar qué ha cambiado no los necesita.
+    generarPkpass: async (cliente, negocio, ...resto) => {
+      const { generarPkpass } = await import("./firmar");
+      return generarPkpass(cliente, await conDisenoInstalado(negocio, cliente.serial), ...resto);
+    },
     log: (mensaje) => console.warn(mensaje),
   };
 }

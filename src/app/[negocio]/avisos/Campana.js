@@ -10,7 +10,7 @@ import {
   TODOS, MOMENTO, MAX_TEXTO, esPromo, horasParaEnviar, horaSugerida, cuandoEnvioTexto, infoDestino,
 } from "@/lib/envios";
 import { RELOJ_VIVO_MIN, saldoDeEjemplo } from "@/lib/automatizaciones";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { ideaDeGrupo } from "@/lib/crm";
 import { DIAS, horaCorta } from "@/lib/horario";
 import { C, campo, etiqueta, h2, botonPrimario, botonSecundario, botonPequeno, RADIO } from "@/app/ui";

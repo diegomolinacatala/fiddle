@@ -4,7 +4,7 @@ import { OBJETIVOS } from "@/lib/objetivos";
 import { C, panel } from "@/app/ui";
 import Comparacion from "./Comparacion";
 import Vuelta from "./Vuelta";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 
 // Lo que ya salió, a mano o solo, y la única pregunta que importa: ¿volvieron?
 // Arriba, si el admin encendió la comparación (lib/comparacion.js), cuántas

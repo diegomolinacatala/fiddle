@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Icono from "@/app/Icono";
-import MarcaTienda from "@/app/MarcaTienda";
 import { Interruptor } from "@/app/Interruptor";
-import { colorDelPase, esColorClaro } from "@/lib/apple/dibujo";
 
 // Lo que ve el cliente en "Tu tarjeta y tus datos". Con los colores de su
 // tienda, como la tarjeta web, y en un panel blanco: son ajustes, no la tarjeta.
@@ -18,9 +16,9 @@ const llaveDeLaUrl = () => {
   return /^[A-Za-z0-9_-]{16,64}$/.test(h) ? h : null;
 };
 
-export default function TusDatos({ serial, tienda }) {
+/** `marca` (el icono, ya pintado) y `accent` llegan de la página: sacarlos aquí bajaba al móvil el código que dibuja los pases. */
+export default function TusDatos({ serial, tienda, marca, accent }) {
   const t = tienda.tema, p = tienda.paleta;
-  const accent = !p ? colorDelPase(t) : esColorClaro(p.fondo) ? p.tinta : p.fondo2;
   // Lo que se avisa siempre y lo que se borra: en los tipos de lib/tipos no hay «puntos y premios».
   const loSuyo = p ? "Los de tu tarjeta" : "Los de tus puntos y premios";
   const [estado, setEstado] = useState({ fase: "cargando" });
@@ -96,7 +94,7 @@ export default function TusDatos({ serial, tienda }) {
     <main style={{ ...pagina, background: p?.fondo || t.pageBg, color: p?.tinta || t.pageInk }}>
       <div style={{ width: "100%", maxWidth: 420 }}>
         <header style={{ textAlign: "center", marginBottom: 20 }}>
-          <MarcaTienda tema={t} tam={56} icono style={{ margin: "0 auto", borderRadius: 16 }} />
+          {marca}
           <h1 style={{ fontSize: 24, fontWeight: 650, margin: "16px 0 4px", letterSpacing: "-0.015em" }}>Tu tarjeta y tus datos</h1>
           <p style={{ margin: 0, opacity: 0.7, fontSize: 15 }}>{tienda.nombre}{estado.codigo ? ` · ${estado.codigo}` : ""}</p>
         </header>

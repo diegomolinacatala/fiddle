@@ -6,6 +6,7 @@ import { notificarCliente } from "@/lib/wallet";
 import { hayQueElegir, plantillaDeCaja } from "@/lib/plantilla";
 import { quienDeRequest, ponerCookiesQuien } from "@/lib/quien";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
+import { todas } from "@/lib/aLaVez";
 import { EVENTOS_DE_TIPOS, accionesDePrograma, aplicarPrograma, conPrograma, eventoDe, pidePin } from "@/lib/tipos/motor";
 import { pinCorrecto } from "@/lib/pinTarjeta";
 import { LIMITES, anotarFalloPin, ipDe, limiteEnMemoria, pinBloqueado } from "@/lib/limitador";
@@ -33,10 +34,10 @@ export async function POST(request) {
     if (cliente.fusionado_en) return jsonError("Esta tarjeta se pasó a una nueva. Vuelve a escanear al cliente.", 409);
     if (cliente.borrado_en) return jsonError("Esta tarjeta se borró a petición del cliente. Puede sacar otra.", 410);
 
-    const { sesion, respuesta } = await exigirNegocio(request, cliente.negocio, "caja");
+    // El permiso y la tienda, a la vez: son dos viajes a la base y ninguno espera nada del otro.
+    const leida = getNegocio(cliente.negocio);
+    const [{ sesion, respuesta }, negocio] = await todas([exigirNegocio(request, cliente.negocio, "caja", { leida }), leida]);
     if (respuesta) return respuesta;
-
-    const negocio = await getNegocio(cliente.negocio);
     if (!negocio) return jsonError("Negocio no encontrado", 404);
     const esPrograma = conPrograma(negocio);
     if (!esPrograma && !accionPermitida(negocio, accion)) return jsonError("Esa acción no está activada por el manager", 403);
@@ -70,9 +71,13 @@ export async function POST(request) {
         { status: 409 },
       );
     }
-    if (r.evento) await addEvento(serial, accion, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado });
-    // El cliente estuvo aquí: cuenta como visita. Una corrección, no (ver crm.js).
-    if (TIPOS_VISITA.includes(accion)) await registrarVisita(serial);
+    // El historial y la visita, a la vez. El aviso NO: el iPhone baja el pase en cuanto le llega, y es
+    // la visita la que quita el «PARA TI» de su tarjeta.
+    await todas([
+      r.evento && addEvento(serial, accion, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado }),
+      // El cliente estuvo aquí: cuenta como visita. Una corrección, no (ver crm.js).
+      TIPOS_VISITA.includes(accion) && registrarVisita(serial),
+    ]);
     // Con el estado de antes se sabe qué pasó (un sello, un canje) y si Android debe sonar.
     const aviso = await notificarCliente(r.cliente, negocio, { antes: cliente });
 
@@ -133,8 +138,10 @@ async function moverPrograma(request, { cliente, negocio, accion, valor, idem, p
   }
 
   const sigue = async (que, tarea) => { try { return await tarea(); } catch (e) { console.error(`[accion] guardado, pero falló ${que}:`, e); return null; } };
-  if (r.evento) await sigue("el historial", () => addEvento(serial, r.tipoEvento, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado }));
-  if (r.visita) await sigue("la visita", () => registrarVisita(serial));
+  await Promise.all([
+    r.evento && sigue("el historial", () => addEvento(serial, r.tipoEvento, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado })),
+    r.visita && sigue("la visita", () => registrarVisita(serial)),
+  ]);
   // La visita ya le ha quitado el mensaje de su tarjeta: que a Google no se le vuelva a mandar.
   const queda = r.visita ? { ...r.cliente, mensaje: null } : r.cliente;
   // Una corrección pone la tarjeta al día sin `antes`: en Android no suena.

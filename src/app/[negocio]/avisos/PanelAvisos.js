@@ -1,15 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Automaticos from "./Automaticos";
+import dynamic from "next/dynamic";
 import Metas from "./Metas";
-import Enviar from "./Enviar";
-import Enviados from "./Enviados";
-import Programados from "./Programados";
 import Solapas from "../Solapas";
 import { pestanasDe, primeraDe } from "./pestanas";
 import Icono from "@/app/Icono";
+import { aparte, useAdelantar } from "@/app/aparte";
+import { EsqueletoGestion, PanelHueso } from "@/app/Esqueleto";
+import { abrirDatos } from "@/lib/empaquetar";
 import { C, h2, botonPequeno, solapa } from "@/app/ui";
+
+// Las otras pestañas, aparte: Enviar lleva la vista previa con el dibujo de la tarjeta y las
+// reglas a medida casi nadie las abre. Enviar y Enviados se adelantan con la pantalla quieta.
+const hueco = () => <EsqueletoGestion margen={0}><PanelHueso alto={220} /></EsqueletoGestion>;
+const Enviar = aparte(() => import("./Enviar"), { hueco });
+const Enviados = aparte(() => import("./Enviados"), { hueco });
+const Automaticos = aparte(() => import("./Automaticos"), { hueco });
+const Programados = aparte(() => import("./Programados"), { hueco });
+// Sin avisos automáticos en su plan, Enviar es la primera: esa llega pintada del servidor.
+const EnviarDePrimeras = dynamic(() => import("./Enviar"));
 
 // ============================================================================
 // AVISOS — todo lo que se les dice a los clientes, en un solo sitio
@@ -57,8 +67,9 @@ function deLaUrl() {
   };
 }
 
-export default function PanelAvisos({ slug, inicial }) {
-  const [d, setD] = useState(inicial);
+/** `datos`: los de datosAvisos (lib/motorAvisos.js), con sus listas largas empaquetadas (lib/empaquetar.js). */
+export default function PanelAvisos({ slug, datos }) {
+  const [d, setD] = useState(() => abrirDatos(datos));
   const automaticos = d.negocio.avisosAutomaticos === true;
   const pestanas = pestanasDe(automaticos);
   const [pestana, setPestana] = useState(primeraDe(automaticos));
@@ -75,6 +86,8 @@ export default function PanelAvisos({ slug, inicial }) {
     setLlegada(u);
   }, []);
 
+  useAdelantar(Enviar, Enviados);
+
   function flash(m) { setMsg(m); setTimeout(() => setMsg(null), 4000); }
 
   async function recargar() {
@@ -82,13 +95,14 @@ export default function PanelAvisos({ slug, inicial }) {
       const r = await fetch(`/api/automatizaciones?b=${slug}`);
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "No se pudo cargar");
-      setD(data);
+      setD(abrirDatos(data));
     } catch (e) {
       flash(`No se pudo actualizar: ${e?.message || e}`);
     }
   }
 
   const accent = d.negocio.tema.accent;
+  const [PanelEnviar] = useState(() => (primeraDe(automaticos) === "enviar" ? EnviarDePrimeras : Enviar));
 
   return (
     <>
@@ -114,7 +128,7 @@ export default function PanelAvisos({ slug, inicial }) {
               : <Programados slug={slug} datos={d} onDatos={setD} flash={flash} semilla={llegada.programar} />}
           </div>
         )}
-        {pestana === "enviar" && <Enviar datos={d} flash={flash} onDatos={setD} onEnviado={recargar} llegada={llegada} />}
+        {pestana === "enviar" && <PanelEnviar datos={d} flash={flash} onDatos={setD} onEnviado={recargar} llegada={llegada} />}
         {pestana === "enviados" && <Enviados datos={d} />}
 
         {msg && <div role="status" style={toast}>{msg}</div>}

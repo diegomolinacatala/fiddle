@@ -7,10 +7,11 @@ import Equipo from "./Equipo";
 import Rendimiento from "./Rendimiento";
 import Registro from "./Registro";
 import { zonaDe } from "@/lib/actividad";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import {
   ventanaDe, cuentasDePlantilla, observacionesPlantilla, serieDiaria, movimientosDePlantilla, colorDe, DUENO, SIN_NOMBRE,
 } from "@/lib/plantilla";
+import { abrirDatos } from "@/lib/empaquetar";
 import { C, solapa } from "@/app/ui";
 
 // ============================================================================
@@ -29,7 +30,9 @@ import { C, solapa } from "@/app/ui";
 
 const PERIODOS = [[7, "7 días"], [30, "30 días"], [90, "90 días"]];
 
-export default function PanelPlantilla({ slug, inicial }) {
+/** `datos`: los de lib/plantillaDatos.js, con sus listas largas empaquetadas (lib/empaquetar.js). */
+export default function PanelPlantilla({ slug, datos }) {
+  const inicial = useMemo(() => abrirDatos(datos), [datos]);
   const n = inicial.negocio;
   const [plantilla, setPlantilla] = useState(n.plantilla);
   const [pestana, setPestana] = useState(n.plantilla.length ? "rendimiento" : "equipo");

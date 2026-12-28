@@ -20,7 +20,7 @@ import Novedad from "./Novedad";
 // cashback, un bono o una cartilla de puntos. La página se pinta del color de la tarjeta.
 // ============================================================================
 
-export default function TarjetaPoster({ serial, vivo, pedido = "", qrTexto, plataforma, appleUrl, googleUrl, clavePush, demo }) {
+export default function TarjetaPoster({ serial, vivo, pedido = "", qr, plataforma, appleUrl, googleUrl, clavePush, demo }) {
   const { datos: { cliente, negocio, paleta: p }, novedad, cerrarNovedad } = vivo;
   const detalle = detalleDeTarjeta(cliente, negocio), como = comoFunciona(negocio);
   // El mensaje (el suyo o, si no, la promo de todos) va en el pie de la tarjeta. Aquí, entero, si allí se corta.
@@ -38,7 +38,7 @@ export default function TarjetaPoster({ serial, vivo, pedido = "", qrTexto, plat
       )}
 
       <div style={{ width: "100%", maxWidth: 400 }}>
-        <CaraPoster src={src} campos={camposDelPoster(cliente, negocio)} paleta={p} qr={qrTexto} codigo={cliente.codigo} nombre={negocio.nombre} ancho={400}
+        <CaraPoster src={src} campos={camposDelPoster(cliente, negocio)} paleta={p} qr={qr} codigo={cliente.codigo} nombre={negocio.nombre} ancho={400}
           estilo={{ boxShadow: "0 0 0 1px var(--raya), 0 24px 48px -20px rgba(0,0,0,.5)" }} />
 
         {conAbierto(negocio) && negocio.horario && (

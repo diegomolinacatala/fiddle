@@ -3,12 +3,12 @@ import { negocioDePeticion, sesionDePeticion } from "../negocioDePeticion";
 import { puedeAcceder } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
-import { negocioDelPersonal } from "@/lib/tarjeta";
-import { empleadosActivos, plantillaDeCaja } from "@/lib/plantilla";
+import { empleadosActivos, plantillaDeCaja, PIN_MIN, PIN_MAX, HORAS_PIN } from "@/lib/plantilla";
 import { vistoDe } from "@/lib/tutorial";
 import { novedadPara } from "@/lib/novedades";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma, daPremios } from "@/lib/tipos/motor";
 import ErrorDatos from "@/app/ErrorDatos";
+import MarcaTienda from "@/app/MarcaTienda";
 import { contarTarjetas } from "@/lib/store";
 import { cupoDe, cupoALaVista } from "@/lib/planes";
 import Caja from "./Caja";
@@ -20,6 +20,9 @@ export const dynamic = "force-dynamic";
 // nada. Antes el navegador pedía /api/negocio, /api/plantilla/quien y
 // /api/tutorial al abrirse, y la caja se abre tras cada cliente: eran tres
 // funciones de Vercel más por cada uno.
+//
+// Al navegador va lo justo de la tienda y la marca ya dibujada: pintarla allí bajaba el
+// código que dibuja las tarjetas (60 KB comprimidos con el de los tipos) para un icono.
 export default async function Page({ params }) {
   const { negocio: slug } = await params;
   // El middleware ya lo exige; esto es la segunda puerta. Una sesión que ya no vale
@@ -45,5 +48,12 @@ export default async function Page({ params }) {
   const emitidas = n.cupo ? await contarTarjetas(slug).catch(() => null) : null;
   const cupo = emitidas === null ? null : cupoALaVista(cupoDe(n, emitidas));
   const { novedad, destello } = novedadPara(visto, "caja", conPrograma(n));
-  return <Caja inicial={negocioDelPersonal(n)} conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={novedad} destello={destello} cupo={cupo?.visible ? cupo : null} />;
+  return (
+    <Caja
+      tienda={{ nombre: n.nombre, accent: n.tema?.accent, esPrograma: conPrograma(n), daPremios: !conPrograma(n) || daPremios(n) }}
+      marca={n.tema && <MarcaTienda tema={n.tema} tam={32} icono />}
+      reglasPin={{ PIN_MIN, PIN_MAX, HORAS_PIN }}
+      conPlantilla={conPlantilla} recorridoVisto={visto.recorrido} novedadVista={novedad} destello={destello} cupo={cupo?.visible ? cupo : null}
+    />
+  );
 }

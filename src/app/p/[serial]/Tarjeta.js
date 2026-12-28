@@ -1,16 +1,9 @@
 "use client";
 
-import QrImagen from "@/app/QrImagen";
-import CaraDelPase from "@/app/CaraDelPase";
-import { useConFotoBanda } from "@/app/fotoBanda";
-import { colorDelPase, esColorClaro } from "@/lib/apple/dibujo";
-import { estadoDe } from "@/lib/resumen";
-import { conAbierto } from "@/lib/planes";
-import { aPantallaCompleta } from "@/lib/poster/clasicas";
+import dynamic from "next/dynamic";
 import { useTarjetaEnVivo } from "./telefono";
 import Acciones from "./Acciones";
 import Novedad from "./Novedad";
-import TarjetaPoster from "./TarjetaPoster";
 
 // ============================================================================
 // LA TARJETA WEB
@@ -22,49 +15,43 @@ import TarjetaPoster from "./TarjetaPoster";
 //
 // La disposición es la del pase de Apple (cabecera, banda a sangre, campos y
 // código), con la tipografía del sistema y un QR grande: esto se enseña en caja.
+//
+// Llega PINTADA del servidor (`pintada`: CaraConQr.js), con el QR ya hecho: se ve con la
+// página, sin esperar a nada, y el móvil no se baja el código que dibuja los pases. Ese llega
+// cuando la caja la toca con ella abierta (cambio.js), y desde ahí la dibuja el navegador.
 // ============================================================================
+
+const TarjetaPoster = dynamic(() => import("./TarjetaPoster"));
+// Sin pintar: la que lleva una foto en la banda, que pone el navegador (fotoBanda.js).
+const CaraViva = dynamic(() => import("./CaraViva"));
 
 const TITULOS = { sello: "Punto añadido", completa: "Cartilla completa", canje: "Premio canjeado", guardado: "Premio guardado" };
 
 /** La de la banda de siempre y la de pantalla completa: cada tienda, la suya. */
 export default function Tarjeta({ serial, inicial, pedido = "", ...resto }) {
   const vivo = useTarjetaEnVivo(serial, inicial, pedido);
-  const Cara = aPantallaCompleta(vivo.datos.negocio) ? TarjetaPoster : TarjetaDePuntos;
+  const Cara = vivo.datos.completa ? TarjetaPoster : TarjetaDePuntos;
   return <Cara serial={serial} vivo={vivo} pedido={pedido} {...resto} />;
 }
 
-function TarjetaDePuntos({ serial, vivo, qrTexto, plataforma, appleUrl, googleUrl, clavePush, demo }) {
-  const { datos, novedad, cerrarNovedad } = vivo;
+function TarjetaDePuntos({ serial, vivo, pintada, qr, plataforma, appleUrl, googleUrl, clavePush, demo }) {
+  const { datos, novedad, cerrarNovedad, Cara } = vivo;
   const { cliente, negocio } = datos;
   const t = negocio.tema;
-  const e = estadoDe(cliente, negocio);
-  // Sobre la página (pageBg) destaca el color del pase, no el de la tienda: en
-  // los diseños de kit el fondo ya es el de la tienda.
-  const aviso = colorDelPase(t);
-  // La foto de la banda, si la lleva, dentro del dibujo (fotoBanda.js).
-  const conFoto = useConFotoBanda(negocio);
+  const Viva = Cara || CaraViva;
 
   return (
     <main style={{ ...pagina, background: t.pageBg, color: t.pageInk }}>
       <style>{css}</style>
 
       {novedad && (
-        <Novedad key={novedad.id} fondo={aviso} tinta={esColorClaro(aviso) ? "#1b1e23" : "#fff"} onCerrar={cerrarNovedad}
-          titulo={e.esCupon && novedad.tipo === "canje" ? "Cupón usado" : TITULOS[novedad.tipo] || negocio.nombre} texto={novedad.cuerpo} />
+        <Novedad key={novedad.id} {...novedad.colores} onCerrar={cerrarNovedad}
+          titulo={negocio.tipo === "descuento" && novedad.tipo === "canje" ? "Cupón usado" : TITULOS[novedad.tipo] || negocio.nombre} texto={novedad.cuerpo} />
       )}
 
       <div style={{ width: "100%", maxWidth: 400 }}>
-        {/* «Abierto hasta…» como en Wallet: si la tienda lo apaga (Ajustes) o no va en su plan, tampoco aquí. */}
-        <CaraDelPase cliente={cliente} negocio={conFoto} horario={conAbierto(negocio) ? negocio.horario : null} claseBanda={novedad ? "banda nueva" : "banda"} ancho={320}>
-          <div style={{ display: "grid", placeItems: "center", padding: "20px 18px 22px" }}>
-            <div style={cajaQr}>
-              <QrImagen texto={qrTexto} lado={196} />
-            </div>
-            <div style={{ ...codigo, color: t.ink }} aria-label={`Código ${cliente.codigo.split("").join(" ")}`}>{cliente.codigo}</div>
-          </div>
-
-          {e.usado && <div className="sello-usado" aria-hidden>Usado</div>}
-        </CaraDelPase>
+        {/* `Cara` llega con el primer cambio: hasta entonces vale la que pintó el servidor. */}
+        {pintada && !Cara ? pintada : <Viva cliente={cliente} negocio={negocio} qr={qr} nueva={Boolean(novedad)} />}
 
         <p style={{ fontSize: 13, textAlign: "center", margin: "14px 8px 0", opacity: 0.8, lineHeight: 1.45 }}>
           Enseña el QR en caja. Si no se deja leer, di tu código: <strong style={{ letterSpacing: 1 }}>{cliente.codigo}</strong>
@@ -101,17 +88,6 @@ const pagina = {
   flexDirection: "column",
   alignItems: "center",
   padding: "max(22px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom))",
-};
-
-const cajaQr = { background: "#fff", padding: 12, borderRadius: 14, boxShadow: "0 0 0 1px rgba(0,0,0,.06)" };
-
-const codigo = {
-  marginTop: 10,
-  fontSize: 20,
-  fontWeight: 700,
-  letterSpacing: 6,
-  paddingLeft: 6, // compensa el espaciado de la última letra
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
 };
 
 const css = `

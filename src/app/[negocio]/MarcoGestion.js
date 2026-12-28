@@ -1,11 +1,15 @@
 "use client";
 
 import { createContext, useContext, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSelectedLayoutSegment } from "next/navigation";
-import CabeceraGestion from "./CabeceraGestion";
 import { pagina } from "@/app/ui";
 import EstiloModerno from "@/app/EstiloModerno";
-import Novedad from "@/app/Novedad";
+
+// Aparte: este marco está en TODAS las rutas de la tienda, también en la página que abre el
+// cliente al escanear y en la caja, que no llevan cabecera de dueño.
+const CabeceraGestion = dynamic(() => import("./CabeceraGestion"));
+const Novedad = dynamic(() => import("@/app/Novedad"));
 
 // ============================================================================
 // EL MARCO DE LAS PANTALLAS DEL DUEÑO (Tienda, Clientes, Avisos, Plantilla, Ajustes)

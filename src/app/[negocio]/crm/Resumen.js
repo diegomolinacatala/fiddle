@@ -7,7 +7,7 @@ import { ZONA_POR_DEFECTO } from "@/lib/horario";
 import { observaciones, enlaceDeAccion, suficiencia, textoFalta } from "@/lib/observaciones";
 import { tiene } from "@/lib/planes";
 import { funcionDeDestino } from "@/lib/envios";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { Cifra, Tarjeta, Rejilla, contar, numero } from "./piezas";
 import { Embudo, CurvaVuelta, VisitasPorDia, Estados, Puente, Cartilla, LeyendaCartilla, Telefonos } from "./graficas";
 import { C, panel, legible, tinte } from "@/app/ui";

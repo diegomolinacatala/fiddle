@@ -98,7 +98,7 @@ export function normalizarHorario(h) {
 
 // Un formateador por zona: crearlos cuesta, y el reloj pasa por aquí por cada cliente.
 const formatos = new Map();
-function partes(ms, zona) {
+function partesDeIntl(ms, zona) {
   // Con el formato ya hecho, la zona vale: comprobarla construye otro Intl.DateTimeFormat, y es lo caro.
   const z = formatos.has(zona) || esZona(zona) ? zona : ZONA_POR_DEFECTO;
   if (!formatos.has(z)) {
@@ -109,6 +109,47 @@ function partes(ms, zona) {
   }
   const p = Object.fromEntries(formatos.get(z).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
   return { fecha: `${p.year}-${p.month}-${p.day}`, minutos: Number(p.hour) * 60 + Number(p.minute) };
+}
+
+// Preguntarle a Intl cuesta unos 4 µs y las cuentas de Clientes y Plantilla pasan por aquí con
+// cada movimiento de cuatro meses, en el servidor y otra vez en el móvil: era casi todo lo que
+// tardaban. Lo que se aparta una zona de UTC es lo mismo todo el día, así que se pregunta una
+// vez por día (de UTC) y lo demás es sumar. El día que cambia la hora no hay UNA diferencia
+// (`null`): ese se sigue preguntando a Intl, instante por instante.
+const desfases = new Map(); // "zona día" -> minutos que hay que sumar a UTC, o null
+const MAX_DESFASES = 1000; // vive lo que viva la función: con más, se empieza de cero
+
+/** Minutos que van de UTC a la hora de la tienda en ese instante (que cae en un minuto justo). */
+function desfaseEn(ms, zona) {
+  const { fecha, minutos } = partesDeIntl(ms, zona);
+  return (Date.parse(`${fecha}T00:00:00Z`) - ms) / 60_000 + minutos;
+}
+
+function partes(cuando, zona) {
+  const ms = Number(cuando), dia = Math.floor(ms / DIA_MS); // Number: también vale un Date
+  // Una fecha que no se entiende (o escrita): lo que diga Intl, como siempre.
+  if (!Number.isFinite(dia)) return partesDeIntl(cuando, zona);
+  const clave = `${zona} ${dia}`;
+  let desfase = desfases.get(clave);
+  if (desfase === undefined) {
+    const [empieza, acaba] = [desfaseEn(dia * DIA_MS, zona), desfaseEn((dia + 1) * DIA_MS, zona)];
+    desfase = empieza === acaba ? empieza : null;
+    if (desfases.size >= MAX_DESFASES) desfases.clear();
+    desfases.set(clave, desfase);
+  }
+  if (desfase === null) return partesDeIntl(ms, zona);
+  const alli = ms + desfase * 60_000, suDia = Math.floor(alli / DIA_MS);
+  return { fecha: fechaDeDia(suDia), minutos: Math.floor((alli - suDia * DIA_MS) / 60_000) };
+}
+
+const fechas = new Map(); // día (desde 1970) -> "2026-12-28": escribirla cuesta más que la cuenta
+function fechaDeDia(dia) {
+  let fecha = fechas.get(dia);
+  if (!fecha) {
+    if (fechas.size >= MAX_DESFASES) fechas.clear();
+    fechas.set(dia, fecha = new Date(dia * DIA_MS).toISOString().slice(0, 10));
+  }
+  return fecha;
 }
 
 /** Día de la semana de una fecha de calendario (0 = lunes). No depende de la zona. */

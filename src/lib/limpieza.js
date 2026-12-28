@@ -5,7 +5,6 @@ import {
 } from "./store";
 import { borrarCliente, borrarClientesDeTienda } from "./derechos";
 import { auditar } from "./auditoria";
-import { cortarSuscripcion } from "./facturacion";
 import { debeAlgo } from "./tipos/motor";
 import { limiteSinUso, limiteBajaTienda, limitePurga, limiteEspera, limiteWeb, limiteUso } from "./legal";
 
@@ -98,6 +97,8 @@ async function darDeBaja(ahora, resultado) {
       if (pendientes.some((p) => p.negocio === negocio.slug)) continue;
       // Al archivarla ya se cortó; esto es por si se archivó por otro camino. Si Stripe
       // falla, lanza y la tienda espera a la siguiente pasada: nunca borrada y cobrando.
+      // Se carga aquí y no arriba: trae Stripe entero, y el reloj lo cargaba cada 15 minutos.
+      const { cortarSuscripcion } = await import("./facturacion");
       await cortarSuscripcion(negocio.slug);
       const { borrados } = await borrarNegocio(negocio.slug);
       await registrarBorrado({ negocio: negocio.slug, tipo: "tienda", motivo: "baja", rol: "reloj", cuantos: borrados });

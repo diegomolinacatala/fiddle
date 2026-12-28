@@ -15,14 +15,15 @@ export function errorInterno(contexto, e) {
 }
 
 /** La sesión de una Request si la firma vale Y sigue vigente (lib/sesionVigente.js). */
-export const sesionVigenteDe = async (request) => sesionVigente(await sesionDeRequest(request));
+export const sesionVigenteDe = async (request, tienda = null) => sesionVigente(await sesionDeRequest(request), tienda);
 
 /**
  * Exige una sesión con permiso `rol` sobre el negocio `slug`.
  * Devuelve { sesion } o { respuesta } (401/403) para devolver tal cual.
+ * `leida`: la promesa de getNegocio(slug), si la ruta ya la está leyendo.
  */
-export async function exigirNegocio(request, slug, rol) {
-  const sesion = await sesionVigenteDe(request);
+export async function exigirNegocio(request, slug, rol, { leida = null } = {}) {
+  const sesion = await sesionVigenteDe(request, leida && { slug, leida });
   if (!sesion) return { respuesta: jsonError("No autorizado", 401) };
   if (!puedeAcceder(sesion, slug, rol)) return { respuesta: jsonError("Sin permiso para este negocio", 403) };
   return { sesion };
@@ -36,9 +37,11 @@ export async function exigirNegocio(request, slug, rol) {
 export async function exigirTienda(request, rol) {
   const slug = new URL(request.url).searchParams.get("b");
   if (!esSlug(slug)) return { respuesta: jsonError("Falta o no existe ?b=<negocio>", 400) };
-  const { sesion, respuesta } = await exigirNegocio(request, slug, rol);
+  const leida = getNegocio(slug);
+  leida.catch(() => {}); // si no hay permiso no se espera por ella: que un fallo suyo no quede suelto
+  const { sesion, respuesta } = await exigirNegocio(request, slug, rol, { leida });
   if (respuesta) return { respuesta };
-  const negocio = await getNegocio(slug);
+  const negocio = await leida;
   if (!negocio) return { respuesta: jsonError("Ese negocio no existe", 404) };
   return { slug, sesion, negocio };
 }

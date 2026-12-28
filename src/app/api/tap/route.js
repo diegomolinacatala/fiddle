@@ -88,7 +88,7 @@ export async function GET(request) {
       if (await usoExcedido("tap", ipDe(request))) {
         return jsonError("Demasiadas tarjetas desde esta conexión. Prueba en unos minutos.", 429);
       }
-      suya = (await emitirPase(slug, { origen: "tap" })).cliente;
+      suya = (await emitirPase(slug, { origen: "tap", tienda: negocio })).cliente;
     }
 
     const plataforma = plataformaDe(request.headers.get("user-agent"));
@@ -143,7 +143,7 @@ export async function POST(request) {
       if (await usoExcedido("tap", ipDe(request))) {
         return jsonError("Demasiadas tarjetas desde esta conexión. Prueba en unos minutos.", 429);
       }
-      const r = await emitirPase(slug, { origen: "tap", nombre });
+      const r = await emitirPase(slug, { origen: "tap", nombre, tienda: negocio });
       cliente = r.cliente;
     }
 

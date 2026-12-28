@@ -1,12 +1,13 @@
-import { limpiar, tarjetaDe } from "@/app/home/tarjeta/opciones";
+import { limpiar, tarjetaDe, PUNTOS_WEB } from "@/app/home/tarjeta/opciones";
 import { especialesActivos } from "@/lib/tipos/disponibles";
-import { posterDe } from "@/lib/poster/render";
+import { posterDe } from "@/lib/poster/armar";
 import { limiteEnMemoria, ipDe } from "@/lib/limitador";
 import { jsonError, errorInterno } from "@/lib/http";
-import { webpDe } from "../arte";
+import { webpDe, ESCALA_MOVIL } from "../arte";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+// Sin `dynamic = "force-dynamic"`: con él, Next se salta la caché de datos (`fuera`). Leer la petición ya la
+// hace dinámica.
 
 // Elegir colores de uno en uno son muchas imágenes seguidas, y casi todas salen ya de la CDN.
 const LIMITE = { max: 150, ventanaMs: 60 * 1000 };
@@ -24,7 +25,11 @@ export async function GET(request) {
     if (!e.diseno) return jsonError("Ese diseño no existe", 404);
     const puntos = q.get("s"), { negocio, cliente } = tarjetaDe(e, { ...(puntos ? { puntos } : {}), premios: q.get("x") ? 1 : 0 });
     const poster = posterDe(cliente, negocio);
-    return new Response(await webpDe({ ...poster, clave: `demo:${JSON.stringify(e)}` }), {
+    // Lo que piden todos al llegar a «¿Cómo la quieres?» (sin nombre todavía, un premio y los puntos de partida)
+    // se guarda también fuera: son 1.520 dibujos y salen de nuestras listas. Lo demás no, y menos con un nombre
+    // escrito: serían infinitos y esta dirección es pública.
+    const fuera = !e.nombre.trim() && e.cartillas === 1 && cliente.sellos === PUNTOS_WEB && !q.get("x");
+    return new Response(await webpDe({ ...poster, clave: `demo:${JSON.stringify(e)}` }, ESCALA_MOVIL, { fuera }), {
       headers: { "content-type": "image/webp", "cache-control": "public, max-age=86400, s-maxage=31536000" },
     });
   } catch (err) {

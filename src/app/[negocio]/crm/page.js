@@ -4,6 +4,7 @@ import { puedeAcceder } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
 import ErrorDatos from "@/app/ErrorDatos";
+import { empaquetarDatos } from "@/lib/empaquetar";
 import PanelCrm from "./PanelCrm";
 import { datosDelPanel } from "./datosPrograma";
 
@@ -26,5 +27,5 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "clientes")} />;
   }
   if (!datos) notFound();
-  return <PanelCrm slug={slug} inicial={datos} />;
+  return <PanelCrm slug={slug} datos={empaquetarDatos(datos)} />;
 }

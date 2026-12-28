@@ -6,6 +6,7 @@ import { plantillaDeCaja } from "@/lib/plantilla";
 import { quienDeRequest } from "@/lib/quien";
 import { conPrograma } from "@/lib/tipos/motor";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
+import { todas } from "@/lib/aLaVez";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,9 +24,9 @@ export async function POST(request) {
     if (cliente.fusionado_en) return jsonError("Esta tarjeta se pasó a una nueva. Vuelve a escanear al cliente.", 409);
     if (cliente.borrado_en) return jsonError("Esta tarjeta se borró a petición del cliente.", 410);
 
-    const { sesion, respuesta } = await exigirNegocio(request, cliente.negocio, "caja");
+    const leida = getNegocio(cliente.negocio);
+    const [{ sesion, respuesta }, negocio] = await todas([exigirNegocio(request, cliente.negocio, "caja", { leida }), leida]);
     if (respuesta) return respuesta;
-    const negocio = await getNegocio(cliente.negocio);
     if (!negocio) return jsonError("Negocio no encontrado", 404);
 
     const antes = await leerInstantanea(instantanea, serial);

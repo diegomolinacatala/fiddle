@@ -11,7 +11,7 @@ import { PALETAS, ICONOS, FONDOS, MODOS } from "@/app/home/tarjeta/opciones";
 import { LogoApple } from "@/app/LogoTienda";
 import { stripDelPase, comoDataUri } from "@/lib/apple/dibujo";
 import { tiene } from "@/lib/planes";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda, clienteDeEjemplo } from "./tienda";
 import {

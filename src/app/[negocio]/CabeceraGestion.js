@@ -1,11 +1,14 @@
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import LogoutButton from "@/app/LogoutButton";
 import BotonTema from "@/app/BotonTema";
-import MarcaTienda from "@/app/MarcaTienda";
 import Capsula from "@/app/Capsula";
-import { BotonAyuda } from "@/app/Recorrido";
+import BotonAyuda from "@/app/BotonAyuda";
 import { BotonNovedad } from "@/app/Novedad";
+import { aparte } from "@/app/aparte";
 import { titulo, C, tinte } from "@/app/ui";
+
+const MarcaTienda = aparte(() => import("@/app/MarcaTienda"), { opcional: true, hueco: ({ pintada }) => pintada });
 
 // Cuatro pestañas, una por pregunta, y cada cosa en UNA de ellas:
 //   Tienda     cómo es la tarjeta, qué hace la caja, cuándo abre, el QR
@@ -35,7 +38,7 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
     <header style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-          <MarcaTienda tema={negocio.tema} tam={42} icono />
+          <Marca tema={negocio.tema} pintada={negocio.marca} />
           {/* Con sitio, el plan va al lado del nombre; sin él, baja a la línea de debajo
               (flex-wrap): nunca le quita al nombre el sitio que necesita. */}
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 10, rowGap: 4, minWidth: 0 }}>
@@ -63,6 +66,16 @@ export default function CabeceraGestion({ negocio, slug, activa, ayuda = false }
       />
     </header>
   );
+}
+
+// La marca llega pintada del servidor (layout.js) y vale mientras el tema sea aquel. Si el dueño
+// lo cambia en Tienda se redibuja aquí, y hasta que llega el código se queda la de antes.
+function Marca({ tema, pintada }) {
+  // Por contenido: Tienda pasa el suyo nada más abrirse, igual pero en otro objeto.
+  const como = useMemo(() => JSON.stringify(tema), [tema]);
+  const [pintado] = useState(como);
+  if (como === pintado && pintada) return pintada;
+  return <MarcaTienda tema={tema} tam={42} icono pintada={pintada} />;
 }
 
 // El plan junto al nombre, como «Victor · Pro» en Claude (11-12-2026, lo pidió

@@ -20,6 +20,7 @@ function consulta(tabla) {
 
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ from: (t) => consulta(t) }) }));
 const store = await import("@/lib/store");
+const { codigoDesdeSerial } = await import("@/lib/codigo");
 
 const encolar = (tabla, ...rs) => respuestas.set(tabla, [...(respuestas.get(tabla) || []), ...rs]);
 const metodos = (i) => llamadas[i].cadena.map((c) => c[0]);
@@ -66,8 +67,13 @@ describe("store con Supabase", () => {
 
   it("crearCliente mira los códigos del negocio e inserta; saveCliente marca actualizado", async () => {
     await store.crearCliente({ serial: "s1", negocio: "nube", authToken: "t".repeat(48) });
-    // Antes de insertar pregunta qué códigos cortos tiene YA ese negocio (y solo ese).
-    expect(llamadas[0].cadena).toEqual([["select", "serial, codigo"], ["eq", "negocio", "nube"]]);
+    // Antes de insertar pregunta, solo en ese negocio, cuáles de unos cuantos códigos están
+    // cogidos. Nunca la lista entera: con más de mil tarjetas llegaba cortada.
+    expect(llamadas[0].cadena).toEqual([
+      ["select", "serial, codigo"], ["eq", "negocio", "nube"],
+      ["or", expect.stringMatching(new RegExp(`^codigo\\.in\\.\\(${codigoDesdeSerial("s1")}(,[A-Z2-9]{3}){10,24}\\),codigo\\.is\\.null$`))],
+      ["order", "serial"], ["range", 0, 999],
+    ]);
     expect(llamadas[1].cadena[0][1]).toMatchObject({
       serial: "s1", negocio: "nube", auth_token: "t".repeat(48), sellos: 0, codigo: expect.any(String),
     });
@@ -79,6 +85,18 @@ describe("store con Supabase", () => {
     expect(update[1]).not.toHaveProperty("nombre");
     expect(eq).toEqual(["eq", "serial", "s1"]);
     expect(select).toEqual(["select", "serial"]);
+  });
+
+  it("crearCliente no repite el código de otro, tampoco el de una tarjeta de antes de guardarlo", async () => {
+    const suyo = codigoDesdeSerial("s1");
+    encolar("clientes", { data: [{ serial: "otro", codigo: suyo }], error: null });
+    const nueva = await store.crearCliente({ serial: "s1", negocio: "nube", authToken: "t".repeat(48) });
+    expect(nueva.codigo).toMatch(/^[A-Z2-9]{3}$/);
+    expect(nueva.codigo).not.toBe(suyo);
+    // Sin `codigo` guardado, el suyo sale de su serial: también está cogido.
+    respuestas.clear();
+    encolar("clientes", { data: [{ serial: "s1", codigo: null }], error: null });
+    expect((await store.crearCliente({ serial: "s1", negocio: "nube", authToken: "t".repeat(48) })).codigo).not.toBe(suyo);
   });
 
   it("saveCliente optimista filtra por el estado leído y detecta conflicto", async () => {
@@ -131,7 +149,17 @@ describe("store con Supabase", () => {
 
     encolar("registros", { data: [{ dispositivos: { push_token: "a" } }, { dispositivos: { push_token: "a" } }, { dispositivos: null }], error: null });
     expect(await store.pushTokens({ negocio: "nube" })).toEqual(["a"]);
-    expect(llamadas[1].cadena).toEqual([["select", "serial, dispositivo, dispositivos(push_token)"], ["eq", "negocio", "nube"]]);
+    expect(llamadas[1].cadena).toEqual([
+      ["select", "serial, dispositivo, dispositivos(push_token)"], ["eq", "negocio", "nube"],
+      ["order", "serial"], ["order", "dispositivo"], ["order", "pass_type"], ["range", 0, 999],
+    ]);
+  });
+
+  it("un aviso a toda la tienda llega también a los teléfonos que pasan de mil", async () => {
+    const telefonos = (n, desde) => Array.from({ length: n }, (_, i) => ({ serial: `s${desde + i}`, dispositivo: `d${desde + i}`, dispositivos: { push_token: `t${desde + i}` } }));
+    encolar("registros", { data: telefonos(1000, 0), error: null }, { data: telefonos(94, 1000), error: null });
+    expect(await store.pushTokens({ negocio: "nube", passType: "pass.x" })).toHaveLength(1094);
+    expect(llamadas.map((l) => l.cadena.at(-1))).toEqual([["range", 0, 999], ["range", 1000, 1999]]);
   });
 
   it("borrarDispositivos borra por id (los registros caen en cascada)", async () => {
@@ -151,6 +179,7 @@ describe("store con Supabase", () => {
       .toEqual([{ serial: "s1", dispositivo: "web-1", token: "{}" }]);
     expect(llamadas[0].cadena).toEqual([
       ["select", "serial, dispositivo, dispositivos(push_token)"], ["in", "serial", ["s1", "s2"]], ["eq", "pass_type", "web"],
+      ["order", "serial"], ["order", "dispositivo"], ["order", "pass_type"], ["range", 0, 999],
     ]);
   });
 
@@ -163,6 +192,37 @@ describe("store con Supabase", () => {
     expect(llamadas.at(-2)).toMatchObject({ tabla: "intentos", cadena: [["delete"], ["lt", "ts", expect.any(String)]] });
     expect(Date.now() - Date.parse(llamadas.at(-2).cadena[1][2])).toBeGreaterThan(23 * 60 * 60 * 1000);
     expect(llamadas.at(-1)).toMatchObject({ tabla: "intentos", cadena: [["insert", { clave: "tap:ip" }]] });
+  });
+
+  it("lo viejo se borra de vez en cuando, no en cada apunte", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60 * 60 * 1000 });
+    try {
+      await store.registrarIntento("tap:a");
+      await store.registrarIntento("tap:b");
+      expect(llamadas.map((l) => l.cadena[0][0])).toEqual(["delete", "insert", "insert"]);
+      vi.setSystemTime(Date.now() + 16 * 60 * 1000);
+      await store.registrarIntento("tap:c");
+      expect(llamadas.slice(3).map((l) => l.cadena[0][0])).toEqual(["delete", "insert"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("comprobarTablas mira todas, sin contar filas, y ve la que falta", async () => {
+    expect(await store.comprobarTablas()).toEqual({ ok: true });
+    expect(llamadas.map((l) => l.tabla)).toEqual(store.TABLAS);
+    // Nada de `head: true`: supabase-js da por bueno un 404 sin cuerpo.
+    for (const l of llamadas) expect(l.cadena).toEqual([["select", "*"], ["limit", 0]]);
+    encolar("uso", { data: null, error: { code: "PGRST205", message: "Could not find the table 'public.uso' in the schema cache" } });
+    expect(await store.comprobarTablas()).toEqual({ ok: false, tabla: "uso", error: expect.stringMatching(/public\.uso/) });
+  });
+
+  it("negociosConAvisosAutomaticos lo pregunta de una vez, solo los automáticos y recientes", async () => {
+    encolar("campanas", { data: [{ negocio: "nube", id: 1 }, { negocio: "nube", id: 2 }, { negocio: "fade", id: 3 }], error: null });
+    expect(await store.negociosConAvisosAutomaticos("2026-12-01")).toEqual(new Set(["nube", "fade"]));
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].cadena).toContainEqual(["like", "grupo", "auto:%"]);
+    expect(llamadas[0].cadena).toContainEqual(["gt", "creado", "2026-12-01"]);
   });
 
   it("listClientes filtra por negocio y normaliza", async () => {
@@ -259,7 +319,7 @@ describe("datos personales cifrados con Supabase", () => {
       { data: [], error: null },
     );
     expect(await store.cifrarPendientes()).toBe(1);
-    expect(metodos(0)).toEqual(["select", "or"]);
+    expect(metodos(0)).toEqual(["select", "or", "order", "range"]);
     const [u1, u2] = [llamadas[1].cadena, llamadas[2].cadena];
     expect(u1[0][1]).toEqual({ nombre: expect.stringMatching(/^v1:/) });
     // Solo escribe si el valor sigue siendo el que leyó: no pisa un cambio de la caja.
