@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import { notFound, redirect } from "next/navigation";
 import { negocioDePeticion, sesionDePeticion } from "../negocioDePeticion";
 import { relojVivo } from "@/lib/relojAvisos";
@@ -8,6 +9,8 @@ import ErrorDatos from "@/app/ErrorDatos";
 import { negocioDelPersonal } from "@/lib/tarjeta";
 import { recorridoVisto } from "@/lib/tutorial";
 import PanelManager from "./PanelManager";
+import { clienteDeVista } from "./clienteDeVista";
+import { conPosterClasico, rutaDeVista } from "@/lib/poster/clasicas";
 import { tarjetaParaElPanel } from "@/lib/dueno/tarjeta";
 import { urlTap } from "@/lib/url";
 import { listClientes, listEventosDeNegocio } from "@/lib/store";
@@ -40,6 +43,8 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "negocios")} />;
   }
   if (!n) notFound();
+  // El dibujo de «Tu tarjeta», pidiéndose ya mientras se calcula lo demás y llega el JavaScript (useArte lo recoge).
+  if (conPosterClasico(n)) preload(rutaDeVista(clienteDeVista(n), n), { as: "fetch", crossOrigin: "anonymous" });
   let hoy = null;
   if (tiene(n, "estadisticas")) {
     try {

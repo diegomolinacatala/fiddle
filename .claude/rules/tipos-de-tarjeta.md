@@ -47,6 +47,18 @@ racha y colección. Los pidió Víctor, modulares y con varios diseños cada uno
   Las ideas del hueco libre son tareas del tablero con «Tarjeta nueva · <balda>:» delante.
 - **`lib/poster` es solo de servidor**: arrastra 600 KB de letras dibujadas. Al navegador van las
   imágenes de `/api/poster` y la lista de `catalogoDeDisenos`.
+- **Dibujar cuesta de 0,1 a 1,5 s de CPU: que no se dibuje dos veces** (28-12-2026, el portátil de Diego iba a tirones).
+  El fondo se guarda y lo demás se pinta encima DENTRO del mismo SVG (`artePlano`, `sobreBase` en `render.js`), que da
+  los mismos píxeles; componer dos imágenes, no. Vale con escalas de píxeles enteros. Lo fija `tests/poster-rapido.test.js`:
+  si un cambio de velocidad mueve un píxel, está mal. Lo del cliente o del nombre va en `frente` o por `k.cabecera`,
+  nunca en el resto del `fondo`.
+- **La galería del admin pide cada carta en dos imágenes**: el arte sin nombre y la cabecera (`c=1`). Teclear otra tienda
+  solo pide cabeceras. Las grandes van a la caché de datos de Vercel (`webpPorPartes`), que solo se usa en rutas del
+  admin: en una pública, cualquiera la llenaría. Con `dynamic = "force-dynamic"`, Next se la salta.
+- **Las vistas previas de lo GUARDADO salen de la CDN** (`PaseVista guardada`, `rutaDeVista`); solo un borrador va por
+  `/api/poster/previa`, y por `manager/previas.js`, que no pide dos veces lo mismo.
+- **Nada de `backdrop-filter` en algo que se repite**: el navegador lo recalcula en cada fotograma. El panel esmerilado de
+  `CaraPoster` se pinta una vez en un lienzo. Y muchas cosas giradas en una página que se desliza, con `will-change: transform`.
 - **En producción no se ofrecen** hasta poner `TIPOS_NUEVOS=1` en Vercel (`disponibles.js`); las especiales, `ESPECIALES=1`. Antes: cerrar
   lo legal del dinero por adelantado y lo que dice `/privacidad` (docs, «Antes de abrirlo»).
 - **El orden de `indice.js` fija los seriales de las muestras** (`tiposDePrueba.js`): un tipo nuevo, al final.

@@ -7,26 +7,22 @@ import { Especiales } from "@/app/home/tarjeta/PasoDiseno";
 import { camposDelPoster } from "@/lib/apple/pase";
 import { ESPECIALES } from "@/lib/poster/especiales";
 import { WALLET } from "@/lib/vistaWallet";
-import { pedirPrevia, useArte } from "../manager/VistaPrograma";
+import { useArte } from "../manager/VistaPrograma";
+import { pedirPrevias } from "../manager/previas";
 import { cuerpoDePrevia } from "../manager/programa";
 
 // Las tarjetas especiales en los primeros pasos: lo mismo que en la demo de la web, pero con SU
 // tienda (su premio, su logo, su icono subido), que solo la sabe dibujar /api/poster/previa.
 
-/** La galería, dibujada con lo tocado hasta ahora. De una en una: son dibujos de verdad. */
+/** La galería, dibujada con lo tocado hasta ahora. */
 export default function EspecialesDeTienda({ previo, elegida, alElegir }) {
   const [fuentes, setFuentes] = useState({});
-  const pedidos = ESPECIALES.map((x) => [x.id, JSON.stringify(cuerpoDePrevia(previo.slug, { ...previo, poster: { diseno: x.id, paleta: "marca" } }))]);
-  const clave = pedidos.map((p) => p[1]).join();
+  const pedidos = ESPECIALES.map((x) => ({ id: x.id, cuerpo: cuerpoDePrevia(previo.slug, { ...previo, poster: { diseno: x.id, paleta: "marca" } }) }));
+  const clave = JSON.stringify(pedidos);
   useEffect(() => {
     const corte = new AbortController();
-    (async () => {
-      for (const [id, cuerpo] of pedidos) {
-        const r = await pedirPrevia(JSON.parse(cuerpo), corte.signal).catch(() => null);
-        if (corte.signal.aborted) return;
-        if (r) setFuentes((f) => ({ ...f, [id]: r.imagen })); // sin dibujo queda su nombre, que se elige igual
-      }
-    })();
+    // Sin dibujo queda su nombre, que se elige igual.
+    pedirPrevias(pedidos, (id, r) => setFuentes((f) => ({ ...f, [id]: r.imagen })), corte.signal);
     return () => corte.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);

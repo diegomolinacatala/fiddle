@@ -249,7 +249,7 @@ export default function Campana({ negocio, destino, onEnviada, onDatos, flash, p
 
       <div>
         <label style={{ ...etiqueta, marginTop: 0 }}>Cómo lo verán</label>
-        <PaseVista
+        <PaseVista guardada
           negocio={negocioVista}
           cliente={clienteVista}
           qrTexto={`/w/${clienteVista.serial}`}

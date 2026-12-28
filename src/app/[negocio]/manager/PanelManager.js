@@ -16,6 +16,7 @@ import EditorCaja from "./EditorCaja";
 import TarjetaDueno from "./TarjetaDueno";
 import AvisoPrimerosPasos from "./AvisoPrimerosPasos";
 import { confirmarTarjetas } from "./confirmarTarjetas";
+import { clienteDeVista } from "./clienteDeVista";
 import { normalizarCaja } from "@/lib/caja";
 import Recorrido from "@/app/Recorrido";
 import Bloque from "../Bloque";
@@ -86,19 +87,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   };
   const plegar = (que) => setAbierto((a) => (a === que ? null : que));
 
-  // Cliente de ejemplo a medida de la cartilla que se está editando: con dos
-  // cartillas, las dos a medias (antes solo se rellenaba la primera).
-  const clienteVista = useMemo(() => {
-    const aMedias = (meta) => Math.max(1, Math.round((meta || 1) * 0.6));
-    return {
-      serial: "ejemplo-0000-0000-0000-000000000000",
-      codigo: "ABC",
-      nombre: "Cliente",
-      sellos: aMedias(n?.cartillas?.[0]?.meta ?? n?.meta),
-      sellos2: n?.cartillas?.[1] ? aMedias(n.cartillas[1].meta) - 1 : 0,
-      premios: 0,
-    };
-  }, [n?.meta, n?.cartillas]);
+  const clienteVista = useMemo(() => clienteDeVista({ meta: n?.meta, cartillas: n?.cartillas }), [n?.meta, n?.cartillas]);
 
   const porConfirmar = Boolean(n?.primerosPasos) && !avanceDe(n)?.hechos.includes("tarjeta");
 
@@ -201,7 +190,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
             </div>
             {esPrograma
               ? <VistaConEjemplos negocio={n} origin={origin} estado={estadoVista} />
-              : <PaseVista negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />}
+              : <PaseVista guardada negocio={n} cliente={clienteVista} qrTexto={`${origin}/w/${clienteVista.serial}`} estado={estadoVista} />}
           </section>
 
           {/* ------------------------------------------------ la tienda */}

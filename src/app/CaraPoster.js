@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QrImagen from "@/app/QrImagen";
-import { ANCHO, ALTO, CAMPOS, CENTRO, VISIBLE, QR, PANEL } from "@/lib/poster/medidas";
+import { ANCHO, ALTO, ALTO_CABECERA, CAMPOS, CENTRO, VISIBLE, QR, PANEL } from "@/lib/poster/medidas";
 
 // ============================================================================
 // LA CARA DE UNA TARJETA A PANTALLA COMPLETA
@@ -14,6 +14,7 @@ import { ANCHO, ALTO, CAMPOS, CENTRO, VISIBLE, QR, PANEL } from "@/lib/poster/me
 // tienda y la vista previa del dueño.
 //
 // `src`      la imagen del arte (una dirección o un data URI)
+// `encima`   si el arte viene sin el icono ni el nombre de la tienda, la imagen con ellos (la galería del admin)
 // `campos`   los del pase: { cabecera, principales:[1 o 2], pie } (camposDePrograma, lo que
 //            devuelve /api/poster/previa) o, tal cual, lo que da camposDelPoster()
 // `paleta`   { fondo, tinta, suave }: los colores con los que se dibujó el arte
@@ -32,18 +33,21 @@ const FUENTE = 'ui-monospace, SFMono-Regular, Menlo, "Roboto Mono", "Droid Sans 
 const pt = (n) => `calc(${Math.round(n * 100) / 100} * var(--pt, 1px))`;
 const x = (v) => pt(v - VISIBLE.x0);
 
-export default function CaraPoster({ src, campos, paleta, qr = null, codigo = null, nombre = "", ancho = 340, estilo = null }) {
+export default function CaraPoster({ src, encima = null, campos, paleta, qr = null, codigo = null, nombre = "", ancho = 340, estilo = null }) {
   const c = { fondo: "#15171c", tinta: "#ffffff", suave: "#b9bec8", ...(paleta || {}) };
   const { cabecera, principales = [], pie } = campos?.headerFields
     ? { cabecera: campos.headerFields[0], principales: campos.primaryFields, pie: campos.footerFields[0] }
     : campos || {};
   const [uno, dos] = principales;
+  const [pintada, setPintada] = useState(null); // el <img> del arte que se está viendo
 
   return (
     <article className="cara-pase" aria-label={nombre ? `Tarjeta de ${nombre}` : "Tarjeta"}
       style={{ ...tarjeta, width: `min(${ancho}px, 100%)`, "--pt": `calc(100cqw / ${W})`, background: c.fondo, color: c.tinta, ...estilo }}>
-      <Arte src={src} />
-      <div style={panel} />
+      <Arte src={src} alPintar={setPintada} />
+      {encima && <Arte src={encima} sitio={arteCabecera} />}
+      <Panel arte={pintada} />
+      <style href="cara-poster" precedence="medium">{css}</style>
 
       <Campo f={cabecera} donde={CAMPOS.cabecera} aLaDerecha cabe={108} colores={c} />
       {qr && (
@@ -91,21 +95,62 @@ function Campo({ f, donde, aLaDerecha = false, cabe, colores }) {
  * El dibujo. Cuando cambia (le acaban de sumar), el de antes se queda debajo hasta que
  * llega el nuevo: si no, la tarjeta parpadeaba en blanco delante del cliente.
  */
-function Arte({ src }) {
+function Arte({ src, sitio = arte, alPintar = null }) {
   const [visto, setVisto] = useState(null);
   const [falla, setFalla] = useState(null);
+  const ver = (img) => { setVisto(src); alPintar?.(img); };
   return (
     <>
-      {visto && visto !== src && <img src={visto} alt="" aria-hidden style={arte} />}
+      {visto && visto !== src && <img src={visto} alt="" aria-hidden style={sitio} />}
       {src && falla !== src && (
         // ref: la primera suele estar cargada antes de que React llegue, y su onLoad ya pasó.
-        <img key={src} src={src} alt="" decoding="async" ref={(el) => { if (el?.complete && el.naturalWidth) setVisto(src); }}
-          onLoad={() => setVisto(src)} onError={() => setFalla(src)}
-          className={visto && visto !== src ? "poster-llega" : undefined} style={arte} />
+        <img key={src} src={src} alt="" decoding="async" ref={(el) => { if (el?.complete && el.naturalWidth && visto !== src) ver(el); }}
+          onLoad={(e) => ver(e.currentTarget)} onError={() => setFalla(src)}
+          className={visto && visto !== src ? "poster-llega" : undefined} style={sitio} />
       )}
-      <style>{css}</style>
     </>
   );
+}
+
+/**
+ * El panel esmerilado de abajo. Con `backdrop-filter`, el navegador desenfoca lo de detrás OTRA VEZ en cada
+ * fotograma: con una tarjeta no se nota, con las cuarenta de /admin → Tarjetas el portátil de Diego iba a
+ * tirones (28-12-2026). Como lo de detrás no se mueve, se pinta UNA vez en un lienzo con el mismo
+ * desenfoque y se quita el filtro. Donde el lienzo no sabe desenfocar (Safari), se queda el de siempre.
+ */
+function Panel({ arte: img }) {
+  const lienzo = useRef(null);
+  const [quieto, setQuieto] = useState(false);
+  useEffect(() => {
+    const caja = lienzo.current?.parentElement;
+    if (!img || !caja || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => setQuieto(esmerilar(lienzo.current, img, caja.clientWidth, caja.clientHeight)));
+    ro.observe(caja);
+    return () => ro.disconnect();
+  }, [img]);
+  return <div style={quieto ? { ...panel, ...sinFiltro } : panel}><canvas ref={lienzo} aria-hidden style={{ ...lienzoPanel, opacity: quieto ? 1 : 0 }} /></div>;
+}
+
+const DESENFOQUE = 10, BRILLO = 0.94;
+/** El trozo del arte que cae bajo el panel, desenfocado, a un píxel por punto: más no se ve. */
+function esmerilar(c, img, w, h) {
+  const ctx = w && h ? c.getContext("2d", { willReadFrequently: true }) : null; // en memoria, sin gastar gráfica
+  if (!ctx || !("filter" in ctx) || !img.naturalWidth) return false;
+  c.width = w; c.height = h;
+  const e = img.naturalWidth / ANCHO, trozo = [VISIBLE.x0 * e, PANEL.y0 * (img.naturalHeight / ALTO), W * e, (PANEL.y1 - PANEL.y0) * (img.naturalHeight / ALTO)];
+  // Por los bordes el navegador sigue con la imagen en espejo: igual aquí, o saldrían oscuros.
+  const hoja = document.createElement("canvas"), m = DESENFOQUE * 3;
+  hoja.width = w + 2 * m; hoja.height = h + 2 * m;
+  const p = hoja.getContext("2d", { willReadFrequently: true });
+  try {
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
+      p.setTransform(i ? -1 : 1, 0, 0, j ? -1 : 1, m + (i > 0 ? 2 * w : 0), m + (j > 0 ? 2 * h : 0));
+      p.drawImage(img, ...trozo, 0, 0, w, h);
+    }
+    ctx.filter = `blur(${DESENFOQUE}px) brightness(${BRILLO})`;
+    ctx.drawImage(hoja, -m, -m);
+    return true;
+  } catch { return false; }
 }
 
 const css = `
@@ -129,11 +174,15 @@ const tarjeta = {
 // Wallet le recorta los lados al arte (medidas.js): se pinta más ancho que la tarjeta.
 const arte = { position: "absolute", top: 0, left: `${(-VISIBLE.x0 / W) * 100}%`, width: `${(ANCHO / W) * 100}%`, height: "100%", maxWidth: "none", display: "block" };
 
+const arteCabecera = { ...arte, height: `${(ALTO_CABECERA / ALTO) * 100}%` };
+
 const panel = {
   position: "absolute", left: 0, right: 0, bottom: 0, top: `${(PANEL.y0 / ALTO) * 100}%`,
-  backdropFilter: "blur(10px) brightness(.94)", WebkitBackdropFilter: "blur(10px) brightness(.94)",
+  backdropFilter: `blur(${DESENFOQUE}px) brightness(${BRILLO})`, WebkitBackdropFilter: `blur(${DESENFOQUE}px) brightness(${BRILLO})`,
   borderTop: "0.7px solid rgba(255,255,255,.22)",
 };
+const sinFiltro = { backdropFilter: "none", WebkitBackdropFilter: "none" };
+const lienzoPanel = { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" };
 
 const cajaQr = {
   position: "absolute", left: x(QR.x0), top: pt(QR.y0), width: pt(QR.x1 - QR.x0), height: pt(QR.y1 - QR.y0),

@@ -185,7 +185,7 @@ function Editor({ inicial, negocio, grupos, contextos, envios, topes, nueva, ocu
 
         <div>
           <label style={{ ...etiqueta, marginTop: 0 }}>Cómo lo verá</label>
-          <PaseVista
+          <PaseVista guardada
             negocio={negocio}
             cliente={clienteVista}
             qrTexto={`/w/${clienteVista.serial}`}

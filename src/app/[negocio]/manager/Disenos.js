@@ -5,9 +5,13 @@ import CaraPoster from "@/app/CaraPoster";
 import Info from "@/app/Info";
 import { C, botonSecundario, etiqueta } from "@/app/ui";
 import { plural } from "@/lib/tipos/contrato";
+import { camposDelPoster } from "@/lib/apple/pase";
+import { rutaDeVista } from "@/lib/poster/clasicas";
+import { especialDe } from "@/lib/poster/especiales";
 import { apuntarUso } from "../UsoPanel";
 import { Apartado, ColorSolo, Paletas, Segmentos, ayuda, opcion, ponerPaleta } from "./EditorTarjeta";
-import { pedirPrevia, usePrevia } from "./VistaPrograma";
+import { cuerpoDeArte, usePrevia } from "./VistaPrograma";
+import { pedirPrevia, pedirPrevias } from "./previas";
 import { cuerpoDePrevia, limpio } from "./programa";
 
 // ============================================================================
@@ -18,8 +22,6 @@ import { cuerpoDePrevia, limpio } from "./programa";
 // pestaña abierta. No sabe de ningún diseño: la lista y las miniaturas las da el servidor.
 // ============================================================================
 
-const ESPERA_LIMITE = 6000; // el servidor deja 120 dibujos al minuto
-
 /** El diseño y la paleta que se ven: los elegidos o, sin elegir, los de partida. */
 export function elegidoDe(d, previa) {
   const disenos = previa?.disenos || [];
@@ -29,13 +31,14 @@ export function elegidoDe(d, previa) {
 
 // ------------------------------------------------------------- en la cartilla de puntos
 function ConPrevia({ children, ...props }) {
-  const { previa, error } = usePrevia(props.slug, props.d, { catalogo: true });
+  const { previa, error } = usePrevia(props.slug, props.d, { catalogo: true, dibujo: false });
   if (!previa && error) return <p role="status" style={{ ...ayuda, color: C.mal }}>{error}</p>;
   return children({ ...props, ...elegidoDe(props.d, previa) });
 }
 // Solo las especiales (lib/poster/especiales.js): los diseños de otros tipos también le valdrían a una
 // cartilla, pero con todos delante no se elegía, se sufría. Uno de esos ya puesto sigue saliendo.
-export const DisenosDeCartilla = (props) => <ConPrevia {...props}>{(p) => <PanelDiseno {...p} disenos={p.disenos.filter((x) => x.propio || x.id === p.ficha?.id)} titulo="Ya dibujadas, con tu icono y tu premio" />}</ConPrevia>;
+const lasDeCartilla = ({ disenos, ficha }) => disenos.filter((x) => x.propio || x.id === ficha?.id);
+export const DisenosDeCartilla = (props) => <ConPrevia {...props}>{(p) => <PanelDiseno {...p} disenos={lasDeCartilla(p)} titulo="Ya dibujadas, con tu icono y tu premio" />}</ConPrevia>;
 export const ColoresDeCartilla = (props) => <ConPrevia {...props}>{(p) => <ColoresDeEspecial {...p} />}</ConPrevia>;
 
 /** Dos preguntas y no cinco: tu color, o los que trae el diseño. */
@@ -58,45 +61,60 @@ function ColoresDeEspecial({ d, set, setTema, ficha, paleta }) {
 }
 
 // ------------------------------------------------------------- diseño
+// Lo que se guarda al tocarlo es justo lo que enseña su miniatura. Con los colores de la
+// tienda puestos, se siguen llevando; si no, los de partida de cada diseño.
+const posterAl = (x, ficha, paleta) => ({ diseno: x.id, paleta: x.id === ficha?.id ? paleta : paleta === "marca" ? "marca" : x.paleta });
+
 /**
- * La galería: cada diseño dibujado con SU tarjeta. De uno en uno (son dibujos de verdad, en el
- * servidor) y quedándose con la miniatura de antes mientras llega la nueva.
+ * Las miniaturas que hay que pedir. Con el cliente de la vista previa, cada una es LA MISMA petición que hará la
+ * tarjeta al elegirla: cambia en el acto. Y mientras no se ha tocado nada (`guardada`: la tienda como está en la
+ * base), salen de la CDN en vez de dibujarse cada vez que se abre el editor.
+ */
+function pedidosDe({ d, slug, cliente = null, guardada = null, ficha, paleta }, lista) {
+  const sinPoster = (n) => JSON.stringify(cuerpoDePrevia(slug, limpio({ ...n, poster: null })));
+  const igual = Boolean(cliente && guardada) && sinPoster(d) === sinPoster(guardada);
+  return lista.map((x) => {
+    const poster = posterAl(x, ficha, paleta), t = limpio({ ...d, poster });
+    return {
+      id: x.id, cuerpo: cliente ? cuerpoDeArte(t, cliente) : cuerpoDePrevia(slug, t),
+      ...(igual && especialDe(x.id) ? { ruta: rutaDeVista(cliente, guardada, poster), campos: camposDelPoster(cliente, { ...guardada, poster }) } : {}),
+    };
+  });
+}
+
+/** Va pidiendo la galería de una cartilla antes de que se abra su pestaña: al llegar, ya está. */
+export async function adelantarDisenos({ slug, guardada, cliente }) {
+  try {
+    const previa = await pedirPrevia(cuerpoDePrevia(slug, limpio(guardada), { catalogo: true, dibujo: false })), elegido = elegidoDe(guardada, previa);
+    await pedirPrevias(pedidosDe({ d: guardada, slug, cliente, guardada, ...elegido }, lasDeCartilla(elegido)), () => {}, new AbortController().signal);
+  } catch { /* se pedirán al abrirla */ }
+}
+
+/**
+ * La galería: cada diseño dibujado con SU tarjeta, en el servidor y de cuatro en cuatro, quedándose
+ * con la miniatura de antes mientras llega la nueva.
  *
  * A la vista, los pensados para su tipo. Los demás también le valen, pero son más de quince: van
  * tras su botón, y hasta entonces ni se dibujan.
  */
-export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas, titulo: tituloPropios = "Pensados para esta tarjeta" }) {
+export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas, cliente = null, inicial = null, titulo: tituloPropios = "Pensados para esta tarjeta" }) {
   const [, repintar] = useState(0);
   const [todos, setTodos] = useState(false);
   useEffect(() => { if (ficha?.propio === false) setTodos(true); }, [ficha]); // con uno de los demás puesto, abiertos
-  const deMarca = paleta === "marca";
   const propios = disenos.filter((x) => x.propio), otros = disenos.filter((x) => !x.propio);
   const aLaVista = todos || !propios.length ? disenos : propios;
-  // Lo que se guarda al tocarlo es justo lo que enseña su miniatura. Con los colores de la
-  // tienda puestos, se siguen llevando; si no, los de partida de cada diseño.
-  const posterDe = (x) => ({ diseno: x.id, paleta: x.id === ficha?.id ? paleta : deMarca ? "marca" : x.paleta });
-  const pedidos = aLaVista.map((x) => ({ id: x.id, cuerpo: JSON.stringify(cuerpoDePrevia(slug, limpio({ ...d, poster: posterDe(x) }))) }));
-  const clave = pedidos.map((p) => p.cuerpo).join("\n");
+  const pedidos = pedidosDe({ d, slug, cliente, guardada: inicial, ficha, paleta }, aLaVista).map((p) => ({ ...p, clave: JSON.stringify(p.cuerpo) }));
+  const clave = pedidos.map((p) => p.clave).join("\n");
 
   useEffect(() => {
     const corte = new AbortController();
-    (async () => {
-      for (const { id, cuerpo } of pedidos) {
-        for (let intento = 0; intento < 3 && !corte.signal.aborted && guardadas.current[id]?.cuerpo !== cuerpo; intento++) {
-          try {
-            const { imagen, campos, paleta: colores } = await pedirPrevia(JSON.parse(cuerpo), corte.signal);
-            guardadas.current[id] = { cuerpo, imagen, campos, colores };
-            repintar((n) => n + 1);
-          } catch (e) {
-            if (corte.signal.aborted) return;
-            // Una que no se dibuja no para la galería: a la segunda se queda su nombre, que se puede elegir igual.
-            if (e.estado === 429) await new Promise((ok) => setTimeout(ok, ESPERA_LIMITE));
-            else if (intento) break;
-          }
-        }
-        if (corte.signal.aborted) return;
-      }
-    })();
+    const faltan = pedidos.filter((p) => guardadas.current[p.id]?.clave !== p.clave);
+    // Una que no se dibuja no para la galería: se queda su nombre, que se puede elegir igual.
+    pedirPrevias(faltan, (id, { imagen, campos, paleta: colores }) => {
+      const p = faltan.find((x) => x.id === id);
+      guardadas.current[id] = { clave: p.clave, imagen, campos: campos || p.campos, colores };
+      repintar((n) => n + 1);
+    }, corte.signal);
     return () => corte.abort();
     // `clave` lleva todo lo que se dibuja: lo demás no pide miniaturas nuevas.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +129,7 @@ export function PanelDiseno({ d, set, ficha, paleta, disenos, slug, guardadas, t
           const m = guardadas.current[x.id], elegido = x.id === ficha?.id;
           return (
             <button key={x.id} type="button" role="radio" aria-checked={elegido} aria-label={`${x.nombre}. ${x.idea}`} title={x.idea}
-              onClick={() => { if (!elegido) set("poster", posterDe(x)); apuntarUso(`Editor: diseño ${x.id}`); }} style={{ ...opcion(elegido), padding: 8, gap: 8 }}>
+              onClick={() => { if (!elegido) set("poster", posterAl(x, ficha, paleta)); apuntarUso(`Editor: diseño ${x.id}`); }} style={{ ...opcion(elegido), padding: 8, gap: 8 }}>
               <span aria-hidden style={{ display: "block", width: "100%" }}>
                 <CaraPoster src={m?.imagen} campos={m?.campos} paleta={m?.colores || x.paletas[0]?.colores} ancho={170} estilo={{ borderRadius: 9, boxShadow: "0 4px 12px rgba(0,0,0,.18)" }} />
               </span>
