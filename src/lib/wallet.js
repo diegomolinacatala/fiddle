@@ -186,15 +186,17 @@ export async function notificarCliente(cliente, negocio, { antes = null } = {}) 
  * `negocio` y `texto` hacen falta para Android: Apple pinta el mensaje desde el
  * pase, pero al navegador y a Google hay que decirles qué poner. Sin texto (se
  * retira la campaña) Android no suena: solo se limpia la tarjeta de Google.
+ * `promo`: el texto es la promo de la tienda, que ya va en la tarjeta como «Promo»: si
+ * llegara como «Para ti», en Google saldría escrita dos veces.
  *
  * Nunca lanza: el mensaje ya está guardado y el pase lo recogerá en la próxima
  * sincronización aunque el empujón falle.
  *
  * @param {string[]} seriales
- * @param {{negocio?:object, texto?:string|null}} [opciones]
+ * @param {{negocio?:object, texto?:string|null, promo?:boolean}} [opciones]
  * @returns {Promise<{proveedor:string, avisados:number, total:number, web:number, google:number, error?:string}>}
  */
-export async function avisarSeriales(seriales, { negocio = null, texto = null } = {}) {
+export async function avisarSeriales(seriales, { negocio = null, texto = null, promo = false } = {}) {
   const proveedor = proveedorWallet();
   if (!seriales.length) return { proveedor, avisados: 0, total: 0, web: 0, google: 0 };
 
@@ -209,9 +211,10 @@ export async function avisarSeriales(seriales, { negocio = null, texto = null } 
       ? (await listClientes(negocio.slug).catch(() => [])).filter((c) => lista.has(c.serial))
       : [];
     const sinPromos = new Set(clientes.filter((c) => c.promos_no).map((c) => c.serial));
+    const aviso = promo ? avisoDePromo : avisoDeMensaje;
     [web, google] = await Promise.all([
-      texto ? avisarNavegadores({ seriales }, negocio, (serial) => (sinPromos.has(serial) ? null : avisoDeMensaje(negocio, texto))) : 0,
-      mensajeEnGoogle(hayGoogle() ? clientes : [], negocio, texto),
+      texto ? avisarNavegadores({ seriales }, negocio, (serial) => (sinPromos.has(serial) ? null : aviso(negocio, texto))) : 0,
+      mensajeEnGoogle(hayGoogle() ? clientes : [], negocio, texto, { promo }),
     ]);
   }
 

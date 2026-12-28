@@ -1,7 +1,7 @@
 import { pausaCompartida, sinAvisoReciente } from "./automatizaciones";
 import {
   saveNegocio, getNegocio, listClientes, listCampanas, serialesRegistrados,
-  guardarMensajes, crearCampana, addEventos, reservarPromociones,
+  guardarMensajes, crearCampana, addEventos, reservarPromociones, tocarClientes,
 } from "./store";
 import { medicionDe } from "./objetivos";
 import { repartirEnvio } from "./comparacion";
@@ -65,7 +65,10 @@ export async function ponerPromo(slug, texto, { objetivo } = {}) {
   const seriales = await reservarPromociones(slug, candidatos, pausaCompartida(tienda));
   if (candidatos.length && !seriales.length) return { error: "Ya se está enviando otra promoción a estos clientes.", status: 409 };
   const negocio = await saveNegocio(slug, { promo });
-  const aviso = await avisarSeriales(seriales, { negocio, texto: promo });
+  // La promo no se escribe en cada tarjeta (sale de la tienda): sin apuntarles el cambio, el iPhone
+  // recibe el empujón, pregunta qué hay nuevo y se le contesta que nada.
+  await tocarClientes(seriales);
+  const aviso = await avisarSeriales(seriales, { negocio, texto: promo, promo: true });
   if (seriales.length) await crearCampana({ negocio: slug, grupo: "todos", texto: promo, seriales, avisados: aviso.avisados, ...medicionDe(objetivo, negocio.horario) });
   return { promo, ...aviso, destinatarios: seriales.length };
 }
