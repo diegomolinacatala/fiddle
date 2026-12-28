@@ -1,5 +1,3 @@
-import Stripe from "stripe";
-
 // Solo la tienda ficticia de dev. En Vercel el webhook y Ajustes no comparten /tmp.
 // El identificador se fija en Preview, nunca se toma del navegador ni de un evento.
 export function clienteDePrueba(slug) {
@@ -11,6 +9,9 @@ export function clienteDePrueba(slug) {
 
 export async function leerPrueba(slug) {
   const cliente = clienteDePrueba(slug);
+  // Aquí y no arriba: store.js importa este fichero, así que todas las rutas (también el tap de
+  // un cliente) cargaban Stripe entero al arrancar.
+  const { default: Stripe } = await import("stripe");
   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY.trim());
   const c = await stripe.customers.retrieve(cliente);
   if (c.deleted || c.livemode || c.metadata.tienda !== slug) throw new Error("Cliente de pruebas incorrecto");

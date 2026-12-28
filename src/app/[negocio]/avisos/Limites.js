@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { MAX_PAUSA, PAUSA_POR_DEFECTO } from "@/lib/automatizaciones";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { C, panel, campo, h2, botonPequeno } from "@/app/ui";
 
 export default function Limites({ negocio, ocupado, guardar, flash, children }) {

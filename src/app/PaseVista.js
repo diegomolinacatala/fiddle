@@ -7,7 +7,7 @@ import CaraPoster from "@/app/CaraPoster";
 import { useArte } from "@/app/[negocio]/manager/VistaPrograma";
 import { aPantallaCompleta, nombreDeTarjeta } from "@/lib/poster/clasicas";
 import { camposDelPase, camposDelPoster } from "@/lib/apple/pase";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { euros } from "@/lib/tipos/contrato";
 import { ANCHO as ANCHO_ARTE, ALTO as ALTO_ARTE, CABECERA, VISIBLE } from "@/lib/poster/medidas";
 import { svgBandaOpaca, stripDelPase, comoDataUri, colorDelPase } from "@/lib/apple/dibujo";
@@ -189,6 +189,15 @@ let lienzo = null;
 function useMedir() {
   const [montado, setMontado] = useState(false);
   useEffect(() => setMontado(true), []);
+  // La letra se pide al pintar el primer texto que la usa, y llega después: cuando está, se vuelve
+  // a medir. Si no, la fila se quedaba repartida con lo que ocupa la del sistema. Dos fotogramas
+  // antes de preguntar: hasta que se pinta, el navegador dice que no hay nada cargándose.
+  const [, conLetra] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => document.fonts?.ready.then(() => vivo && conLetra(true))));
+    return () => { vivo = false; };
+  }, []);
   if (!montado) return (texto, tam) => medirAprox(texto, tam);
   return (texto, tam, peso = 400, familia = FUENTE_MEDIR) => {
     lienzo ||= document.createElement("canvas").getContext("2d");

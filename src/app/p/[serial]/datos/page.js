@@ -1,6 +1,8 @@
 import { getCliente, getNegocio } from "@/lib/store";
 import { C, paginaCentrada } from "@/app/ui";
 import { paletaDeTarjeta } from "@/app/api/poster/paleta";
+import MarcaTienda from "@/app/MarcaTienda";
+import { colorDelPase, esColorClaro } from "@/lib/apple/dibujo";
 import TusDatos from "./TusDatos";
 
 export const runtime = "nodejs";
@@ -38,6 +40,11 @@ export default async function Page({ params }) {
   }
   // Solo lo que hace falta para pintarla con los colores de la tienda (o, en los tipos de
   // lib/tipos, con los de su tarjeta: `paleta`; null en las de puntos y los cupones).
-  const tienda = { slug: negocio.slug, nombre: negocio.nombre, tema: negocio.tema, paleta: await paletaDeTarjeta(cliente, negocio) };
-  return <TusDatos serial={serial} tienda={tienda} />;
+  const { pageBg, pageInk } = negocio.tema;
+  const p = await paletaDeTarjeta(cliente, negocio);
+  const tienda = { slug: negocio.slug, nombre: negocio.nombre, tema: { pageBg, pageInk }, paleta: p };
+  return (
+    <TusDatos serial={serial} tienda={tienda} accent={!p ? colorDelPase(negocio.tema) : esColorClaro(p.fondo) ? p.tinta : p.fondo2}
+      marca={<MarcaTienda tema={negocio.tema} tam={56} icono style={{ margin: "0 auto", borderRadius: 16 }} />} />
+  );
 }

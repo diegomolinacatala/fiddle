@@ -32,16 +32,18 @@ import { filaDe } from "./accesos";
 
 /**
  * @param {{negocio:string, rol:string, iat:number, exp:number}|null} sesion ya verificada
+ * @param {{slug:string, leida:Promise<object|null>}|null} [tienda] la que ya se está leyendo en esta
+ *   petición (getNegocio): si es la de la sesión, no se lee dos veces
  * @returns {Promise<object|null>} la misma sesión, o null si ya no vale
  */
-export async function sesionVigente(sesion) {
+export async function sesionVigente(sesion, tienda = null) {
   if (!sesion || sesion.rol === "admin") return sesion;
   let acceso;
   let negocio;
   try {
     [acceso, negocio] = await Promise.all([
       getAcceso(usuarioDe(sesion.negocio, sesion.rol)),
-      getNegocio(sesion.negocio),
+      tienda?.slug === sesion.negocio ? tienda.leida : getNegocio(sesion.negocio),
     ]);
   } catch (e) {
     console.error("[sesión] no se pudo comprobar en la base; vale la firma:", e);

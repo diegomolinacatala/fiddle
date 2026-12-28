@@ -2,6 +2,7 @@ import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
   guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tocarClientes, tomarPasesPorRefrescar, reservarPromociones, VENTANA_HISTORIAL,
+  negociosConAvisosAutomaticos,
 } from "./store";
 import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
@@ -18,7 +19,7 @@ import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
 import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
 import {
   contextoDe, fechasDeVisita, enviosDe, conEnvio, elegibles, candidatos, tocaAhora, tocaAhoraA, porRetirar,
-  renderTexto, grupoDeRegla, etiquetaEnvio, MAX_POR_REGLA,
+  renderTexto, grupoDeRegla, etiquetaEnvio, MAX_POR_REGLA, DIAS_POR_RETIRAR,
 } from "./automatizaciones";
 
 // ============================================================================
@@ -166,10 +167,11 @@ async function retirarCaducados(negocio, campanas, clientes, ahora) {
 /**
  * Una pasada por UNA tienda. `soloRegla`: manda esa regla ya, sin mirar la hora
  * (el botón "Enviar ahora" del manager); lo demás (a quién, no repetir, la
- * pausa) se respeta igual.
+ * pausa) se respeta igual. `puedeRetirar: false` lo dice la pasada cuando ya sabe
+ * que esta tienda no tiene avisos recientes que quitar.
  * @returns {Promise<{negocio:string, retirados:number, envios:object[]}>}
  */
-export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = null } = {}) {
+export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = null, puedeRetirar = true } = {}) {
   // Las reglas de antes que ya hacen de meta no salen también como reglas.
   const absorbidas = reglasAbsorbidas(negocio);
   const reglas = (negocio.automatizaciones || []).filter((r) => !absorbidas.has(r.id));
@@ -189,6 +191,8 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
     : negocio.avisosActivos && negocio.horario ? reglas.filter((r) => r.activa && tocaAhora(r, negocio.horario, reloj)) : [];
   const tocan = [...metas, ...propias];
   const resultado = { negocio: negocio.slug, retirados: 0, envios: [] };
+  // Lo normal en casi todas las tiendas y casi todas las pasadas: ni una consulta.
+  if (!tocan.length && !(puedeRetirar && reglas.some((r) => r.caduca))) return resultado;
 
   const campanas = await historial(negocio.slug, ahora);
   const hayQueRetirar = porRetirar(campanas, reglas, null, negocio.horario, ahora).length > 0;
@@ -286,9 +290,15 @@ export async function repasarTodas({ ahora = Date.now() } = {}) {
     const aviso = await notificarNegocio(negocio, { cartilla: true }).catch((e) => ({ error: String(e?.message || e) }));
     console.log(`[avisos] ${slug}: tarjetas puestas al día en silencio`, JSON.stringify(aviso));
   }
+  // A quién le puede quedar un mensaje de un día por quitar (porRetirar). Si no se puede
+  // saber, se mira tienda a tienda.
+  const conAvisos = await negociosConAvisosAutomaticos(new Date(ahora - DIAS_POR_RETIRAR * DIA).toISOString()).catch((e) => {
+    console.error("[avisos] no se pudo leer qué tiendas tienen avisos recientes:", e);
+    return null;
+  });
   for (const negocio of negocios) {
     try {
-      const r = await repasarNegocio(negocio, { ahora });
+      const r = await repasarNegocio(negocio, { ahora, puedeRetirar: !conAvisos || conAvisos.has(negocio.slug) });
       // Lo que «Enviar a las…» dejó para ahora (lib/campanas.js). No depende de
       // `avisosAvanzados`: es un envío a mano, solo que con hora.
       r.programados = await enviarPendientes(negocio, ahora).catch((e) => {

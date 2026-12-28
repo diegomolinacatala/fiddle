@@ -9,16 +9,10 @@ import { estadoDeTienda, resumenHorario } from "@/lib/horario";
 import QrImagen from "@/app/QrImagen";
 import PaseVista from "@/app/PaseVista";
 import GrabarTag from "./GrabarTag";
-import Horario from "./Horario";
-import MapaUbicacion from "./MapaUbicacion";
-import EditorTarjeta from "./EditorTarjeta";
-import EditorCaja from "./EditorCaja";
-import TarjetaDueno from "./TarjetaDueno";
-import AvisoPrimerosPasos from "./AvisoPrimerosPasos";
 import { confirmarTarjetas } from "./confirmarTarjetas";
 import { clienteDeVista } from "./clienteDeVista";
 import { normalizarCaja } from "@/lib/caja";
-import Recorrido from "@/app/Recorrido";
+import { aparte, useAdelantar } from "@/app/aparte";
 import Bloque from "../Bloque";
 import { useGestion } from "../MarcoGestion";
 import Icono from "@/app/Icono";
@@ -30,7 +24,17 @@ import { C, panel, h2, botonPrimario, botonSecundario, legible, RADIO } from "@/
 // Los tipos de tarjeta nuevos (lib/tipos) tienen su vista previa y su editor. Aparte: una tienda
 // de puntos no se los baja.
 const VistaConEjemplos = dynamic(() => import("./VistaConEjemplos"));
-const EditorPrograma = dynamic(() => import("./EditorPrograma"));
+// Y lo que se abre con un toque: los editores solos pesaban más que la pantalla. Se adelantan
+// con la pantalla ya quieta (useAdelantar), para que el toque no espere.
+const EditorPrograma = aparte(() => import("./EditorPrograma"));
+const EditorTarjeta = aparte(() => import("./EditorTarjeta"));
+const EditorCaja = aparte(() => import("./EditorCaja"));
+const Horario = aparte(() => import("./Horario"));
+const MapaUbicacion = aparte(() => import("./MapaUbicacion"));
+// Solo en algunas tiendas: la del dueño y las que están en sus primeros pasos.
+const TarjetaDueno = dynamic(() => import("./TarjetaDueno"));
+const AvisoPrimerosPasos = dynamic(() => import("./AvisoPrimerosPasos"));
+const Recorrido = aparte(() => import("@/app/Recorrido"), { opcional: true });
 
 // La pestaña TIENDA: cómo es la tarjeta (cartillas y premios), qué botones
 // tiene la caja, cuándo abre y dónde está la tienda, y el tag/QR del mostrador.
@@ -154,6 +158,7 @@ export default function PanelManager({ negocio, inicial, reloj = false, recorrid
   // tiendas con el QR ya impreso con la dirección de antes.
   const esPrograma = conPrograma(n);
   const Editor = esPrograma ? EditorPrograma : EditorTarjeta;
+  useAdelantar(Editor, EditorCaja, Horario);
   const mapaCambiado = JSON.stringify(ubicacion) !== JSON.stringify(guardada);
 
   return (

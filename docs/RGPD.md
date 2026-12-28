@@ -191,7 +191,8 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
 ## 8. Brechas
 
 - [x] **8.1 Alertas.** `ALERTAS_URL` (ntfy, Slack o Discord). En cada pasada del reloj: 30
-  o más contraseñas falladas en 15 minutos, o la base que no responde. Una del mismo tipo
+  o más contraseñas falladas en 15 minutos, o la base que no responde (que estén todas las
+  tablas se repasa tras cada despliegue y una vez al día, `diagnosticoDelReloj`). Una del mismo tipo
   por hora. Lo que no puede vigilar: que el propio reloj se pare (eso lo dice la pantalla de
   Avisos, que mira su latido).
 - [x] **8.2 Procedimiento de incidentes.** [INCIDENTES.md](INCIDENTES.md), con las consultas

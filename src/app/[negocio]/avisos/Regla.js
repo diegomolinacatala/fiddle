@@ -9,7 +9,7 @@ import {
   DISPAROS, disparosDe, fraseRegla, renderTexto, candidatos, elegibles, proximoEnvio, variablesDesconocidas, varsDeEjemplo, saldoDeEjemplo, gruposQueSalen,
 } from "@/lib/automatizaciones";
 import { DIAS, DIAS_CORTOS } from "@/lib/horario";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { C, panel, campo, etiqueta, botonPrimario, botonSecundario, botonPequeno, RADIO, legible } from "@/app/ui";
 
 // ============================================================================

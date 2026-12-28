@@ -8,19 +8,24 @@ import { ultimaVezTexto, fechaHoraTexto, zonaDe } from "@/lib/actividad";
 import { csvClientes } from "@/lib/exportar";
 import { Chip } from "./piezas";
 import Resumen from "./Resumen";
-import Ficha from "./Ficha";
 import Exportar, { bajarCsv } from "./Exportar";
-import Actividad from "./Actividad";
 import Solapas from "../Solapas";
 import { pestanasDe } from "./pestanas";
 import { tiene } from "@/lib/planes";
 import { saldoCorto } from "@/lib/cartillas";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { C, panel, campo, h2, botonPequeno, chipCodigo, legible, tinte } from "@/app/ui";
 import { useGestion } from "../MarcoGestion";
+import { abrirDatos } from "@/lib/empaquetar";
 import { useEnVivo } from "@/app/useEnVivo";
 import { Visto } from "@/app/useVisto";
 import Rueda from "@/app/Rueda";
+import { aparte, useAdelantar } from "@/app/aparte";
+import { EsqueletoGestion, PanelHueso } from "@/app/Esqueleto";
+
+// Lo que se abre con un toque desde aquí, aparte: se adelanta con la pantalla quieta.
+const Ficha = aparte(() => import("./Ficha"));
+const Actividad = aparte(() => import("./Actividad"), { hueco: () => <EsqueletoGestion margen={0}><PanelHueso alto={220} /></EsqueletoGestion> });
 
 /** Cómo va en una línea: «3/8» o, en un tipo nuevo, su frase («12,85 € para gastar»), ya calculada. */
 const comoVa = (c, n) => c.perfil.frase ?? saldoCorto(c, n);
@@ -66,7 +71,11 @@ const ORDENES = {
 // (MarcoGestion, `memoria`) mientras llega lo del servidor. Ese no pregunta
 // nada ni guarda nada: en un segundo lo sustituye el de verdad, que arranca en
 // la misma pestaña, el mismo filtro y la misma búsqueda.
-export default function PanelCrm({ slug, inicial, deMemoria = false }) {
+//
+// `datos`: los de lib/crmDatos.js, con sus listas largas empaquetadas (lib/empaquetar.js) o, si
+// vienen de la memoria, ya abiertas.
+export default function PanelCrm({ slug, datos, deMemoria = false }) {
+  const inicial = useMemo(() => abrirDatos(datos), [datos]);
   const g = useGestion();
   const clave = `crm:${slug}`;
   const recuerdo = g?.memoria?.get(clave);
@@ -87,15 +96,17 @@ export default function PanelCrm({ slug, inicial, deMemoria = false }) {
 
   async function cargar() {
     try {
-      const r = await fetch(`/api/crm?b=${slug}`);
+      const r = await fetch(`/api/crm?b=${slug}&e=1`);
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "No se pudo cargar");
-      setD(data);
+      setD(abrirDatos(data));
     } catch (e) {
       // Lo que ya se ve sigue valiendo: se avisa y no se tira la página.
       flash(`No se pudo actualizar: ${e?.message || e}`);
     }
   }
+
+  useAdelantar(Ficha, Actividad);
 
   function flash(m) { setMsg(m); setTimeout(() => setMsg(null), 3500); }
 

@@ -1,7 +1,7 @@
 import { getCliente, getNegocio } from "@/lib/store";
 import { clienteVigente } from "@/lib/unaTarjeta";
 import { aPantallaCompleta, versionDeTarjeta } from "@/lib/poster/clasicas";
-import { posterDe } from "@/lib/poster/render";
+import { posterDe } from "@/lib/poster/armar";
 import { conDisenoPedido } from "@/lib/poster/pedido";
 import { limiteEnMemoria, ipDe } from "@/lib/limitador";
 import { jsonError, errorInterno } from "@/lib/http";

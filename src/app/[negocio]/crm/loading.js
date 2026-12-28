@@ -14,7 +14,7 @@ export default function Cargando() {
   const g = useGestion();
   const { negocio: slug } = useParams();
   const recuerdo = g?.memoria?.get(`crm:${slug}`);
-  if (recuerdo?.d) return <PanelCrm slug={slug} inicial={recuerdo.d} deMemoria />;
+  if (recuerdo?.d) return <PanelCrm slug={slug} datos={recuerdo.d} deMemoria />;
   return (
     <EsqueletoGestion margen={0}>
       <Solapas pestanas={pestanasDe(g?.funciones)} activa={pestanasDe(g?.funciones)[0][0]} accent={g?.tema?.accent} />

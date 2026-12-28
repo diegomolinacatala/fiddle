@@ -26,6 +26,15 @@ vi.mock("@/lib/tipos/indice", async () => {
   };
   return { TIPOS: { cashback, prueba } };
 });
+// Y sus claves, que en cual.js van a mano: las de los dos que hay aquí.
+vi.mock("@/lib/tipos/cual", async (original) => {
+  const claves = ["cashback", "prueba"];
+  return {
+    ...(await original()), CLAVES_TIPOS: claves,
+    conPrograma: (negocio) => claves.includes(String(negocio?.tipo)),
+    esTipo: (clave) => ["sellos", "descuento", ...claves].includes(String(clave)),
+  };
+});
 vi.mock("@/lib/wallet", async (original) => ({ ...(await original()), notificarCliente: vi.fn(async () => ({ proveedor: "demo" })) }));
 
 // El motor ya lo cargaron los setupFiles, con los tipos de verdad: otra vez, con el de mentira.

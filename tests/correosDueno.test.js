@@ -113,6 +113,29 @@ describe("el resumen del mes", () => {
   });
 });
 
+describe("mirar poco", () => {
+  it("puedeTocarRecordatorio nunca descarta uno que toca", () => {
+    const base = Date.parse("2026-12-20T10:00:00Z");
+    const enviados = [{}, { qr: "2026-12-22T10:00:00Z" }, { qr: "2026-12-22T10:00:00Z", clientes: "2026-12-28T10:00:00Z" }];
+    for (const recordatorios of enviados) {
+      const n = tienda({ creado: new Date(base).toISOString(), correosEnviados: { recordatorios } });
+      for (let d = 0; d < 50; d += 0.5) {
+        const ahora = base + d * 86400000;
+        for (const caso of [{ conVisitas: 0 }, { conVisitas: 9 }, { conVisitas: 9, ultimaVisita: new Date(ahora - 86400000).toISOString() }]) {
+          if (C.recordatorioQueToca(n, { ...caso, ahora })) expect(C.puedeTocarRecordatorio(n, ahora)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("cada hora tiene una pasada que los mira, pase el reloj cada 15 minutos por donde pase", () => {
+    for (let desfase = 0; desfase < 15; desfase++) {
+      const pasadas = [0, 15, 30, 45].map((m) => Date.parse("2026-12-22T10:00:00Z") + (m + desfase) * 60000);
+      expect(pasadas.filter((t) => C.tocaMirarRecordatorios(t))).toHaveLength(1);
+    }
+  });
+});
+
 describe("los textos", () => {
   it("ninguno dice «sello» y todos llevan la baja", () => {
     const correos = [

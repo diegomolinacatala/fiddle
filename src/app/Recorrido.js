@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Icono from "@/app/Icono";
+import { EVENTO } from "@/app/BotonAyuda";
 import { C, botonSecundario } from "@/app/ui";
 
 // ============================================================================
@@ -15,7 +15,7 @@ import { C, botonSecundario } from "@/app/ui";
 //
 // Que ya lo vio se guarda POR USUARIO en la base (/api/tutorial), no en el
 // navegador: la caja cambia de móvil y el dueño entra desde varios sitios.
-// El botón (?) de la cabecera (<BotonAyuda>) lo vuelve a lanzar.
+// El botón (?) de la cabecera (BotonAyuda.js, aparte: está siempre y el recorrido no) lo vuelve a lanzar.
 //
 // Añadir un paso = una entrada en RECORRIDOS + el `data-recorrido` en la pantalla.
 // `textoPrograma`: lo que dice ese paso en una tienda con uno de los tipos de lib/tipos,
@@ -51,25 +51,8 @@ export const RECORRIDOS = {
   ],
 };
 
-const EVENTO = "recorrido:abrir";
 const MARGEN = 16;
 const HUECO = 8; // aire alrededor de lo que se señala
-
-/** El (?) de la cabecera. Lanza el recorrido de la pantalla en la que está. */
-export function BotonAyuda({ style }) {
-  return (
-    <button
-      type="button"
-      data-recorrido="ayuda"
-      onClick={() => window.dispatchEvent(new Event(EVENTO))}
-      aria-label="Ver el recorrido de ayuda"
-      title="Ayuda"
-      style={{ ...botonSecundario, padding: 0, width: 40, height: 40, display: "grid", placeItems: "center", flexShrink: 0, ...style }}
-    >
-      <Icono nombre="ayuda" tam={20} />
-    </button>
-  );
-}
 
 // Los que se han cerrado sin recargar la página (la caja quita y vuelve a poner el
 // recorrido al elegir quién atiende).

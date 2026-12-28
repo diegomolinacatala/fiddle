@@ -5,6 +5,7 @@ import { puedeAcceder } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
 import ErrorDatos from "@/app/ErrorDatos";
+import { empaquetarDatos } from "@/lib/empaquetar";
 import PanelAvisos from "./PanelAvisos";
 
 export const dynamic = "force-dynamic";
@@ -27,5 +28,5 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "campanas")} />;
   }
   if (!datos) notFound();
-  return <PanelAvisos slug={slug} inicial={datos} />;
+  return <PanelAvisos slug={slug} datos={empaquetarDatos(datos)} />;
 }

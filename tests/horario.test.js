@@ -255,3 +255,66 @@ describe("el estado en el pase de Wallet (la línea de la banda)", () => {
   });
 });
 
+// `relojLocal` pregunta a Intl una vez por día y suma (lib/horario.js, `partes`). Aquí se compara
+// con preguntarle cada instante, que es lo que hacía: un año entero, con los dos cambios de hora.
+describe("el reloj rápido dice lo mismo que Intl", () => {
+  const HORA = 3600_000, DIA = 24 * HORA, MINUTO = 60_000;
+  const conIntl = (zona) => {
+    const f = new Intl.DateTimeFormat("en-GB", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    return (ms) => {
+      const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+      return `${p.year}-${p.month}-${p.day} ${Number(p.hour) * 60 + Number(p.minute)}`;
+    };
+  };
+  const nuestro = (zona) => (ms) => { const { fecha, minutos } = relojLocal(ms, zona); return `${fecha} ${minutos}`; };
+  const desde = Date.parse("2026-01-01T00:00:00Z"), hasta = Date.parse("2027-01-02T00:00:00Z");
+
+  /** Los instantes (al minuto) en que esa zona cambia de hora en el año. */
+  function cambios(intl) {
+    const desfase = (ms) => { const [fecha, minutos] = intl(ms).split(" "); return (Date.parse(`${fecha}T00:00:00Z`) - ms) / MINUTO + Number(minutos); };
+    const lista = [];
+    for (let h = desde; h < hasta; h += HORA) {
+      if (desfase(h) === desfase(h + HORA)) continue;
+      let m = h;
+      while (desfase(m) === desfase(m + MINUTO)) m += MINUTO;
+      lista.push(m + MINUTO);
+    }
+    return lista;
+  }
+
+  it.each([
+    ["Europe/Madrid", 2], ["Atlantic/Canary", 2], ["America/Santiago", 2], ["Asia/Kolkata", 0],
+    ["Australia/Lord_Howe", 2], // cambia media hora
+    ["Pacific/Kiritimati", 0], // UTC+14: casi siempre es otro día
+  ])("%s", (zona, cuantos) => {
+    const intl = conIntl(zona), suyo = nuestro(zona);
+    const suCambio = cambios(intl);
+    expect(suCambio).toHaveLength(cuantos);
+    const instantes = [];
+    // El año entero, cada 47 minutos y pico: pasa por todas las horas y casi todos los minutos.
+    for (let ms = desde; ms < hasta; ms += 47 * MINUTO + 13_001) instantes.push(ms);
+    // Cada cambio de hora, minuto a minuto, desde un día antes hasta un día después.
+    for (const c of suCambio) for (let ms = c - DIA; ms <= c + DIA; ms += MINUTO) instantes.push(ms, ms - 1);
+    // La medianoche de la tienda, cada día: el minuto de antes, el de después y el filo.
+    for (let ms = desde; ms < hasta; ms += DIA) {
+      const medianoche = inicioDelDia(intl(ms).split(" ")[0], zona);
+      instantes.push(medianoche - MINUTO, medianoche - 1, medianoche, medianoche + 1, medianoche + MINUTO);
+    }
+    expect(instantes.filter((ms) => suyo(ms) !== intl(ms)).map((ms) => new Date(ms).toISOString())).toEqual([]);
+  });
+
+  it("lo que no es un número: un Date y una fecha escrita, igual; sin fecha, falla como fallaba", () => {
+    const ms = Date.parse("2026-07-01T10:20:30Z");
+    expect(relojLocal(new Date(ms), "Europe/Madrid")).toEqual(relojLocal(ms, "Europe/Madrid"));
+    expect(relojLocal("2026-07-01T10:20:30Z", "Europe/Madrid")).toEqual(relojLocal(ms, "Europe/Madrid"));
+    expect(relojLocal(null, "Europe/Madrid").fecha).toBe("1970-01-01");
+    expect(() => relojLocal(NaN, "Europe/Madrid")).toThrow(RangeError);
+    expect(() => relojLocal(undefined, "Europe/Madrid")).toThrow(RangeError);
+  });
+
+  it("aguanta más días de los que recuerda", () => {
+    const intl = conIntl("Europe/Madrid"), suyo = nuestro("Europe/Madrid");
+    for (let i = 0; i < 2500; i += 1) expect(suyo(desde - i * DIA)).toBe(intl(desde - i * DIA));
+    expect(suyo(desde)).toBe(intl(desde));
+  });
+});

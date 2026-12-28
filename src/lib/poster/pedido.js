@@ -1,4 +1,4 @@
-import { activos } from "../datosDePrueba";
+import { activos } from "../conDatosDePrueba";
 import { disenoDeMuestra } from "../tiposDePrueba";
 import { disenoClasico } from "../clasicasDePrueba";
 import { normalizarPoster } from "../negocios";

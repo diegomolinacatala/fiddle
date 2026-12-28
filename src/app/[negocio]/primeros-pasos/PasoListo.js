@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Escena from "@/app/home/tarjeta/Escena";
 import Icono from "@/app/Icono";
 import { PASOS } from "@/lib/primerosPasos";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { Escenario, Panel, usePasos } from "./Marco";
 import { armarTienda } from "./tienda";

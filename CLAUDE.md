@@ -262,6 +262,23 @@ Ver [docs/RGPD.md](docs/RGPD.md) (qué hace cada punto) y [`src/lib/legal.js`](s
   (cambiarle el número en cada fotograma era un parpadeo) y no gira hasta `gira` (si no,
   giraba atrás y luego adelante); las frases van ya con el final. Mirado fotograma a
   fotograma con Chrome sin ventana (07-11-2026): el panel oculto de Claude no anima.
+- **Lo que corre sin que nadie mire no pregunta tienda a tienda** (28-12-2026): el reloj pasa 96
+  veces al día y era el 76 % de las consultas a la base. Una pasada sin nada que mandar son unas 9
+  consultas, haya 5 tiendas o 200: lo nuevo que mire todas las tiendas pregunta UNA vez por todas
+  (`negociosConAvisosAutomaticos`) o decide con lo que ya trae `listNegocios()`. Que estén las tablas
+  se repasa tras cada despliegue y una vez al día (`diagnosticoDelReloj`).
+- **Lo que pesa se carga donde se usa** (Stripe, web-push, los datos de prueba): un `import` arriba en
+  `store.js` lo paga el arranque de TODAS las rutas, también el tap. Va con `await import()`.
+- **El middleware no corre en las API que son públicas con cualquier método** (`config.matcher`): va
+  antes de la CDN y son unos 50 ms por petición. Una ruta pública nueva que pidan los móviles se
+  apunta ahí; `tests/middleware.test.js` impide que se cuele una protegida.
+- **Lo que no se ve al abrir una pantalla se baja aparte** (`app/aparte.js`): editores, ventanas y otras
+  pestañas, adelantados con la pantalla quieta (`useAdelantar`). `next/dynamic` solo para lo de la
+  primera pintada: en lo que sale con un toque deja 300 ms de hueco. `tests/peso.test.js` dice qué no
+  puede volver a la tarjeta del cliente, la caja y el login (quien solo pregunte el tipo de tarjeta
+  importa de `tipos/cual.js`, no de `motor.js`).
+- **Las listas largas van empaquetadas al navegador** (`lib/empaquetar.js`: Clientes, Plantilla, Avisos).
+  Una lista larga nueva se añade a `LARGAS`; la pantalla la abre con `abrirDatos`.
 - **La caja pinta la acción al instante**: aplica `ACCIONES[x].aplicar` en el navegador y
   la petición va detrás, en fila (`TarjetaCaja.js`). Por eso `aplicar` tiene que seguir
   siendo PURA y sin imports del servidor.

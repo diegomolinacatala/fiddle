@@ -11,6 +11,7 @@ vi.mock("@/lib/wallet", async (original) => ({ ...(await original()), notificarN
 const { notificarNegocio } = await import("@/lib/wallet");
 const { firmarSesion } = await import("@/lib/auth");
 const store = await import("@/lib/store");
+const { abrirDatos } = await import("@/lib/empaquetar");
 const cron = await import("@/app/api/cron/avisos/route.js");
 const autos = await import("@/app/api/automatizaciones/route.js");
 const negocioRuta = await import("@/app/api/negocio/route.js");
@@ -37,6 +38,18 @@ async function pedir(url, { metodo = "GET", cuerpo, como = ["delicanteria", "man
   if (cuerpo) headers["content-type"] = "application/json";
   return new NextRequest(`http://x${url}`, { method: metodo, headers, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
 }
+
+describe("GET /api/automatizaciones", () => {
+  it("con &e=1 trae lo mismo, empaquetado; sin él, como siempre", async () => {
+    await store.crearCliente({ serial: "s1", negocio: "delicanteria", authToken: "t".repeat(24), nombre: "Ana" });
+    const leer = async (extra) => (await autos.GET(await pedir(`/api/automatizaciones?b=delicanteria${extra}`))).json();
+    const [suelto, junto] = [await leer(""), await leer("&e=1")];
+    expect(suelto.contextos).toHaveLength(1);
+    expect(typeof junto.contextos).toBe("string");
+    const sinReloj = (d) => JSON.stringify(d, (k, v) => (typeof v === "number" ? Math.round(v) : v));
+    expect(sinReloj(abrirDatos(junto))).toBe(sinReloj(suelto));
+  });
+});
 
 describe("/api/cron/avisos", () => {
   it("sin CRON_SECRET está apagado; con el secreto equivocado, fuera", async () => {

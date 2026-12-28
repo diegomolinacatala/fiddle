@@ -103,6 +103,20 @@ export function recordatorioQueToca(n, { conVisitas = 0, ultimaVisita = null, ah
   return r?.id ?? null;
 }
 
+/**
+ * ¿Podría tocarle alguno? Sin mirar a sus clientes: solo su edad, lo ya mandado y, en el del QR,
+ * sus primeros pasos. Puro. El reloj lo pregunta antes de leer los clientes de la tienda.
+ */
+export const puedeTocarRecordatorio = (n, ahora = Date.now()) =>
+  recordatorioQueToca(n, { conVisitas: 0, ultimaVisita: null, ahora }) !== null;
+
+/**
+ * Los recordatorios se miran una vez por hora, no en cada pasada: son de días, y saber si tocan
+ * pide leer (y descifrar) los clientes de cada tienda nueva. El reloj pasa cada 15 minutos o
+ * menos, así que siempre hay una pasada en el primer cuarto.
+ */
+export const tocaMirarRecordatorios = (ahora = Date.now()) => new Date(ahora).getUTCMinutes() < 15;
+
 /** ¿Le toca el resumen? El mes que tocaría («AAAA-MM», el de antes) o null. */
 export function resumenQueToca(n, ahora = Date.now()) {
   if (n?.correosApagados) return null;
@@ -376,8 +390,7 @@ export async function repasarCorreos(ahora = Date.now()) {
       if (mandados >= MAX_POR_PASADA) break;
       if (n.correosApagados || !horaDeEscribir(n, ahora)) continue;
       const mes = resumenQueToca(n, ahora);
-      const reciente = n.creado && n.creado >= DESDE && ahora - Date.parse(n.creado) <= DIAS_RECORDAR * DIA;
-      if (!mes && !reciente) continue;
+      if (!mes && !(tocaMirarRecordatorios(ahora) && puedeTocarRecordatorio(n, ahora))) continue;
       try {
         const para = destinoDe(n, await store.accesosDeNegocio(n.slug));
         if (!para) continue;

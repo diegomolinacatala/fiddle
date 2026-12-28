@@ -1,7 +1,7 @@
 import { getNegocio } from "@/lib/store";
 import { esSlug, normalizarPoster } from "@/lib/negocios";
 import { versionDe } from "@/lib/rutasImagen";
-import { posterDe } from "@/lib/poster/render";
+import { posterDe } from "@/lib/poster/armar";
 import { conDisenoPedido } from "@/lib/poster/pedido";
 import { limiteEnMemoria, ipDe } from "@/lib/limitador";
 import { jsonError, errorInterno } from "@/lib/http";
@@ -9,7 +9,8 @@ import { clasicaDe, conPosterClasico, cuentasDeVersion, versionClasica } from "@
 import { especialDe } from "@/lib/poster/especiales";
 import { posterValido } from "@/lib/poster/catalogo";
 import { conEspeciales } from "@/lib/tipos/disponibles";
-import { webpDe, coloresDe, ESCALA_VISTA } from "../arte";
+import { clienteDeVista } from "@/app/[negocio]/manager/clienteDeVista";
+import { webpDe, coloresDe, ESCALA_MOVIL, ESCALA_VISTA } from "../arte";
 import { muestraDe } from "../muestra";
 
 export const runtime = "nodejs";
@@ -28,6 +29,9 @@ const LIMITE = { max: 120, ventanaMs: 60 * 1000 };
 //
 // Como /api/imagen: solo se dibuja la URL canónica (la huella del diseño de ahora) y lo demás
 // se manda a ella. Un día y no un año: los ejemplos llevan fechas («hasta el 5 mar»).
+//
+// La muestra y la de «Tu tarjeta» (una por tienda y diseño) se guardan también fuera de la función, que la CDN
+// se vacía con cada despliegue. Las de otras cuentas no: cualquiera podría ir pidiéndolas todas.
 export async function GET(request) {
   const url = new URL(request.url), q = url.searchParams;
   const slug = q.get("b");
@@ -48,10 +52,11 @@ export async function GET(request) {
     }
     const guardable = { "cache-control": "public, max-age=86400, s-maxage=86400" };
     if (cuentas) {
-      const poster = posterDe({ ...muestra, ...cuentas }, negocio), imagen = await webpDe(poster, ESCALA_VISTA);
+      const fuera = versionClasica(cuentas) === versionClasica(cuentasDeVersion(versionClasica(clienteDeVista(guardado)), guardado));
+      const poster = posterDe({ ...muestra, ...cuentas }, negocio), imagen = await webpDe(poster, ESCALA_VISTA, { fuera });
       return Response.json({ imagen: `data:image/webp;base64,${imagen.toString("base64")}`, paleta: coloresDe(poster) }, { headers: guardable });
     }
-    return new Response(await webpDe(posterDe(muestra, negocio)), { headers: { "content-type": "image/webp", ...guardable } });
+    return new Response(await webpDe(posterDe(muestra, negocio), ESCALA_MOVIL, { fuera: true }), { headers: { "content-type": "image/webp", ...guardable } });
   } catch (e) {
     return errorInterno("poster muestra", e);
   }

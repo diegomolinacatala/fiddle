@@ -194,6 +194,37 @@ describe("store con Supabase", () => {
     expect(llamadas.at(-1)).toMatchObject({ tabla: "intentos", cadena: [["insert", { clave: "tap:ip" }]] });
   });
 
+  it("lo viejo se borra de vez en cuando, no en cada apunte", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60 * 60 * 1000 });
+    try {
+      await store.registrarIntento("tap:a");
+      await store.registrarIntento("tap:b");
+      expect(llamadas.map((l) => l.cadena[0][0])).toEqual(["delete", "insert", "insert"]);
+      vi.setSystemTime(Date.now() + 16 * 60 * 1000);
+      await store.registrarIntento("tap:c");
+      expect(llamadas.slice(3).map((l) => l.cadena[0][0])).toEqual(["delete", "insert"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("comprobarTablas mira todas, sin contar filas, y ve la que falta", async () => {
+    expect(await store.comprobarTablas()).toEqual({ ok: true });
+    expect(llamadas.map((l) => l.tabla)).toEqual(store.TABLAS);
+    // Nada de `head: true`: supabase-js da por bueno un 404 sin cuerpo.
+    for (const l of llamadas) expect(l.cadena).toEqual([["select", "*"], ["limit", 0]]);
+    encolar("uso", { data: null, error: { code: "PGRST205", message: "Could not find the table 'public.uso' in the schema cache" } });
+    expect(await store.comprobarTablas()).toEqual({ ok: false, tabla: "uso", error: expect.stringMatching(/public\.uso/) });
+  });
+
+  it("negociosConAvisosAutomaticos lo pregunta de una vez, solo los automáticos y recientes", async () => {
+    encolar("campanas", { data: [{ negocio: "nube", id: 1 }, { negocio: "nube", id: 2 }, { negocio: "fade", id: 3 }], error: null });
+    expect(await store.negociosConAvisosAutomaticos("2026-12-01")).toEqual(new Set(["nube", "fade"]));
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].cadena).toContainEqual(["like", "grupo", "auto:%"]);
+    expect(llamadas[0].cadena).toContainEqual(["gt", "creado", "2026-12-01"]);
+  });
+
   it("listClientes filtra por negocio y normaliza", async () => {
     encolar("clientes", { data: [{ serial: "s1", negocio: "nube", sellos: 1, premios: 0, auth_token: "x", creado: "c" }], error: null });
     const lista = await store.listClientes("nube");
@@ -288,7 +319,7 @@ describe("datos personales cifrados con Supabase", () => {
       { data: [], error: null },
     );
     expect(await store.cifrarPendientes()).toBe(1);
-    expect(metodos(0)).toEqual(["select", "or"]);
+    expect(metodos(0)).toEqual(["select", "or", "order", "range"]);
     const [u1, u2] = [llamadas[1].cadena, llamadas[2].cadena];
     expect(u1[0][1]).toEqual({ nombre: expect.stringMatching(/^v1:/) });
     // Solo escribe si el valor sigue siendo el que leyó: no pisa un cambio de la caja.

@@ -696,6 +696,9 @@ export function proximoEnvio(regla, horario, ahora = Date.now()) {
   return null;
 }
 
+/** Hasta cuándo se mira si un mensaje de un día sigue puesto. Lo usa también el motor. */
+export const DIAS_POR_RETIRAR = 7;
+
 /**
  * Mensajes de un solo día (reglas con `caduca`) que ya hay que quitar: los que
  * ya han pasado por un cierre de la tienda (el primero después de mandarlos:
@@ -716,7 +719,7 @@ export function porRetirar(campanas, reglas, mensajes, horario, ahora = Date.now
     const id = reglaDeGrupo(c.grupo);
     const t = Date.parse(c.creado);
     // Una semana basta: lo de antes ya se quitó, o el cliente vino y se borró solo.
-    if (!id || !caducan.has(id) || !t || ahora - t > 7 * DIA) continue;
+    if (!id || !caducan.has(id) || !t || ahora - t > DIAS_POR_RETIRAR * DIA) continue;
     const cierre = cierreTras(horario, t);
     if (reloj.fecha < cierre.fecha || (reloj.fecha === cierre.fecha && reloj.minutos < cierre.minutos)) continue;
     const seriales = (c.seriales || []).filter((s) => !mensajes || mensajes.get(s) === c.texto);

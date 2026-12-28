@@ -25,8 +25,10 @@ export const metadata = { title: "Cliente · caja", robots: { index: false, foll
 // El middleware ya exige sesión; aquí se comprueba que sea del negocio del cliente.
 // La banda es la misma que ve el cliente en su tarjeta: caja y cliente miran lo mismo.
 export default async function Page({ params }) {
-  const { serial } = await params;
-  const cliente = await getCliente(serial);
+  const [{ serial }, jar] = await Promise.all([params, cookies()]);
+  // La tarjeta y la sesión, a la vez: ninguna necesita a la otra, y esta página se abre con
+  // cada cliente que se escanea. Qué se enseña lo sigue decidiendo el orden de abajo.
+  const [cliente, sesion] = await Promise.all([getCliente(serial), sesionDeCookie(jar.get(COOKIE)?.value)]);
   // El QR de una tarjeta antigua (fusionada en la nueva): a la buena, sin preguntar.
   if (cliente?.fusionado_en) {
     const vigente = await clienteVigente(getCliente, serial);
@@ -49,8 +51,6 @@ export default async function Page({ params }) {
     );
   }
 
-  const jar = await cookies();
-  const sesion = await sesionDeCookie(jar.get(COOKIE)?.value);
   // Sin sesión vigente (le cambiaron la contraseña, la tienda se archivó): a entrar,
   // no a "es de otra tienda", que no es verdad.
   if (!sesion) redirect(`/login?b=${cliente.negocio}&next=/w/${serial}`);
@@ -89,7 +89,8 @@ export default async function Page({ params }) {
   // Cuándo fue el último sello, aparte del historial (que puede estar apagado o no
   // llegar tan atrás): «no me has sellado» se zanja mirando la hora.
   // Y cómo está ahora, firmado: «Deshacer cambios» la deja así (lib/deshacer.js).
-  const [eventos, ultimoSello, instantanea] = await Promise.all([listEventos(serial), ultimoSelloDe(serial, n), firmarInstantanea(cliente)]);
+  // La actividad, solo si la tienda la enseña (viene apagada): si no, se leía para nada.
+  const [eventos, ultimoSello, instantanea] = await Promise.all([n.caja.historial ? listEventos(serial) : [], ultimoSelloDe(serial, n), firmarInstantanea(cliente)]);
   const accent = n.tema.accent;
   const ultimoSelloLinea = ultimoSelloTexto(ultimoSello, zonaDe(n));
   const visitasTexto = cliente.visitas ? `${cliente.visitas} ${cliente.visitas === 1 ? "visita" : "visitas"}` : "Primera visita";

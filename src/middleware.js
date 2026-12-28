@@ -63,6 +63,14 @@ export async function middleware(req) {
 // worker del mapa de /alta, service worker y favicon. Cada carpeta que se salta
 // aquí tiene que estar en RESERVADOS (lib/negocios.js): una tienda con ese nombre
 // se saltaría el middleware.
+//
+// Y salvo las API que son públicas con CUALQUIER método (lib/acceso.js): lo que baja un
+// teléfono o la CDN (el tap, los pases, sus imágenes, Apple, el reloj). En ellas esto solo
+// decía «pasa», y en Vercel corre ANTES de la CDN: unos 50 ms de espera y una función de más
+// por cada imagen ya guardada. /api/poster/previa es del personal y sigue pasando por aquí, y
+// también /api/logo y /api/fondo, que con POST piden sesión. tests/middleware.test.js
+// comprueba que nada protegido se salta esto. Tiene que ser un texto literal: Next lo lee
+// al compilar.
 export const config = {
-  matcher: ["/((?!_next/|icons/|marcas/|banderas/|mapa/|sw\\.js|favicon\\.ico).*)"],
+  matcher: ["/((?!_next/|icons/|marcas/|banderas/|mapa/|sw\\.js|favicon\\.ico|api/(?:imagen/|poster/(?!previa)|wallet/|pase/|tarjeta/|push/|google/guardar/|cron/|tap$|web$|manifest$|stripe/webhook$)).*)"],
 };

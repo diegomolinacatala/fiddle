@@ -6,7 +6,7 @@ import Icono from "@/app/Icono";
 import Info from "@/app/Info";
 import Bloque from "../Bloque";
 import TextoAviso from "./TextoAviso";
-import { EstadoReloj } from "./Automaticos";
+import EstadoReloj from "./EstadoReloj";
 import { metasDe, reglasDeMetas } from "@/lib/metasAvisos";
 import { candidatos, renderTexto, varsDeEjemplo, variablesDesconocidas } from "@/lib/automatizaciones";
 import { resumenHorario } from "@/lib/horario";

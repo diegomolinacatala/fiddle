@@ -22,10 +22,13 @@
 // LOS TIPOS DE TARJETA NUEVOS (lib/tipos: cashback, saldo, bonos…) no llevan cartilla:
 // `cartillasDe` les da una lista vacía, aunque la tienda tenga guardadas las de cuando
 // llevaba puntos (si vuelve, las recupera). Lo que dice cómo va el cliente en una línea
-// (`describirBanda`, `saldoCorto`) sale entonces de su tipo.
+// (`describirBanda`, `saldoCorto`, en comoVa.js) sale entonces de su tipo.
 // ============================================================================
 
-import { conPrograma, crmDePrograma, vistaDePrograma } from "./tipos/motor";
+import { conPrograma } from "./tipos/cual";
+
+// Aparte (comoVa.js): preguntan al tipo de la tienda y traen el código de los nueve.
+export { describirBanda, saldoCorto } from "./comoVa";
 
 /** En qué columna del cliente cuenta cada cartilla, por orden. */
 export const CONTADORES = ["sellos", "sellos2", "sellos3"];
@@ -77,34 +80,11 @@ export const gratisTexto = (n) => `${n} gratis`;
 /** "3/8 · 2 gratis": cómo va UNA cartilla y lo que tiene guardado de ella. */
 export const cuentaDeCartilla = (c) => `${c.sellos}/${c.meta}${c.guardados > 0 ? ` · ${gratisTexto(c.guardados)}` : ""}`;
 
-/** Texto alternativo de la banda: "Cookies 3 de 8, Cafés 5 de 8" o "3 de 8 puntos". */
-export function describirBanda(cliente, negocio) {
-  if (conPrograma(negocio)) {
-    // Lo oye el cliente (es el texto de la imagen): lo mismo que la tarjeta lleva escrito.
-    const v = vistaDePrograma(cliente, negocio);
-    return `${[v.titular, v.unidad].filter(Boolean).join(" ")}. ${v.detalle}`;
-  }
+/** Lo que lleva en su cartilla (o en las dos), dicho: "Cookies 3 de 8, Cafés 5 de 8" o "3 de 8 puntos". */
+export function describirPuntos(cliente, negocio) {
   const lista = cartillasDe(cliente, negocio);
   if (!negocio?.cartillas) return `${lista[0].sellos} de ${lista[0].meta} puntos`;
   return lista.map((c) => `${c.nombre} ${c.sellos} de ${c.meta}`).join(", ");
-}
-
-/**
- * El saldo de un cliente en una línea, para listas: "3/8 · 4/8 · 1 guardado · 2 canjeados",
- * o "usado" / "sin usar" en un cupón. Un solo sitio para que ninguna lista se
- * olvide de la segunda cartilla ni de los guardados. En un tipo nuevo, lo que dice él
- * ("12,85 € para gastar").
- */
-export function saldoCorto(cliente, negocio) {
-  if (conPrograma(negocio)) return crmDePrograma(cliente, negocio).frase;
-  if (negocio?.tipo === "descuento") return (cliente?.premios || 0) > 0 ? "usado" : "sin usar";
-  const g = totalGuardados(cliente);
-  const p = cliente?.premios || 0;
-  return [
-    cuentaCorta(cliente, negocio),
-    g ? `${g} ${g === 1 ? "guardado" : "guardados"}` : null,
-    p ? `${p} ${p === 1 ? "canjeado" : "canjeados"}` : null,
-  ].filter(Boolean).join(" · ");
 }
 
 /** Premios guardados sin gastar, sumando todas las cartillas. */

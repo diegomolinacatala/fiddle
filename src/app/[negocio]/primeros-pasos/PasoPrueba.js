@@ -1,7 +1,7 @@
 "use client";
 
 import Icono from "@/app/Icono";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { Escenario, Panel, usePasos } from "./Marco";
 
 // ============================================================================

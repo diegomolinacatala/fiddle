@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { haceTexto, cadenciaTexto } from "@/lib/crm";
 import { clasificar, queFue } from "@/lib/actividad";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { Chip } from "./piezas";
 import Icono from "@/app/Icono";
 import { FilaInterruptor } from "@/app/Interruptor";

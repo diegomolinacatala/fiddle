@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { PKPass } from "passkit-generator";
 import { configApple } from "../apple/config";
 import "../apple/firmar";
+import { empaquetar } from "../apple/zip";
 import { appUrl, urlWeb } from "../url";
 import { construirPassJsonDueno } from "./pase";
 import { svgStripDueno, svgIconoDueno, svgLogoDueno } from "./dibujo";
@@ -52,5 +53,5 @@ export async function generarPkpassDueno({ informe, aviso }, negocio, config = c
       signerKeyPassphrase: config.passphrase,
     },
   );
-  return pase.getAsBuffer();
+  return empaquetar(pase);
 }

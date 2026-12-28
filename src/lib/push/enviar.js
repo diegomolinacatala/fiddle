@@ -1,4 +1,3 @@
-import webpush from "web-push";
 import { clavesPush, sujetoPush } from "./vapid";
 
 // ============================================================================
@@ -19,10 +18,13 @@ const TIMEOUT_MS = 10_000;
  * @param {{enviar?:Function, claves?:object}} [opciones]  inyectables en tests
  * @returns {Promise<{enviados:number, caducados:string[], errores:{estado:number, razon:string}[]}>}
  */
-export async function enviarPush(destinos, { enviar = webpush.sendNotification, claves = clavesPush() } = {}) {
+export async function enviarPush(destinos, { enviar = null, claves = clavesPush() } = {}) {
   const resumen = { enviados: 0, caducados: [], errores: [] };
   if (!destinos.length) return resumen;
   if (!claves) return { ...resumen, errores: [{ estado: 0, razon: "Sin claves VAPID" }] };
+  // Con alguien a quien mandarle algo, no antes: este fichero lo cargan la caja y el tap, y casi
+  // siempre el teléfono es un iPhone. web-push arrastra su propio criptografiador en JavaScript.
+  const mandar = enviar || (await import("web-push")).default.sendNotification;
 
   const opciones = {
     vapidDetails: { subject: sujetoPush(), publicKey: claves.publica, privateKey: claves.privada },
@@ -39,7 +41,7 @@ export async function enviarPush(destinos, { enviar = webpush.sendNotification, 
       return { token, estado: 410, razon: "Suscripción ilegible" };
     }
     try {
-      await enviar(suscripcion, JSON.stringify(payload), opciones);
+      await mandar(suscripcion, JSON.stringify(payload), opciones);
       return { token, estado: 201 };
     } catch (e) {
       return { token, estado: e?.statusCode || 0, razon: String(e?.body || e?.message || e).slice(0, 200) };

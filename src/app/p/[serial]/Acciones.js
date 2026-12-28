@@ -4,7 +4,7 @@ import Icono from "@/app/Icono";
 import { BotonAppleWallet, BotonGoogleWallet } from "@/app/BotonesWallet";
 import { useAvisos } from "./telefono";
 import { useInstalar } from "@/app/instalable";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { LLAMAR, TIPOS_DE_BOTON, destinoLegible, uriDeBoton } from "@/lib/botones";
 
 // ============================================================================

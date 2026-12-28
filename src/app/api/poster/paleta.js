@@ -10,6 +10,6 @@ import { aPantallaCompleta } from "@/lib/poster/clasicas";
  */
 export async function paletaDeTarjeta(cliente, negocio) {
   if (!aPantallaCompleta(negocio)) return null;
-  const [{ posterDe }, { coloresDe }] = await Promise.all([import("@/lib/poster/render"), import("./arte")]);
+  const [{ posterDe }, { coloresDe }] = await Promise.all([import("@/lib/poster/armar"), import("./arte")]);
   return coloresDe(posterDe(cliente, negocio));
 }

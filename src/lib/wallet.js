@@ -14,6 +14,7 @@ import { avisoDeCambio, avisoDePromo, avisoDeMensaje, avisoPush } from "./avisos
 import { appUrl } from "./url";
 import { VERSION_AVISO } from "./legal";
 import { estadoDePrograma, tipoDe, debeDePrograma } from "./tipos/motor";
+import { todas } from "./aLaVez";
 
 // ============================================================================
 // WALLET — fachada única para emitir pases y avisar de cambios
@@ -53,10 +54,12 @@ export class TiendaLlena extends Error {
  * El serial es NUESTRO (uuid): va en el QR desde el primer momento.
  * `origen` ("tap" | "manager") queda guardado: el CRM lo usa para saber por
  * dónde entra la gente. `nombre`, el que da el cliente al sacarla desde el tap.
+ * `tienda`: la de ese slug, si quien llama ya la ha leído (el tap: es lo que espera el
+ * cliente en el mostrador, y leerla dos veces era un viaje más a la base).
  * @returns {Promise<{cliente:object, negocio:object, proveedor:string, urlPase:string, googleSaveUrl:string|null}>}
  */
-export async function emitirPase(slug, { origen = null, nombre = null } = {}) {
-  const negocio = await getNegocio(slug);
+export async function emitirPase(slug, { origen = null, nombre = null, tienda = null } = {}) {
+  const negocio = tienda?.slug === slug ? tienda : await getNegocio(slug);
   if (!negocio) throw new Error(`Negocio desconocido: ${slug}`);
   // El límite de tarjetas de su plan, con su margen (lib/planes.js). Solo se
   // cuenta si el plan tiene límite: a las demás no les cuesta ni una consulta.
@@ -96,9 +99,9 @@ export async function emitirPase(slug, { origen = null, nombre = null } = {}) {
 // los pases de antes de que la tienda tuviera uno propio siguen en el general.
 async function avisarApple(filtro, slug) {
   const total = { enviados: 0, tokens: 0, errores: [] };
-  for (const config of configsDeTienda(slug)) {
+  await todas(configsDeTienda(slug).map(async (config) => {
     const tokens = await pushTokens({ ...filtro, passType: config.passTypeId });
-    if (!tokens.length) continue;
+    if (!tokens.length) return;
     const r = await enviarAvisos(tokens, config);
     await borrarDispositivosPorToken(r.invalidos);
     if (r.errores.length) {
@@ -107,7 +110,7 @@ async function avisarApple(filtro, slug) {
     total.enviados += r.enviados;
     total.tokens += tokens.length;
     total.errores.push(...r.errores);
-  }
+  }));
   return total;
 }
 
@@ -158,25 +161,21 @@ export async function notificarCliente(cliente, negocio, { antes = null } = {}) 
   const proveedor = proveedorWallet();
   const aviso = avisoDeCambio(antes, cliente, negocio);
 
-  const [web, google] = await Promise.all([
+  // Los tres canales a la vez y ninguno lanza. El iPhone iba detrás de los otros dos: con Google
+  // lento, la tarjeta tardaba en cambiar y la caja, en poder tocar al siguiente.
+  const [web, google, apple] = await Promise.all([
     aviso ? avisarNavegadores({ seriales: [cliente.serial] }, negocio, () => aviso) : 0,
     // En Google, en silencio: los avisos de cambio y los mensajes comparten el
     // tope de 3 al día por tarjeta, y un sello (el cliente está en la caja) no
     // puede gastar los avisos de la promo o de una campaña. Salvo un pago con dinero
     // suyo: es lo que le dice que alguien está usando su tarjeta.
     actualizarEnGoogle(cliente, negocio, ...(pagoConSaldo(antes, cliente, negocio) ? [{ notificar: true }] : [])),
+    proveedor === "apple" ? avisarApple({ seriales: [cliente.serial] }, cliente.negocio).catch((e) => {
+      console.error(`[wallet] aviso fallido para ${cliente.serial}:`, e);
+      return { enviados: 0, error: String(e?.message || e) };
+    }) : { enviados: 0 },
   ]);
-
-  try {
-    if (proveedor === "apple") {
-      const r = await avisarApple({ seriales: [cliente.serial] }, cliente.negocio);
-      return { proveedor, avisados: r.enviados, web, google };
-    }
-    return { proveedor, avisados: 0, web, google };
-  } catch (e) {
-    console.error(`[wallet] aviso fallido para ${cliente.serial}:`, e);
-    return { proveedor, avisados: 0, web, google, error: String(e?.message || e) };
-  }
+  return { proveedor, avisados: apple.enviados, web, google, ...(apple.error ? { error: apple.error } : {}) };
 }
 
 /**

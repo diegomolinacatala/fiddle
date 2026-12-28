@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import BuscarLocal from "./BuscarLocal";
 import Telefono from "./Telefono";
-import CaraDeDemo from "@/app/home/tarjeta/CaraDeDemo";
-import { tarjetaDe } from "@/app/home/tarjeta/opciones";
+import { aparte } from "@/app/aparte";
 import { leerAlta, MAX_DIRECCION, MAX_NOMBRE_TIENDA, MAX_NOMBRE_PERSONA } from "@/lib/alta";
 import { refGuardado, marcarMeta, apuntar } from "@/lib/analiticaCliente";
 import { PAIS_DE_PARTIDA, paisDe, telefonoCompleto } from "@/lib/prefijos";
+
+// Solo si viene de diseñarla: quien llega directo a darse de alta no se baja lo que dibuja las
+// tarjetas (la mitad de la página). El hueco, con su forma, para que el formulario no salte.
+const TarjetaElegida = aparte(() => import("./TarjetaElegida"), { opcional: true, hueco: () => <div style={{ aspectRatio: "340 / 263" }} /> });
 
 // La clave que deja «Diseña tu tarjeta» (/home/tarjeta) con lo elegido.
 const CLAVE_ELECCION = "fiddle:eleccion";
@@ -107,12 +110,6 @@ export default function Formulario({ cerca = null }) {
     setErrores((x) => ({ ...x, [k]: undefined }));
   };
 
-  // La tarjeta con el nombre que va escribiendo: así se ve suya antes de crearla.
-  const tarjeta = useMemo(
-    () => (eleccion ? tarjetaDe({ ...eleccion, nombre: datos.tienda }) : null),
-    [eleccion, datos.tienda],
-  );
-
   function enfocar(errs) {
     const primero = ORDEN_CAMPOS.find((k) => errs[k]);
     if (!primero) return;
@@ -163,9 +160,9 @@ export default function Formulario({ cerca = null }) {
 
   return (
     <div className="alta-cols" ref={raiz}>
-      {tarjeta && (
+      {eleccion && (
         <div className="alta-tarjeta" aria-hidden="true">
-          <div><CaraDeDemo eleccion={{ ...eleccion, nombre: datos.tienda }} cliente={tarjeta.cliente} negocio={tarjeta.negocio} /></div>
+          <div><TarjetaElegida eleccion={eleccion} nombre={datos.tienda} /></div>
         </div>
       )}
 

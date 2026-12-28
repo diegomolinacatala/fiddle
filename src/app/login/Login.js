@@ -1,12 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 // Nada de lib/auth.js aquí: lleva la lista de admins y esto va al navegador.
-import { destinoSeguro } from "@/lib/acceso";
 import { CORREO, TELEFONO_VISIBLE, enlaceWhatsApp, enlaceCorreo } from "@/app/home/datos";
 import { C, paginaCentrada, panel, campo, etiqueta, aviso, botonSecundario } from "@/app/ui";
-import LogoFiddle from "@/app/LogoFiddle";
 import EstiloModerno from "@/app/EstiloModerno";
 
 // PRIMERA PANTALLA de la app: usuario + contraseña, para todos los negocios.
@@ -25,10 +23,13 @@ const MENSAJE_AYUDA = "Hola, no puedo entrar en fiddle.";
 // Lo que guardaba el login de antes en cada móvil (los últimos usuarios). Se borra.
 const CLAVE_VIEJA = "fiddle-usuarios";
 
-function LoginForm() {
+/**
+ * `next` (a dónde se iba, ya comprobado) y `logo` (ya pintado) llegan de la página: comprobar una
+ * ruta y dibujar el lacre aquí bajaban al móvil media app.
+ * `demo`: hay accesos de ejemplo que pedir. Solo en local.
+ */
+export default function Login({ next = null, logo, demo = false }) {
   const router = useRouter();
-  const params = useSearchParams();
-  const next = destinoSeguro(params.get("next"));
 
   const [usuario, setUsuario] = useState("");
   const [clave, setClave] = useState("");
@@ -43,11 +44,12 @@ function LoginForm() {
   }, []);
 
   useEffect(() => {
+    if (!demo) return;
     fetch("/api/login")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setAccesos(d?.accesos ?? []))
       .catch(() => {});
-  }, []);
+  }, [demo]);
 
   async function entrar(e) {
     e.preventDefault();
@@ -96,7 +98,7 @@ function LoginForm() {
       <div style={{ width: "min(400px, 100%)" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
           <h1 style={{ margin: "0 0 10px", fontSize: "inherit" }}>
-            <LogoFiddle tam={36} />
+            {logo}
           </h1>
           <p style={{ color: C.suave, fontSize: 14, margin: 0 }}>
             Entra con tu correo o con el usuario de la caja.
@@ -194,14 +196,6 @@ function LoginForm() {
         </p>
       </div>
     </main>
-  );
-}
-
-export default function Login() {
-  return (
-    <Suspense fallback={null}>
-      <LoginForm />
-    </Suspense>
   );
 }
 

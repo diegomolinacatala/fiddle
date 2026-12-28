@@ -6,6 +6,7 @@ import { puedeAcceder } from "@/lib/auth";
 import { apuntarEntradaAdmin } from "@/lib/auditoria";
 import { explicarErrorSupabase } from "@/lib/diagnostico";
 import ErrorDatos from "@/app/ErrorDatos";
+import { empaquetarDatos } from "@/lib/empaquetar";
 import PanelPlantilla from "./PanelPlantilla";
 
 export const dynamic = "force-dynamic";
@@ -31,5 +32,5 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "eventos")} />;
   }
   if (!datos) notFound();
-  return <PanelPlantilla slug={slug} inicial={datos} />;
+  return <PanelPlantilla slug={slug} datos={empaquetarDatos(datos)} />;
 }

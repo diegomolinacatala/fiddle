@@ -11,7 +11,7 @@ import BotonTema from "@/app/BotonTema";
 import { ESTILOS_GENERALES, MARCAS, FORMAS, BANDAS, MODOS, temaPorDefecto } from "@/lib/negocios";
 import Selector from "@/app/admin/Selector";
 import ElegirTipo, { ElegirSector, fichaDeTipo, SECTOR_DE_PARTIDA } from "@/app/admin/ElegirTipo";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import EstadoIntegracion from "@/app/admin/EstadoIntegracion";
 import ClaveNueva from "@/app/ClaveNueva";
 import Invitar from "@/app/admin/Invitar";

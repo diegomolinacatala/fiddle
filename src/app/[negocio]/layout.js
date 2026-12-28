@@ -2,6 +2,7 @@ import PwaRegister from "@/app/pwa-register";
 import { negocioDePeticion, sesionDePeticion } from "./negocioDePeticion";
 import { puedeAcceder } from "@/lib/auth";
 import MarcoGestion from "./MarcoGestion";
+import MarcaTienda from "@/app/MarcaTienda";
 import UsoPanel from "./UsoPanel";
 import { ROLES_USO } from "@/lib/uso";
 import { conPlantilla } from "@/lib/plantilla";
@@ -9,7 +10,7 @@ import { conAvisosAutomaticos, cupoDe, cupoALaVista, PLANES_DE_PARTIDA } from "@
 import { contarTarjetas } from "@/lib/store";
 import { vistoDe } from "@/lib/tutorial";
 import { novedadPara } from "@/lib/novedades";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 
 const leerNegocio = (slug) => negocioDePeticion(slug).catch(() => null);
 import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
@@ -41,7 +42,8 @@ export default async function NegocioLayout({ children, params }) {
   // La cabecera del dueño, solo a quien puede entrar: al resto la página le manda al login.
   const dueno = n && puedeAcceder(sesion, slug, "manager");
   const cabecera = dueno
-    ? { nombre: n.nombre, tema: n.tema, avisosAutomaticos: conAvisosAutomaticos(n), plantillaActiva: conPlantilla(n), funciones: n.funciones ?? null, plan: await planDeCabecera(n, slug),
+    // `marca`, ya pintada: el código que la dibuja solo baja si el dueño cambia el tema (CabeceraGestion.js).
+    ? { nombre: n.nombre, tema: n.tema, marca: <MarcaTienda tema={n.tema} tam={42} icono />, avisosAutomaticos: conAvisosAutomaticos(n), plantillaActiva: conPlantilla(n), funciones: n.funciones ?? null, plan: await planDeCabecera(n, slug),
         // «Tu panel tiene cosas nuevas» (lib/novedades.js): si ya la vio. En sus primeros pasos, ni se pregunta.
         ...(n.primerosPasos ? { novedadVista: true, destello: false } : await novedadDeCabecera(sesion, n)) }
     : null;

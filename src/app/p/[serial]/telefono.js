@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { avisoDeCambio } from "@/lib/avisos";
-import { conPrograma } from "@/lib/tipos/motor";
+import { recargar } from "@/app/aparte";
+import { conPrograma } from "@/lib/tipos/cual";
 
 // ============================================================================
 // LO QUE LA TARJETA WEB LE PIDE AL TELÉFONO
@@ -34,16 +34,22 @@ const cambio = (a, b) =>
   JSON.stringify(a.paleta) !== JSON.stringify(b.paleta) ||
   JSON.stringify(a.negocio) !== JSON.stringify(b.negocio);
 
+// Lo que dibuja una tarjeta y dice qué ha cambiado (cambio.js): solo si cambia. Si no llega (la web
+// se ha vuelto a desplegar con esta página abierta), se recarga, que trae la tarjeta ya al día.
+const pedirCambio = () => import("./cambio").catch((e) => { recargar(); throw e; });
+
 const comoEsta = (d) => JSON.stringify(d.cliente.programa ?? null);
 
 /**
  * Estado de la tarjeta al día. `novedad` es el aviso del último cambio (un
  * sello, un canje), para enseñarlo en pantalla aunque no haya avisos activados.
+ * `Cara`: lo que la dibuja en el navegador, desde el primer cambio (null hasta entonces).
  * `pedido`: el diseño que se está probando en la web de dev ("diseno=…&paleta=…").
  */
 export function useTarjetaEnVivo(serial, inicial, pedido = "") {
   const [datos, setDatos] = useState(inicial);
   const [novedad, setNovedad] = useState(null);
+  const [cara, setCara] = useState(null); // en un objeto: un componente suelto, React lo llamaría
   const ultimo = useRef(inicial);
   const ultimoCambio = useRef(Date.now());
   // Cómo ha estado la tarjeta desde que se abrió la página. Si vuelve a estar igual es que
@@ -56,14 +62,18 @@ export function useTarjetaEnVivo(serial, inicial, pedido = "") {
       if (!r.ok) return;
       const d = await r.json();
       if (!cambio(ultimo.current, d)) return;
+      const { avisoDeCambio, aPantallaCompleta, coloresDeAviso, CaraViva } = await pedirCambio();
+      // Mientras llegaba, otra vuelta puede haber puesto ya esto mismo.
+      if (!cambio(ultimo.current, d)) return;
       const deshecho = conPrograma(d.negocio) && vistos.current.has(comoEsta(d));
       const aviso = deshecho ? null : avisoDeCambio(ultimo.current.cliente, d.cliente, d.negocio);
       vistos.current.add(comoEsta(d));
       ultimo.current = d;
       ultimoCambio.current = Date.now();
-      setDatos(d);
+      setDatos({ ...d, completa: aPantallaCompleta(d.negocio) });
+      setCara({ Cara: CaraViva });
       if (aviso) {
-        setNovedad({ ...aviso, id: Date.now() });
+        setNovedad({ ...aviso, colores: coloresDeAviso(d.negocio), id: Date.now() });
         navigator.vibrate?.([35, 60, 35]);
       }
     } catch {
@@ -105,7 +115,7 @@ export function useTarjetaEnVivo(serial, inicial, pedido = "") {
     return () => clearTimeout(t);
   }, [novedad]);
 
-  return { datos, novedad, cerrarNovedad: () => setNovedad(null) };
+  return { datos, novedad, cerrarNovedad: () => setNovedad(null), Cara: cara?.Cara ?? null };
 }
 
 // ------------------------------------------------------------------ avisos

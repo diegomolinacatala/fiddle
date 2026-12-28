@@ -12,7 +12,7 @@ import { MESES_SIN_USO, legalCompleto } from "@/lib/legal";
 import { confirmar } from "@/app/Dialogo";
 import { confirmarTarjetas } from "../manager/confirmarTarjetas";
 import { tiene } from "@/lib/planes";
-import { conPrograma } from "@/lib/tipos/motor";
+import { conPrograma } from "@/lib/tipos/cual";
 import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 
 // ============================================================================

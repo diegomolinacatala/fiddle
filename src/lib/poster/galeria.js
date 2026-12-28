@@ -1,5 +1,5 @@
 import { DISENOS } from "./disenos";
-import { posterDe } from "./render";
+import { posterDe } from "./armar";
 import { catalogoDeDisenos } from "./catalogo";
 import { CLASICAS, ejemplosClasicos, vistaClasica } from "./clasicas";
 import { vale } from "./dibujar";

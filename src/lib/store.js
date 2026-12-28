@@ -8,7 +8,6 @@ import { SEMILLAS, componerNegocio, configInicial, esSlug } from "./negocios";
 import { codigoAleatorio, codigoDesdeSerial, codigoLibre, normalizarCodigo } from "./codigo";
 import { cifrar, descifrar, estaCifrado, estadoClaveCifrado } from "./cifrado";
 import { UMBRALES } from "./crm";
-import { semillaDe } from "./datosDePrueba";
 import { conPlan, normalizarPlanes } from "./planes";
 import { ETIQUETAS_DE_PARTIDA, HECHA } from "./tareas";
 import { conZonaDelLugar } from "./zonaDelLugar";
@@ -35,16 +34,19 @@ function supa() {
 export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso", "cartera", "cartera_actividad", "movimientos"];
 
 /**
- * ¿Supabase responde y existen todas las tablas? Consulta barata (solo cuenta).
+ * ¿Supabase responde y existen todas las tablas? Pide cero filas de cada una, todas a la vez.
+ * Con GET y no con HEAD: a un HEAD la base no le puede contestar por qué falla, y supabase-js
+ * da por bueno un 404 sin cuerpo. Con HEAD, una tabla que faltaba pasaba por buena; y contarlas
+ * enteras (`count: "exact"`), cada 15 minutos, era lo que más trabajo le daba a la base.
  * @returns {Promise<{ok:true} | {ok:false, tabla:string, error:string}>}
  */
 export async function comprobarTablas() {
   const db = supa();
-  for (const tabla of TABLAS) {
-    const { error } = await db.from(tabla).select("*", { count: "exact", head: true });
-    if (error) return { ok: false, tabla, error: error.message || String(error.code || "error desconocido") };
-  }
-  return { ok: true };
+  const fallos = await Promise.all(TABLAS.map(async (tabla) => {
+    const { error } = await db.from(tabla).select("*").limit(0);
+    return error ? { ok: false, tabla, error: error.message || String(error.code || "error desconocido") } : null;
+  }));
+  return fallos.find(Boolean) ?? { ok: true };
 }
 
 // Lanza con contexto si Supabase devolvió error. Nunca se traga fallos.
@@ -103,8 +105,9 @@ async function leer(nombre, fallback) {
   try {
     return JSON.parse(await fs.readFile(fichero(nombre), "utf8"));
   } catch (e) {
-    // La web de dev arranca con datos inventados, no vacía (lib/datosDePrueba.js).
-    if (e.code === "ENOENT") return semillaDe(nombre) ?? fallback;
+    // La web de dev arranca con datos inventados, no vacía (lib/datosDePrueba.js). Se cargan
+    // aquí: en producción no se usan nunca y retrasaban el arranque de todas las rutas.
+    if (e.code === "ENOENT") return (await import("./datosDePrueba")).semillaDe(nombre) ?? fallback;
     throw new Error(`No se pudo leer ${nombre}.json: ${e.message}`);
   }
 }
@@ -1061,7 +1064,7 @@ export async function borrarNegocio(slug) {
 
 async function serialesDeNegocio(slug) {
   if (hasSupabase()) {
-    return (sinError(await supa().from("clientes").select("serial").eq("negocio", slug), "leer tarjetas del negocio") || []).map((c) => c.serial);
+    return (await porPaginas(() => supa().from("clientes").select("serial").eq("negocio", slug).order("serial"), "leer tarjetas del negocio")).map((c) => c.serial);
   }
   return Object.values(await enFila(() => leer("clientes", {}))).filter((c) => c.negocio === slug).map((c) => c.serial);
 }
@@ -1070,7 +1073,10 @@ async function serialesDeNegocio(slug) {
 async function dispositivosDeNegocio(slug, seriales) {
   const mios = new Set(seriales);
   if (hasSupabase()) {
-    const filas = sinError(await supa().from("registros").select("dispositivo").eq("negocio", slug), "leer dispositivos del negocio") || [];
+    const filas = await porPaginas(
+      () => supa().from("registros").select("dispositivo").eq("negocio", slug).order("serial").order("dispositivo").order("pass_type"),
+      "leer dispositivos del negocio",
+    );
     for (const lote of enLotes(seriales)) {
       filas.push(...(sinError(await supa().from("registros").select("dispositivo").in("serial", lote), "leer dispositivos de las tarjetas") || []));
     }
@@ -1912,10 +1918,10 @@ export async function marcarBorrado(serial) {
 /** Clientes marcados como borrados antes de `antesDe` (ISO): los que ya pueden caer. */
 export async function borradosPendientes(antesDe) {
   if (hasSupabase()) {
-    return sinError(
-      await supa().from("clientes").select("serial, negocio").not("borrado_en", "is", null).lt("borrado_en", antesDe),
+    return porPaginas(
+      () => supa().from("clientes").select("serial, negocio").not("borrado_en", "is", null).lt("borrado_en", antesDe).order("serial"),
       "leer borrados pendientes",
-    ) || [];
+    );
   }
   const all = await enFila(() => leer("clientes", {}));
   return Object.values(all).filter((c) => c.borrado_en && c.borrado_en < antesDe).map(({ serial, negocio }) => ({ serial, negocio }));
@@ -1968,11 +1974,11 @@ export async function clientesSinUso(antesDe) {
   const viejo = (f) => !f || Date.parse(f) < Date.parse(antesDe);
   if (hasSupabase()) {
     // Lo viejo por alta se filtra en SQL; visita e instalación, aquí (dos `or` no se combinan bien).
-    const filas = sinError(
-      await supa().from("clientes").select("serial, negocio, creado, ultima_visita, instalado, programa")
-        .is("borrado_en", null).is("fusionado_en", null).lt("creado", antesDe),
+    const filas = await porPaginas(
+      () => supa().from("clientes").select("serial, negocio, creado, ultima_visita, instalado, programa")
+        .is("borrado_en", null).is("fusionado_en", null).lt("creado", antesDe).order("serial"),
       "leer clientes sin uso",
-    ) || [];
+    );
     return filas.filter((c) => viejo(c.ultima_visita) && viejo(c.instalado) && !debeAlgo(c.programa)).map(({ serial, negocio }) => ({ serial, negocio }));
   }
   const all = await enFila(() => leer("clientes", {}));
@@ -2091,10 +2097,10 @@ const pendienteDeCifrar = (c) =>
 
 async function clientesConDatosPersonales() {
   if (hasSupabase()) {
-    return sinError(
-      await supa().from("clientes").select("serial, nombre, nota").or("nombre.not.is.null,nota.not.is.null"),
+    return porPaginas(
+      () => supa().from("clientes").select("serial, nombre, nota").or("nombre.not.is.null,nota.not.is.null").order("serial"),
       "leer datos personales",
-    ) || [];
+    );
   }
   return Object.values(await enFila(() => leer("clientes", {})));
 }
@@ -2174,6 +2180,24 @@ export async function listCampanas(negocio, { limite = 20, desde = null } = {}) 
     .filter((c) => c.negocio === negocio && (!desde || (c.creado || "") > desde))
     .sort((a, b) => (b.creado || "").localeCompare(a.creado || ""))
     .slice(0, limite);
+}
+
+/**
+ * Las tiendas con algún aviso automático desde `desde` (ISO). El reloj lo pregunta UNA vez por
+ * pasada para saber a cuáles les puede quedar un mensaje de un día por quitar, en vez de pedir
+ * las campañas de cada tienda, una detrás de otra, cada 15 minutos.
+ * @returns {Promise<Set<string>>}
+ */
+export async function negociosConAvisosAutomaticos(desde) {
+  if (hasSupabase()) {
+    const filas = await porPaginas(
+      () => supa().from("campanas").select("negocio, id").like("grupo", "auto:%").gt("creado", desde).order("id"),
+      "tiendas con avisos automáticos",
+    );
+    return new Set(filas.map((f) => f.negocio));
+  }
+  const all = await enFila(() => leer("campanas", []));
+  return new Set(all.filter((c) => c.grupo?.startsWith("auto:") && (c.creado || "") > desde).map((c) => c.negocio));
 }
 
 /** Qué tarjeta de la tienda está en qué canal ahora mismo: `{serial, pass_type}` (ver abajo). */
@@ -2720,13 +2744,20 @@ export async function fusionarClientes(viejo, nuevo, campos) {
 //
 // Nada cuenta más de un día atrás: lo de antes se borra al apuntar uno nuevo.
 // Así la tabla no crece sin fin y no se guarda rastro de nadie más de lo necesario.
+// Contra la base, como mucho una vez cada PODA_CADA_MS por función: borrar en cada
+// apunte era una petición de más en cada tap, y casi siempre no había nada que borrar.
 const RETENCION_INTENTOS_MS = 24 * 60 * 60 * 1000;
+const PODA_CADA_MS = 15 * 60 * 1000;
+let ultimaPoda = 0;
 
 export async function registrarIntento(clave) {
   const limite = Date.now() - RETENCION_INTENTOS_MS;
   if (hasSupabase()) {
     const db = supa();
-    sinError(await db.from("intentos").delete().lt("ts", new Date(limite).toISOString()), "limpiar intentos");
+    if (Math.abs(Date.now() - ultimaPoda) >= PODA_CADA_MS) {
+      sinError(await db.from("intentos").delete().lt("ts", new Date(limite).toISOString()), "limpiar intentos");
+      ultimaPoda = Date.now();
+    }
     sinError(await db.from("intentos").insert({ clave }), "registrar intento");
     return;
   }

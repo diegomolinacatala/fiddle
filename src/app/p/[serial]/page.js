@@ -12,7 +12,10 @@ import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
 import { urlCaja } from "@/lib/url";
 import { conDisenoInstalado, conDisenoPedido } from "@/lib/poster/pedido";
 import { paletaDeTarjeta } from "@/app/api/poster/paleta";
+import { aPantallaCompleta } from "@/lib/poster/clasicas";
+import { imagenQr } from "@/lib/imagenQr";
 import Tarjeta from "./Tarjeta";
+import CaraConQr from "./CaraConQr";
 import { CAPTURAR_INSTALAR, REGISTRAR_SW } from "@/app/temprano";
 import { C, paginaCentrada } from "@/app/ui";
 
@@ -96,15 +99,21 @@ export default async function Page({ params, searchParams }) {
   const proveedor = proveedorWallet();
   const claves = clavesPush();
   const { negocio, pedido } = await conDiseno(guardado, serial, searchParams);
+  const deCliente = clienteDeTarjeta(cliente), deTienda = negocioDeTarjeta(negocio);
+  const completa = aPantallaCompleta(deTienda);
+  // El QR, ya hecho: es lo que se enseña en caja y se ve sin esperar al JavaScript. La caja de
+  // la tarjeta a pantalla completa ya trae su borde blanco.
+  const qr = await imagenQr(urlCaja(serial), completa ? 0 : 1);
 
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: temprano }} />
       <Tarjeta
         serial={serial}
-        inicial={{ cliente: clienteDeTarjeta(cliente), negocio: negocioDeTarjeta(negocio), paleta: await paletaDeTarjeta(cliente, negocio) }}
+        inicial={{ cliente: deCliente, negocio: deTienda, paleta: await paletaDeTarjeta(cliente, negocio), completa }}
+        pintada={!completa && deTienda.tema?.banda !== "foto" ? <CaraConQr cliente={deCliente} negocio={deTienda} qr={qr} /> : null}
         pedido={pedido}
-        qrTexto={urlCaja(serial)}
+        qr={qr}
         plataforma={plataformaDe((await headers()).get("user-agent"))}
         appleUrl={proveedor === "apple" ? `/api/pase/${serial}${pedido ? `?${pedido}` : ""}` : null}
         googleUrl={rutaGuardarGoogle(serial)}

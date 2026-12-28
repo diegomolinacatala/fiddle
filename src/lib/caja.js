@@ -16,7 +16,7 @@
 import { ACCIONES } from "./acciones";
 import { cartillasDe } from "./cartillas";
 import { singular } from "./acciones";
-import { conPrograma } from "./tipos/motor";
+import { conPrograma } from "./tipos/cual";
 
 // Desde el 15-12-2026 aquí solo queda lo que cambia la ficha de verdad. Se fueron el
 // «+2», «Volver al escáner al sumar» (lo cubre la vuelta a los 30 s) y «Confirmar

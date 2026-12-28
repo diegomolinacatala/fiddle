@@ -1,6 +1,7 @@
 import { TIPOS } from "./indice";
 import { CONCEPTOS } from "./contrato";
 import { ZONA_POR_DEFECTO } from "../horario";
+import { CLAVES_TIPOS, contexto } from "./cual";
 
 // ============================================================================
 // EL MOTOR DE LOS TIPOS DE TARJETA
@@ -11,25 +12,19 @@ import { ZONA_POR_DEFECTO } from "../horario";
 // ============================================================================
 
 export { TIPOS };
-export const CLAVES_TIPOS = Object.keys(TIPOS);
+// Las preguntas que no necesitan el código de los tipos viven en cual.js, que no lo trae.
+export { CLAVES_TIPOS, conPrograma, contexto, esTipo } from "./cual";
 
 /** El tipo de tarjeta de la tienda, o null si es de las de siempre (puntos o cupón). */
 export const tipoDe = (negocio) => (Object.hasOwn(TIPOS, String(negocio?.tipo)) ? TIPOS[negocio.tipo] : null);
-export const conPrograma = (negocio) => Boolean(tipoDe(negocio));
 /** ¿Se da algo ganado en la caja con ese tipo? En un saldo o un bono, contar «canjes» es contar ceros. */
 export const daPremios = (negocio) => Object.values(tipoDe(negocio)?.acciones ?? {}).some((a) => a.papel === "premio");
-
-/** ¿Es un `tipo` que se puede guardar en una tienda? */
-export const esTipo = (clave) => clave === "sellos" || clave === "descuento" || Object.hasOwn(TIPOS, String(clave));
 
 /** La config de un tipo, completa. Sin nada guardado, la de partida. */
 export const normalizarPrograma = (clave, config) => {
   const tipo = TIPOS[clave];
   return tipo ? tipo.normalizar({ ...tipo.partida, ...(config && typeof config === "object" ? config : {}) }) : null;
 };
-
-/** El momento y la hora de la tienda: lo que necesita cualquier cuenta de un tipo. */
-export const contexto = (negocio, ahora = Date.now()) => ({ ahora, zona: negocio?.horario?.zona || negocio?.zona || ZONA_POR_DEFECTO });
 
 const configDe = (negocio) => negocio.programa || normalizarPrograma(negocio.tipo, null);
 const guardado = (cliente, negocio) => {

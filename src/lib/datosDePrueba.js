@@ -22,6 +22,7 @@
 // Solo con DATOS_DE_PRUEBA=1 y NUNCA en producción (`activos`).
 // ============================================================================
 
+import { activos } from "./conDatosDePrueba";
 import { SEMILLAS } from "./negocios";
 import { tramosDe, fechaLocal, sumarDias, inicioDelDia, relojLocal, diaDeFecha } from "./horario";
 import { codigoLibre } from "./codigo";
@@ -34,8 +35,7 @@ import { generarPadel } from "./demoPadel";
 // Un Pass Type ID que no es de nadie: el pase de Apple de mentira de los iPhone de dev.
 const PASS_TYPE_DEV = "pass.dev.fiddle.ejemplo";
 
-export const activos = () =>
-  process.env.DATOS_DE_PRUEBA === "1" && process.env.VERCEL_ENV !== "production";
+export { activos };
 
 const NOMBRES = [
   "Ana", "Luis", "Marta", "Pablo", "Lucía", "Javi", "Sara", "Diego", "Carmen", "Hugo",

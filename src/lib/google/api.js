@@ -98,7 +98,7 @@ const claveFondo = (negocio) => `${negocio.slug}:${versionDe(negocio)}`;
  */
 async function recordarFondo(negocio) {
   if (!aPantallaCompleta(negocio) || fondos.has(claveFondo(negocio))) return;
-  const { posterDe } = await import("../poster/render");
+  const { posterDe } = await import("../poster/armar");
   fondos.set(claveFondo(negocio), posterDe(null, negocio).paleta.fondo);
 }
 
