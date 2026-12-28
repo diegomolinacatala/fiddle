@@ -4,6 +4,7 @@ import { clienteVigente } from "@/lib/unaTarjeta";
 import { enlaceDeAmigo, llaveDeAmigo, serialDeLlave } from "@/lib/llaveDeAmigo";
 import { MAX_AMIGOS, puedeInvitar, textoPuntos } from "@/lib/amigos";
 import { colorDelPase } from "@/lib/apple/dibujo";
+import { paletaDeTarjeta } from "@/app/api/poster/paleta";
 import { urlWeb } from "@/lib/url";
 import { coloresDeTienda, paginaCentrada, C } from "@/app/ui";
 import MarcaTienda from "@/app/MarcaTienda";
@@ -54,9 +55,12 @@ export default async function Page({ params }) {
   const puntos = textoPuntos(n.amigos.puntos, n);
   // La de la tarjeta de ahora, aunque se llegue con la de una que ya se juntó con otra.
   const url = enlaceDeAmigo(urlWeb(), n.slug, llaveDeAmigo(suya.serial));
+  // Con una tarjeta a pantalla completa, sus colores, como la página de la tienda.
+  const paleta = await paletaDeTarjeta(suya, n);
+  const t = paleta ? { pageBg: paleta.fondo, pageInk: paleta.tinta } : n.tema;
 
   return (
-    <main className="claro invita" style={coloresDeTienda(n.tema, colorDelPase(n.tema))}>
+    <main className="claro invita" style={coloresDeTienda(t, paleta ? paleta.acento : colorDelPase(t))}>
       <style>{css}</style>
       <div className="caja">
         <MarcaTienda tema={n.tema} tam={76} icono style={{ borderRadius: 22, boxShadow: "0 18px 36px -16px rgba(0,0,0,.5)" }} />

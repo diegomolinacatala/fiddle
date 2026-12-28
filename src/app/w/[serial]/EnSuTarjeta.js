@@ -15,7 +15,7 @@ export const VieneInvitado = ({ puntos, negocio, accent }) => (
 function Recuadro({ icono, titulo, accent, children }) {
   return (
     <div role="note" style={{ ...caja, borderColor: `${accent}66`, background: `${accent}0d` }}>
-      <span style={{ color: accent, display: "inline-flex", marginTop: 2 }}><Icono nombre={icono} tam={18} /></span>
+      <span style={{ color: legible(accent), display: "inline-flex", marginTop: 2 }}><Icono nombre={icono} tam={18} /></span>
       <div>
         <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: 0.6, textTransform: "uppercase", color: legible(accent) }}>{titulo}</div>
         <div style={{ fontSize: 15, fontWeight: 500, marginTop: 2 }}>{children}</div>

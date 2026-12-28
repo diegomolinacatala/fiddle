@@ -199,7 +199,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
               abierto={conAmigos({ ...n, amigos })}
             >
               <div role="group" aria-label="Puntos para cada uno" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginLeft: 52 }}>
-                <span style={{ fontSize: 13, color: C.suave, marginRight: 4 }}>Puntos para cada uno</span>
+                <span style={{ fontSize: 13, color: C.suave, flexBasis: "100%" }}>Puntos para cada uno</span>
                 {opcionesDePuntos(n).map((p) => (
                   <button key={p} type="button" aria-label={textoPuntos(p)} aria-pressed={amigos?.puntos === p} disabled={guardandoAmigos || amigos?.puntos === p}
                     onClick={() => cambiarAmigos({ activo: true, puntos: p })} style={{ ...solapa(amigos?.puntos === p, accent), minWidth: 42, justifyContent: "center" }}>{p}</button>

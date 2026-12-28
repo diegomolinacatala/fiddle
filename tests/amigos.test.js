@@ -379,6 +379,25 @@ describe("cuándo se ofrece y dónde sale", () => {
     expect(camposDelPase(ana, { ...n, amigos: null }).backFields.some((f) => f.key === "amigos")).toBe(false);
   });
 
+  it("el .pkpass firmado lleva los dos enlaces: passkit no se come ninguno", async () => {
+    const { cadenaDePrueba, aBase64 } = await import("../scripts/lib/certs.mjs");
+    const { generarPkpass } = await import("@/lib/apple/firmar");
+    const { inflateRawSync } = await import("node:zlib");
+    const c = cadenaDePrueba();
+    for (const [k, v] of Object.entries({ PASS_TYPE_ID: c.passTypeId, TEAM_ID: c.teamId, PASS_CERT: aBase64(c.certPem), PASS_KEY: c.keyPem, WWDR_CERT: aBase64(c.wwdrPem) })) vi.stubEnv(`APPLE_${k}`, v);
+    await store.saveNegocio("nube", { contacto: { resena: "https://www.google.com/maps/place/Mi+Caf%C3%A9/@39.4,-0.3,17z/data=!3m1!4b1!16s%2Fg%2F11?x" } });
+    const ana = await de(await habitual()), zip = await generarPkpass(ana, await nube());
+    let pase = null;
+    for (let i = 0; zip.readUInt32LE(i) === 0x04034b50 && !pase;) {
+      const largo = zip.readUInt16LE(i + 26), ini = i + 30 + largo + zip.readUInt16LE(i + 28), tam = zip.readUInt32LE(i + 18), datos = zip.subarray(ini, ini + tam);
+      if (zip.toString("utf8", i + 30, i + 30 + largo) === "pass.json") pase = JSON.parse(zip.readUInt16LE(i + 8) === 8 ? inflateRawSync(datos) : datos);
+      i = ini + tam;
+    }
+    const campo = (k) => pase.storeCard.backFields.find((f) => f.key === k);
+    expect(campo("amigos").attributedValue).toContain(`/invita/${llaveDeAmigo(ana.serial)}"`);
+    expect(campo("resena").attributedValue).toContain('href="https://www.google.com/maps/place/Mi+Caf%C3%A9/');
+  });
+
   it("la tienda lo enciende en Ajustes; ni en Básico ni con un cupón", async () => {
     const poner = (slug, amigos) => pedir(negocioRuta, `/api/negocio?b=${slug}`, { amigos }, { metodo: "PUT", como: [slug, "manager"] });
     expect((await poner("nube", { activo: true, puntos: 3 })).data.amigos).toEqual({ activo: true, puntos: 3 });

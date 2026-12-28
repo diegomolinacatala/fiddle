@@ -2,7 +2,7 @@ import {
   addEvento, amigosPremiados, apuntarAmigo, contarAmigo, descontarAmigo, getAmigo, getCliente, getNegocio, guardarMensajes,
   pasarAmigos, quitarAmigos, quitarEventosDesde, saveCliente,
 } from "./store";
-import { EVENTO_AMIGO, MAX_AMIGOS, conAmigos, mensajeDeAmigo, puedeInvitar, quitarPuntos, sumarPuntos, textoPuntos } from "./amigos";
+import { EVENTO_AMIGO, MAX_AMIGOS, conAmigos, mensajeDeAmigo, puedeInvitar, puedeTenerAmigos, quitarPuntos, sumarPuntos, textoPuntos } from "./amigos";
 import { clienteVigente } from "./unaTarjeta";
 import { serialDeLlave } from "./llaveDeAmigo";
 
@@ -53,7 +53,7 @@ export async function apuntarInvitacion(cliente, quien, negocio) {
  * encendieron: a las demás no les cuesta nada.
  */
 export async function invitacionPendiente(cliente, negocio) {
-  if (!negocio?.amigos || cliente?.visitas) return null;
+  if (!negocio?.amigos || !puedeTenerAmigos(negocio) || cliente?.visitas) return null;
   const a = await getAmigo(cliente.serial).catch(() => null);
   return a && !a.contado ? a : null;
 }
