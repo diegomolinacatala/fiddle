@@ -1,6 +1,6 @@
 # Google Wallet
 
-Activo en producción (`fiddle-zeta`) desde el 23-09-2026. Sin credenciales,
+Activo en producción (<https://www.fiddle.es>) desde el 23-09-2026. Sin credenciales,
 Android usa la tarjeta web con avisos ([ANDROID.md](ANDROID.md)) y el botón de
 Google no sale.
 

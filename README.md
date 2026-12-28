@@ -19,7 +19,7 @@ con notificaciones del navegador. Con credenciales de Google, además se guarda 
 
 Stack: **Next.js 15 (App Router) + Supabase + Vercel**.
 
-En producción: **<https://fiddle-zeta.vercel.app>** (se despliega solo al fusionar en `main`).
+En producción: **<https://www.fiddle.es>** (se despliega solo al fusionar en `main`).
 
 > [Pendiente](NEXT-STEPS.md#pendiente) · [Android](docs/ANDROID.md) ·
 > [Google Wallet](docs/GOOGLE-WALLET.md) ·

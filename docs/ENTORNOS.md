@@ -5,7 +5,7 @@ en una web al minuto), pero en `dev`. `main` solo recibe lo que ya se ha visto e
 
 | | `dev` | `main` |
 |---|---|---|
-| Web | <https://fiddle-dev.vercel.app> (dominio asignado a la rama `dev`) | <https://fiddle-zeta.vercel.app> |
+| Web | <https://fiddle-dev.vercel.app> (dominio asignado a la rama `dev`) | <https://www.fiddle.es> |
 | Datos | **inventados**, sin base de datos (`lib/datosDePrueba.js`) | Supabase, clientes reales |
 | Se despliega | en cada `git push` a `dev` | al aceptar el PR `dev → main` |
 | Variables en Vercel | *Preview*, solo rama `dev` | *Production* |
@@ -155,7 +155,7 @@ Y luego, desde la carpeta del repo con la rama que se quiere desplegar:
 
 ```bash
 vercel            # despliegue de Preview; desde `dev` se queda con fiddle-dev.vercel.app
-vercel --prod     # producción (fiddle-zeta.vercel.app)
+vercel --prod     # producción (www.fiddle.es)
 ```
 
 La primera vez pregunta a qué proyecto enlazar (`fiddle`) y si traer las variables a

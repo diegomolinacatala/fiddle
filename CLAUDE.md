@@ -35,7 +35,7 @@ tareas y el estado del negocio salen de ahí, no de `NEXT-STEPS.md`.
 Tarjetas de fidelización en Apple Wallet y Google Wallet (en Android también la
 tarjeta web con avisos), multi-tienda, en
 Next.js 15 + Supabase, desplegado en Vercel desde `main`
-(<https://fiddle-zeta.vercel.app>). Los dueños son Victor y Diego.
+(<https://www.fiddle.es>). Los dueños son Victor y Diego.
 
 **Desde el 30-09-2026 hay un cliente de pago: La Delicantería.** Producción ya no es
 un sitio de pruebas: hay clientes de verdad con sus sellos. Nada de accesos de
@@ -946,7 +946,7 @@ Ver [`src/lib/accesos.js`](src/lib/accesos.js) y [`src/lib/claves.js`](src/lib/c
   siempre `123456`.
 - **La invitación nunca lleva la contraseña.** Lleva un token de un solo uso que caduca,
   detrás de `#` (no llega a los logs) y en la base solo su huella. Se envía con `mailto`
-  desde el correo del admin: no hay proveedor de correo. Tiene **alcance**
+  desde el correo del admin, a mano (Resend no la manda). Tiene **alcance**
   (`invitaciones.alcance`): `alta` fija las dos; `manager` solo la del dueño, para cuando
   la pierde, y NO toca la caja (el admin lo crea desde Accesos). Es el mismo enlace y la
   misma pantalla: cuando la recuperación la haga Supabase Auth por correo (Cuentas), se
