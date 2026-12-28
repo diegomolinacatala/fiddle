@@ -12,7 +12,7 @@ import { cartillasDe, cuentaCorta, describirPuntos, CONTADORES, GUARDADOS } from
 import { crearFila } from "@/lib/filaCaja";
 import WorkerActions from "./WorkerActions";
 import VueltaSinTocar from "./VueltaSinTocar";
-import { EnSuTarjeta, resumenAviso } from "./EnSuTarjeta";
+import { EnSuTarjeta, VieneInvitado, resumenAviso } from "./EnSuTarjeta";
 import { leerVolverSolo } from "@/lib/volverSolo";
 import { C, panel, legible } from "@/app/ui";
 
@@ -58,12 +58,14 @@ const SALDO = [...CONTADORES, ...GUARDADOS, "premios"];
 // pasar, pero no se guarda nada ni se navega.
 // `volver`: a dónde ir al pasar el rato sin tocarla.
 // `instantanea`: la tarjeta al abrir la ficha, firmada por el servidor, para «Deshacer cambios».
+// `invitado`: los puntos que ganan él y el amigo que le invitó con su primer punto (lib/amigos.js). Los
+// da el servidor: aquí el punto sale al momento y los de regalo llegan con la respuesta.
 // `negocio.programa` es la config de su tipo de tarjeta: null en las de puntos y los cupones.
 export default function TarjetaCaja(props) {
   return props.negocio.programa ? <CajaPrograma {...props} /> : <TarjetaDePuntos {...props} />;
 }
 
-function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null, instantanea = null }) {
+function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null, instantanea = null, invitado = null }) {
   const router = useRouter();
   const opciones = normalizarCaja(negocio.caja);
   const [cliente, setCliente] = useState(inicial);
@@ -78,6 +80,8 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
   // tiempo que no te vemos"…): la caja tiene que verlo para aplicarlo. Sumar la
   // visita lo quita del pase, pero aquí se queda a la vista mientras se le atiende.
   const [alLlegar] = useState(inicial.mensaje || null);
+  // Igual: tras su primer punto ya no está pendiente, pero es lo que explica los de más.
+  const [vieneInvitado] = useState(invitado);
   // Lo que va al servidor, de uno en uno, y el premio que espera al deshacer. Las
   // funciones que recibe solo usan lo que no cambia en la vida de la ficha.
   const [fila] = useState(() => crearFila({
@@ -335,6 +339,7 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
 
   return (
     <>
+      {vieneInvitado && <VieneInvitado puntos={vieneInvitado} negocio={negocio} accent={accent} />}
       {alLlegar && <EnSuTarjeta mensaje={alLlegar} accent={accent} />}
       <div style={{ ...panel, padding: 0, overflow: "hidden", borderColor: `${accent}66` }}>
         <img

@@ -25,6 +25,7 @@ import { promoDe, tiene } from "../planes";
 import { logoAnchoDe } from "../logo";
 import { regaloVisible, recienEmpezada, textoRegalo } from "../regalo";
 import { conPosterClasico } from "../poster/clasicas";
+import { fraseDeInvitar, puedeInvitar } from "../amigos";
 import { tipoDe, camposDePrograma, fraseDePrograma, contexto } from "../tipos/motor";
 
 const MAX_UBICACIONES = 10; // límite de Apple
@@ -306,9 +307,11 @@ export function accionesDestacadas(negocio, entera = true) {
  * Campos del pase (cara y reverso) para un cliente. Exportado aparte de
  * `construirPassJson` para que la VISTA PREVIA del manager pinte exactamente lo
  * mismo que acaba dentro del .pkpass, sin poder desviarse.
+ * `enlaceAmigos`: la página desde la que ESTE cliente invita (lib/llaveDeAmigo.js). Llega de
+ * fuera como el PIN, porque la llave solo la hace el servidor; sin él, la fila va sin enlace.
  * @returns {{headerFields:object[], primaryFields:object[], secondaryFields:object[], auxiliaryFields:object[], backFields:object[]}}
  */
-export function camposDelPase(cliente, negocio, { soloCuentas = false, pin = null } = {}) {
+export function camposDelPase(cliente, negocio, { soloCuentas = false, pin = null, enlaceAmigos = null } = {}) {
   if (tipoDe(negocio)) return camposDeRespaldo(cliente, negocio, { soloCuentas, pin });
   // El cliente pidió borrarla (docs/RGPD.md, 3.3): sin datos y anulada. Es lo
   // que su iPhone baja tras el aviso, antes de que la fila desaparezca.
@@ -407,6 +410,10 @@ export function camposDelPase(cliente, negocio, { soloCuentas = false, pin = nul
       : []),
     { key: "como", label: "Cómo funciona", value: negocio.tema.atras },
     ...premios,
+    // «Invita a un amigo» (lib/amigos.js), a quien ya ha venido.
+    ...(puedeInvitar(cliente, negocio)
+      ? [{ key: "amigos", label: "Invita a un amigo", value: fraseDeInvitar(negocio), ...(enlaceAmigos ? { attributedValue: `<a href="${enlaceAmigos}">${fraseDeInvitar(negocio)}</a>` } : {}) }]
+      : []),
     // El contacto de la tienda, tocable: iOS abre el enlace del attributedValue.
     ...enlacesDeContacto(negocio.contacto).map((e) => ({
       key: e.id, label: e.etiqueta, value: e.texto, attributedValue: `<a href="${e.uri}">${e.texto}</a>`,
@@ -438,9 +445,10 @@ const codigoDe = (cliente) => cliente.codigo || String(cliente.serial || "").sli
  *   solo servidor: aquí no se puede, este módulo también corre en el navegador)
  *   `colores` y `pin`: solo en los tipos nuevos, y por lo mismo llegan de firmar.js. Los
  *   colores son los de la paleta del diseño ({fondo, tinta, suave}); el PIN, el de la tarjeta
+ *   `enlaceAmigos`: la página desde la que invita a un amigo (lib/llaveDeAmigo.js)
  * @returns {object} pass.json
  */
-export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl, web = appUrl, enlaceDatos = null, colores = null, pin = null }) {
+export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl, web = appUrl, enlaceDatos = null, colores = null, pin = null, enlaceAmigos = null }) {
   if (!cliente?.auth_token || cliente.auth_token.length < 16) {
     throw new Error("El cliente no tiene authenticationToken válido (mín. 16 caracteres)");
   }
@@ -495,10 +503,10 @@ export function construirPassJson(cliente, negocio, { passTypeId, teamId, appUrl
         altText: codigoDe(cliente),
       },
     ],
-    [esCupon ? "coupon" : "storeCard"]: conPieLegal(camposDelPase(cliente, negocio, { pin })),
+    [esCupon ? "coupon" : "storeCard"]: conPieLegal(camposDelPase(cliente, negocio, { pin, enlaceAmigos })),
   };
   if (aPantallaCompleta) {
-    pase.posterGeneric = conPieLegal(camposDelPoster(cliente, negocio, { pin }));
+    pase.posterGeneric = conPieLegal(camposDelPoster(cliente, negocio, { pin, enlaceAmigos }));
   }
   const acciones = anulada ? [] : accionesDestacadas(negocio, aPantallaCompleta);
   if (acciones.length) pase.featuredActions = acciones;

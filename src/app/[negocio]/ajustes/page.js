@@ -10,7 +10,7 @@ import { negocioDelPersonal } from "@/lib/tarjeta";
 import PanelAjustes from "./PanelAjustes";
 import { relojVivo } from "@/lib/relojAvisos";
 import { enPruebas, habilitado, admiteAltas, fichaDe } from "@/lib/facturacion";
-import { planesGlobales, contarTarjetas } from "@/lib/store";
+import { planesGlobales, contarTarjetas, amigosDeTienda } from "@/lib/store";
 import { cupoDe, FUNCIONES, cortesiaVigente, planQueLoLleva, tiene } from "@/lib/planes";
 import { estadoEspera } from "@/lib/listaDeEspera";
 import { conectorActivo } from "@/lib/conector/disponible";
@@ -43,6 +43,8 @@ export default async function Page({ params }) {
   const [emitidas, espera] = n.cupo
     ? await Promise.all([contarTarjetas(slug).catch(() => 0), estadoEspera(slug)])
     : [0, null];
+  // Cuántos han venido con una invitación (lib/amigos.js). Solo en las que la han encendido.
+  const amigosVenidos = n.amigos ? await amigosDeTienda(slug).catch(() => 0) : 0;
   const cliente = sesion.rol === "manager" && habilitado() && !!(await fichaDe(slug).catch(() => null));
   const plan = {
     cliente,
@@ -66,7 +68,7 @@ export default async function Page({ params }) {
     <PanelAjustes
       slug={slug} negocio={negocioDelPersonal(n)} plan={plan}
       usuarios={usuariosDeEntrada(accesos)}
-      esAdmin={sesion.rol === "admin"} reloj={reloj}
+      esAdmin={sesion.rol === "admin"} reloj={reloj} amigosVenidos={amigosVenidos}
       claude={conexiones && { direccion: recurso(), conexiones: await conexiones, enPlan: tiene(n, "claude"), loLleva: planQueLoLleva(planes, "claude") }}
     />
   );

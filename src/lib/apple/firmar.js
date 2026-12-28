@@ -5,6 +5,7 @@ import { imagenesDelPase, posterDelPase } from "./imagenes";
 import { appUrl, urlWeb } from "../url";
 import { estadoDeTienda } from "../horario";
 import { enlaceGestion } from "../gestion";
+import { enlaceDeInvitar } from "../llaveDeAmigo";
 import { relojVivo } from "../relojAvisos";
 import { instalarFirmaNativa } from "./firmaNativa";
 import { empaquetar } from "./zip";
@@ -75,6 +76,7 @@ export async function generarPkpass(cliente, negocio, config = configApple(negoc
     appUrl: appUrl(),
     web: urlWeb(),
     enlaceDatos: enlaceGestion(urlWeb(), cliente),
+    enlaceAmigos: enlaceDeInvitar(urlWeb(), cliente, negocio),
     colores: poster?.paleta, pin,
   });
   const imagenes = await imagenesDelPase(negocio, cliente, { estado, poster });

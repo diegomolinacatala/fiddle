@@ -33,6 +33,7 @@ const ICONO = {
   guardar: "cartera",
   usarGuardado: "regalo",
   fusion: "movil",
+  amigo: "invitar",
   confirmar: "check",
   deshacer: "deshacer",
   promos_no: "campanaNo",
@@ -152,7 +153,7 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
                 : datos.cliente.desinstalado
                   ? "Quitó la tarjeta del teléfono: ya no le llega nada."
                   : "Nunca guardó la tarjeta en el teléfono: no le llegan avisos."}
-              {datos.cliente.origen && ` · Llegó por ${datos.cliente.origen === "tap" ? "el tag NFC" : "el mostrador"}.`}
+              {datos.cliente.origen && ` · Llegó por ${{ tap: "el tag NFC", amigo: "la invitación de un amigo" }[datos.cliente.origen] || "el mostrador"}.`}
             </p>
 
             {datos.cliente.mensaje && (

@@ -9,11 +9,13 @@ import { clavesPush } from "@/lib/push/vapid";
 import { plataformaDe } from "@/lib/plataforma";
 import { clienteDeTarjeta, negocioDeTarjeta } from "@/lib/tarjeta";
 import { ICONOS_WEB, appleWebApp } from "@/lib/marcaFiddle";
-import { urlCaja } from "@/lib/url";
+import { urlCaja, urlWeb } from "@/lib/url";
 import { conDisenoInstalado, conDisenoPedido } from "@/lib/poster/pedido";
 import { paletaDeTarjeta } from "@/app/api/poster/paleta";
 import { aPantallaCompleta } from "@/lib/poster/clasicas";
 import { imagenQr } from "@/lib/imagenQr";
+import { fraseDeInvitar, puedeInvitar, textoPuntos } from "@/lib/amigos";
+import { enlaceDeAmigo, llaveDeAmigo } from "@/lib/llaveDeAmigo";
 import Tarjeta from "./Tarjeta";
 import CaraConQr from "./CaraConQr";
 import { CAPTURAR_INSTALAR, REGISTRAR_SW } from "@/app/temprano";
@@ -118,8 +120,19 @@ export default async function Page({ params, searchParams }) {
         appleUrl={proveedor === "apple" ? `/api/pase/${serial}${pedido ? `?${pedido}` : ""}` : null}
         googleUrl={rutaGuardarGoogle(serial)}
         clavePush={claves?.publica || null}
+        amigos={paraInvitar(cliente, negocio)}
         demo={proveedor === "demo"}
       />
     </>
   );
+}
+
+/** «Invita a un amigo» (lib/amigos.js): lo que comparte y lo que se lee en su botón. null si aún no puede. */
+function paraInvitar(cliente, negocio) {
+  const llave = puedeInvitar(cliente, negocio) ? llaveDeAmigo(cliente.serial) : null;
+  if (!llave) return null;
+  return {
+    frase: fraseDeInvitar(negocio), titulo: negocio.nombre, url: enlaceDeAmigo(urlWeb(), negocio.slug, llave),
+    texto: `Saca la tarjeta de ${negocio.nombre}: ${textoPuntos(negocio.amigos.puntos, null, "de regalo")} para cada uno cuando vengas por primera vez.`,
+  };
 }

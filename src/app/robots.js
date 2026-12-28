@@ -19,7 +19,7 @@ export default function robots() {
     rules: [{
       userAgent: "*",
       allow: ["/", "/api/imagen/"],
-      disallow: ["/admin", "/api/", "/login", "/invitacion", "/p/", "/w/", "/*/caja", "/*/manager", "/*/crm", "/*/avisos", "/*/plantilla", "/*/ajustes"],
+      disallow: ["/admin", "/api/", "/login", "/invitacion", "/p/", "/w/", "/invita/", "/*/caja", "/*/manager", "/*/crm", "/*/avisos", "/*/plantilla", "/*/ajustes"],
     }],
     sitemap: `${urlWeb()}/sitemap.xml`,
   };
