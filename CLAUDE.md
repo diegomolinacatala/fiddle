@@ -396,7 +396,7 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   Tarjetas y Completo). **Gratis es para siempre**: hasta 50 tarjetas EN USO y con todo, sin margen; es el
   de la tienda que se da de alta sola (`PLAN_DEL_ALTA`, ver «El alta sola desde la web»). Los de
   pago, sin límite: **Básico** (`basico`, 29 €/mes o 290 € al año) con promociones y estadísticas,
-  y **Pro** (49 €/mes o 490 € al año) con todo. Gratis lleva todo a propósito: quien se queda
+  y **Pro** (49 €/mes o 490 € al año) con todo. Gratis lleva todo (menos el conector de Claude) a propósito: quien se queda
   corto elige si paga por el límite (Básico) o por todo (Pro). Lo que lleva cada uno NO
   está en el código: lo cambia el admin en `/admin` → Planes (tabla `plataforma`, clave
   `planes`) y el código solo tiene lo de partida.
@@ -919,6 +919,8 @@ propios: si hace falta uno, es otro diseño. La cartilla va a pantalla completa 
 Ver [docs/CONECTOR.md](docs/CONECTOR.md). El dueño añade fiddle en su Claude y le pide los cambios hablando
 (`/api/mcp`, permiso en `/conectar`, fila «Claude» en Ajustes). **En producción, apagado** hasta
 `CONECTOR_CLAUDE=1`, y antes sus dos tablas.
+- **Solo en Pro** (29-12-2026, lo decidió Víctor; función `claude`): es lo único que Gratis no lleva. Antes de
+  encenderlo, cambiar lo que dice la web de Gratis («todas las funciones»).
 - **Nunca devuelve nada de un cliente** (nombre, nota, serial, código): solo cuentas. Ni el texto de un aviso
   automático, que puede llevar su nombre.
 - **Lo que llega a los clientes, en dos pasos** (`preparar_…` y luego `guardar_…`/`enviar_…` con su

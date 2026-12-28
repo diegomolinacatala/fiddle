@@ -13,10 +13,23 @@ const PUEDE = [
   ["megafono", "Mandar avisos a tus clientes: antes te enseña a cuántos les llega"],
 ];
 
-export default function Conectar({ peticion, tienda, marca, dias, vuelveA, esLocal, otraCuenta }) {
+export default function Conectar({ peticion, tienda, marca, dias, vuelveA, esLocal, otraCuenta, fueraDelPlan = null }) {
   const [entrando, setEntrando] = useState(false); // «Entrar con otra cuenta»
   if (!tienda || entrando) return <Entrar motivo={otraCuenta} onVolver={tienda ? () => setEntrando(false) : null} />;
+  if (fueraDelPlan) return <FueraDelPlan {...fueraDelPlan} {...{ tienda, marca }} onOtra={() => setEntrando(true)} />;
   return <Permiso {...{ peticion, tienda, marca, dias, vuelveA, esLocal }} onOtra={() => setEntrando(true)} />;
+}
+
+/** Su plan no lo lleva: cuál sí y dónde se cambia. Lo de «Permitir» ni sale. */
+function FueraDelPlan({ suyo, loLleva, ajustes, tienda, marca, onOtra }) {
+  return (
+    <>
+      <h1 style={{ ...titulo, textAlign: "center", textWrap: "balance" }}>{loLleva ? `Conectar Claude va en el plan ${loLleva}` : "Tu plan no lleva el conector de Claude"}</h1>
+      <Tienda marca={marca} nombre={tienda.nombre} debajo={`Plan ${suyo}`} />
+      <a href={ajustes} style={{ ...botonPrimario(tienda.accent), ...ancho, display: "grid", placeItems: "center", textDecoration: "none" }}>Ver mi plan</a>
+      <button type="button" onClick={onOtra} style={enlace}>No es mi tienda: entrar con otra cuenta</button>
+    </>
+  );
 }
 
 function Permiso({ peticion, tienda, marca, dias, vuelveA, esLocal, onOtra }) {
@@ -43,13 +56,7 @@ function Permiso({ peticion, tienda, marca, dias, vuelveA, esLocal, onOtra }) {
   return (
     <>
       <h1 style={{ ...titulo, textAlign: "center", textWrap: "balance" }}>¿Dejas que Claude entre en tu tienda?</h1>
-      <div style={ficha}>
-        {marca}
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <strong style={{ display: "block", fontSize: 15.5, fontWeight: 650 }}>{tienda.nombre}</strong>
-          <span style={{ fontSize: 13, color: C.suave, overflowWrap: "anywhere" }}>{tienda.cuenta}</span>
-        </div>
-      </div>
+      <Tienda marca={marca} nombre={tienda.nombre} debajo={tienda.cuenta} />
 
       <div style={{ ...etiqueta, margin: "0 0 10px" }}>Podrá</div>
       <ul style={lista}>
@@ -79,6 +86,16 @@ function Permiso({ peticion, tienda, marca, dias, vuelveA, esLocal, onOtra }) {
     </>
   );
 }
+
+const Tienda = ({ marca, nombre, debajo }) => (
+  <div style={ficha}>
+    {marca}
+    <div style={{ minWidth: 0, flex: 1 }}>
+      <strong style={{ display: "block", fontSize: 15.5, fontWeight: 650 }}>{nombre}</strong>
+      <span style={{ fontSize: 13, color: C.suave, overflowWrap: "anywhere" }}>{debajo}</span>
+    </div>
+  </div>
+);
 
 const Linea = ({ icono, color, suave = false, children }) => (
   <li style={{ display: "flex", gap: 11, alignItems: "flex-start", color: suave ? C.suave : C.texto }}>

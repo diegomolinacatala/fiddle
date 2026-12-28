@@ -11,7 +11,7 @@ import PanelAjustes from "./PanelAjustes";
 import { relojVivo } from "@/lib/relojAvisos";
 import { enPruebas, habilitado, admiteAltas, fichaDe } from "@/lib/facturacion";
 import { planesGlobales, contarTarjetas } from "@/lib/store";
-import { cupoDe, FUNCIONES, cortesiaVigente } from "@/lib/planes";
+import { cupoDe, FUNCIONES, cortesiaVigente, planQueLoLleva, tiene } from "@/lib/planes";
 import { estadoEspera } from "@/lib/listaDeEspera";
 import { conectorActivo } from "@/lib/conector/disponible";
 import { conexionesDe, recurso } from "@/lib/conector/oauth";
@@ -59,14 +59,15 @@ export default async function Page({ params }) {
     // ¿Se ofrecen las tarjetas a medida? Van en Pro (app/home/datos.js).
     aMedida: conEspeciales(n),
     // Lo que su plan no lleva (Básico), para decir qué ganaría pasando a Pro.
-    faltan: FUNCIONES.filter((f) => n.funciones?.[f.id] === false).map((f) => f.nombre),
+    // El conector de Claude, solo donde está encendido: apagado no existe, ni para echarlo en falta.
+    faltan: FUNCIONES.filter((f) => n.funciones?.[f.id] === false && (f.id !== "claude" || conectorActivo())).map((f) => f.nombre),
   };
   return (
     <PanelAjustes
       slug={slug} negocio={negocioDelPersonal(n)} plan={plan}
       usuarios={usuariosDeEntrada(accesos)}
       esAdmin={sesion.rol === "admin"} reloj={reloj}
-      claude={conexiones && { direccion: recurso(), conexiones: await conexiones }}
+      claude={conexiones && { direccion: recurso(), conexiones: await conexiones, enPlan: tiene(n, "claude"), loLleva: planQueLoLleva(planes, "claude") }}
     />
   );
 }

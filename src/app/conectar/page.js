@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { COOKIE } from "@/lib/auth";
 import { sesionDeCookie } from "@/lib/sesionVigente";
-import { getAcceso, getNegocio } from "@/lib/store";
+import { getAcceso, getNegocio, planesGlobales } from "@/lib/store";
+import { planQueLoLleva, tiene } from "@/lib/planes";
 import { conectorActivo } from "@/lib/conector/disponible";
 import { leerPeticion, firmarPeticion, DIAS_CONEXION } from "@/lib/conector/oauth";
 import { esLocal, hostDe } from "@/lib/conector/clientes";
@@ -48,10 +49,14 @@ export default async function Page({ searchParams }) {
   // La caja es una cuenta compartida y el admin entra en todas: ninguno decide por el dueño.
   const tienda = sesion?.rol === "manager" ? await getNegocio(sesion.negocio) : null;
   const cuenta = tienda ? (await getAcceso(sesion.usuario).catch(() => null))?.login ?? sesion.usuario : null;
+  // Va con el plan (lib/planes.js): sin él no hay nada que permitir, y se dice cuál lo lleva.
+  const enPlan = !tienda || tiene(tienda, "claude");
+  const planes = enPlan ? null : await planesGlobales();
   return (
     <Marco acento={tienda?.tema.accent}>
       <Conectar
-        peticion={tienda ? await firmarPeticion(peticion, sesion) : null}
+        peticion={tienda && enPlan ? await firmarPeticion(peticion, sesion) : null}
+        fueraDelPlan={enPlan ? null : { suyo: planes[tienda.planId].nombre, loLleva: planQueLoLleva(planes, "claude"), ajustes: `/${tienda.slug}/ajustes` }}
         tienda={tienda && { nombre: tienda.nombre, cuenta, accent: tienda.tema.accent }}
         marca={tienda && <MarcaTienda tema={tienda.tema} tam={44} icono />}
         dias={DIAS_CONEXION} vuelveA={hostDe(peticion.destino)} esLocal={esLocal(peticion.destino)}

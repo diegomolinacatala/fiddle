@@ -3,6 +3,7 @@ import { HERRAMIENTAS, CON_TOPE, NoSePuede } from "@/lib/conector/herramientas";
 import { atender } from "@/lib/conector/mcp";
 import { json, puerta, cuerpoDe } from "@/lib/conector/respuestas";
 import { limiteEnMemoria, usoExcedido, LIMITES } from "@/lib/limitador";
+import { tiene } from "@/lib/planes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,6 +52,8 @@ export async function POST(request) {
 }
 
 async function llamar(h, args, permiso) {
+  // Con otro plan el permiso no se corta: se queda parado y, si vuelve a Pro, sigue donde estaba.
+  if (!tiene(permiso.tienda, "claude")) return { error: "El plan de esta tienda ya no lleva el conector de Claude: no se ha mirado ni cambiado nada. El dueño lo ve en fiddle, en Ajustes → Plan." };
   try {
     if (CON_TOPE.has(h.name) && (await usoExcedido("conector", permiso.tienda.slug))) {
       return { error: `Ya van ${LIMITES.conector.max} cambios en una hora desde Claude. Espera un rato o hazlo en el panel.` };

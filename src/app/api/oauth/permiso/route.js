@@ -1,6 +1,8 @@
 import { abrirPeticion, permitir, negar } from "@/lib/conector/oauth";
 import { json, puerta } from "@/lib/conector/respuestas";
 import { sesionVigenteDe } from "@/lib/http";
+import { getNegocio } from "@/lib/store";
+import { tiene } from "@/lib/planes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,6 +22,7 @@ export async function POST(request) {
     const cuerpo = await request.json().catch(() => null);
     const peticion = await abrirPeticion(cuerpo?.peticion, sesion);
     if (!peticion) return json({ error: "Esto ha caducado. Vuelve a empezar desde Claude." }, 400);
+    if (cuerpo.permitir === true && !tiene(await getNegocio(sesion.negocio), "claude")) return json({ error: "Tu plan no lleva el conector de Claude." }, 403);
     return json({ ir: cuerpo.permitir === true ? await permitir(peticion, sesion) : negar(peticion) });
   } catch (e) {
     console.error("[oauth permiso]", e);

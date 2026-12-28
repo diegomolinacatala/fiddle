@@ -49,6 +49,7 @@ beforeEach(() => {
   for (const [k, v] of [["DATA_DIR", dir], ["SUPABASE_URL", ""], ["APPLE_PASS_TYPE_ID", ""], ["APP_URL", BASE], ["WEB_URL", ""], ["VERCEL_ENV", ""], ["CONECTOR_CLAUDE", ""]]) vi.stubEnv(k, v);
   vi.stubGlobal("fetch", vi.fn(async (url) => new Response(JSON.stringify({ client_id: String(url), client_name: "Claude", redirect_uris: [VUELTA] }))));
   clientes.olvidarFichas();
+  store.olvidarPlanes();
   vi.clearAllMocks();
   ip++;
 });
@@ -206,6 +207,18 @@ describe("el sí del dueño", () => {
     expect(await con(cookie, firmada, { origin: "https://evil.example" })).toBe(403);
     vi.useFakeTimers({ now: Date.now() + 20 * MIN, toFake: ["Date"] });
     expect(await con(cookie, firmada)).toBe(400);
+  });
+
+  it("va en Pro: ni Gratis ni Básico pueden darlo, y decir que no sí se puede", async () => {
+    for (const plan of ["gratis", "basico"]) {
+      await store.saveNegocio("nube", { plan });
+      const { r, d, cookie, firmada } = await permitir();
+      expect([plan, r.status, d.ir, d.error]).toEqual([plan, 403, undefined, expect.stringContaining("plan")]);
+      expect((await permiso.POST(pedir("/api/oauth/permiso", { cookie, cuerpo: { peticion: firmada, permitir: false } }))).status).toBe(200);
+    }
+    // Unas semanas de Pro de regalo, también.
+    await store.saveNegocio("nube", { plan: "gratis", cortesia: { plan: "pro", hasta: new Date(Date.now() + DIA).toISOString() } });
+    expect((await permitir()).r.status).toBe(200);
   });
 
   it("decir que no vuelve a Claude sin código", async () => {
@@ -593,7 +606,18 @@ describe("los avisos", () => {
     expect(await usar(a, "cancelar_aviso", { id: "env-x" })).toContain("ya no está");
   });
 
+  it("al dejar Pro se queda parado sin cortarse, y al volver sigue igual", async () => {
+    await store.saveNegocio("delicanteria", { plan: "gratis" });
+    for (const h of HERRAMIENTAS.filter((x) => !x.inputSchema.required)) expect([h.name, await usar(a, h.name, {})]).toEqual([h.name, expect.stringContaining("ya no lleva el conector")]);
+    expect(await usar(a, "enviar_aviso", { para: "todos", texto: "Hola", confirmacion: "x" })).toContain("ya no lleva el conector");
+    await store.saveNegocio("delicanteria", { plan: "pro" });
+    expect((await usar(a, "ver_tienda")).tienda).toBeTruthy();
+  });
+
   it("el plan manda igual que en el panel", async () => {
+    // Que Básico lo llevara lo puede decidir el admin en Planes: aquí, para mirar lo demás.
+    const { PLANES_DE_PARTIDA: P } = await import("@/lib/planes");
+    await store.guardarPlanes({ ...P, basico: { ...P.basico, funciones: { ...P.basico.funciones, claude: true } } });
     await store.saveNegocio("delicanteria", { plan: "basico" });
     await de(1);
     expect(await usar(a, "preparar_aviso", { para: "nuevos", texto: "Hola" })).toContain("no van en tu plan");
