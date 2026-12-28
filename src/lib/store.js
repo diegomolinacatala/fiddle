@@ -2855,6 +2855,14 @@ export async function amigosPremiados(de) {
   return (await leerAmigos()).filter((a) => a.de === de && a.puntos_de > 0).length;
 }
 
+/** Los puntos que le han traído sus amigos a quien invita desde `desde` (ISO). */
+export async function puntosDeAmigos(de, desde) {
+  const filas = hasSupabase()
+    ? siHayAmigos(await tablaAmigos().select("puntos_de").eq("de", de).gte("contado", desde), "leer los puntos de sus amigos", [])
+    : (await leerAmigos()).filter((a) => a.de === de && a.contado && a.contado >= desde);
+  return filas.reduce((s, a) => s + (a.puntos_de || 0), 0);
+}
+
 /** Cuántos clientes nuevos han venido con una invitación, en toda la tienda. */
 export async function amigosDeTienda(negocio) {
   if (hasSupabase()) return siHayAmigos(await tablaAmigos().select("negocio", { count: "exact" }).eq("negocio", negocio).not("contado", "is", null).limit(1), "contar los amigos de la tienda", 0);

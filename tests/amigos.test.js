@@ -325,6 +325,21 @@ describe("«Deshacer cambios» en la caja: la visita no pasó, y el regalo tampo
     expect(await de(eva)).toMatchObject({ sellos: 0, guardados: 0, premios: 1 });
   });
 
+  it("si con la ficha de quien invitó abierta otra caja atiende a su amigo, deshacer no se lleva esos puntos", async () => {
+    const ana = await habitual(), luis = await sacar(llaveDeAmigo(ana)), foto = await abrir(ana);
+    await hacer(ana);
+    await hacer(luis);
+    expect(await de(ana)).toMatchObject({ sellos: 6 });
+    const { data } = await soltar(ana, foto);
+    expect(data.cliente).toMatchObject({ sellos: 5, visitas: 1 }); // sin el suyo de hoy, con los dos de Luis
+    expect(await de(ana)).toMatchObject({ sellos: 5 });
+    // Los de antes de abrirla ya van en la foto: no se le suman otra vez.
+    const otra = await abrir(ana);
+    await hacer(ana);
+    await soltar(ana, otra);
+    expect(await de(ana)).toMatchObject({ sellos: 5 });
+  });
+
   it("deshacer una visita que no fue la primera no toca a nadie más", async () => {
     const ana = await habitual(), luis = await sacar(llaveDeAmigo(ana));
     await hacer(luis);

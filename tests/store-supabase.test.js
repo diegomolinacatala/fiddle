@@ -374,6 +374,7 @@ describe("«Invita a un amigo» con Supabase", () => {
       expect(await probar(() => store.descontarAmigo("s1"))).toBe(false);
       expect(await probar(() => store.amigosPremiados("s2"))).toBe(0);
       expect(await probar(() => store.amigosDeTienda("nube"))).toBe(0);
+      expect(await probar(() => store.puntosDeAmigos("s2", "2026-01-01"))).toBe(0);
       await probar(() => store.quitarAmigos(["s1"]));
       falta();
       await probar(() => store.pasarAmigos("s1", "s2"));

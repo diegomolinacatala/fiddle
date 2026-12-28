@@ -2,7 +2,7 @@ import { firmarTexto, verificarTexto } from "./auth";
 import { SALDO, restaurarCliente, guardarPrograma, movimientosDeCliente, listEventos, ultimoEvento, quitarEventosDesde, addEvento } from "./store";
 import { ACCIONES } from "./acciones";
 import { EVENTOS_DE_TIPOS } from "./tipos/motor";
-import { deshacerPrimeraVisita } from "./amigosServidor";
+import { deshacerPrimeraVisita, devolverPuntosDeAmigos } from "./amigosServidor";
 
 // ============================================================================
 // «DESHACER CAMBIOS» EN LA CAJA
@@ -84,6 +84,8 @@ export async function deshacerCambios(cliente, antes, { actor, empleado = null, 
   }
   // Si era su primera visita y vino invitado, los puntos de quien le invitó tampoco pasaron (lib/amigos.js).
   if (!antes.visitas) await deshacerPrimeraVisita(cliente.serial, antes.desde);
+  // Y al revés: lo que le trajo un amigo suyo mientras tanto no lo hizo esta ficha, y la foto no lo lleva.
+  else Object.assign(restaurado, await devolverPuntosDeAmigos(cliente, antes.desde));
   const quitados = await quitarEventosDesde(cliente.serial, antes.desde, TIPOS_DE_CAJA);
   if (quitados) {
     await addEvento(cliente.serial, "deshacer", `Deshecho${quitados === 1 ? " 1 movimiento" : `s ${quitados} movimientos`} de la caja`, {

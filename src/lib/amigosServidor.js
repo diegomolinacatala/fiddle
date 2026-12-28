@@ -1,6 +1,6 @@
 import {
   addEvento, amigosPremiados, apuntarAmigo, contarAmigo, descontarAmigo, getAmigo, getCliente, getNegocio, guardarMensajes,
-  pasarAmigos, quitarAmigos, quitarEventosDesde, saveCliente,
+  pasarAmigos, puntosDeAmigos, quitarAmigos, quitarEventosDesde, saveCliente,
 } from "./store";
 import { EVENTO_AMIGO, MAX_AMIGOS, conAmigos, mensajeDeAmigo, puedeInvitar, puedeTenerAmigos, quitarPuntos, sumarPuntos, textoPuntos } from "./amigos";
 import { clienteVigente } from "./unaTarjeta";
@@ -137,6 +137,22 @@ export async function deshacerPrimeraVisita(serial, desde) {
     await avisar(dicho ? { ...m.despues, mensaje: null } : m.despues, negocio);
   } catch (e) {
     console.error(`[amigos] no se pudo deshacer la invitación de ${serial}:`, e);
+  }
+}
+
+/**
+ * «Deshacer cambios» deja la tarjeta como en la foto de cuando se escaneó. Si entre medias otra caja
+ * atendió a un amigo suyo, los puntos que ese le trajo no los hizo esta ficha: se le vuelven a poner.
+ * Nunca lanza. @returns {Promise<object|null>} su tarjeta con ellos, o null si no había ninguno
+ */
+export async function devolverPuntosDeAmigos(cliente, desde) {
+  try {
+    const puntos = await puntosDeAmigos(cliente.serial, desde);
+    const negocio = puntos ? await getNegocio(cliente.negocio) : null;
+    return negocio ? (await mover(cliente.serial, negocio, (c) => sumarPuntos(c, negocio, puntos)))?.despues ?? null : null;
+  } catch (e) {
+    console.error(`[amigos] no se pudieron devolver los puntos de sus amigos a ${cliente.serial}:`, e);
+    return null;
   }
 }
 

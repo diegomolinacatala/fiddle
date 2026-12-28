@@ -65,7 +65,9 @@ quitar) y `lib/llaveDeAmigo.js` (el enlace).
 - **Si se le llena la cartilla a quien invitó**, que no está en la caja, el premio se le guarda y se sigue
   contando (`sumarPuntos`, la misma cuenta que al juntar dos tarjetas).
 - **«Deshacer cambios»** de esa primera visita quita también los puntos de quien invitó, su mensaje y el
-  apunte: la siguiente vuelve a ser la primera. Si ya había gastado el premio, no se le puede quitar.
+  apunte: la siguiente vuelve a ser la primera. Si ya había gastado el premio, no se le puede quitar. Y al
+  revés: deshacer en la ficha de quien invitó no se lleva los puntos que un amigo le trajo mientras tanto
+  desde otra caja (`devolverPuntosDeAmigos`).
 - **Nadie sabe quién es el otro**: ni en el pase, ni en el historial, ni en la descarga de sus datos.
 
 **La llave no es el serial.** El serial es la llave de la tarjeta (va en su QR) y este enlace se manda por
