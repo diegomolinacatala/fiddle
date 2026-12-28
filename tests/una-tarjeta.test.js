@@ -44,6 +44,11 @@ describe("fusionar (pura)", () => {
       .toMatchObject({ sellos: 3, sellos2: 1, guardados: 0, guardados2: 2 });
   });
 
+  it("lo de una cartilla aparcada también pasa: vuelve si la tienda la recupera", () => {
+    expect(fusionar(c({ sellos: 2, sellos2: 5, guardados2: 1 }), c({ sellos2: 1 }), nube)).toMatchObject({ sellos: 2, sellos2: 6, guardados2: 1 });
+    expect(fusionar(c({ sellos: 4, guardados: 1 }), c(), { ...nube, tipo: "descuento" })).toMatchObject({ sellos: 4, guardados: 1 });
+  });
+
   it("un cupón usado en cualquiera de las dos sigue usado (no se suma)", () => {
     const cupon = { ...nube, tipo: "descuento" };
     expect(fusionar(c({ premios: 1 }), c({ premios: 1 }), cupon).premios).toBe(1);

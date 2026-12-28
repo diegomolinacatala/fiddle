@@ -59,6 +59,9 @@ export function fusionar(viejo, nuevo, negocio) {
     // pero vuelven si la tienda vuelve a la cartilla. Se suman tal cual, sin su meta.
     for (const k of [...CONTADORES, ...GUARDADOS, "premios"]) r[k] = (viejo[k] || 0) + (nuevo[k] || 0);
   }
+  // Lo que la tienda no lleva ahora (una cartilla aparcada, los puntos de un cupón que antes era
+  // cartilla) también pasa, sumado tal cual: vuelve si la tienda la recupera.
+  for (const k of [...CONTADORES, ...GUARDADOS]) if (!(k in r)) r[k] = (viejo[k] || 0) + (nuevo[k] || 0);
   // Lo de los tipos nuevos (lib/tipos), aunque la tienda ya lleve otro: nadie pierde un saldo.
   const programa = fusionarProgramas(viejo, nuevo, negocio);
   if (programa) r.programa = programa;
