@@ -145,7 +145,8 @@ function* enLotes(lista, tam = LOTE) {
 
 // Fila guardada -> ficha completa. `null` si no hay fila ni semilla.
 function componer(slug, fila) {
-  if (!fila && !SEMILLAS[slug]) return null;
+  // `hasOwn`: «constructor» es un slug válido y todo objeto «tiene» un constructor.
+  if (!fila && !Object.hasOwn(SEMILLAS, slug)) return null;
   return componerNegocio(slug, fila);
 }
 
@@ -1269,7 +1270,10 @@ export async function getCliente(serial) {
     );
     return normalizarCliente(data);
   }
-  return enFila(async () => normalizarCliente((await leer("clientes", {}))[serial]));
+  return enFila(async () => {
+    const all = await leer("clientes", {});
+    return Object.hasOwn(all, serial) ? normalizarCliente(all[serial]) : null;
+  });
 }
 
 /**

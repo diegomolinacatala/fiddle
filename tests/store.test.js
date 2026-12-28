@@ -35,6 +35,14 @@ describe("negocios", () => {
 });
 
 describe("clientes", () => {
+  it("«constructor» no es una tienda ni una tarjeta: solo existe lo que se ha creado", async () => {
+    expect(await store.getNegocio("constructor")).toBeNull();
+    expect(await store.getCliente("constructor")).toBeNull();
+    const { negocio, error } = await store.crearNegocio({ slug: "constructor", nombre: "Constructor", tipo: "sellos", meta: 8, premio: "café", acciones: ["sellar"], tema: {} });
+    expect(error).toBeUndefined();
+    expect(negocio).toMatchObject({ slug: "constructor", nombre: "Constructor", automatizaciones: [] });
+  });
+
   it("crea, lee, guarda nombre y marca actualizado", async () => {
     const c = await nuevo("s1");
     expect(c).toMatchObject({ serial: "s1", negocio: "nube", sellos: 0, nombre: null });

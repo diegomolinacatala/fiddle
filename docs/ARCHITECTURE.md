@@ -188,15 +188,13 @@ Cada dependencia se detecta por separado:
 - **Pendiente: QR estático.** Una captura se puede *enseñar*, pero sin sesión de caja
   no se puede actuar y el pase no se puede reenviar (`sharingProhibited`). Cerrarlo del
   todo requiere código rotativo o NFC (aprobación de Apple); cerraría también lo de fundir.
-- **Pendiente: los kits de marca solo se esconden en la pantalla.** `resolverMarca` y
-  `ESTILOS` aceptan los dibujos y diseños de cualquier kit: un manager puede poner el
-  grano y la D de La Delicantería en su tarjeta con un `PUT /api/negocio`. Que
-  `patchNegocio` solo acepte los de su tienda (`kitDe(slug)`).
-- **Pendiente: `constructor` es una tienda.** `SEMILLAS[slug]` busca en un objeto normal
-  y `constructor` pasa `esSlug`, así que sale `Object` del prototipo: `/constructor`
-  enseña una tienda «Object», el tap le saca tarjetas y `/admin` no puede crear una con
-  ese nombre. `Object.hasOwn(SEMILLAS, slug)` en `componer` (`store.js`) y
-  `componerNegocio` (`negocios.js`), como ya hace `kitDe`.
+- **Los kits de marca los guarda el servidor.** Los dibujos y diseños de un kit, los iconos
+  y las fotos que ha subido una tienda solo se los puede poner ella: lo mira
+  `prepararPropios` ([`propiosServidor.js`](../src/lib/propiosServidor.js)) en `PUT
+  /api/negocio` y en el admin, no la pantalla.
+- **Lo que llega de fuera no se busca a pelo en un objeto.** `objeto[slug]` encuentra
+  también lo del prototipo (`constructor` pasa `esSlug`): con `Object.hasOwn`, como `kitDe`,
+  `componer` y `componerNegocio`.
 - **Revisiones.** 02-10-2026 (`7270539`): lo que hacía falta para clientes de verdad.
   04-10-2026: todo el código (`main` en `6984d41`, más `/p/<serial>/listo`), sin nada de
   gravedad alta ni media; de ahí salen lo *aceptado* y lo *pendiente* de arriba y el

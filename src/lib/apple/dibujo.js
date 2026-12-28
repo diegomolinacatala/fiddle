@@ -411,7 +411,7 @@ export const MODOS_RETIRADOS = {
 };
 
 /** El modo que se pinta para un valor guardado: el mismo, su sustituto si se retiró, o null. */
-export const resolverModo = (modo) => (MODOS.includes(modo) ? modo : MODOS_RETIRADOS[modo] || null);
+export const resolverModo = (modo) => (MODOS.includes(modo) ? modo : Object.hasOwn(MODOS_RETIRADOS, String(modo)) ? MODOS_RETIRADOS[modo] : null);
 
 /**
  * Los modos, agrupados por LO QUE HACEN. Muchas opciones de golpe no se

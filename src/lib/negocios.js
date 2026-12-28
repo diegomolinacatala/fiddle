@@ -405,7 +405,7 @@ export const LISTA_SEMILLAS = Object.values(SEMILLAS);
  * @param {object|null} guardado  { nombre, tipo, config }
  */
 export function componerNegocio(slug, guardado) {
-  const semilla = SEMILLAS[slug];
+  const semilla = Object.hasOwn(SEMILLAS, slug) ? SEMILLAS[slug] : undefined;
   const c = guardado?.config || {};
   const reglasGuardadas = normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? [];
   const nombre = guardado?.nombre ?? semilla?.nombre ?? slug;
