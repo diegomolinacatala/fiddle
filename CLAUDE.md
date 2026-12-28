@@ -272,6 +272,13 @@ Ver [docs/RGPD.md](docs/RGPD.md) (qué hace cada punto) y [`src/lib/legal.js`](s
 - **El middleware no corre en las API que son públicas con cualquier método** (`config.matcher`): va
   antes de la CDN y son unos 50 ms por petición. Una ruta pública nueva que pidan los móviles se
   apunta ahí; `tests/middleware.test.js` impide que se cuele una protegida.
+- **Lo que no se ve al abrir una pantalla se baja aparte** (`app/aparte.js`): editores, ventanas y otras
+  pestañas, adelantados con la pantalla quieta (`useAdelantar`). `next/dynamic` solo para lo de la
+  primera pintada: en lo que sale con un toque deja 300 ms de hueco. `tests/peso.test.js` dice qué no
+  puede volver a la tarjeta del cliente, la caja y el login (quien solo pregunte el tipo de tarjeta
+  importa de `tipos/cual.js`, no de `motor.js`).
+- **Las listas largas van empaquetadas al navegador** (`lib/empaquetar.js`: Clientes, Plantilla, Avisos).
+  Una lista larga nueva se añade a `LARGAS`; la pantalla la abre con `abrirDatos`.
 - **La caja pinta la acción al instante**: aplica `ACCIONES[x].aplicar` en el navegador y
   la petición va detrás, en fila (`TarjetaCaja.js`). Por eso `aplicar` tiene que seguir
   siendo PURA y sin imports del servidor.
