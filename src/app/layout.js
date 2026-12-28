@@ -34,20 +34,20 @@ const base = `${hojaDeColores}
   /* Un botón que espera al servidor lleva aria-busy: gira a la izquierda del texto y no
      se ve apagado. Con mala cobertura, un botón gris y quieto parecía la página rota. */
   /* Donde el giro no va junto al texto (subir una imagen), un <span className="giro">. */
-  button[aria-busy="true"] { cursor: progress !important; opacity: 1 !important; }
+  :is(button, a)[aria-busy="true"] { cursor: progress !important; opacity: 1 !important; }
   /* Dos reglas iguales y no una lista: un navegador sin :has() tiraría la lista entera. */
   .giro {
     display: inline-block; flex-shrink: 0; width: 1em; height: 1em; vertical-align: -0.15em;
     border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent;
     animation: espera 0.7s linear infinite; }
-  button[aria-busy="true"]:not(:has(.giro))::before {
+  :is(button, a)[aria-busy="true"]:not(:has(.giro))::before {
     content: ""; margin-right: 0.5em;
     display: inline-block; flex-shrink: 0; width: 1em; height: 1em; vertical-align: -0.15em;
     border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent;
     animation: espera 0.7s linear infinite; }
   @keyframes espera { to { transform: rotate(360deg) } }
   @media (prefers-reduced-motion: reduce) { .giro { animation-duration: 1.6s } }
-  @media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::before { animation-duration: 1.6s } }
+  @media (prefers-reduced-motion: reduce) { :is(button, a)[aria-busy="true"]::before { animation-duration: 1.6s } }
   /* La tarjeta (CaraDelPase) mide en puntos que encogen con ella; sin container queries, a px. */
   @supports not (width: 1cqw) { .cara-pase { --pt: 1px !important; } }
   /* Las preguntas van en una ventana nuestra (app/Dialogo.js), nunca en la del navegador. */

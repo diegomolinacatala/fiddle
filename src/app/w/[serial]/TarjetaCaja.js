@@ -223,6 +223,28 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
     return !seVa.current && fallos.current === antes;
   }
 
+  // «Escanear al siguiente», la flecha de volver o cambiar quién atiende cargan otra página, que
+  // corta lo que esta tenga a medias: tres puntos seguidos y al siguiente cliente guardaba solo el
+  // primero. Con algo en la fila se espera a que conteste, como en la vuelta sola; si algo no se
+  // guardó, la ficha se queda con su aviso.
+  useEffect(() => {
+    if (demo) return undefined;
+    const alTocar = async (ev) => {
+      const enlace = ev.target.closest?.("a[href]");
+      if (!enlace || !fila.ocupada || enlace.target === "_blank" || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      ev.preventDefault();
+      if (enlace.getAttribute("aria-busy")) return;
+      enlace.setAttribute("aria-busy", "true");
+      const puedeIrse = await prepararSalida();
+      enlace.removeAttribute("aria-busy");
+      if (puedeIrse) window.location.assign(enlace.href);
+    };
+    document.addEventListener("click", alTocar);
+    return () => document.removeEventListener("click", alTocar);
+    // `prepararSalida` solo usa refs y la fila, que no cambian en la vida de la ficha.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demo, fila]);
+
   /** Aplica `key` `veces` veces: aquí al momento, y cada una a la fila del servidor. */
   function ejecutar(key, veces = 1) {
     fila.confirmar();

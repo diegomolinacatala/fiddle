@@ -80,6 +80,26 @@ test.describe("la caja sin conexión", () => {
   });
 });
 
+test.describe("con prisa", () => {
+  test.use({ storageState: sesionDe(TIENDA, "caja") });
+
+  test("tres puntos seguidos y al siguiente cliente sin esperar: se guardan los tres", async ({ page, request }) => {
+    const serial = await sacarTarjeta(request);
+    await abrirFicha(page, serial);
+    // Una cobertura normalita: el servidor recibe cada punto al momento, pero tarda en contestar.
+    await page.route("**/api/accion", async (r) => {
+      const respuesta = await r.fetch();
+      await new Promise((ok) => setTimeout(ok, 400));
+      await r.fulfill({ response: respuesta }).catch(() => {});
+    });
+    const cafes = cartilla(page, "Cafés");
+    for (const n of [0, 1, 2]) await cafes.getByRole("button", { name: `Añadir café (${n} de 8)` }).click();
+    await page.getByRole("link", { name: "Escanear al siguiente" }).click();
+    await expect(page).toHaveURL(new RegExp(`/${TIENDA}/caja`));
+    await expect.poll(async () => (await enElServidor(request, serial)).cliente.sellos2).toBe(3);
+  });
+});
+
 test.describe("el premio", () => {
   test.use({ storageState: sesionDe(TIENDA, "caja") });
 
