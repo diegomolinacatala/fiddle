@@ -32,6 +32,10 @@ function supa() {
 
 // Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager).
 export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso", "cartera", "cartera_actividad", "movimientos"];
+// Las del conector de Claude (lib/conector), solo donde está encendido: antes de crearlas,
+// el diagnóstico no puede dar por rota una base a la que no le falta nada que se use.
+const TABLAS_CONECTOR = ["conector_conexiones", "conector_claves"];
+const tablasQueTocan = () => (process.env.CONECTOR_CLAUDE === "1" ? [...TABLAS, ...TABLAS_CONECTOR] : TABLAS);
 
 /**
  * ¿Supabase responde y existen todas las tablas? Pide cero filas de cada una, todas a la vez.
@@ -42,7 +46,7 @@ export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "regis
  */
 export async function comprobarTablas() {
   const db = supa();
-  const fallos = await Promise.all(TABLAS.map(async (tabla) => {
+  const fallos = await Promise.all(tablasQueTocan().map(async (tabla) => {
     const { error } = await db.from(tabla).select("*").limit(0);
     return error ? { ok: false, tabla, error: error.message || String(error.code || "error desconocido") } : null;
   }));
@@ -1049,6 +1053,11 @@ export async function borrarNegocio(slug) {
     await escribir("campanas", (await leer("campanas", [])).filter((c) => c.negocio !== slug));
     await escribir("espera", (await leer("espera", [])).filter((f) => f.negocio !== slug));
     await escribir("movimientos", (await leer("movimientos", [])).filter((m) => m.negocio !== slug));
+    // En la base caen solas con la tienda (on delete cascade).
+    for (const tabla of TABLAS_CONECTOR) {
+      const filas = await leer(tabla, {});
+      await escribir(tabla, Object.fromEntries(Object.entries(filas).filter(([, f]) => f.negocio !== slug)));
+    }
     const tarjetas = await leer("tarjetas_de_dispositivo", {});
     await escribir("tarjetas_de_dispositivo", Object.fromEntries(Object.entries(tarjetas).filter(([, t]) => t.negocio !== slug)));
     const accesos = await leer("accesos", {});
@@ -2806,4 +2815,121 @@ export async function contarIntentos(clave, desdeMs) {
   }
   const all = await enFila(() => leer("intentos", []));
   return all.filter((i) => i.clave === clave && Date.parse(i.ts) > desdeMs).length;
+}
+
+// ============================ CONECTOR DE CLAUDE (ver conector/oauth.js) ============================
+// `conector_conexiones`: cada vez que un dueño deja entrar a Claude en su tienda.
+// `conector_claves`: lo que se enseña una vez y se guarda solo como huella (sha256): los códigos de
+// entrada, los tokens y las confirmaciones de los avisos. Todo caduca, y lo caducado se borra en la
+// pasada diaria. Las dos tablas caen con su tienda.
+
+const CAMPOS_CONEXION = "id, negocio, usuario, cliente, destino, recurso, creado, caduca, usado, revocado";
+const CAMPOS_CLAVE = "huella, tipo, negocio, conexion, datos, creado, caduca, usado";
+
+export async function crearConexionConector(fila) {
+  const entera = { usado: null, revocado: null, ...fila };
+  if (hasSupabase()) {
+    sinError(await supa().from("conector_conexiones").insert(entera), "crear conexión de Claude");
+    return;
+  }
+  return enFila(async () => {
+    await escribir("conector_conexiones", { ...(await leer("conector_conexiones", {})), [entera.id]: entera });
+  });
+}
+
+/** @returns {Promise<{id:string, negocio:string, usuario:string, cliente:string, destino:string, recurso:string, creado:string, caduca:string, usado:string|null, revocado:string|null}|null>} */
+export async function getConexionConector(id) {
+  if (hasSupabase()) {
+    return sinError(await supa().from("conector_conexiones").select(CAMPOS_CONEXION).eq("id", id).maybeSingle(), "leer conexión de Claude") ?? null;
+  }
+  return (await enFila(() => leer("conector_conexiones", {})))[id] ?? null;
+}
+
+/** Las de una tienda que nadie ha cortado ni han caducado, la más nueva primero. */
+export async function listConexionesConector(negocio, ahora = Date.now()) {
+  const iso = new Date(ahora).toISOString();
+  if (hasSupabase()) {
+    return sinError(
+      await supa().from("conector_conexiones").select(CAMPOS_CONEXION).eq("negocio", negocio).is("revocado", null).gt("caduca", iso).order("creado", { ascending: false }).limit(100),
+      "listar conexiones de Claude",
+    ) || [];
+  }
+  const todas = Object.values(await enFila(() => leer("conector_conexiones", {})));
+  return todas.filter((c) => c.negocio === negocio && !c.revocado && Date.parse(c.caduca) > ahora).sort((a, b) => b.creado.localeCompare(a.creado));
+}
+
+/** Cambia `usado` o `revocado` de unas conexiones. */
+export async function marcarConexionesConector(ids, cambios) {
+  if (!ids.length) return;
+  if (hasSupabase()) {
+    sinError(await supa().from("conector_conexiones").update(cambios).in("id", ids), "marcar conexión de Claude");
+    return;
+  }
+  return enFila(async () => {
+    const todas = await leer("conector_conexiones", {});
+    for (const id of ids) if (todas[id]) todas[id] = { ...todas[id], ...cambios };
+    await escribir("conector_conexiones", todas);
+  });
+}
+
+/** Guarda unas claves (ya como huella). Todas o ninguna: un token sin el otro no sirve. */
+export async function crearClavesConector(filas) {
+  const enteras = filas.map((f) => ({ conexion: null, datos: {}, usado: null, ...f }));
+  if (hasSupabase()) {
+    sinError(await supa().from("conector_claves").insert(enteras), "guardar claves del conector");
+    return;
+  }
+  return enFila(async () => {
+    await escribir("conector_claves", { ...(await leer("conector_claves", {})), ...Object.fromEntries(enteras.map((f) => [f.huella, f])) });
+  });
+}
+
+export async function getClaveConector(huella) {
+  if (hasSupabase()) {
+    return sinError(await supa().from("conector_claves").select(CAMPOS_CLAVE).eq("huella", huella).maybeSingle(), "leer clave del conector") ?? null;
+  }
+  return (await enFila(() => leer("conector_claves", {})))[huella] ?? null;
+}
+
+/**
+ * Gasta una clave de un solo uso. Condicional, como `gastarInvitacion`: con dos peticiones
+ * a la vez, solo una se queda con ella.
+ * @returns {Promise<boolean>} true si era la primera vez
+ */
+export async function gastarClaveConector(huella) {
+  const usado = ahoraISO();
+  if (hasSupabase()) {
+    const filas = sinError(
+      await supa().from("conector_claves").update({ usado }).eq("huella", huella).is("usado", null).select("huella"),
+      "gastar clave del conector",
+    );
+    return Boolean(filas?.length);
+  }
+  return enFila(async () => {
+    const todas = await leer("conector_claves", {});
+    if (!todas[huella] || todas[huella].usado) return false;
+    await escribir("conector_claves", { ...todas, [huella]: { ...todas[huella], usado } });
+    return true;
+  });
+}
+
+/** Borra lo que caducó antes de `antesDe` (ISO). @returns {Promise<number>} cuántas filas */
+export async function vaciarConector({ antesDe }) {
+  if (hasSupabase()) {
+    let borradas = 0;
+    for (const tabla of ["conector_claves", "conector_conexiones"]) {
+      borradas += sinError(await supa().from(tabla).delete({ count: "exact" }).lt("caduca", antesDe), `vaciar ${tabla}`) ?? 0;
+    }
+    return borradas;
+  }
+  return enFila(async () => {
+    let borradas = 0;
+    for (const tabla of ["conector_claves", "conector_conexiones"]) {
+      const todas = Object.entries(await leer(tabla, {}));
+      const quedan = todas.filter(([, f]) => f.caduca >= antesDe);
+      borradas += todas.length - quedan.length;
+      if (quedan.length < todas.length) await escribir(tabla, Object.fromEntries(quedan));
+    }
+    return borradas;
+  });
 }
