@@ -30,7 +30,8 @@ function supa() {
   });
 }
 
-// Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager).
+// Tablas que crea supabase/schema.sql (las comprueba el diagnóstico del manager). `amigos` no está:
+// sin ella todo funciona y ninguna tienda puede encender lo suyo (hayTablaAmigos, más abajo).
 export const TABLAS = ["negocios", "clientes", "eventos", "dispositivos", "registros", "intentos", "campanas", "tarjetas_de_dispositivo", "accesos", "invitaciones", "tutoriales", "borrados", "auditoria", "plataforma", "interesados", "tareas", "espera", "web", "correos", "uso", "cartera", "cartera_actividad", "movimientos"];
 // Las del conector de Claude (lib/conector), solo donde está encendido: antes de crearlas,
 // el diagnóstico no puede dar por rota una base a la que no le falta nada que se use.
@@ -838,6 +839,8 @@ function fusionarConfig(actual, patch) {
     regalos: patch.regalo !== undefined
       ? conRegalo(actual.regalos, regaloValido(patch.regalo, patch.cartillas?.[0]?.meta ?? patch.meta ?? actual.meta))
       : patch.regalos ?? actual.regalos,
+    // «Invita a un amigo» (lib/amigos.js): encendido y cuántos puntos.
+    amigos: patch.amigos !== undefined ? patch.amigos : actual.amigos,
     ubicaciones: patch.ubicaciones ?? actual.ubicaciones,
     tema: patch.tema ? { ...actual.tema, ...patch.tema } : actual.tema,
     brief: patch.brief ?? actual.brief,
@@ -1026,6 +1029,7 @@ export async function borrarNegocio(slug) {
     sinError(await db.from("invitaciones").delete().eq("negocio", slug), "borrar invitaciones");
     sinError(await db.from("tutoriales").delete().eq("negocio", slug), "borrar tutoriales");
     sinError(await db.from("espera").delete().eq("negocio", slug), "borrar la lista de espera");
+    siHayAmigos(await db.from("amigos").delete().eq("negocio", slug), "borrar las invitaciones", null);
     sinError(await db.from("clientes").delete().eq("negocio", slug), "borrar clientes");
     sinError(await db.from("movimientos").delete().eq("negocio", slug), "borrar el libro de dinero");
     // Su vínculo con Stripe (ya cancelado quien llama): con la fila, la FK no deja borrar
@@ -1053,6 +1057,7 @@ export async function borrarNegocio(slug) {
     await escribir("registros", registros.filter((r) => !seriales.includes(r.serial) && r.negocio !== slug));
     await escribir("campanas", (await leer("campanas", [])).filter((c) => c.negocio !== slug));
     await escribir("espera", (await leer("espera", [])).filter((f) => f.negocio !== slug));
+    await escribir("amigos", (await leer("amigos", [])).filter((a) => a.negocio !== slug));
     await escribir("movimientos", (await leer("movimientos", [])).filter((m) => m.negocio !== slug));
     // En la base caen solas con la tienda (on delete cascade).
     for (const tabla of TABLAS_CONECTOR) {
@@ -1957,6 +1962,7 @@ export async function purgarCliente(serial) {
     sinError(await db.from("tarjetas_de_dispositivo").delete().in("serial", seriales), "borrar tarjetas de dispositivo");
     // El libro de dinero es de la tienda (sus cuentas): se queda, sin decir de quién era.
     sinError(await db.from("movimientos").update({ serial: null }).in("serial", seriales), "soltar movimientos del cliente");
+    await quitarAmigos(seriales); // las que no llegaron a venir; las demás se quedan sin su nombre (la clave ajena)
     const filas = sinError(await db.from("clientes").delete().in("serial", seriales).select("serial"), "borrar fila del cliente");
     await borrarDispositivosSinRegistros(dispositivos);
     return filas?.length ?? 0;
@@ -1968,6 +1974,9 @@ export async function purgarCliente(serial) {
     await escribir("clientes", quedan);
     await escribir("eventos", (await leer("eventos", [])).filter((e) => !seriales.has(e.serial)));
     await escribir("movimientos", (await leer("movimientos", [])).map((m) => (seriales.has(m.serial) ? { ...m, serial: null } : m)));
+    // Lo que en Supabase hacen las claves ajenas de `amigos`: de quién era, fuera.
+    const suelta = (x) => (seriales.has(x) ? null : x);
+    await escribir("amigos", (await leer("amigos", [])).filter((a) => a.contado || !seriales.has(a.serial)).map((a) => ({ ...a, serial: suelta(a.serial), de: suelta(a.de) })));
     const registros = await leer("registros", []);
     const dispositivos = [...new Set(registros.filter((r) => seriales.has(r.serial)).map((r) => r.dispositivo))];
     await escribir("registros", registros.filter((r) => !seriales.has(r.serial)));
@@ -2193,6 +2202,33 @@ export async function listCampanas(negocio, { limite = 20, desde = null } = {}) 
     .filter((c) => c.negocio === negocio && (!desde || (c.creado || "") > desde))
     .sort((a, b) => (b.creado || "").localeCompare(a.creado || ""))
     .slice(0, limite);
+}
+
+/**
+ * A quién se le ha mandado ALGUNA VEZ un grupo de una tienda, sin límite de tiempo: lo que
+ * mira un aviso de una sola vez en la vida (la reseña de Google, lib/resenas.js). Quien juntó
+ * su tarjeta con otra (lib/unaTarjeta.js) sigue siendo el mismo: cuenta también la nueva.
+ * @returns {Promise<string[]>} seriales
+ */
+export async function serialesDelGrupo(negocio, grupo) {
+  const [envios, fusionadas] = hasSupabase()
+    ? await Promise.all([
+        porPaginas(() => supa().from("campanas").select("id, seriales, excluidos").eq("negocio", negocio).eq("grupo", grupo).order("id"), "leer a quién se mandó"),
+        porPaginas(() => supa().from("clientes").select("serial, fusionado_en").eq("negocio", negocio).not("fusionado_en", "is", null).order("serial"), "leer tarjetas fusionadas"),
+      ])
+    : await enFila(async () => [
+        (await leer("campanas", [])).filter((c) => c.negocio === negocio && c.grupo === grupo),
+        Object.values(await leer("clientes", {})).filter((c) => c.negocio === negocio && c.fusionado_en),
+      ]);
+  const pasoA = new Map(fusionadas.map((c) => [c.serial, c.fusionado_en]));
+  const todos = new Set();
+  for (const e of envios) {
+    for (let s of [...(e.seriales || []), ...(e.excluidos || [])]) {
+      // La cadena es corta (un salto por tarjeta juntada) y el `has` la corta si se repitiera.
+      while (s && !todos.has(s)) { todos.add(s); s = pasoA.get(s); }
+    }
+  }
+  return [...todos];
 }
 
 /**
@@ -2755,6 +2791,96 @@ export async function fusionarClientes(viejo, nuevo, campos) {
     if (libro.some((m) => m.serial === viejo.serial)) await escribir("movimientos", libro.map((m) => (m.serial === viejo.serial ? { ...m, serial: nuevo.serial } : m)));
     return true;
   });
+}
+
+// ============================ INVITA A UN AMIGO ============================
+// Una fila por tarjeta sacada con la invitación de otra (lib/amigosServidor.js): `serial` es la
+// del amigo; `de`, la de quien invitó. `puntos` es lo que se les prometió ese día: si la tienda lo
+// cambia luego, lo prometido no cambia. `contado`, cuándo vino por primera vez; `puntos_de`, lo
+// que se le dio a quien invitó (0 si ya había llegado a su tope o ya no estaba).
+//
+// Si el amigo borra su tarjeta, la fila ya contada se queda sin decir de quién era (`serial` null):
+// si cayera con ella, borrar la tarjeta y sacar otra le devolvería a quien invita un hueco de su tope.
+//
+// Si la tabla aún no existe en la base (el código llegó antes que supabase/schema.sql), nadie ha
+// invitado a nadie: se lee vacía y no se cae ni un punto en la caja.
+const SIN_TABLA = ["42P01", "PGRST205"];
+const siHayAmigos = (r, contexto, vacio) => (SIN_TABLA.includes(r.error?.code) ? vacio : sinError(r, contexto));
+const tablaAmigos = () => supa().from("amigos");
+/** Lo mismo en ficheros: `cambiar` recibe todas y devuelve cómo quedan (o null si no cambia nada). */
+const enAmigos = (cambiar) => enFila(async () => {
+  const quedan = cambiar(await leer("amigos", []));
+  if (quedan) await escribir("amigos", quedan);
+  return Boolean(quedan);
+});
+const leerAmigos = () => enFila(() => leer("amigos", []));
+
+/** ¿Está la tabla? Antes de dejar que una tienda lo encienda. */
+export async function hayTablaAmigos() {
+  return !hasSupabase() || siHayAmigos(await tablaAmigos().select("serial").limit(0), "mirar la tabla de amigos", null) !== null;
+}
+
+/** La invitación con que se sacó esta tarjeta, o null. */
+export async function getAmigo(serial) {
+  if (hasSupabase()) return siHayAmigos(await tablaAmigos().select("*").eq("serial", serial).maybeSingle(), "leer la invitación", null);
+  return (await leerAmigos()).find((a) => a.serial === serial) ?? null;
+}
+
+/** Apunta que `serial` se sacó con la invitación de `de`. @returns {Promise<boolean>} */
+export async function apuntarAmigo({ serial, negocio, de, puntos }) {
+  const fila = { serial, negocio, de, puntos, creado: ahoraISO(), contado: null, puntos_de: 0 };
+  if (hasSupabase()) return siHayAmigos(await tablaAmigos().insert(fila).select("serial"), "apuntar la invitación", null) !== null;
+  return enAmigos((all) => [...all.filter((a) => a.serial !== serial), fila]);
+}
+
+/** Cambia la fila de `serial` solo si está (o no está) ya contada, y dice si la cambió ESTA llamada. */
+async function cambiarAmigo(serial, patch, { contada }) {
+  if (hasSupabase()) {
+    const q = tablaAmigos().update(patch).eq("serial", serial);
+    const filas = siHayAmigos(await (contada ? q.not("contado", "is", null) : q.is("contado", null)).select("serial"), "guardar la invitación", []);
+    return filas.length > 0;
+  }
+  const es = (a) => a.serial === serial && Boolean(a.contado) === contada;
+  return enAmigos((all) => (all.some(es) ? all.map((a) => (es(a) ? { ...a, ...patch } : a)) : null));
+}
+
+/** Ha venido por primera vez. Una sola llamada se lo lleva: dos cajas a la vez no lo premian dos veces. */
+export const contarAmigo = (serial, puntosDe) => cambiarAmigo(serial, { contado: ahoraISO(), puntos_de: puntosDe }, { contada: false });
+/** Esa visita no pasó («Deshacer cambios»): la próxima volverá a ser la primera. */
+export const descontarAmigo = (serial) => cambiarAmigo(serial, { contado: null, puntos_de: 0 }, { contada: true });
+
+/** Cuántos amigos se le han premiado ya a quien invita. */
+export async function amigosPremiados(de) {
+  if (hasSupabase()) return siHayAmigos(await tablaAmigos().select("de", { count: "exact" }).eq("de", de).gt("puntos_de", 0).limit(1), "contar sus amigos", 0);
+  return (await leerAmigos()).filter((a) => a.de === de && a.puntos_de > 0).length;
+}
+
+/** Cuántos clientes nuevos han venido con una invitación, en toda la tienda. */
+export async function amigosDeTienda(negocio) {
+  if (hasSupabase()) return siHayAmigos(await tablaAmigos().select("negocio", { count: "exact" }).eq("negocio", negocio).not("contado", "is", null).limit(1), "contar los amigos de la tienda", 0);
+  return (await leerAmigos()).filter((a) => a.negocio === negocio && a.contado).length;
+}
+
+/** Quita las invitaciones sin contar de estas tarjetas: no eran de alguien nuevo, o ya no están. */
+export async function quitarAmigos(seriales) {
+  if (hasSupabase()) {
+    siHayAmigos(await tablaAmigos().delete().in("serial", seriales).is("contado", null), "quitar la invitación", null);
+    return;
+  }
+  await enAmigos((all) => all.filter((a) => a.contado || !seriales.includes(a.serial)));
+}
+
+/**
+ * La tarjeta `viejo` se ha pasado a `nuevo` (lib/unaTarjeta.js): lo que invitó una lo invitó la
+ * otra. Nadie se invita a sí mismo, así que la que las unía a las dos se quita antes.
+ */
+export async function pasarAmigos(viejo, nuevo) {
+  if (hasSupabase()) {
+    siHayAmigos(await tablaAmigos().delete().eq("serial", nuevo).eq("de", viejo).is("contado", null), "quitar la invitación a sí mismo", null);
+    siHayAmigos(await tablaAmigos().update({ de: nuevo }).eq("de", viejo), "pasar sus invitaciones", null);
+    return;
+  }
+  await enAmigos((all) => all.filter((a) => !(a.serial === nuevo && a.de === viejo && !a.contado)).map((a) => (a.de === viejo ? { ...a, de: nuevo } : a)));
 }
 
 // ============================ INTENTOS (límites de uso) ============================

@@ -361,3 +361,44 @@ describe("datos personales cifrados con Supabase", () => {
     expect(llamadas[0].cadena[0][1]).not.toHaveProperty("terminada");
   });
 });
+
+describe("«Invita a un amigo» con Supabase", () => {
+  it("sin la tabla (el código llegó antes que el SQL) nadie ha invitado a nadie, y nada se cae", async () => {
+    for (const code of ["42P01", "PGRST205"]) {
+      const falta = () => encolar("amigos", { data: null, error: { code, message: "no existe" } });
+      const probar = async (fn) => { falta(); return fn(); };
+      expect(await probar(() => store.getAmigo("s1"))).toBeNull();
+      expect(await probar(() => store.hayTablaAmigos())).toBe(false);
+      expect(await probar(() => store.apuntarAmigo({ serial: "s1", negocio: "nube", de: "s2", puntos: 1 }))).toBe(false);
+      expect(await probar(() => store.contarAmigo("s1", 1))).toBe(false);
+      expect(await probar(() => store.descontarAmigo("s1"))).toBe(false);
+      expect(await probar(() => store.amigosPremiados("s2"))).toBe(0);
+      expect(await probar(() => store.amigosDeTienda("nube"))).toBe(0);
+      await probar(() => store.quitarAmigos(["s1"]));
+      falta();
+      await probar(() => store.pasarAmigos("s1", "s2"));
+    }
+    encolar("amigos", { data: null, error: { code: "57014", message: "tardó demasiado" } });
+    await expect(store.getAmigo("s1")).rejects.toThrow("Supabase leer la invitación: tardó demasiado");
+  });
+
+  it("contar es condicional: solo una llamada se lleva la primera visita", async () => {
+    encolar("amigos", { data: [{ serial: "s1" }], error: null }, { data: [], error: null });
+    expect(await store.contarAmigo("s1", 2)).toBe(true);
+    expect(await store.contarAmigo("s1", 2)).toBe(false);
+    const [update, eq, is] = llamadas[0].cadena;
+    expect(update[1]).toEqual({ contado: expect.any(String), puntos_de: 2 });
+    expect([eq, is]).toEqual([["eq", "serial", "s1"], ["is", "contado", null]]);
+    encolar("amigos", { data: [], count: 7, error: null });
+    expect(await store.amigosPremiados("s2")).toBe(7);
+  });
+});
+
+it("a quién se le mandó alguna vez un aviso: sin límite de fecha, y siguiendo a quien juntó su tarjeta", async () => {
+  encolar("campanas", { data: [{ id: 1, seriales: ["a", "b"], excluidos: null }, { id: 2, seriales: ["c"], excluidos: ["d"] }], error: null });
+  encolar("clientes", { data: [{ serial: "a", fusionado_en: "a2" }, { serial: "a2", fusionado_en: "a3" }, { serial: "z", fusionado_en: "y" }], error: null });
+  expect((await store.serialesDelGrupo("nube", "auto:meta-resena")).sort()).toEqual(["a", "a2", "a3", "b", "c", "d"]);
+  const cadena = llamadas.find((l) => l.tabla === "campanas").cadena;
+  expect(cadena).toContainEqual(["eq", "grupo", "auto:meta-resena"]);
+  expect(cadena.some(([m]) => m === "gt" || m === "gte")).toBe(false);
+});

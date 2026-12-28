@@ -196,6 +196,26 @@ end $$;
 revoke all on function public.mover_programa(text, int, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.mover_programa(text, int, jsonb, jsonb) to service_role;
 
+-- ===================== INVITA A UN AMIGO =====================
+-- Quién sacó su tarjeta con la invitación de quién (lib/amigosServidor.js). `serial`, la del
+-- amigo; `de`, la de quien le invitó; cada una, null cuando se borra (la fila sigue: cuenta para
+-- el tope de quien invita). `puntos`: lo que se les prometió a los dos ese día. `contado`: cuándo
+-- vino por primera vez; `puntos_de`: lo que se le dio a quien invitó. Añadida el 28-12-2026. Sin
+-- ella el código funciona, pero nadie puede encenderlo.
+create table if not exists amigos (
+  id        bigint generated always as identity primary key,
+  serial    text unique references clientes(serial) on delete set null,
+  negocio   text not null,
+  de        text references clientes(serial) on delete set null,
+  puntos    int  not null default 1,
+  creado    timestamptz not null default now(),
+  contado   timestamptz,
+  puntos_de int  not null default 0
+);
+create index if not exists amigos_de on amigos (de);
+create index if not exists amigos_negocio on amigos (negocio);
+alter table amigos enable row level security;
+
 -- ===================== APPLE WALLET: actualizaciones =====================
 -- Cada iPhone que añade un pase se registra con su push token.
 create table if not exists dispositivos (
