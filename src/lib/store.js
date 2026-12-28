@@ -2678,7 +2678,8 @@ export async function apuntarTarjetaDeDispositivo({ dispositivo, negocio, serial
  *
  * Primero se RECLAMA la vieja con un guardado condicional (sigue sin fusionar y
  * con el mismo saldo): si dos registros llegan a la vez, o una caja le pone un
- * sello justo ahora, solo uno gana y no se pierde ni se duplica nada.
+ * sello justo ahora, solo uno gana y no se pierde ni se duplica nada. La nueva, igual:
+ * es la que el cliente tiene en la mano, y la caja puede estar sellándola.
  *
  * @returns {Promise<boolean>} true si se fusionó
  */
@@ -2713,7 +2714,9 @@ export async function fusionarClientes(viejo, nuevo, campos) {
     try {
       // Solo si nadie le ha movido el saldo a la nueva desde que se leyó: una recarga hecha justo
       // ahora se perdería debajo (quien llama vuelve a leer y lo intenta otra vez).
-      puesta = sinError(await db.from("clientes").update(patch).eq("serial", nuevo.serial).eq("programa_v", nuevo.programa_v || 0).select("serial"), "fusionar tarjeta");
+      let p = db.from("clientes").update(patch).eq("serial", nuevo.serial).eq("programa_v", nuevo.programa_v || 0);
+      for (const k of SALDO) p = p.eq(k, nuevo[k] || 0);
+      puesta = sinError(await p.select("serial"), "fusionar tarjeta");
     } catch (e) { await devolverVieja(); throw e; }
     if (!puesta?.length) { await devolverVieja(); return false; }
     sinError(await db.from("eventos").update({ serial: nuevo.serial }).eq("serial", viejo.serial), "mover historial");
@@ -2723,7 +2726,8 @@ export async function fusionarClientes(viejo, nuevo, campos) {
   return enFila(async () => {
     const all = await leer("clientes", {});
     const v = all[viejo.serial];
-    if (!v || v.fusionado_en || !all[nuevo.serial] || (v.programa_v || 0) !== (viejo.programa_v || 0) || (all[nuevo.serial].programa_v || 0) !== (nuevo.programa_v || 0) || SALDO.some((k) => (v[k] || 0) !== (viejo[k] || 0))) return false;
+    const movida = (guardada, leida) => (guardada.programa_v || 0) !== (leida.programa_v || 0) || SALDO.some((k) => (guardada[k] || 0) !== (leida[k] || 0));
+    if (!v || v.fusionado_en || !all[nuevo.serial] || movida(v, viejo) || movida(all[nuevo.serial], nuevo)) return false;
     await escribir("clientes", {
       ...all,
       [viejo.serial]: { ...v, ...anulada },

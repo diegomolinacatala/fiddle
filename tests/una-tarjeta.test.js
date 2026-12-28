@@ -139,6 +139,21 @@ describe("unificarTarjeta con el store", () => {
     expect(await store.getCliente("vieja")).toMatchObject({ sellos: 1, fusionado_en: null });
   });
 
+  it("si la caja sella la NUEVA mientras se juntan, el sello no se pierde", async () => {
+    const vieja = await alta("vieja");
+    await store.saveCliente({ ...vieja, sellos: 5 });
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "vieja" });
+    const nueva = await alta("nueva");
+    // Entre que se lee la nueva y se guarda, la caja le suma uno.
+    let sellada = false;
+    const conCaja = { ...deps(), fusionarClientes: async (...a) => {
+      if (!sellada) { sellada = true; await store.saveCliente({ ...nueva, sellos: 1 }); }
+      return store.fusionarClientes(...a);
+    } };
+    expect((await unificarTarjeta(conCaja, { dispositivo: "i", negocio: "nube", serial: "nueva" })).fusionada).toBe("vieja");
+    expect(await store.getCliente("nueva")).toMatchObject({ sellos: 6 });
+  });
+
   // Registrar de verdad (tabla `registros`), como hace el web service al añadirla.
   const enWallet = (dispositivo, serial) =>
     store.registrarPase({ dispositivo, pushToken: "ab".repeat(16), passType: "pass.x", serial, negocio: "nube" });
