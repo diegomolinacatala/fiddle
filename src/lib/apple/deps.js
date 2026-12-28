@@ -1,7 +1,7 @@
 import {
   getCliente, getNegocio, registrarPase, borrarRegistro, pasesDeDispositivo,
   marcarInstalacion, addEvento, tarjetaDeDispositivo, apuntarTarjetaDeDispositivo, fusionarClientes,
-  dispositivosDeTarjeta,
+  dispositivosDeTarjeta, ultimoEvento,
 } from "../store";
 import { notificarCliente } from "../wallet";
 import { unificarTarjeta } from "../unaTarjeta";
@@ -27,7 +27,7 @@ export function depsServicio() {
     addEvento,
     unificarTarjeta: (datos) => unificarTarjeta({
       getCliente, getNegocio, tarjetaDeDispositivo, apuntarTarjetaDeDispositivo,
-      dispositivosDeTarjeta, fusionarClientes, addEvento, notificarCliente,
+      dispositivosDeTarjeta, fusionarClientes, addEvento, notificarCliente, ultimoEvento,
     }, datos),
     // Aquí dentro: passkit y sharp son dos tercios de lo que tarda en arrancar una función, y de las
     // cinco rutas del iPhone solo firma una. Registrarse o preguntar qué ha cambiado no los necesita.
