@@ -217,6 +217,18 @@ describe("store con Supabase", () => {
     expect(await store.comprobarTablas()).toEqual({ ok: false, tabla: "uso", error: expect.stringMatching(/public\.uso/) });
   });
 
+  it("las tablas del conector de Claude solo se echan en falta donde está encendido", async () => {
+    vi.stubEnv("CONECTOR_CLAUDE", "1");
+    encolar("conector_claves", { data: null, error: { code: "PGRST205", message: "Could not find the table 'public.conector_claves' in the schema cache" } });
+    expect(await store.comprobarTablas()).toMatchObject({ ok: false, tabla: "conector_claves" });
+  });
+
+  it("una clave de un solo uso se gasta en la base: solo si seguía sin usar", async () => {
+    encolar("conector_claves", { data: [{ huella: "h" }], error: null }, { data: [], error: null });
+    expect([await store.gastarClaveConector("h"), await store.gastarClaveConector("h")]).toEqual([true, false]);
+    expect(llamadas[0].cadena).toEqual([["update", { usado: expect.any(String) }], ["eq", "huella", "h"], ["is", "usado", null], ["select", "huella"]]);
+  });
+
   it("negociosConAvisosAutomaticos lo pregunta de una vez, solo los automáticos y recientes", async () => {
     encolar("campanas", { data: [{ negocio: "nube", id: 1 }, { negocio: "nube", id: 2 }, { negocio: "fade", id: 3 }], error: null });
     expect(await store.negociosConAvisosAutomaticos("2026-12-01")).toEqual(new Set(["nube", "fade"]));

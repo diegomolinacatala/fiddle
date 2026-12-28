@@ -50,8 +50,16 @@ export async function sesionVigente(sesion, tienda = null) {
     return sesion;
   }
   if (!negocio) return null;
-  const cortes = [filaDe(acceso, sesion)?.actualizado, negocio.sesionesDesde].map((iso) => Date.parse(iso ?? ""));
-  return cortes.some((desde) => Number.isFinite(desde) && sesion.iat < desde) ? null : sesion;
+  return cortadaPor(sesion, acceso, negocio) ? null : sesion;
+}
+
+/**
+ * ¿Algo la cortó después de emitirse (`iat`)? Un cambio de contraseña o «Cerrar todas las
+ * sesiones». La misma cuenta vale para el permiso de Claude (lib/conector/oauth.js).
+ */
+export function cortadaPor({ negocio: slug, rol, iat }, acceso, tienda) {
+  const cortes = [filaDe(acceso, { negocio: slug, rol })?.actualizado, tienda.sesionesDesde].map((iso) => Date.parse(iso ?? ""));
+  return cortes.some((desde) => Number.isFinite(desde) && iat < desde);
 }
 
 /**

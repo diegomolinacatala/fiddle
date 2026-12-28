@@ -91,7 +91,7 @@ export default function Recuperar() {
       <EstiloModerno />
       <div style={{ width: "min(400px, 100%)" }}>
         <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <h1 style={{ margin: "0 0 10px", fontSize: "inherit" }}>
+          <h1 style={{ margin: "0 0 10px", fontSize: "inherit", display: "flex", justifyContent: "center" }}>
             <LogoFiddle tam={36} />
           </h1>
           <p style={{ color: C.suave, fontSize: 14, margin: 0 }}>Entra con un código al correo</p>

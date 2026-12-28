@@ -41,7 +41,7 @@ Con la sesión del dueño de esa tienda (o del admin), o con la llave:
 
 ```bash
 curl -H "Authorization: Bearer $CLAVE_API_IMPRIMIR" \
-  "https://fiddle-zeta.vercel.app/api/imprimir?b=delicanteria&formato=vertical&diseno=marco&tamano=a5" \
+  "https://www.fiddle.es/api/imprimir?b=delicanteria&formato=vertical&diseno=marco&tamano=a5" \
   -o delicanteria.pdf
 ```
 

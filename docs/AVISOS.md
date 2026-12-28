@@ -89,7 +89,7 @@ select cron.schedule(
   'avisos-automaticos',
   '*/15 * * * *',
   $$ select net.http_get(
-       url := 'https://fiddle-zeta.vercel.app/api/cron/avisos',
+       url := 'https://www.fiddle.es/api/cron/avisos',
        headers := jsonb_build_object('Authorization', 'Bearer PON-AQUI-EL-CRON_SECRET'),
        timeout_milliseconds := 30000
      ); $$
@@ -118,7 +118,7 @@ Vercel manda solo la cabecera `Authorization: Bearer <CRON_SECRET>`.
 ### Comprobarlo
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://fiddle-zeta.vercel.app/api/cron/avisos
+curl -H "Authorization: Bearer $CRON_SECRET" https://www.fiddle.es/api/cron/avisos
 ```
 
 Devuelve qué mandó cada tienda. En **Avisos → Automáticos** pasa a verde:

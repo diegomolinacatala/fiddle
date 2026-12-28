@@ -5,6 +5,7 @@ import { NumeroVisto } from "@/app/useVisto";
 import ClaveNueva from "@/app/ClaveNueva";
 import CambiarClave from "./CambiarClave";
 import Cobro from "./Cobro";
+import ConClaude from "./ConClaude";
 import Bloque from "../Bloque";
 import { avanceDe } from "@/lib/primerosPasos";
 import { C, panel, etiqueta } from "@/app/ui";
@@ -27,7 +28,7 @@ import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 // dentro del horario ni al fondo del editor de la tarjeta.
 // ============================================================================
 
-export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false }) {
+export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false, claude = null }) {
   const esPrograma = conPrograma(n);
   const abiertoEnPlan = tiene(n, "abierto");
   const [enPase, setEnPase] = useState(n.tema.abierto !== false);
@@ -234,6 +235,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             ayuda="Abre este enlace en el móvil del mostrador y entra con el usuario de la caja."
             accion={{ texto: "Copiar enlace", icono: "copiar", onClick: copiarCaja }}
           />
+          {claude && <ConClaude slug={slug} accent={accent} {...claude} flash={flash} />}
           <Bloque
             accent={accent} icono="cerrar" titulo="Cerrar todas las sesiones"
             ayuda="Para un ordenador ajeno donde se quedó abierta o un móvil perdido: salen todos a la vez, la caja también. Las contraseñas no cambian y aquí sigues dentro."
@@ -279,7 +281,7 @@ function mejoraDe(plan, tienda) {
 // proveedor de correo lo sabemos nosotros, no el dueño: a él le basta saber que se
 // les escribirá.
 function textoDelPlan({ id, base, nombre, cupo, esperan, faltan, aMedida }, slug) {
-  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "basico" ? " (van en Pro)" : ""}.` : null;
+  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "pro" ? "" : faltan.length > 1 ? " (van en Pro)" : " (va en Pro)"}.` : null;
   // Va con el plan que se PAGA: unas semanas de Pro de regalo no llevan un dibujo.
   const dibujo = !aMedida ? null : base === "pro"
     ? "Incluye una tarjeta dibujada a medida: pídela en Editar tarjeta → Estilo."
