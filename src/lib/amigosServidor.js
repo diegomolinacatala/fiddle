@@ -87,8 +87,11 @@ export async function contarPrimeraVisita(cliente, negocio) {
     // Primero se reclama: si algo falla después se pierde un punto, no se da dos veces.
     if (!(await contarAmigo(cliente.serial, premiar ? a.puntos : 0))) return null;
 
-    if (premiar) await premiarA(quien.serial, a.puntos, negocio);
-    const suyo = await mover(cliente.serial, negocio, (c) => sumarPuntos(c, negocio, a.puntos));
+    // A la vez: avisar al móvil del que está en su casa no puede hacer esperar a la caja.
+    const [suyo] = await Promise.all([
+      mover(cliente.serial, negocio, (c) => sumarPuntos(c, negocio, a.puntos)),
+      premiar && premiarA(quien.serial, a.puntos, negocio),
+    ]);
     if (!suyo) return null;
     await addEvento(cliente.serial, EVENTO_AMIGO, `Vino con la invitación de un amigo: ${textoPuntos(a.puntos, negocio, "más")}`, { negocio: negocio.slug });
     return suyo.despues;

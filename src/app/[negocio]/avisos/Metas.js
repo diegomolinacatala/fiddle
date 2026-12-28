@@ -159,7 +159,8 @@ export default function Metas({ slug, datos, onDatos, flash, onMedida }) {
                       {resenaLegible(n.contacto.resena)}
                     </button>
                   )}
-                  {!falta && llegaria > 0 && (                    <span style={{ display: "block", marginTop: 6, color: C.tenue, fontSize: 12.5 }}>
+                  {!falta && llegaria > 0 && (
+                    <span style={{ display: "block", marginTop: 6, color: C.tenue, fontSize: 12.5 }}>
                       {regla.activa ? `Ahora le llegaría a ${llegaria}` : `Le llegaría a ${llegaria}`}
                     </span>
                   )}
