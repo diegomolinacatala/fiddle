@@ -29,6 +29,7 @@
 
 import { MAX_TEXTO, variablesDesconocidas, VARIABLES, DISPAROS, quePuedeDar } from "./automatizaciones";
 import { conPrograma } from "./tipos/motor";
+import { pideMal } from "./resenas";
 
 export const METAS = [
   {
@@ -82,7 +83,23 @@ export const METAS = [
     texto: "Hace tiempo que no te vemos. Tu tarjeta sigue aquí, con tus puntos. {si_cerca}",
     programa: { texto: "Hace tiempo que no te vemos. {si_premio} {si_cerca}" },
   },
+  // La única que no busca que vuelvan (lib/resenas.js): por eso va la última. `necesita`: sin ese
+  // dato del contacto no sale nada, aunque esté encendida. `reparo`: qué no puede decir su texto.
+  {
+    clave: "resena",
+    titulo: "Que te dejen una reseña en Google",
+    icon: "estrella",
+    frase: "A quien ya ha venido tres veces, cuando ya se ha ido. Una sola vez a cada cliente, y a unos pocos cada día. Se le pide a todos por igual y sin dar nada a cambio: Google no deja premiar las reseñas ni pedírselas solo a los contentos.",
+    disparo: "tercera_visita",
+    valor: null,
+    texto: DISPAROS.tercera_visita.sugerencia,
+    necesita: "resena",
+    reparo: pideMal,
+  },
 ];
+
+/** ¿Le falta a esta meta algo que tiene que poner la tienda (el enlace de sus reseñas)? */
+export const leFalta = (meta, negocio) => Boolean(meta?.necesita) && !negocio?.contacto?.[meta.necesita];
 
 /** Las metas de esta tienda, en su orden: las que con su tarjeta tienen sentido, con sus textos. */
 export function metasDe(negocio = null) {
@@ -106,7 +123,7 @@ export function normalizarMetas(guardado) {
   const g = guardado && typeof guardado === "object" ? guardado : {};
   return Object.fromEntries(METAS.map((m) => {
     const t = textoLimpio(g[m.clave]?.texto);
-    const propio = t && t.length <= MAX_TEXTO && !variablesDesconocidas(t).length && t !== m.texto ? t : null;
+    const propio = t && t.length <= MAX_TEXTO && !variablesDesconocidas(t).length && t !== m.texto && !m.reparo?.(t) ? t : null;
     return [m.clave, { activa: g[m.clave]?.activa === true, texto: propio }];
   }));
 }
@@ -132,6 +149,8 @@ export function validarCambioDeMetas(cambio, actuales) {
         if (t.length > MAX_TEXTO) return { error: `El texto de «${m.titulo}» pasa de ${MAX_TEXTO} letras` };
         const malas = variablesDesconocidas(t);
         if (malas.length) return { error: `En «${m.titulo}» no existe {${malas[0]}}. Usa: ${VARIABLES.map((v) => `{${v.clave}}`).join(" ")}` };
+        const reparo = m.reparo?.(t);
+        if (reparo) return { error: reparo };
         metas[clave].texto = t;
       }
     }
@@ -149,7 +168,7 @@ export function reglasDeMetas(metasAvisos, negocio = null) {
   return metasDe(negocio).filter((m) => DISPAROS[m.disparo]).map((m) => ({
     id: idDeMeta(m.clave),
     nombre: m.titulo,
-    activa: metas[m.clave].activa,
+    activa: metas[m.clave].activa && !leFalta(m, negocio),
     disparo: m.disparo,
     valor: m.valor,
     hora: null,

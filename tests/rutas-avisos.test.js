@@ -147,7 +147,7 @@ describe("lo que deja su plan (avisos automáticos)", () => {
     expect(put.status).toBe(200);
     const n = await store.getNegocio("delicanteria");
     expect(n.metasGuardadas).toBe(true);
-    expect(Object.fromEntries(Object.entries(n.metasAvisos).map(([k, m]) => [k, m.activa]))).toEqual({ premio: true, a_punto: true, segunda: false, recuperar: true });
+    expect(Object.fromEntries(Object.entries(n.metasAvisos).map(([k, m]) => [k, m.activa]))).toEqual({ premio: true, a_punto: true, segunda: false, resena: false, recuperar: true });
     expect(n.automatizaciones.filter((r) => r.activa).map((r) => r.id)).toEqual([]);
     // El interruptor de las reglas a medida no se toca.
     expect(n.avisosActivos).toBe(true);

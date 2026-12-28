@@ -2,7 +2,7 @@ import { pausaCompartida } from "./automatizaciones";
 import {
   getNegocio, saveNegocio, listNegocios, listClientes, serialesRegistrados, listEventosDeNegocio, listCampanas,
   guardarMensajes, crearCampana, addEventos, registrarIntento, ultimoIntento, tocarClientes, tomarPasesPorRefrescar, reservarPromociones, VENTANA_HISTORIAL,
-  negociosConAvisosAutomaticos,
+  negociosConAvisosAutomaticos, serialesDelGrupo,
 } from "./store";
 import { avisarSeriales, refrescarPasesApple, notificarNegocio } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
@@ -19,7 +19,7 @@ import { reglasDeMetas, reglasAbsorbidas } from "./metasAvisos";
 import { visitasDe, horasDeAviso, minutosDeEnvio, diasHabituales, diasQueAbre } from "./horaDeAviso";
 import {
   contextoDe, fechasDeVisita, enviosDe, conEnvio, elegibles, candidatos, tocaAhora, tocaAhoraA, porRetirar,
-  renderTexto, grupoDeRegla, etiquetaEnvio, MAX_POR_REGLA, DIAS_POR_RETIRAR,
+  renderTexto, grupoDeRegla, etiquetaEnvio, MAX_POR_REGLA, DIAS_POR_RETIRAR, DISPAROS, conPedidasSiempre, quedanHoy,
 } from "./automatizaciones";
 
 // ============================================================================
@@ -126,12 +126,13 @@ async function mandarRegla(negocio, regla, contextos, envios, ahora) {
   const aSuHora = regla.horaPropia
     ? contextos.filter((x) => (!x.dias || x.dias.includes(reloj.dia)) && tocaAhoraA(minutosDeEnvio(x.hora), negocio.horario, reloj))
     : contextos;
-  const candidatos = elegibles(regla, aSuHora, envios, topesDe(negocio, ahora)).slice(0, MAX_POR_REGLA);
+  const topes = topesDe(negocio, ahora);
+  const candidatos = elegibles(regla, aSuHora, envios, topes).slice(0, Math.min(MAX_POR_REGLA, quedanHoy(regla, envios, topes.inicioHoy)));
   const libres = new Set(await reservarPromociones(negocio.slug, candidatos.map(x => x.serial), pausaCompartida(negocio), ahora));
   const lista = candidatos.filter(x => libres.has(x.serial));
   // Con la comparación encendida (lib/comparacion.js) y una pasada no pequeña, una
   // parte al azar se queda sin el aviso. Si no, `apartados` es null y todo como siempre.
-  const reparto = repartirEnvio(negocio, lista.map((x) => x.serial)).apartados;
+  const reparto = DISPAROS[regla.disparo]?.sinComparar ? null : repartirEnvio(negocio, lista.map((x) => x.serial)).apartados;
   const apartados = reparto ? new Set(reparto) : null;
   const porTexto = new Map();
   for (const x of lista) {
@@ -150,6 +151,15 @@ async function mandarRegla(negocio, regla, contextos, envios, ahora) {
     total.google += aviso.google || 0;
   }
   return { total, seriales: lista.map((x) => x.serial) };
+}
+
+/** El historial con quien ya recibió ALGUNA VEZ lo que solo se dice una (`unaVez`): el resto mira un año. */
+async function conLoDeUnaVez(negocio, reglas, envios) {
+  let todos = envios;
+  for (const r of reglas.filter((x) => DISPAROS[x.disparo]?.unaVez)) {
+    todos = conPedidasSiempre(todos, r.id, await serialesDelGrupo(negocio.slug, grupoDeRegla(r.id)));
+  }
+  return todos;
 }
 
 /** Quita de los pases los mensajes de un solo día que ya pasaron (la racha de hoy, mañana no). */
@@ -203,7 +213,7 @@ export async function repasarNegocio(negocio, { ahora = Date.now(), soloRegla = 
 
   // Si faltan envíos dentro de la pausa no podemos asegurar que nadie repita.
   if (campanas.length >= LIMITE_CAMPANAS && Date.parse(campanas.at(-1).creado) >= ahora - pausaCompartida(negocio) * DIA) return resultado;
-  let envios = enviosDe(campanas);
+  let envios = await conLoDeUnaVez(negocio, tocan, enviosDe(campanas));
   // En el pase cabe UN mensaje: en la misma pasada, a quien ya le llegó una
   // regla no le llega otra (taparía la primera), aunque la pausa sea 0.
   const tocados = new Set();
@@ -344,11 +354,11 @@ export async function datosAvisos(slug, ahora = Date.now()) {
     historial(slug, ahora),
     ultimoIntento(CLAVE_RELOJ).catch(() => null),
   ]);
-  const envios = enviosDe(campanas);
   // Las que ya hacen de meta (metasDeConfig) se enseñan apagadas: es lo que pasa.
   const absorbidas = reglasAbsorbidas(negocio);
   const reglas = negocio.automatizaciones.map((r) => (absorbidas.has(r.id) ? { ...r, activa: false } : r));
   const metas = reglasDeMetas(negocio.metasAvisos, negocio);
+  const envios = await conLoDeUnaVez(negocio, negocio.contacto?.resena ? metas : [], enviosDe(campanas));
   // Las metas, para nombrar lo enviado («Que recojan sus premios»), con las reglas.
   const todas = [...metas, ...reglas];
   const topes = topesDe(negocio, ahora);
@@ -362,6 +372,8 @@ export async function datosAvisos(slug, ahora = Date.now()) {
       // Lo que deja su plan (lib/planes.js): sin esto, ni metas ni reglas a medida.
       avisosAutomaticos: conAvisosAutomaticos(negocio),
       metasAvisos: negocio.metasAvisos,
+      // El enlace de las reseñas de Google (lib/resenas.js): se pone en su meta.
+      contacto: negocio.contacto?.resena ? { resena: negocio.contacto.resena } : null,
       // Qué deja su plan (lib/planes.js): Enviar solo ofrece lo que se puede mandar.
       funciones: negocio.funciones ?? null,
     },
@@ -394,7 +406,10 @@ export async function datosAvisos(slug, ahora = Date.now()) {
   };
 }
 
-function cifrasDeEnviados(negocio, campanas, eventos, clientes, reglas, ahora) {
+function cifrasDeEnviados(negocio, todas, eventos, clientes, reglas, ahora) {
+  // Lo que no busca que vuelvan (pedir una reseña) no sale en «¿cuántos volvieron?».
+  const aparte = new Set(reglas.filter((r) => DISPAROS[r.disparo]?.sinComparar).map((r) => grupoDeRegla(r.id)));
+  const campanas = todas.filter((c) => !aparte.has(c.grupo));
   const opciones = {
     etiqueta: (grupo) => etiquetaEnvio(grupo, reglas, negocio),
     vigentes: new Set(clientes.map((c) => c.serial)),
