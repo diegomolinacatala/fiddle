@@ -99,6 +99,11 @@ antes del `POST /api/accion`, con «Deshacer» a la vista. Deshacer cancela la p
 servidor no se entera y no queda rastro. Al salir de la página se manda con `sendBeacon`
 (o `fetch keepalive`); si el móvil muere en esos segundos, ese premio no queda apuntado.
 
+Los puntos van de uno en uno (`lib/filaCaja.js`), así que **irse de la ficha con la fila ocupada
+espera a que conteste** (`TarjetaCaja.js`, todos los enlaces): una página nueva corta lo que la
+anterior tenga a medias. Y tras un fallo de red la ficha vuelve a lo último que dijo el servidor y
+pregunta antes de refrescar: `router.refresh()` sin conexión acaba en la página de error del navegador.
+
 ## Modo demo vs real
 
 Cada dependencia se detecta por separado:
@@ -199,4 +204,9 @@ Cada dependencia se detecta por separado:
   04-10-2026: todo el código (`main` en `6984d41`, más `/p/<serial>/listo`), sin nada de
   gravedad alta ni media; de ahí salen lo *aceptado* y lo *pendiente* de arriba y el
   nombre en los avisos de [PRIVACIDAD.md](PRIVACIDAD.md). En la próxima, lo aceptado no
-  es un hallazgo.
+  es un hallazgo. 29-12-2026: el servidor entero y la caja (rama `fix/caza-de-fallos`), con
+  las pantallas miradas en 320 y 375 px, en oscuro, sin red y con tres cartillas llenas; cada
+  arreglo lleva su prueba. Desde entonces hay pruebas de navegador ([PRUEBAS.md](PRUEBAS.md)).
+- **Pendiente: dos guardados a la vez en la config de una tienda.** `saveNegocio` lee la config
+  entera, mezcla y la escribe: si el dueño guarda en el mismo instante que el reloj, se pierde uno
+  de los dos. Cerrarlo pide mezclar dentro de la base (una función con `jsonb ||`).
