@@ -71,8 +71,8 @@ export default function Ficha({ serial, accent, estados, onCerrar, flash }) {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ nota }),
-    });
-    flash(r.ok ? "Nota guardada" : "No se pudo guardar la nota");
+    }).catch(() => null);
+    flash(r?.ok ? "Nota guardada" : "No se pudo guardar la nota");
   }
 
   // Lo que el cliente dice en el mostrador: "no me mandéis promos". Lo mismo
