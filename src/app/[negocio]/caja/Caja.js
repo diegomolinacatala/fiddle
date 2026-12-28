@@ -106,7 +106,8 @@ export default function Caja({ tienda, marca = null, reglasPin, conPlantilla, re
     if (!codigo) return setError("El código son 3 letras o números, los de debajo del QR.");
     try {
       const res = await fetch(`/api/clientes?b=${negocio}&codigo=${codigo}`);
-      if (!res.ok) return setError(`Ningún pase de ${nombre || "esta tienda"} con el código ${codigo}.`);
+      // Solo un 404 es «no existe»: con la sesión caducada o el servidor caído, no se sabe.
+      if (!res.ok) return setError(res.status === 404 ? `Ningún pase de ${nombre || "esta tienda"} con el código ${codigo}.` : "No se ha podido buscar. Recarga la página y vuelve a intentarlo.");
       const cliente = await res.json();
       router.push(`/w/${cliente.serial}`);
     } catch {

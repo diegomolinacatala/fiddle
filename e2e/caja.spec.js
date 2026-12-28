@@ -45,6 +45,11 @@ test.describe("el cliente y la caja", () => {
     await page.getByRole("button", { name: "Abrir", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: /código/ })).toBeVisible();
     await expect(page).toHaveURL(`/${TIENDA}/caja`);
+    // Que el servidor falle no es que la tarjeta no exista.
+    await page.route("**/api/clientes?*", (r) => r.fulfill({ status: 500, json: { error: "x" } }));
+    await page.getByLabel("Código de 3 caracteres").fill("K7M");
+    await page.getByRole("button", { name: "Abrir", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "No se ha podido buscar" })).toBeVisible();
   });
 });
 
