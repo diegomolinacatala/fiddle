@@ -72,22 +72,30 @@ export async function POST(request) {
       );
     }
     // El historial y la visita, a la vez. El aviso NO: el iPhone baja el pase en cuanto le llega, y es
-    // la visita la que quita el «PARA TI» de su tarjeta.
-    await todas([
-      r.evento && addEvento(serial, accion, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado }),
+    // la visita la que quita el «PARA TI» de su tarjeta. El punto ya está guardado: si esto falla no
+    // se contesta con un error, que la caja lo sumaría otra vez.
+    const [, visita] = await todas([
+      r.evento && sigue("el historial", () => addEvento(serial, accion, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado })),
       // El cliente estuvo aquí: cuenta como visita. Una corrección, no (ver crm.js).
-      TIPOS_VISITA.includes(accion) && registrarVisita(serial),
+      TIPOS_VISITA.includes(accion) && sigue("la visita", () => registrarVisita(serial)),
     ]);
+    // La visita ya le ha quitado el mensaje: que a Google no se le vuelva a mandar.
+    const queda = visita ? { ...r.cliente, mensaje: null } : r.cliente;
     // Con el estado de antes se sabe qué pasó (un sello, un canje) y si Android debe sonar.
-    const aviso = await notificarCliente(r.cliente, negocio, { antes: cliente });
+    const aviso = await notificarCliente(queda, negocio, { antes: cliente });
 
-    const res = NextResponse.json({ ok: true, mensaje: r.mensaje, cliente: clientePublico(r.cliente), aviso });
+    const res = NextResponse.json({ ok: true, mensaje: r.mensaje, cliente: clientePublico(queda), aviso });
     // Usar la caja renueva la cookie de quién atiende: con cola no se pide el PIN.
     if (quien) await ponerCookiesQuien(res, negocio.slug, quien);
     return res;
   } catch (e) {
     return errorInterno("accion", e);
   }
+}
+
+/** Lo que va después de guardar: si falla queda en el log, y lo guardado sigue siendo un sí. */
+async function sigue(que, tarea) {
+  try { return await tarea(); } catch (e) { console.error(`[accion] guardado, pero falló ${que}:`, e); return null; }
 }
 
 /**
@@ -137,7 +145,6 @@ async function moverPrograma(request, { cliente, negocio, accion, valor, idem, p
     );
   }
 
-  const sigue = async (que, tarea) => { try { return await tarea(); } catch (e) { console.error(`[accion] guardado, pero falló ${que}:`, e); return null; } };
   await Promise.all([
     r.evento && sigue("el historial", () => addEvento(serial, r.tipoEvento, r.evento, { negocio: cliente.negocio, actor: sesion.rol, empleado })),
     r.visita && sigue("la visita", () => registrarVisita(serial)),
