@@ -21,13 +21,14 @@ const ficha = (d, tipo, tema) => ({
 
 /**
  * Los diseños que valen para un tipo, primero los pensados para él. En la cartilla de siempre
- * (`sellos`) hace falta `negocio`: cuáles valen depende de cuántas cartillas lleva.
+ * (`sellos`) hace falta `negocio`: cuáles valen depende de cuántas cartillas lleva. Los de un `sector` (los de
+ * pádel) solo salen en la tienda que ya lleva ese: se los ponemos nosotros, y a una cafetería no le pintan nada.
  * @returns {{id, nombre, idea, propio:boolean, paleta:string, paletas:{id, nombre, colores}[]}[]}
  */
 export function catalogoDeDisenos(tipo, { programa, tema = {}, negocio = null } = {}) {
   if (Object.hasOwn(CLASICAS, String(tipo))) {
     const suya = { ...negocio, tipo }, vista = negocio && vistaClasica(ejemplosClasicos(suya)[0].cliente, suya);
-    return vista ? disenosPara(tipo, vista).map((d) => ficha(d, tipo, tema)) : [];
+    return vista ? disenosPara(tipo, vista).filter((d) => !d.sector || d.id === negocio.poster?.diseno).map((d) => ficha(d, tipo, tema)) : [];
   }
   const t = TIPOS[tipo];
   if (!t) return [];

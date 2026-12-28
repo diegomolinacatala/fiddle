@@ -14,9 +14,11 @@ const CUERPO = "Hola, me interesa fiddle para mi cafetería.";
 
 /** Abre WhatsApp (app en el móvil, web en el ordenador) con el mensaje ya escrito. */
 export const enlaceWhatsApp = (texto = CUERPO) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)}`;
-/** Para pedir una tarjeta hecha a medida (app/AMedida.js). `de`: quién escribe, si ya tiene tienda. */
-export const enlaceAMedida = (de = null) =>
-  enlaceWhatsApp(`Hola${de ? `, soy de ${de}` : ""}. Quiero una tarjeta hecha a medida. Me la imagino así: `);
+/** Para pedir una tarjeta hecha a medida (app/AMedida.js). `de`: quién escribe, si ya tiene tienda, y su `plan` (el id). */
+export const enlaceAMedida = (de = null, plan = null) => {
+  const suyo = PLANES.find((p) => p.id === plan)?.nombre;
+  return enlaceWhatsApp(`Hola${de ? `, soy de ${de}${suyo ? ` (plan ${suyo})` : ""}` : ""}. Quiero una tarjeta hecha a medida. Me la imagino así: `);
+};
 
 /** Abre la app de correo del teléfono (o la que tenga el ordenador) con el correo empezado. */
 export const enlaceCorreo = (asunto = ASUNTO, cuerpo = CUERPO) =>
@@ -101,6 +103,14 @@ export const PLANES = [
     ],
   },
 ];
+
+// La tarjeta a medida va incluida en Pro (28-12-2026, lo decidió Víctor): UNA por tienda. En los demás
+// planes se pide igual y se le da precio. Es un trabajo nuestro, no una función de la app: por eso no
+// está en FUNCIONES (lib/planes.js) ni en `incluye`, y solo se cuenta donde se ofrece (`aMedida`:
+// especialesActivos, lib/tipos/disponibles.js, que esto lo lee también el navegador).
+export const A_MEDIDA = "Tu tarjeta, dibujada a medida";
+/** Lo que lleva un plan, línea a línea: lo que pinta la web. */
+export const incluyeDe = (plan, { aMedida = false } = {}) => (aMedida && plan.id === "pro" ? [plan.incluye[0], A_MEDIDA, ...plan.incluye.slice(1)] : plan.incluye);
 
 /** Un plan de pago, pagado por adelantado: lo que sale al mes. */
 export const mensualDelAnual = (plan) => (plan.anual ? (plan.anual / 12).toFixed(2).replace(".", ",") : null);

@@ -1,3 +1,4 @@
+import { especialesActivos } from "@/lib/tipos/disponibles";
 import { urlWeb } from "@/lib/url";
 import { PLANES, TARJETAS_GRATIS, CORREO, WHATSAPP, mensualDelAnual } from "./datos";
 import { ARTICULOS } from "./blog/articulos";
@@ -48,6 +49,8 @@ export const PREGUNTAS = [
     "Las tarjetas que ya tienes siguen funcionando siempre. Los clientes nuevos se apuntan a una lista de espera y les llega la tarjeta en cuanto pases a un plan de pago."],
   ["¿Puedo poner mi logo y mis colores?",
     "Sí: tu logo, tus colores, el icono de los puntos y tu premio. Puedes tener una cartilla o dos, por ejemplo una para el café y otra para la bollería."],
+  ...(especialesActivos() ? [["¿Me podéis dibujar una tarjeta solo para mi tienda?",
+    "Sí. Nos cuentas por WhatsApp cómo te la imaginas, con fotos si quieres, y te la dibujamos. En el plan Pro va incluida una; con otro plan, te damos precio antes de empezar."]] : []),
   ["¿Puedo mandar promociones a mis clientes?",
     "Sí, y les llegan como un aviso en la tarjeta del móvil: a todos, o solo a un grupo, como los que llevan semanas sin venir o los que están a un punto del premio."],
   ["¿Sabré qué clientes vuelven?",

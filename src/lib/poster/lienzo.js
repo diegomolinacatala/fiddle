@@ -145,12 +145,13 @@ export function herramientas({ tema, nombre, paleta, capa }) {
     /**
      * La cabecera de la tarjeta, igual en todos los diseños salvo la letra y el color: el
      * dibujo de la tienda y su nombre, arriba a la izquierda (a la derecha va el campo de
-     * Wallet). Va en el FONDO. Con `marca: false`, solo el nombre.
+     * Wallet). Va en el FONDO. Con `marca: false`, solo el nombre. `dibujo`: otro
+     * de MARCAS en vez del de la tienda (si en esa tarjeta el suyo es el del premio); uno subido por ella manda.
      */
-    cabecera({ fuente = "sansGruesa", tam = 14, color = paleta.tinta, colorMarca = null, marca = true, mayusculas = false, espaciado = 0 } = {}) {
+    cabecera({ fuente = "sansGruesa", tam = 14, color = paleta.tinta, colorMarca = null, marca = true, dibujo = null, mayusculas = false, espaciado = 0 } = {}) {
       const x = marca ? CABECERA.x0 + 27 : CABECERA.x0;
       const t = mayusculas ? nombre.toUpperCase() : nombre;
-      return `${marca ? k.marca({ cx: CABECERA.x0 + 10, cy: 27, lado: 24, color: colorMarca ?? color }) : ""}${dibujarTexto(t, { x, y: 27, base: "centro", tam, fuente, color, ancho: CABECERA.corte - x, espaciado })}`;
+      return `${marca ? k.marca({ cx: CABECERA.x0 + 10, cy: 27, lado: 24, color: colorMarca ?? color, marca: String(tema.marca).startsWith("propia:") ? null : dibujo }) : ""}${dibujarTexto(t, { x, y: 27, base: "centro", tam, fuente, color, ancho: CABECERA.corte - x, espaciado })}`;
     },
   };
   return k;

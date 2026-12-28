@@ -1,7 +1,8 @@
 import { urlWeb } from "@/lib/url";
-import { VERSION_CONDICIONES_TEXTO, DIAS_AVISO_CAMBIOS, DIAS_BAJA_TIENDA, CONTACTO_FIDDLE, vendedor } from "@/lib/legal";
+import { VERSION_CONDICIONES_TEXTO, VERSION_CONDICIONES_A_MEDIDA, DIAS_AVISO_CAMBIOS, DIAS_BAJA_TIENDA, CONTACTO_FIDDLE, vendedor } from "@/lib/legal";
 import { PLANES, TARJETAS_GRATIS } from "@/app/home/datos";
 import { C, pagina, panel, titulo, h2 } from "@/app/ui";
+import { especialesActivos } from "@/lib/tipos/disponibles";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Condiciones", alternates: { canonical: `${urlWeb()}/condiciones` }, robots: { index: true, follow: false } };
@@ -23,12 +24,13 @@ export default function Condiciones() {
   const v = vendedor();
   const pago = PLANES.filter((p) => p.anual);
   const enlace = { color: C.texto };
+  const aMedida = especialesActivos(); // hasta que se ofrezcan, ni se prometen ni cambia la fecha
 
   return (
     <main className="claro" style={pagina}>
       <article style={{ width: "min(720px, 100%)", lineHeight: 1.6, fontSize: 15 }}>
         <h1 style={titulo}>Condiciones de fiddle</h1>
-        <p style={{ color: C.tenue, fontSize: 13, margin: "6px 0 20px" }}>Última actualización: {VERSION_CONDICIONES_TEXTO}</p>
+        <p style={{ color: C.tenue, fontSize: 13, margin: "6px 0 20px" }}>Última actualización: {aMedida ? VERSION_CONDICIONES_A_MEDIDA : VERSION_CONDICIONES_TEXTO}</p>
 
         <section style={seccion}>
           <p style={{ marginTop: 0 }}>
@@ -74,7 +76,7 @@ export default function Condiciones() {
             caja para sumar puntos y dar premios, y el panel para ver a tus clientes y mandarles avisos.
           </p>
           <ul style={{ ...lista, marginBottom: 0 }}>
-            <li><strong>Gratis</strong>: para siempre, con todo, hasta {TARJETAS_GRATIS} tarjetas en uso.</li>
+            <li><strong>Gratis</strong>: para siempre, con {aMedida ? "todas las funciones" : "todo"}, hasta {TARJETAS_GRATIS} tarjetas en uso.</li>
             {pago.map((p) => (
               <li key={p.id}>
                 <strong>{p.nombre}</strong>: {p.precio} € al mes o {p.anual} € al año (dos meses gratis), sin
@@ -82,6 +84,12 @@ export default function Condiciones() {
               </li>
             ))}
           </ul>
+          {aMedida && (
+            <p style={{ marginBottom: 0 }}>
+              <strong>Pro</strong> incluye además una tarjeta dibujada a medida para tu tienda: nos cuentas cómo la
+              quieres y te la dibujamos. Con otro plan, o si quieres más de una, te damos un precio antes de empezar.
+            </p>
+          )}
           <p style={{ marginBottom: 0 }}>
             Los precios son <strong>sin IVA</strong>; el IVA se suma al pagar según tu país y tus datos
             fiscales. Lo que incluye cada plan es lo que se publica en{" "}

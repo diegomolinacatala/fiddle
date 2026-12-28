@@ -152,7 +152,7 @@ function PasoTarjetaPuntos() {
         {id === "premio" && <PantallaPremio n={n} cambios={cambios} cambiar={cambiar} />}
         {id === "regalo" && <OpcionesRegalo valor={regaloElegido(n, cambios)} meta={cambios.meta ?? n.meta} alElegir={(r) => elegir("regalo", r)} />}
         {id === "puntos" && (especiales
-          ? <Estilos de={n.nombre} especiales={<EspecialesDeTienda previo={previo} elegida={disenoDe(n, cambios)} alElegir={(d) => elegir("diseno", d)} />}
+          ? <Estilos de={n.nombre} plan={n.planBase} especiales={<EspecialesDeTienda previo={previo} elegida={disenoDe(n, cambios)} alElegir={(d) => elegir("diseno", d)} />}
               clasicas={<PantallaPuntos n={n} previo={previo} cambios={cambios} elegir={(clave, valor) => { cambiar("diseno", null); elegir(clave, valor); }} />} />
           : <PantallaPuntos n={n} previo={previo} cambios={cambios} elegir={elegir} />)}
         {id === "extras" && <PantallaExtras n={n} cambios={cambios} cambiar={cambiar} puedeAbierto={puedeAbierto} />}

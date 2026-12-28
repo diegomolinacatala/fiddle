@@ -893,6 +893,9 @@ propios: si hace falta uno, es otro diseño. La cartilla va a pantalla completa 
 (`conPosterClasico`; el cupón, nunca): sin ella, su pase no cambia en nada. Lo que pinte una tarjeta entera pregunta
 `aPantallaCompleta(negocio)`. En producción las especiales se encienden con `ESPECIALES=1` y los tipos con dinero, con
 `TIPOS_NUEVOS=1`: son dos decisiones (`lib/tipos/disponibles.js`). Todas se ven en /admin → Tarjetas.
+**Una a medida va incluida en Pro** (28-12-2026, lo decidió Víctor; en los demás planes, con precio): `incluyeDe` en
+`home/datos.js`. Lo dicen la web, las condiciones, la ayuda, Tu plan y el editor, todos a la vez y solo con
+`especialesActivos()`. Es del plan que se PAGA (`planBase`), no de unas semanas de regalo.
 
 ## Imprimibles del mostrador (12-12-2026)
 

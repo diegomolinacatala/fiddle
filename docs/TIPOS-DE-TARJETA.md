@@ -62,7 +62,8 @@ Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen
   Estilo. En una especial solo se toca cuál es y de qué color (uno de la tienda o los que trae): con todos los ajustes
   de siempre delante, el editor era un lío. Los premios, los iconos y el logo son los mismos y van donde siempre.
 - **La que no está, a medida**: el último hueco de cada galería abre WhatsApp, y la web lo cuenta en «Si te la
-  imaginas, la dibujamos» (`home/Escaparate.js`), con las más raras a propósito.
+  imaginas, la dibujamos» (`home/Escaparate.js`), con las más raras a propósito. **Va incluida en Pro**, una por
+  tienda (28-12-2026); con otro plan se da precio.
 - **Solo si la tienda lo elige** (`negocio.poster.diseno`). Sin él, el pase de siempre, sin póster ni nada
   distinto: hay un test. En producción no se ofrecen hasta poner `ESPECIALES=1` en Vercel y volver a desplegar: va
   aparte de `TIPOS_NUEVOS` porque aquí no hay dinero de por medio, solo es cómo se ve.
@@ -79,6 +80,28 @@ Los diseños suyos son cinco (los eligió Víctor el 26-12-2026 de once) y valen
 
 ```powershell
 node scripts/ver-poster.mjs --tipo sellos3 --diseno horno
+```
+
+## Las de pádel
+
+Desde el 28-12-2026, seis diseños pensados para un club (`sector: "padel"`), con la pala y la pelota dibujadas en
+`lib/poster/padel.js`. Un punto por partido y, al final, el premio con su dibujo (una jarra, una hamburguesa…).
+
+| Diseño | Qué es | Cartillas |
+| --- | --- | --- |
+| Pista | La pista desde arriba, una pelota por partido | 1 a 3 |
+| Pala | Cada partido encaja una pelota en un agujero | 1 |
+| Caña | La cerveza sube y la pelota flota en la espuma | 1 |
+| Marcador | El marcador luminoso; a uno del premio, «punto de oro» | 1 a 3 |
+| Globo | Un cartel antiguo: la pelota cruza el cielo hasta el premio | 1 |
+| Dobles | El club a un lado y el premio al otro, para colaborar con otro negocio | 1 |
+
+- **No se ofrecen a los demás dueños**: salen en /admin → Tarjetas, en su balda, y en la tienda que ya lleva uno.
+  Otro sector = su `sector` en el diseño, su tienda inventada en `DE_SECTOR` y su balda (`galeria.js`).
+- En Dobles no va el logo de nadie: un acuerdo con otra marca lo cierra el club, y su logo lo dan ellos.
+
+```powershell
+node scripts/ver-poster.mjs --diseno pala --tipo sellos --marca jarra --premio "caña gratis"
 ```
 
 ## Dónde vive el dinero

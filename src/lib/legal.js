@@ -17,6 +17,8 @@ export const VERSION_AVISO_TEXTO = "12 de diciembre de 2026";
 
 // Las condiciones de contratación (/condiciones). Cambiar lo que dicen = subir la fecha.
 export const VERSION_CONDICIONES_TEXTO = "18 de diciembre de 2026";
+/** La que añade la tarjeta a medida en Pro: vale desde que se ofrecen (ESPECIALES, lib/tipos/disponibles.js). */
+export const VERSION_CONDICIONES_A_MEDIDA = "28 de diciembre de 2026";
 // Lo que se avisa antes de subir un precio o cambiar las condiciones.
 export const DIAS_AVISO_CAMBIOS = 30;
 export const CONTACTO_FIDDLE = { email: "hola@fiddle.es", telefono: "+34 607 02 50 18" };

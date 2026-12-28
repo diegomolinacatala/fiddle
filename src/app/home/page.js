@@ -141,7 +141,7 @@ export default async function Home() {
             Empiezas gratis y con todo. Pagas cuando tengas muchos clientes.
           </Encabezado>
 
-          <Planes />
+          <Planes aMedida={especialesActivos()} />
           <p className="planes-nota">
             ¿Tienes más de un local? <a data-clic="Precios: varios locales" href={enlaceWhatsApp("Hola, tengo más de un local y me interesa fiddle.")} target="_blank" rel="noopener noreferrer">Escríbenos</a> y lo vemos.
           </p>
