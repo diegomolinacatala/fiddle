@@ -527,8 +527,8 @@ export function contextoDe(cliente, perfil, negocio, { fechas = new Set(), hoy }
     desde: Date.parse(cliente.ultima_visita || cliente.creado || "") || 0,
     // Su cartilla tal cual, para que la vista previa del manager pinte el mismo pase que el texto.
     saldo: {
-      sellos: cliente.sellos || 0, sellos2: cliente.sellos2 || 0, premios: cliente.premios || 0,
-      guardados: cliente.guardados || 0, guardados2: cliente.guardados2 || 0,
+      sellos: cliente.sellos || 0, sellos2: cliente.sellos2 || 0, sellos3: cliente.sellos3 || 0, premios: cliente.premios || 0,
+      guardados: cliente.guardados || 0, guardados2: cliente.guardados2 || 0, guardados3: cliente.guardados3 || 0,
       ...(esPrograma ? { programa: programaDeVista(cliente.programa) } : {}),
     },
     vars: {
