@@ -48,6 +48,38 @@ test.describe("el cliente y la caja", () => {
   });
 });
 
+test.describe("la caja sin conexión", () => {
+  test.use({ storageState: sesionDe(TIENDA, "caja") });
+
+  test("lo dice, no enseña puntos que no se guardaron, y sigue al volver la red", async ({ page, context, request }) => {
+    const serial = await sacarTarjeta(request);
+    await sumar(request, serial, "sellar2", 1);
+    await abrirFicha(page, serial);
+    const cafes = cartilla(page, "Cafés"), boton = (n) => cafes.getByRole("button", { name: `Añadir café (${n} de 8)` });
+    await expect(boton(1)).toBeVisible();
+    await context.setOffline(true);
+    const punto = cafes.getByRole("button", { name: /^Añadir café/ });
+    for (let i = 0; i < 3; i++) await punto.click();
+    await expect(page.getByText("Sin conexión. No se ha guardado: vuelve a intentarlo.")).toBeVisible();
+    await expect(boton(1)).toBeVisible();
+    await expect(page).toHaveURL(`/w/${serial}`);
+    await context.setOffline(false);
+    await boton(1).click();
+    await expect(boton(2)).toBeVisible();
+    await expect.poll(async () => (await enElServidor(request, serial)).cliente.sellos2).toBe(2);
+  });
+
+  test("si se guardó pero se perdió la respuesta, acaba enseñando el punto", async ({ page, request }) => {
+    const serial = await sacarTarjeta(request);
+    await abrirFicha(page, serial);
+    await page.route("**/api/accion", async (r) => { await r.fetch(); await r.abort("connectionreset"); });
+    const cafes = cartilla(page, "Cafés");
+    await cafes.getByRole("button", { name: "Añadir café (0 de 8)" }).click();
+    await expect(page.getByText("Sin conexión. No se ha guardado: vuelve a intentarlo.")).toBeVisible();
+    await expect(cafes.getByRole("button", { name: "Añadir café (1 de 8)" })).toBeVisible();
+  });
+});
+
 test.describe("el premio", () => {
   test.use({ storageState: sesionDe(TIENDA, "caja") });
 

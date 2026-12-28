@@ -86,6 +86,9 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
     alSoltar: () => setToast((t) => (t ? { ...t, deshacer: null } : t)),
     alAcabar: refrescarSiLibre,
   }));
+  // Lo último que ha dicho el servidor de esta tarjeta: a eso se vuelve cuando algo no se guarda.
+  const guardada = useRef(inicial);
+  const sinRed = useRef(false); // lo último falló por la red
   // Un refresco que se dejó pasar porque algo seguía en vuelo: se hace al quedar libre.
   const refrescoPendiente = useRef(false);
   // La ficha ya se va a otra pantalla (a elegir quién atiende, al escáner tras sumar).
@@ -94,7 +97,11 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
   const fallos = useRef(0);
 
   // Lo que llegue del servidor al refrescar manda, salvo con algo aún en vuelo.
-  useEffect(() => { if (!fila.pendientes) setCliente(inicial); }, [inicial, fila]);
+  useEffect(() => {
+    if (fila.pendientes) return;
+    guardada.current = inicial;
+    setCliente(inicial);
+  }, [inicial, fila]);
 
   // Vuelta sola al escáner si nadie toca la ficha: es de cada móvil (lib/volverSolo.js,
   // ajustes rápidos de la caja). Se lee al montar: en el servidor no hay localStorage.
@@ -148,24 +155,47 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
         fallos.current += 1;
         fila.soltar();
         if (data.caducada) setCaducada(true);
-        if (data.cliente) setCliente(data.cliente);
+        ponerGuardada(data.cliente || guardada.current);
         setMovidas((m) => Math.max(m, 1));
         setToast({ ok: false, msg: data.mensaje || data.error || "No se ha podido deshacer. Vuelve a intentarlo." });
         navigator.vibrate?.([80, 60, 80]);
-      } else if (fila.pendientes === 1) {
-        setCliente(data.cliente);
+      } else {
+        ponerGuardada(data.cliente, fila.pendientes === 1);
       }
     } catch {
       fallos.current += 1;
       setMovidas((m) => Math.max(m, 1));
       setToast({ ok: false, msg: "Sin conexión. No se ha deshecho: vuelve a intentarlo." });
-      router.refresh();
+      falloLaRed();
     }
+  }
+  /** Lo que acaba de decir el servidor. A la vista, salvo que quede algo por mandar encima. */
+  function ponerGuardada(c, aLaVista = true) {
+    guardada.current = c;
+    sinRed.current = false;
+    if (aLaVista) setCliente(c);
+  }
+  /** No se guardó: la ficha vuelve a lo último que sí, no se queda con puntos que no existen. */
+  function falloLaRed() {
+    sinRed.current = true;
+    setCliente(guardada.current);
   }
   /** El refresco de la página (historial, visitas) solo cuando nada sigue en vuelo. */
   function refrescarSiLibre() {
     if (demo || fila.pendientes) { refrescoPendiente.current = !demo; return; }
     refrescoPendiente.current = false;
+    if (sinRed.current) comprobar();
+    else router.refresh();
+  }
+  /**
+   * Tras un fallo de red, primero se pregunta cómo está la tarjeta (pudo guardarse y perderse solo
+   * la respuesta). Nada de router.refresh() a ciegas: sin conexión, Next acaba cargando la página
+   * entera y la ficha, con su «No se ha guardado», se cambiaba por la de error del navegador.
+   */
+  async function comprobar() {
+    const d = await fetch(`/api/cliente/${serial}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!d?.cliente || fila.pendientes) return;
+    ponerGuardada(d.cliente);
     router.refresh();
   }
   useEffect(() => {
@@ -256,18 +286,19 @@ function TarjetaDePuntos({ serial, inicial, negocio, demo = false, volver = null
         // estado del servidor delante, la caja lo vuelve a dar si toca.
         fallos.current += 1;
         fila.soltar();
-        if (data.cliente) setCliente(data.cliente);
+        ponerGuardada(data.cliente || guardada.current);
         setToast({ ok: false, msg: data.mensaje || data.error || "No se ha guardado. Vuelve a intentarlo." });
         navigator.vibrate?.([80, 60, 80]);
-      } else if (fila.pendientes === 1) {
-        setCliente(data.cliente);
-        setToast((t) => (t?.ok ? { ...t, detalle: resumenAviso(data.aviso) } : t));
+      } else {
+        const ultima = fila.pendientes === 1;
+        ponerGuardada(data.cliente, ultima);
+        if (ultima) setToast((t) => (t?.ok ? { ...t, detalle: resumenAviso(data.aviso) } : t));
       }
     } catch {
       fallos.current += 1;
       fila.soltar();
       setToast({ ok: false, msg: "Sin conexión. No se ha guardado: vuelve a intentarlo." });
-      router.refresh();
+      falloLaRed();
     }
   }
 
