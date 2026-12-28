@@ -41,6 +41,9 @@ const nextConfig = {
   // también: lib/apple/firmaNativa.js retoca el MISMO forge que usa passkit.
   serverExternalPackages: ["passkit-generator", "node-forge", "sharp", "web-push"],
   poweredByHeader: false,
+  // Las pruebas de navegador compilan en su carpeta (playwright.config.mjs): con la de siempre
+  // romperían el `npm run dev` que hubiera abierto. En Vercel y en local no hay variable: .next.
+  distDir: process.env.CARPETA_NEXT || ".next",
   // Lo de src/lib que va al navegador no hace nada al cargarse (ni oye eventos, ni retoca nada de
   // fuera): solo define. Dicho aquí, webpack se salta un módulo del que no se usa nada, y un
   // `export { x } from` que nadie pide no arrastra lo suyo: sin esto, la caja de una tienda de
