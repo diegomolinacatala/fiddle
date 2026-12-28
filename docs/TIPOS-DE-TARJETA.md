@@ -97,6 +97,8 @@ Desde el 28-12-2026, cinco diseños pensados para un club (`sector: "padel"`), c
 
 - **No se ofrecen a los demás dueños**: salen en /admin → Tarjetas, en su balda, y en la tienda que ya lleva uno.
   Otro sector = su `sector` en el diseño, su tienda inventada en `DE_SECTOR` y su balda (`galeria.js`).
+- **Pista son dos versiones de UNA tarjeta**: partidos, o partidos y cervezas. En la ficha de /admin → Tarjetas se cambia con
+  «Qué cuenta» (`VERSIONES` en `galeria.js`); en una tienda, poniéndole una segunda cartilla.
 - **Un material de verdad y mucho aire** (28-12-2026): Víctor quitó cuatro (Pala, Marcador, Globo y Dobles) porque no
   parecían caros. La pala se dibuja con sus proporciones y con luz (`relieve`, `carbono`), nunca como una pegatina.
 

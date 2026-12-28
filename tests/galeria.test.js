@@ -29,6 +29,16 @@ describe("las baldas", () => {
   });
 });
 
+it("Pista es una sola carta con dos versiones, y las dos tienen los mismos estados", () => {
+  const padel = lista.find((b) => b.id === "padel").cartas, de = (id) => padel.find((c) => c.id === id).estados;
+  const con = (v) => de("pista").filter((e) => e.version === v).map((e) => e.nombre);
+  expect([...new Set(de("pista").map((e) => e.version))]).toEqual(["Partidos", "Partidos y cervezas"]);
+  expect(con("Partidos y cervezas")).toEqual(con("Partidos"));
+  for (const c of padel) if (c.id !== "pista") expect(c.estados.some((e) => e.version), c.id).toBe(false);
+  const [una, dos] = ["Partidos", "Partidos y cervezas"].map((v) => svgArte(dibujoDe({ diseno: "pista", tipo: "sellos", estado: de("pista").findIndex((e) => e.version === v) })));
+  expect(una).not.toBe(dos);
+});
+
 describe("el dibujo de una carta", () => {
   it("todas, en todos sus estados y con los colores de una tienda", () => {
     for (const c of cartas) for (const estado of c.estados.keys()) {

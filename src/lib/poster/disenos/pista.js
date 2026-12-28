@@ -40,7 +40,7 @@ export default {
       + [22, 336].map((x) => `<circle cx="${x + 1.5}" cy="205" r="6" fill="#000" opacity="0.4"/><circle cx="${x}" cy="202.700" r="5.200" fill="#20242e"/><circle cx="${x - 1.2}" cy="201.200" r="1.700" fill="#8f97a8"/>`).join("")
       // Los cristales de los lados.
       + `<rect x="24" y="-5" width="3.200" height="460" fill="${k.url("cristal")}"/><rect x="331" y="-5" width="3.200" height="460" fill="${k.url("cristal")}"/>`
-      + k.lleno(k.url("vineta")) + k.cabecera({ dibujo: v.cartillas.length > 1 ? null : "pala", fuente: "sansGruesa", tam: 14.5, colorMarca: p.acento });
+      + k.lleno(k.url("vineta")) + k.cabecera({ dibujo: "pala", fuente: "sansGruesa", tam: 14.5, colorMarca: p.acento });
   },
 
   frente(v, k) {

@@ -229,6 +229,9 @@ function Mesa({ lista, i, ir, cerrar, prueba, setPrueba, sorpresas, version, qr 
   const { carta, balda } = lista[i];
   const [estado, setEstado] = useState(0);
   const [paleta, setPaleta] = useState(null);
+  // Un diseño con versiones (Pista: partidos, o partidos y cervezas) es UNA tarjeta: se cambia aquí, sin perder cómo va.
+  const actual = carta.estados[estado] || carta.estados[0], versiones = [...new Set(carta.estados.map((e) => e.version).filter(Boolean))];
+  const ponVersion = (v) => setEstado(Math.max(0, carta.estados.findIndex((e) => e.version === v && e.nombre === actual.nombre)));
   const dialogo = useRef(null), mano = useRef(null);
   const mover = useCallback((d) => ir((x) => (x + d + lista.length) % lista.length), [ir, lista.length]);
 
@@ -274,7 +277,8 @@ function Mesa({ lista, i, ir, cerrar, prueba, setPrueba, sorpresas, version, qr 
           <p className="tj-de">{balda.titulo}</p>
           <h2>{carta.nombre}</h2>
           <p className="tj-frase">{carta.idea}</p>
-          <Grupo titulo="Cómo va">{carta.estados.map((e, k) => <button key={e.nombre} type="button" className="tj-opcion" aria-pressed={k === estado} onClick={() => setEstado(k)}>{e.nombre}</button>)}</Grupo>
+          {versiones.length > 1 && <Grupo titulo="Qué cuenta">{versiones.map((v) => <button key={v} type="button" className="tj-opcion" aria-pressed={v === actual.version} onClick={() => ponVersion(v)}>{v}</button>)}</Grupo>}
+          <Grupo titulo="Cómo va">{carta.estados.map((e, k) => e.version === actual.version && <button key={k} type="button" className="tj-opcion" aria-pressed={k === estado} onClick={() => setEstado(k)}>{e.nombre}</button>)}</Grupo>
           {carta.paletas && (
             <Grupo titulo="Colores">
               {carta.paletas.map((p) => (
