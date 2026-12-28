@@ -208,6 +208,10 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
   se guarda, el plazo, qué puede hacer cada cliente, si faltan sus datos legales y el
   botón a su aviso.
 
+- [x] **9.3 El conector de Claude no le da datos de nadie.** Solo cuentas: ni nombres, ni notas, ni códigos, ni el
+  texto de los avisos automáticos (puede llevar un nombre). Por eso Anthropic no está en `SUBENCARGADOS`
+  ([CONECTOR.md](CONECTOR.md)); una herramienta que enseñe a una persona lo cambiaría.
+
 ## No lo haríamos (y por qué)
 
 - **2.4 Cumpleaños con consentimiento aparte.** No se recoge: junto al nombre es un

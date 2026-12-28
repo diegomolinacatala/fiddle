@@ -178,6 +178,11 @@ Cada dependencia se detecta por separado:
   quien tenga la contraseña de la caja y paciencia (10.000 combinaciones a 5 por cuarto
   de hora); el PIN separa a compañeros, no a atacantes, y la contraseña de la caja sigue
   siendo la puerta. Al navegador de la caja nunca va quién dio cada sello ni el hash.
+- **El conector de Claude** ([CONECTOR.md](CONECTOR.md)). OAuth 2.1 con PKCE para la cuenta del dueño; solo se
+  devuelve el código al callback de Claude o a este ordenador, los tokens se guardan como huella, valen para una
+  tienda y una dirección, y caen con lo mismo que una sesión. **Aceptado:** un token de renovar ya usado vale un
+  minuto más (Claude repite la petición si no le llega la respuesta), y que Claude pregunte antes de cada cambio
+  depende de los ajustes del dueño en Claude: por eso lo que llega a los clientes va en dos pasos.
 - **Aceptado: fundir la tarjeta de otro con su serial.** Con el serial y el token de su
   `.pkpass`, un iPhone inventado registra la tarjeta ajena y luego la propia, y
   `unificarTarjeta` funde la ajena en la propia si no está registrada en ningún sitio

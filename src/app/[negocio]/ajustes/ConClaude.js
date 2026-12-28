@@ -13,7 +13,8 @@ import { C, RADIO, botonPequeno } from "@/app/ui";
 // se corta. Conectarlo se hace desde Claude, no desde aquí: esto no puede darle permiso a nadie.
 // ============================================================================
 
-const dia = (iso) => new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
+const dia = (cuando) => new Date(cuando).toLocaleDateString("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
+const elDia = (iso) => (dia(iso) === dia(Date.now()) ? "hoy" : `el ${dia(iso)}`);
 
 /** @param {{conexiones: {creado:string, usado:string|null}[]|null}} props null: no se ha podido mirar */
 export default function ConClaude({ slug, accent, direccion, conexiones: iniciales, flash }) {
@@ -47,16 +48,16 @@ export default function ConClaude({ slug, accent, direccion, conexiones: inicial
     <Bloque
       accent={accent} icono="destello" titulo="Claude"
       resumen={!conexiones ? "Ahora mismo no se puede mirar" : !n ? "Sin conectar"
-        : `Conectado${n > 1 ? ` en ${n} sitios` : ` desde el ${dia(conexiones[0].creado)}`}${ultimo ? ` · última vez, el ${dia(ultimo)}` : ""}`}
+        : `Conectado${n > 1 ? ` en ${n} sitios` : ` desde ${elDia(conexiones[0].creado)}`}${ultimo ? ` · usado ${elDia(ultimo)}` : ""}`}
       falta={!conexiones}
       ayuda="Si usas Claude, puedes pedirle los cambios hablando: «pon el premio en un café gratis», «cierra a las 15:00 los sábados». No ve quiénes son tus clientes. Si cambias tu contraseña o cierras todas las sesiones, también se queda fuera."
       accion={{ texto: abierto ? "Cerrar" : n ? "Ver" : "Conectar", icono: abierto ? "cerrar" : n ? "ajustes" : "mas", onClick: () => setAbierto((v) => !v) }}
       abierto={abierto}
     >
       <div style={{ display: "grid", gap: 12, maxWidth: 460 }}>
-        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <code id="dir-claude" style={{ flex: "1 1 200px", minWidth: 0, padding: "9px 11px", borderRadius: RADIO.boton, border: `1px solid ${C.borde}`, background: C.panelSuave, fontSize: 13, overflowWrap: "anywhere" }}>{direccion}</code>
-          <button type="button" onClick={copiar} data-uso="Claude: copiar dirección" style={{ ...botonPequeno, minHeight: 40 }}><Icono nombre="copiar" tam={15} />Copiar</button>
+        <div style={{ display: "grid", gap: 8, justifyItems: "start" }}>
+          <code id="dir-claude" style={{ width: "100%", padding: "9px 11px", borderRadius: RADIO.boton, border: `1px solid ${C.borde}`, background: C.panelSuave, fontSize: 13, overflowWrap: "anywhere" }}>{direccion}</code>
+          <button type="button" onClick={copiar} data-uso="Claude: copiar dirección" style={{ ...botonPequeno, minHeight: 40 }}><Icono nombre="copiar" tam={15} />Copiar dirección</button>
         </div>
         <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 5, fontSize: 13.5, lineHeight: 1.45, color: C.texto }}>
           <li>En Claude, abre <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>Conectores</a> y elige añadir uno personalizado.</li>

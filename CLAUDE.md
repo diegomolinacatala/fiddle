@@ -914,6 +914,17 @@ propios: si hace falta uno, es otro diseño. La cartilla va a pantalla completa 
 `home/datos.js`. Lo dicen la web, las condiciones, la ayuda, Tu plan y el editor, todos a la vez y solo con
 `especialesActivos()`. Es del plan que se PAGA (`planBase`), no de unas semanas de regalo.
 
+## El conector de Claude (28-12-2026)
+
+Ver [docs/CONECTOR.md](docs/CONECTOR.md). El dueño añade fiddle en su Claude y le pide los cambios hablando
+(`/api/mcp`, permiso en `/conectar`, fila «Claude» en Ajustes). **En producción, apagado** hasta
+`CONECTOR_CLAUDE=1`, y antes sus dos tablas.
+- **Nunca devuelve nada de un cliente** (nombre, nota, serial, código): solo cuentas. Ni el texto de un aviso
+  automático, que puede llevar su nombre.
+- **Lo que llega a los clientes, en dos pasos** (`preparar_…` y luego `guardar_…`/`enviar_…` con su
+  confirmación y el mismo contenido). Una herramienta nueva hace lo mismo que el panel, por el mismo camino.
+- El permiso cae con lo mismo que una sesión (`cortadaPor`), y la tienda sale siempre del token.
+
 ## Imprimibles del mostrador (12-12-2026)
 
 Ver [.claude/rules/imprimibles.md](.claude/rules/imprimibles.md) (se carga sola al tocar sus ficheros).

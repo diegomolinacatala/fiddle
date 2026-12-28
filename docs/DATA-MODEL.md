@@ -129,6 +129,11 @@ Ver [`invitaciones.js`](../src/lib/invitaciones.js).
 `usuario` (`nube`, `nube-caja`, `admin`) · `negocio` (para borrarlos con la tienda) ·
 `recorrido` (`manager` | `caja`) · `visto`. PK (`usuario`, `recorrido`).
 
+### `conector_conexiones` · `conector_claves` — el conector de Claude
+Cada permiso que da un dueño (`usuario`, `cliente`, `destino`, `recurso`, `creado`, `caduca`, `usado`, `revocado`), y lo que se
+enseña una vez, guardado como huella: `tipo` = `codigo` | `acceso` | `refresco` | `confirmacion`, con `caduca` y `usado`.
+Caen con su tienda y, caducadas, en la pasada diaria. Ver [CONECTOR.md](CONECTOR.md).
+
 ### `movimientos` — el libro del dinero y los usos pagados
 Cada recarga, pago, bono vendido o cuota de los tipos de [TIPOS-DE-TARJETA.md](TIPOS-DE-TARJETA.md): `tipo`, `concepto`,
 `centimos` (lo que cambia el saldo), `cobrado` (lo que entró en la caja), `unidades`, quién y cuándo. Una fila no se

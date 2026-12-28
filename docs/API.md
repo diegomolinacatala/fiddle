@@ -24,6 +24,9 @@ sesión sea **del negocio del recurso** (`403` si no).
 | `/<negocio>/avisos`, `/api/automatizaciones`, `/api/envios` | **manager** de ese negocio |
 | `/<negocio>/ajustes`, `POST /api/accesos/caja`, `POST /api/accesos/manager`, `DELETE /api/sesiones` | **manager** de ese negocio |
 | `/api/cron/avisos` | sin sesión: lo protege `CRON_SECRET` (cabecera `Authorization: Bearer …`) |
+| `/conectar`, `/.well-known/oauth-*`, `POST /api/oauth/token\|registro\|revocar` | público: el permiso del conector de Claude ([CONECTOR.md](CONECTOR.md)). 404 si está apagado |
+| `POST /api/mcp` | el token que Claude consiguió con el permiso del dueño (`Authorization: Bearer`) |
+| `POST /api/oauth/permiso`, `DELETE /api/conector` | **manager** (el «Permitir» de `/conectar`, solo la cuenta del dueño; cortarlo, en Ajustes) |
 | `/admin`, `/admin/<slug>`, `/admin/crm`, `/api/admin/*`, `GET /api/estado` | **admin de la plataforma** (`victor`, `diego`) |
 
 Sin sesión: página → `307` a `/login?b=<negocio>&next=…` · API → `401`.
@@ -94,6 +97,20 @@ Cierra todas las sesiones de la tienda (manager y caja, en todos los dispositivo
 cambiar contraseñas: guarda `sesionesDesde` en la tienda y
 [`sesionVigente`](../src/lib/sesionVigente.js) rechaza las firmadas antes. Al manager que lo
 pide le vuelve a poner su cookie. `{ ok, desde }`. Queda en `auditoria` (`sesiones`, `cerradas`).
+
+## El conector de Claude
+
+Todo en [CONECTOR.md](CONECTOR.md); apagado en producción hasta `CONECTOR_CLAUDE=1` (404).
+
+- `POST /api/mcp` — MCP sobre HTTP, solo JSON. `401` con `WWW-Authenticate` sin permiso (o caducado, o
+  cortado), `503` si la base no contesta, `429` a más de 120 por minuto. `GET` y `DELETE`, `405`.
+- `GET /.well-known/oauth-protected-resource[/api/mcp]` y `GET /.well-known/oauth-authorization-server` — las
+  fichas que lee Claude para saber dónde pedir permiso.
+- `POST /api/oauth/token` — formulario; `authorization_code` (con `code_verifier`) y `refresh_token`. Errores
+  de la RFC 6749 (`invalid_grant`…); un fallo nuestro es `503 server_error`, nunca `invalid_grant`.
+- `POST /api/oauth/registro` — `{ redirect_uris }` → `{ client_id }`. No guarda nada. `POST /api/oauth/revocar` — `token`.
+- `POST /api/oauth/permiso` — `{ peticion, permitir }` → `{ ir }`. Lo llama `/conectar` con la sesión del dueño.
+- `DELETE /api/conector?b=<negocio>` · manager — corta todas las conexiones: `{ ok, cortadas }`.
 
 ## Emitir
 

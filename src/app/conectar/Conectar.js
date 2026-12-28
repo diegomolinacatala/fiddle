@@ -51,9 +51,10 @@ function Permiso({ peticion, tienda, marca, dias, vuelveA, esLocal, onOtra }) {
         </div>
       </div>
 
+      <div style={{ ...etiqueta, margin: "0 0 10px" }}>Podrá</div>
       <ul style={lista}>
         {PUEDE.map(([icono, texto]) => <Linea key={icono} icono={icono} color={legible(tienda.accent)}>{texto}</Linea>)}
-        <Linea icono="candado" color={C.tenue} suave>No ve quiénes son tus clientes, ni da puntos, ni toca tus contraseñas</Linea>
+        <Linea icono="candado" color={C.tenue} suave>No verá quiénes son tus clientes, ni dará puntos, ni tocará tus contraseñas</Linea>
       </ul>
 
       {esLocal && (
@@ -137,7 +138,7 @@ function Entrar({ motivo, onVolver }) {
 const ancho = { width: "100%", minHeight: 46, fontSize: 15 };
 const ficha = { display: "flex", alignItems: "center", gap: 12, margin: "18px 0", padding: 12, border: `1px solid ${C.borde}`, borderRadius: RADIO.fila, background: C.panelSuave };
 const lista = { listStyle: "none", margin: "0 0 20px", padding: 0, display: "grid", gap: 11, fontSize: 14.5, lineHeight: 1.4 };
-const pie = { fontSize: 12.5, color: C.tenue, textAlign: "center", lineHeight: 1.5, margin: "14px 0 0" };
+const pie = { fontSize: 12.5, color: C.tenue, textAlign: "center", lineHeight: 1.5, margin: "14px 0 0", textWrap: "balance" };
 const enlace = {
   width: "100%", marginTop: 8, padding: "8px 0", minHeight: 40, border: 0, background: "none", color: C.suave,
   fontSize: 13, fontWeight: 600, cursor: "pointer", textAlign: "center", textDecoration: "underline", textUnderlineOffset: 3,

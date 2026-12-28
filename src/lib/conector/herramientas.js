@@ -397,6 +397,7 @@ export const HERRAMIENTAS = [
       return {
         guardado: true,
         antes: resumenHorario(n.horario), ahora: resumenHorario(nuevo.horario),
+        ...(n.horario ? {} : { ojo: ["La tienda no tenía horario: los días que no se han dicho quedan como cerrados."] }),
         semana: semanaEnTexto(nuevo.horario), fechas_cerradas: nuevo.horario.cerrados.filter((f) => f >= relojLocal(Date.now(), nuevo.horario.zona).fecha),
       };
     },
