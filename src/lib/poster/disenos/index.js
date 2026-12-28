@@ -33,11 +33,10 @@ import vaquero from "./vaquero";
 import horno from "./horno";
 import pop from "./pop";
 import pista from "./pista";
-import pala from "./pala";
 import cana from "./cana";
-import marcador from "./marcador";
-import globo from "./globo";
-import dobles from "./dobles";
+import carbono from "./carbono";
+import estudio from "./estudio";
+import sombra from "./sombra";
 
 // Los diseños a pantalla completa. Un diseño nuevo = su fichero (ver moneda.js, que es el de
 // referencia) y su línea aquí. SOLO servidor: arrastran las letras dibujadas. En el orden en
@@ -56,5 +55,5 @@ export const DISENOS = Object.fromEntries([
   pasaporte, vitrina, album,
   tinta, ondas,
   lacre, vidrio, vaquero, horno, pop,
-  pista, pala, cana, marcador, globo, dobles,
+  pista, cana, carbono, estudio, sombra,
 ].map((d) => [d.id, d]));

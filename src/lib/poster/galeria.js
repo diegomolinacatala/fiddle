@@ -31,7 +31,6 @@ const ESCENAS = {
   vaquero: { nombre: "Barbería Don Tijera", marca: "tijeras", premio: "corte gratis", accent: "#22406b" },
   horno: { nombre: "Pizzería Masa Brava", marca: "pizza", premio: "pizza gratis", accent: "#b5232a" },
   pop: { nombre: "Heladería Tres Bolas", marca: "helado", premio: "helado gratis", accent: "#c2416f" },
-  dobles: { nombre: "Pádel La Volea", marca: "burger", premio: "hamburguesa gratis", accent: "#1c4fc0" },
 };
 const PADEL = { nombre: "Pádel La Volea", marca: "jarra", premio: "caña gratis", accent: "#1c4fc0" };
 const DE_SECTOR = { padel: PADEL };
@@ -86,7 +85,7 @@ export function baldas() {
   const tipos = Object.entries(TIPOS).map(([tipo, t]) => ({ id: tipo, titulo: t.nombre, frase: fraseDePrograma(componerNegocio("galeria", { nombre: "x", tipo, config: { programas: { [tipo]: tiendaDeTipo(tipo).programa } } })), cartas: en(tipo).map((d) => carta(d, tipo)) }));
   return [
     { id: "sellos", titulo: "Puntos por visita", frase: "La cartilla de toda la vida, a pantalla completa. Con uno, dos o tres premios.", cartas: en("sellos").map((d) => carta(d, "sellos")) },
-    { id: "padel", titulo: "Pádel", frase: "Para un club: un punto por partido y, al final, la caña. O lo que regale el vecino.", cartas: en("padel").map((d) => carta(d, "sellos")) },
+    { id: "padel", titulo: "Pádel", frase: "Para un club: un punto por partido y, al final, la caña.", cartas: en("padel").map((d) => carta(d, "sellos")) },
     ...tipos,
     { id: "comodines", titulo: "Le van a casi todas", frase: "Valen para casi cualquier tipo de tarjeta.", cartas: en("comodines").map((d) => carta(d, d.tipos[0])) },
   ].filter((b) => b.cartas.length);

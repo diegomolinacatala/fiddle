@@ -18,7 +18,7 @@ const CLUBES = {
   "dos cartillas": { cartillas: C.slice(0, 2) }, "tres cartillas": { cartillas: C },
 };
 
-it("son seis", () => expect(PADEL.map((d) => d.id)).toEqual(["pista", "pala", "cana", "marcador", "globo", "dobles"]));
+it("son cinco", () => expect(PADEL.map((d) => d.id)).toEqual(["pista", "cana", "carbono", "estudio", "sombra"]));
 
 describe.each(PADEL.map((d) => [d.id, d]))("%s", (_id, d) => {
   it.each(Object.entries(CLUBES))("%s: todos los estados y colores, también como banda", (_n, config) => {
@@ -47,9 +47,9 @@ describe("a quién se le ofrecen", () => {
     expect(ids(club({ meta: 8 })).filter((id) => suyos.includes(id))).toEqual([]);
     expect(ESPECIALES.map((e) => e.id).filter((id) => suyos.includes(id))).toEqual([]);
   });
-  it("a la que ya lleva uno, ese", () => expect(ids(club({ meta: 8 }, { diseno: "pala", paleta: null })).filter((id) => suyos.includes(id))).toEqual(["pala"]));
+  it("a la que ya lleva uno, ese", () => expect(ids(club({ meta: 8 }, { diseno: "estudio", paleta: null })).filter((id) => suyos.includes(id))).toEqual(["estudio"]));
   it("con dos cartillas, solo los que saben contarlas", () => {
     const n = club({ cartillas: C.slice(0, 2) }), v = vistaClasica(ejemplosClasicos(n)[0].cliente, n);
-    expect(PADEL.filter((d) => vale(d, v)).map((d) => d.id)).toEqual(["pista", "marcador"]);
+    expect(PADEL.filter((d) => vale(d, v)).map((d) => d.id)).toEqual(["pista"]);
   });
 });

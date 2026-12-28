@@ -84,24 +84,24 @@ node scripts/ver-poster.mjs --tipo sellos3 --diseno horno
 
 ## Las de pádel
 
-Desde el 28-12-2026, seis diseños pensados para un club (`sector: "padel"`), con la pala y la pelota dibujadas en
+Desde el 28-12-2026, cinco diseños pensados para un club (`sector: "padel"`), con la pala y la pelota dibujadas en
 `lib/poster/padel.js`. Un punto por partido y, al final, el premio con su dibujo (una jarra, una hamburguesa…).
 
 | Diseño | Qué es | Cartillas |
 | --- | --- | --- |
 | Pista | La pista desde arriba, una pelota por partido | 1 a 3 |
-| Pala | Cada partido encaja una pelota en un agujero | 1 |
 | Caña | La cerveza sube y la pelota flota en la espuma | 1 |
-| Marcador | El marcador luminoso; a uno del premio, «punto de oro» | 1 a 3 |
-| Globo | Un cartel antiguo: la pelota cruza el cielo hasta el premio | 1 |
-| Dobles | El club a un lado y el premio al otro, para colaborar con otro negocio | 1 |
+| Carbono | La pala de cerca: cada partido remata un agujero en oro | 1 |
+| Estudio | La foto de catálogo: una pala lacada con el puño de cuero | 1 |
+| Sombra | La sombra de la pala en la pista, con el sol por sus agujeros | 1 |
 
 - **No se ofrecen a los demás dueños**: salen en /admin → Tarjetas, en su balda, y en la tienda que ya lleva uno.
   Otro sector = su `sector` en el diseño, su tienda inventada en `DE_SECTOR` y su balda (`galeria.js`).
-- En Dobles no va el logo de nadie: un acuerdo con otra marca lo cierra el club, y su logo lo dan ellos.
+- **Un material de verdad y mucho aire** (28-12-2026): Víctor quitó cuatro (Pala, Marcador, Globo y Dobles) porque no
+  parecían caros. La pala se dibuja con sus proporciones y con luz (`relieve`, `carbono`), nunca como una pegatina.
 
 ```powershell
-node scripts/ver-poster.mjs --diseno pala --tipo sellos --marca jarra --premio "caña gratis"
+node scripts/ver-poster.mjs --diseno estudio --tipo sellos --marca jarra --premio "caña gratis"
 ```
 
 ## Dónde vive el dinero

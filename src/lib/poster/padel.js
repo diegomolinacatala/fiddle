@@ -25,32 +25,65 @@ export function pelota(k, { x, y, r, giro = 20 }) {
     + `<circle r="100" fill="${k.url("pelsombra")}"/></g>`;
 }
 
-/** El contorno de la pala: la cabeza centrada en 0,0 (de -104 a 104 de lado, de -120 arriba) y el cuello hasta 168. */
-export const CONTORNO = "M0 -120C66 -120 104 -72 104 -8C104 52 66 84 42 126C34 140 28 152 28 170L-28 170C-28 152 -34 140 -42 126C-66 84 -104 52 -104 -8C-104 -72 -66 -120 0 -120Z";
-const CORAZON = "M0 88C12 98 21 120 21 148L-21 148C-21 120 -12 98 0 88Z";
+// ------------------------------------------------------------------ la pala
+// En sus unidades: la cabeza centrada en 0,0, 208 de ancho, y 366 de largo con el puño, como una de verdad
+// (26 × 45,5 cm). Con el puño más largo o la cabeza en gota pura parecía una raqueta de playa.
 
-export const defsPala = (k, { cara, canto }) => [
-  `<pattern id="${k.id("carbono")}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#000" fill-opacity="0.2"/><rect width="4.5" height="4.5" fill="#fff" fill-opacity="0.1"/><rect x="4.5" y="4.5" width="4.5" height="4.5" fill="#fff" fill-opacity="0.06"/></pattern>`,
-  k.lineal("cara", [[0, k.aclarar(cara, 0.22), 1], [0.5, cara, 1], [1, k.oscurecer(cara, 0.45), 1]], { x1: 0.1, y1: 0, x2: 0.8, y2: 1 }),
-  k.lineal("canto", [[0, k.aclarar(canto, 0.55), 1], [0.35, canto, 1], [0.7, k.oscurecer(canto, 0.35), 1], [1, k.aclarar(canto, 0.2), 1]], { x1: 0, y1: 0, x2: 1, y2: 1 }),
-  k.lineal("brillopala", [[0, "#ffffff", 0.42], [0.45, "#ffffff", 0.06], [0.46, "#ffffff", 0]], { x1: 0, y1: 0, x2: 0.75, y2: 0.8 }),
-  k.lineal("puno", [[0, "#0d0f14", 1], [0.3, "#4b505c", 1], [0.55, "#23262e", 1], [1, "#050608", 1]], { x1: 0, y1: 0, x2: 1, y2: 0 }),
-  k.recorte("carapala", `<path d="${CONTORNO}" transform="translate(0 1) scale(0.915)"/>`),
-  k.sombra("caepala", { dx: 5, dy: 12, r: 9, a: 0.5 }),
-];
+/** La cabeza y los dos brazos hasta el puño. */
+export const CABEZA = "M0 -122C58 -122 104 -82 104 -20C104 34 74 68 46 96C31 111 22 122 20 142L-20 142C-22 122 -31 111 -46 96C-74 68 -104 34 -104 -20C-104 -82 -58 -122 0 -122Z";
+/** El hueco entre los brazos. */
+export const CORAZON = "M-19 80Q0 73 19 80Q25 84 19 93L6 113Q0 121 -6 113L-19 93Q-25 84 -19 80Z";
+/** La mitad del ancho de la cabeza a esa altura (de -122 a 96), siguiendo la curva de verdad. */
+export function medioAncho(y) {
+  const tramo = y < -20 ? [[0, -122], [58, -122], [104, -82], [104, -20]] : [[104, -20], [104, 34], [74, 68], [46, 96]];
+  const en = (t, i) => { const u = 1 - t; return u ** 3 * tramo[0][i] + 3 * u * u * t * tramo[1][i] + 3 * u * t * t * tramo[2][i] + t ** 3 * tramo[3][i]; };
+  let a = 0, b = 1;
+  for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (en(m, 1) < y) a = m; else b = m; }
+  return en(a, 0);
+}
+const circulo = (k, x, y, r) => `M${k.n(x - r)} ${k.n(y)}a${k.n(r)} ${k.n(r)} 0 1 0 ${k.n(2 * r)} 0a${k.n(r)} ${k.n(r)} 0 1 0 ${k.n(-2 * r)} 0Z`;
+/** Los agujeros de una pala normal, al tresbolillo. */
+export const taladros = (k, r = 4.7) => Array.from({ length: 9 }, (_, f) => { const n = [3, 4, 5, 6, 7, 6, 7, 6, 5][f]; return Array.from({ length: n }, (_x, i) => [(i - (n - 1) / 2) * 19, -88 + f * 16.5]).map(([x, y]) => circulo(k, x, y, r)).join(""); }).join("");
+export const agujero = circulo;
+
+/** El carbono: sarga de verdad, dos hilos por encima y dos por debajo, cada mechón con su brillo. */
+export function carbono(k, { id = "carbono", celda = 3, claro = "#3a3e47", oscuro = "#14161a" } = {}) {
+  const c = celda, urdimbre = [], trama = [];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) ((x + y) % 4 < 2 ? urdimbre : trama).push(`M${k.n(x * c)} ${k.n(y * c)}h${c}v${c}h-${c}z`);
+  const hilos = (dx, dy) => Array.from({ length: 12 }, (_, i) => (dx ? `M0 ${k.n((i + 0.5) * c / 3)}H${4 * c}` : `M${k.n((i + 0.5) * c / 3)} 0V${4 * c}`)).join("");
+  return `<clipPath id="${k.id(id + "u")}"><path d="${urdimbre.join("")}"/></clipPath><clipPath id="${k.id(id + "t")}"><path d="${trama.join("")}"/></clipPath>`
+    + `<pattern id="${k.id(id)}" width="${4 * c}" height="${4 * c}" patternUnits="userSpaceOnUse" patternTransform="rotate(8)"><rect width="${4 * c}" height="${4 * c}" fill="${oscuro}"/><path d="${urdimbre.join("")}" fill="${k.mezcla(oscuro, claro, 0.75)}"/><path d="${trama.join("")}" fill="${k.mezcla(oscuro, claro, 0.2)}"/>`
+    + `<g clip-path="url(#${k.id(id + "u")})"><path d="${hilos(0, 1)}" stroke="${claro}" stroke-width="${k.n(c * 0.13)}" opacity="0.7"/></g><g clip-path="url(#${k.id(id + "t")})"><path d="${hilos(1, 0)}" stroke="${claro}" stroke-width="${k.n(c * 0.11)}" opacity="0.4"/></g></pattern>`;
+}
 
 /**
- * La pala entera, de frente. `agujeros`: [{x, y, r}] en sus unidades (los pinta quien la usa si quiere otros);
- * sin decir nada, el dibujo de siempre: una rejilla en rombo.
+ * El relieve: la luz sobre los cantos de lo que se pinte dentro (el marco, cada taladro). La forma tiene que
+ * llevar los agujeros recortados: el canto sale de su transparencia.
  */
-export function pala(k, { x, y, escala = 1, giro = 0, agujeros = null, adorno = "", acento = AMARILLO }) {
-  const suyos = agujeros || [-66, -40, -14, 12, 38].flatMap((dy, f) => Array.from({ length: [3, 4, 5, 4, 3][f] }, (_, i, a = [3, 4, 5, 4, 3][f]) => ({ x: (i - (a - 1) / 2) * 27, y: dy, r: 6.4 })));
-  const hueco = suyos.map((a) => `<circle cx="${k.n(a.x)}" cy="${k.n(a.y)}" r="${k.n(a.r)}" fill="#05070c"/><path d="${k.arco(a.x, a.y, a.r, 100, 230)}" fill="none" stroke="#ffffff" stroke-width="${k.n(Math.max(0.9, a.r * 0.13))}" opacity="0.5"/><path d="${k.arco(a.x, a.y, a.r * 0.9, 290, 60)}" fill="none" stroke="#000" stroke-width="${k.n(a.r * 0.24)}" opacity="0.75"/>`).join("");
-  const vueltas = Array.from({ length: 9 }, (_, i) => `<path d="M-17 ${188 + i * 17}L17 ${178 + i * 17}" stroke="#000" stroke-width="2.4" opacity="0.6"/><path d="M-17 ${190 + i * 17}L17 ${180 + i * 17}" stroke="#fff" stroke-width="0.9" opacity="0.22"/>`).join("");
-  return `<g transform="translate(${k.n(x)} ${k.n(y)}) rotate(${giro}) scale(${escala})"><g filter="${k.url("caepala")}"><rect x="-17" y="158" width="34" height="172" rx="8" fill="${k.url("puno")}"/><path d="${CONTORNO} ${CORAZON}" fill-rule="evenodd" fill="${k.url("canto")}"/></g>`
-    + `${vueltas}<rect x="-20" y="322" width="40" height="12" rx="5" fill="${acento}"/><rect x="-18.5" y="164" width="37" height="9" rx="3" fill="${acento}"/>`
-    + `<g clip-path="${k.url("carapala")}"><path d="${CONTORNO} ${CORAZON}" fill-rule="evenodd" fill="${k.url("cara")}"/>${adorno}<path d="${CONTORNO} ${CORAZON}" fill-rule="evenodd" fill="${k.url("carbono")}"/><path d="${CONTORNO} ${CORAZON}" fill-rule="evenodd" fill="${k.url("brillopala")}"/></g>`
-    + `<path d="${CONTORNO}" transform="translate(0 1) scale(0.915)" fill="none" stroke="#000" stroke-width="1.6" opacity="0.45"/>${hueco}</g>`;
+export const relieve = (k, x, { grueso = 1.6, fuerza = 5, brillo = 0.9, color = "#ffffff", exponente = 22, azimut = 235, alto = 48 } = {}) =>
+  `<filter id="${k.id(x)}" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="${grueso}" result="h"/><feSpecularLighting in="h" surfaceScale="${fuerza}" specularConstant="${brillo}" specularExponent="${exponente}" lighting-color="${color}" result="s"><feDistantLight azimuth="${azimut}" elevation="${alto}"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="luz"/><feDiffuseLighting in="h" surfaceScale="${fuerza}" diffuseConstant="1.25" lighting-color="#ffffff" result="d"><feDistantLight azimuth="${azimut}" elevation="${alto + 6}"/></feDiffuseLighting><feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1="1" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in" result="cara"/><feComposite in="luz" in2="cara" operator="arithmetic" k2="1" k3="1"/></filter>`;
+
+/** Reparte los puntos en filas dentro de la cabeza: `alto` = [de, a] y `mitad(y)`, lo que cabe a cada lado. */
+export function repartir(cuantos, { alto: [de, a], mitad, radio = 20, llenado = 0.4, maxPaso = 1.25 }) {
+  let mejor = null;
+  for (let filas = 1; filas <= Math.min(6, cuantos); filas++) {
+    const h = (a - de) / filas, ys = Array.from({ length: filas }, (_, i) => de + h * (i + 0.5));
+    const anchos = ys.map((y) => 2 * Math.max(4, Math.min(mitad(y - h * 0.32), mitad(y + h * 0.32)))), suma = anchos.reduce((s, w) => s + w, 0);
+    const cuenta = anchos.map((w) => Math.max(1, Math.floor((cuantos * w) / suma)));
+    while (cuenta.reduce((s, n) => s + n, 0) < cuantos) cuenta[cuenta.reduce((m, n, j) => (anchos[j] / (n + 1) >= anchos[m] / (cuenta[m] + 1) ? j : m), 0)]++;
+    while (cuenta.reduce((s, n) => s + n, 0) > cuantos) cuenta[cuenta.indexOf(Math.max(...cuenta))]--;
+    const lado = Math.min(h, ...cuenta.map((n, i) => anchos[i] / n));
+    if (!mejor || lado > mejor.lado) mejor = { lado, h, ys, anchos, cuenta };
+  }
+  const { lado, ys, anchos, cuenta } = mejor, r = Math.min(radio, lado * llenado);
+  return cuenta.flatMap((n, i) => { const paso = Math.min(anchos[i] / n, lado * maxPaso, r * 3.3); return Array.from({ length: n }, (_, j) => ({ x: (j - (n - 1) / 2) * paso, y: ys[i], r })); });
+}
+
+/** El puño encintado: el sobregrip en vueltas, cada una con su canto, y el tapón. */
+export function puno(k, { vueltas = 9, tapon = "#111" } = {}) {
+  const p = 88 / vueltas;
+  return `<path d="M-15 136H15V230Q15 236 9 236H-9Q-15 236 -15 230Z" fill="${k.url("cuero")}"/>` + Array.from({ length: vueltas }, (_, i) => `<path d="M-15 ${k.n(148 + i * p)}Q0 ${k.n(146 + i * p)} 15 ${k.n(140 + i * p)}" fill="none" stroke="#000" stroke-width="1.6" opacity="0.38"/><path d="M-15 ${k.n(149.4 + i * p)}Q0 ${k.n(147.4 + i * p)} 15 ${k.n(141.4 + i * p)}" fill="none" stroke="#fff" stroke-width="0.8" opacity="0.32"/>`).join("")
+    + `<path d="M-17 232H17V239Q17 244 11 244H-11Q-17 244 -17 239Z" fill="${tapon}"/><rect x="-16.500" y="132" width="33" height="7" rx="2" fill="${tapon}"/>`;
 }
 
 /** Con qué se cuenta lo que falta: con una se dice en palabras. */
