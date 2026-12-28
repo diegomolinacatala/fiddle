@@ -93,7 +93,7 @@ export function fusionar(viejo, nuevo, negocio, { yaJunta = false } = {}) {
  *
  * @param {object} deps getCliente, getNegocio, tarjetaDeDispositivo,
  *   apuntarTarjetaDeDispositivo, dispositivosDeTarjeta, fusionarClientes,
- *   addEvento, notificarCliente, ultimoEvento
+ *   addEvento, notificarCliente, ultimoEvento; mismoTelefono y pasarInvitaciones (lib/amigosServidor.js)
  * @returns {Promise<{fusionada:string|null}>} el serial viejo, si hubo fusión
  */
 export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
@@ -114,6 +114,8 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
     // Cada tarjeta regalo es una cosa, como un billete: quien compra dos para regalar las
     // guarda las dos en su iPhone, y juntarlas dejaría a uno sin regalo.
     if (tipoDe(n)?.suelta) return { fusionada: null };
+    // Se junten o no: con otra tarjeta usada en este iPhone, no es un amigo nuevo (lib/amigos.js).
+    await deps.mismoTelefono?.(viejo, nuevo);
     // Una tarjeta borrada no vuelve: lo que tenía ya no existe.
     if (!viejo || viejo.fusionado_en || viejo.borrado_en || viejo.negocio !== negocio) {
       await apuntar();
@@ -146,6 +148,7 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
       if (!(await deps.fusionarClientes(viejo, nuevo, campos))) return { fusionada: null };
     }
     await apuntar();
+    await deps.pasarInvitaciones?.(viejo, nuevo);
     await deps.addEvento(serial, "fusion", "Volvió a añadir su tarjeta: se recuperaron sus puntos", { negocio, actor: "apple" });
 
     // Los dos pases cambian: el nuevo se llena con los sellos de siempre y el

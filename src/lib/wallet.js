@@ -52,7 +52,7 @@ export class TiendaLlena extends Error {
 /**
  * Crea un cliente nuevo con su pase (el "tap NFC").
  * El serial es NUESTRO (uuid): va en el QR desde el primer momento.
- * `origen` ("tap" | "manager") queda guardado: el CRM lo usa para saber por
+ * `origen` ("tap" | "manager" | "amigo") queda guardado: el CRM lo usa para saber por
  * dónde entra la gente. `nombre`, el que da el cliente al sacarla desde el tap.
  * `tienda`: la de ese slug, si quien llama ya la ha leído (el tap: es lo que espera el
  * cliente en el mostrador, y leerla dos veces era un viaje más a la base).
@@ -80,7 +80,7 @@ export async function emitirPase(slug, { origen = null, nombre = null, tienda = 
   const emitido = origen === "manager" ? "Pase emitido en el mostrador" : "Pase emitido";
   await addEvento(serial, "alta", regalo ? `${emitido}, con ${textoRegalo(regalo)}` : emitido, {
     negocio: slug,
-    actor: origen || "cliente",
+    actor: origen === "amigo" ? "cliente" : origen || "cliente",
   });
   const urlPase = `${appUrl()}/p/${serial}`;
   const rutaGoogle = rutaGuardarGoogle(serial);

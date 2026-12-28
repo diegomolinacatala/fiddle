@@ -72,7 +72,7 @@ function columnas(negocio, filas) {
     ["Última visita", (c) => fecha(c.ultima_visita)],
     ["Días sin venir", (c, p) => (p.diasSinVenir === null ? "" : Math.floor(p.diasSinVenir))],
     ["Frecuencia", (c, p) => (p.cadencia ? cadenciaTexto(p.cadencia) : "")],
-    ["Llegó por", (c) => ({ tap: "QR / NFC", manager: "Mostrador" })[c.origen] || ""],
+    ["Llegó por", (c) => ({ tap: "QR / NFC", manager: "Mostrador", amigo: "Un amigo" })[c.origen] || ""],
     ["Tarjeta en el móvil", (c, p) => (p.contactable ? "Sí" : "No")],
     ["Recibe promos", (c) => (c.promos_no ? "No" : "Sí")],
     ["Nota", (c) => c.nota || ""],

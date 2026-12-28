@@ -20,6 +20,7 @@ import { RESERVADOS } from "./negocios";
 //   /home/tarjeta                          «Diseña tu tarjeta», el probador de la web
 //   /api/tap                               el cliente emite su pase (sin login)
 //   /p/<serial>  /api/pase/<serial>        el cliente ve / descarga SU pase
+//   /invita/<llave>                        el cliente comparte su enlace (lib/amigosServidor.js)
 //   /p/<serial>/listo                      lo abre en iPhone y dice «Todo listo»
 //   /api/wallet/...                        web service de Apple Wallet (se
 //                                          autentica con el token del pase)
@@ -92,6 +93,7 @@ const PUBLICAS = [
   /^\/api\/tap$/,
   /^\/p\/[^/]+(\/listo)?$/,
   /^\/p\/[^/]+\/datos$/,
+  /^\/invita\/[^/]+$/,
   /^\/api\/pase\/[^/]+$/,
   /^\/api\/wallet(\/.*)?$/,
   /^\/api\/dueno\/v1\/.+$/,

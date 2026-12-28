@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCliente, saveCliente, guardarPrograma, getNegocio, addEvento, ultimoEvento, registrarVisita, clientePublico } from "@/lib/store";
 import { TIPOS_VISITA } from "@/lib/crm";
+import { TIPOS_SELLO } from "@/lib/actividad";
+import { contarPrimeraVisita } from "@/lib/amigosServidor";
 import { ACCIONES, accionPermitida } from "@/lib/acciones";
 import { notificarCliente } from "@/lib/wallet";
 import { hayQueElegir, plantillaDeCaja } from "@/lib/plantilla";
@@ -79,8 +81,11 @@ export async function POST(request) {
       // El cliente estuvo aquí: cuenta como visita. Una corrección, no (ver crm.js).
       TIPOS_VISITA.includes(accion) && sigue("la visita", () => registrarVisita(serial)),
     ]);
-    // La visita ya le ha quitado el mensaje: que a Google no se le vuelva a mandar.
-    const queda = visita ? { ...r.cliente, mensaje: null } : r.cliente;
+    // Su primer punto y vino invitado: unos más para él y para su amigo (lib/amigos.js).
+    const suya = (!cliente.visitas && TIPOS_SELLO.includes(accion) && await contarPrimeraVisita(r.cliente, negocio)) || r.cliente;
+    // La visita ya le ha quitado el mensaje: que a Google no se le vuelva a mandar. Y ya ha venido: su
+    // tarjeta de Google, que se escribe con esto, puede llevar «Invita a un amigo».
+    const queda = visita ? { ...suya, mensaje: null, visitas: cliente.visitas || 1 } : suya;
     // Con el estado de antes se sabe qué pasó (un sello, un canje) y si Android debe sonar.
     const aviso = await notificarCliente(queda, negocio, { antes: cliente });
 
