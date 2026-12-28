@@ -8,7 +8,7 @@ export default function Compartir(que) {
   return (
     <button type="button" className="boton" onClick={compartir}>
       <Icono nombre={copiado ? "check" : "compartir"} tam={20} />
-      <span role="status">{copiado ? "Enlace copiado" : "Compartir mi enlace"}</span>
+      <span aria-live="polite">{copiado ? "Enlace copiado" : "Compartir mi enlace"}</span>
     </button>
   );
 }

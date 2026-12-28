@@ -10,7 +10,8 @@
 Del login a canjear un premio: entrar como dueño y como caja, sacar la tarjeta con el tap, abrirla
 en la caja por su código y por su dirección, sumar, llenar la cartilla, dar el premio, guardarlo y
 usarlo otro día, «Deshacer», deslizar «Deshacer cambios», verlo en Clientes, quién atiende con su
-PIN, y que ni la caja entre en lo del dueño ni una tienda en otra.
+PIN, y que ni la caja entre en lo del dueño ni una tienda en otra. Y de punta a punta, invitar a un amigo
+(encenderlo, compartir, que venga y deshacerlo) y encender las reseñas de Google con su enlace.
 
 - **No tocan nada de verdad.** Compilan en `.next/e2e` (`CARPETA_NEXT`, así no rompen el `npm run dev`
   abierto) y arrancan en el puerto 3530 con las tiendas inventadas de `lib/datosDePrueba.js`, ficheros en

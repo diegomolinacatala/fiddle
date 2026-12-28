@@ -88,7 +88,7 @@ function Invitar({ frase, titulo, texto, url, accent }) {
   const [compartir, copiado] = useCompartir({ titulo, texto, url });
   return (
     <Fila icono="invitar" accent={accent} titulo="Invita a un amigo" texto={frase}>
-      <button type="button" onClick={compartir} style={botonAccion(accent)}><span role="status">{copiado ? "Copiado" : "Invitar"}</span></button>
+      <button type="button" onClick={compartir} style={botonAccion(accent)}><span aria-live="polite">{copiado ? "Copiado" : "Invitar"}</span></button>
     </Fila>
   );
 }
