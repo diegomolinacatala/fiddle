@@ -209,15 +209,17 @@ describe("el sí del dueño", () => {
     expect(await con(cookie, firmada)).toBe(400);
   });
 
-  it("va en Pro: ni Gratis ni Básico pueden darlo, y decir que no sí se puede", async () => {
-    for (const plan of ["gratis", "basico"]) {
+  it("va en Gratis y en Pro: Básico no puede darlo, y decir que no sí se puede", async () => {
+    for (const plan of ["gratis", "pro"]) {
       await store.saveNegocio("nube", { plan });
-      const { r, d, cookie, firmada } = await permitir();
-      expect([plan, r.status, d.ir, d.error]).toEqual([plan, 403, undefined, expect.stringContaining("plan")]);
-      expect((await permiso.POST(pedir("/api/oauth/permiso", { cookie, cuerpo: { peticion: firmada, permitir: false } }))).status).toBe(200);
+      expect([plan, (await permitir()).r.status]).toEqual([plan, 200]);
     }
-    // Unas semanas de Pro de regalo, también.
-    await store.saveNegocio("nube", { plan: "gratis", cortesia: { plan: "pro", hasta: new Date(Date.now() + DIA).toISOString() } });
+    await store.saveNegocio("nube", { plan: "basico" });
+    const { r, d, cookie, firmada } = await permitir();
+    expect([r.status, d.ir, d.error]).toEqual([403, undefined, expect.stringContaining("plan")]);
+    expect((await permiso.POST(pedir("/api/oauth/permiso", { cookie, cuerpo: { peticion: firmada, permitir: false } }))).status).toBe(200);
+    // Básico con unas semanas de Pro de regalo, sí.
+    await store.saveNegocio("nube", { plan: "basico", cortesia: { plan: "pro", hasta: new Date(Date.now() + DIA).toISOString() } });
     expect((await permitir()).r.status).toBe(200);
   });
 
@@ -606,8 +608,8 @@ describe("los avisos", () => {
     expect(await usar(a, "cancelar_aviso", { id: "env-x" })).toContain("ya no está");
   });
 
-  it("al dejar Pro se queda parado sin cortarse, y al volver sigue igual", async () => {
-    await store.saveNegocio("delicanteria", { plan: "gratis" });
+  it("al pasar a Básico se queda parado sin cortarse, y al volver sigue igual", async () => {
+    await store.saveNegocio("delicanteria", { plan: "basico" });
     for (const h of HERRAMIENTAS.filter((x) => !x.inputSchema.required)) expect([h.name, await usar(a, h.name, {})]).toEqual([h.name, expect.stringContaining("ya no lleva el conector")]);
     expect(await usar(a, "enviar_aviso", { para: "todos", texto: "Hola", confirmacion: "x" })).toContain("ya no lleva el conector");
     await store.saveNegocio("delicanteria", { plan: "pro" });

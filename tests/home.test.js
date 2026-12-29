@@ -78,9 +78,8 @@ describe("web de fiddle: contacto y precios", () => {
     const funcionesDe = (id) => Object.entries(PLANES_DE_PARTIDA[id].funciones).filter(([, v]) => v).map(([f]) => f).sort();
     expect(PLANES.map((p) => p.id)).toEqual(IDS_PLAN);
     expect(funcionesDe("basico")).toEqual(["estadisticas", "promos"]);
-    // El conector de Claude es solo de Pro (29-12-2026) y la web aún no lo cuenta: está apagado en producción. Antes de
-    // encenderlo hay que cambiar lo que promete Gratis (docs/CONECTOR.md → Encenderlo en producción).
-    expect([...funcionesDe("gratis"), "claude"].sort()).toEqual(funcionesDe("pro"));
+    // Gratis lleva SIEMPRE lo mismo que Pro: es lo que prometen la web y las condiciones.
+    expect(funcionesDe("gratis")).toEqual(funcionesDe("pro"));
     expect(PLANES_DE_PARTIDA.gratis.maxTarjetas).toBe(TARJETAS_GRATIS);
     expect(PLANES_DE_PARTIDA.basico.maxTarjetas).toBeNull();
   });

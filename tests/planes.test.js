@@ -28,10 +28,10 @@ const enPlan = (plan, extra = {}) => conPlan({ ...base, ...extra, plan }, planes
 const cliente = { serial: "s1", sellos: 2, premios: 0, codigo: "K7M", auth_token: "x".repeat(24) };
 
 describe("los planes de partida", () => {
-  it("Gratis con todo menos Claude y hasta 50 tarjetas, sin margen; Básico y Pro sin límite; Pro con todo", () => {
+  it("Gratis con todo y hasta 50 tarjetas, sin margen; Básico y Pro sin límite; Pro con todo", () => {
     expect(IDS_PLAN).toEqual(["gratis", "basico", "pro"]);
     expect(planes.gratis).toMatchObject({ maxTarjetas: 50, margen: 0 });
-    expect(FUNCIONES.map((f) => f.id).filter((f) => !planes.gratis.funciones[f])).toEqual(["claude"]);
+    expect(Object.values(planes.gratis.funciones).every((v) => v === true)).toBe(true);
     expect(Object.values(planes.pro.funciones).every((v) => v === true)).toBe(true);
     expect(planes.pro.maxTarjetas).toBeNull();
     expect(PLAN_DEL_ALTA).toBe("gratis");
@@ -86,8 +86,8 @@ describe("los planes de partida", () => {
     expect(p.pro.funciones.estadisticas).toBe(true);
     // Lo de un plan que ya no existe se ignora.
     expect(Object.keys(p)).toEqual(["gratis", "basico", "pro"]);
-    // Los planes guardados antes del conector de Claude no lo nombran: solo Pro.
-    expect([p.gratis, p.basico, p.pro].map((x) => x.funciones.claude)).toEqual([false, false, true]);
+    // Los planes guardados antes del conector de Claude no lo nombran: Gratis y Pro, como todo lo de Pro.
+    expect([p.gratis, p.basico, p.pro].map((x) => x.funciones.claude)).toEqual([true, false, true]);
     // Lo guardado de antes de Básico (solo gratis y pro) lo deja con lo de partida.
     expect(p.basico.funciones).toEqual(planes.basico.funciones);
   });

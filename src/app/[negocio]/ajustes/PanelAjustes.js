@@ -323,7 +323,7 @@ function mejoraDe(plan, tienda) {
 // proveedor de correo lo sabemos nosotros, no el dueño: a él le basta saber que se
 // les escribirá.
 function textoDelPlan({ id, base, nombre, cupo, esperan, faltan, aMedida }, slug) {
-  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "pro" ? "" : faltan.length > 1 ? " (van en Pro)" : " (va en Pro)"}.` : null;
+  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "basico" ? (faltan.length > 1 ? " (van en Pro)" : " (va en Pro)") : ""}.` : null;
   // Va con el plan que se PAGA: unas semanas de Pro de regalo no llevan un dibujo.
   const dibujo = !aMedida ? null : base === "pro"
     ? "Incluye una tarjeta dibujada a medida: pídela en Editar tarjeta → Estilo."

@@ -9,10 +9,10 @@ aparte ni pagamos nosotros el modelo.
 rutas dan 404 y en Ajustes no sale la fila. En local y en la web de dev, encendido
 ([`disponible.js`](../src/lib/conector/disponible.js)).
 
-**Va en el plan Pro** (29-12-2026, lo decidió Víctor): es la función `claude` de
-[`planes.js`](../src/lib/planes.js), la única que Gratis no lleva, y se cambia en `/admin` → Planes. Sin ella,
-`/conectar` dice qué plan la lleva y en Ajustes la fila no se puede abrir. Una tienda que deja Pro no pierde el
-permiso: Claude sigue conectado, pero ninguna herramienta mira ni cambia nada hasta que vuelva.
+**Va en Gratis y en Pro, no en Básico** (29-12-2026, lo decidió Víctor): es la función `claude` de
+[`planes.js`](../src/lib/planes.js) y se cambia en `/admin` → Planes. Sin ella, `/conectar` dice qué plan la lleva y en
+Ajustes la fila no se puede abrir. Una tienda que pasa a Básico no pierde el permiso: Claude sigue conectado, pero
+ninguna herramienta mira ni cambia nada hasta que vuelva.
 
 | Qué | Dónde |
 |---|---|
@@ -103,10 +103,7 @@ oficial trae express, hono, zod y ajv; se comprueba contra SU cliente.
 1. En Supabase, el bloque «EL CONECTOR DE CLAUDE» de [`schema.sql`](../supabase/schema.sql). Primero esto:
    sin las tablas, Ajustes abre igual pero no se puede conectar.
 2. `CONECTOR_CLAUDE=1` en Vercel (*Production*) y volver a desplegar.
-3. **Antes de contárselo a nadie, la web**: hoy promete que Gratis lleva «todas las funciones» (los planes en
-   `home/datos.js`, `/condiciones`, la ayuda, las comparativas, el blog y `/alta`). Con el conector encendido
-   deja de ser verdad.
-4. Comprobar: `curl -i -X POST https://www.fiddle.es/api/mcp` da `401` con `www-authenticate`, y
+3. Comprobar: `curl -i -X POST https://www.fiddle.es/api/mcp` da `401` con `www-authenticate`, y
    `/.well-known/oauth-authorization-server` da el JSON.
 
 Quitar la variable y volver a desplegar lo apaga entero. Los permisos dados se quedan en la base y vuelven a

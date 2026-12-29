@@ -6,7 +6,7 @@
 // **Pro** (49 €, sin límite y con todo). Antes hubo Esencial, Plus y Pro (y antes
 // Tarjetas y Completo). Gratis lleva todo a propósito: que se enamoren de lo mejor;
 // quien se queda corto elige si paga por el límite (Básico) o por todo (Pro).
-// Menos el conector de Claude, que es solo de Pro (29-12-2026, lo decidió Víctor).
+// Lo que «va en Pro» va también en Gratis, siempre (29-12-2026, lo dijo Víctor): quien no lo lleva es Básico.
 // Lo que lleva cada uno NO está fijo en el código: lo cambia el admin en /admin → Planes y se guarda en la tabla `plataforma`
 // (clave "planes"). Aquí solo está lo de partida y las reglas.
 //
@@ -57,13 +57,13 @@ export const PLAN_DEL_ALTA = "gratis";
 const todas = (valor) => Object.fromEntries(IDS_FUNCION.map((id) => [id, valor]));
 
 /**
- * Lo de partida (24-11-2026): Gratis y Pro con todo (Gratis, sin el conector de Claude); Gratis, hasta 50 tarjetas en
+ * Lo de partida (24-11-2026): Gratis y Pro con todo; Gratis, hasta 50 tarjetas en
  * uso y sin margen (pasado el límite está la lista de espera, no «unas cuantas
  * más»). Básico, sin límite y solo con promociones y estadísticas (lo del Plus de
  * antes).
  */
 export const PLANES_DE_PARTIDA = {
-  gratis: { nombre: "Gratis", maxTarjetas: 50, margen: 0, funciones: { ...todas(true), claude: false } },
+  gratis: { nombre: "Gratis", maxTarjetas: 50, margen: 0, funciones: todas(true) },
   basico: { nombre: "Básico", maxTarjetas: null, margen: 0, funciones: { ...todas(false), estadisticas: true, promos: true } },
   pro: { nombre: "Pro", maxTarjetas: null, margen: 0, funciones: todas(true) },
 };
