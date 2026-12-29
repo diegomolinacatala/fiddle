@@ -6,7 +6,7 @@ import { esSlug } from "@/lib/negocios";
 import { jsonError, errorInterno, exigirNegocio } from "@/lib/http";
 import { auditar } from "@/lib/auditoria";
 import { conAvisosAutomaticos } from "@/lib/planes";
-import { validarCambioDeMetas, reglasAbsorbidas } from "@/lib/metasAvisos";
+import { METAS, leFalta, validarCambioDeMetas, reglasAbsorbidas } from "@/lib/metasAvisos";
 import { empaquetarDatos } from "@/lib/empaquetar";
 
 export const runtime = "nodejs";
@@ -55,6 +55,8 @@ export async function PUT(request) {
     if (body.metas !== undefined) {
       const r = validarCambioDeMetas(body.metas, negocio.metasAvisos);
       if (r.error) return jsonError(r.error, 400);
+      // Encendida sin el enlace, la pantalla diría que pide reseñas y no saldría ninguna.
+      if (METAS.some((m) => body.metas[m.clave]?.activa === true && leFalta(m, negocio))) return jsonError("Pon antes el enlace de tus reseñas de Google", 400);
       patch.metasAvisos = r.metas;
     }
     if (body.automatizaciones !== undefined) {

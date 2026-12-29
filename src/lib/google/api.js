@@ -1,6 +1,7 @@
 import { createSign } from "node:crypto";
 import { construirClase, construirObjeto, claseDe, idObjeto, mensajeConAviso } from "./pase";
 import { enlaceGestion } from "../gestion";
+import { enlaceDeInvitar } from "../llaveDeAmigo";
 import { appUrl as urlDeLaApp, urlWeb } from "../url";
 import { llevaPin } from "../apple/pase";
 import { pinDeTarjeta } from "../pinTarjeta";
@@ -107,6 +108,7 @@ const base = (config, opciones, negocio, cliente = null) => {
   const web = opciones.appUrl || urlWeb();
   return {
     issuerId: config.issuerId, appUrl, web, enlaceDatos: cliente ? enlaceGestion(web, cliente) : null,
+    enlaceAmigos: cliente ? enlaceDeInvitar(web, cliente, negocio) : null,
     color: aPantallaCompleta(negocio) ? fondos.get(claveFondo(negocio)) || null : null,
     pin: cliente && llevaPin(negocio) ? pinDeTarjeta(cliente) : null,
   };

@@ -62,9 +62,9 @@ export const MAX_TEXTO = 110;
 /** Las opciones que llegan (de la pantalla o de la API), limpias y con lo de partida de esa tienda. */
 export function normalizarOpciones(o = {}, negocio = null) {
   const textos = textosDe(negocio);
-  const formato = FORMATOS[o.formato] ? o.formato : "horizontal";
-  const diseno = DISENOS[o.diseno] ? o.diseno : "color";
-  const tamano = formato === "triangulo" ? "a4" : TAMANOS[o.tamano] ? o.tamano : "a6";
+  const formato = Object.hasOwn(FORMATOS, o.formato) ? o.formato : "horizontal";
+  const diseno = Object.hasOwn(DISENOS, o.diseno) ? o.diseno : "color";
+  const tamano = formato === "triangulo" ? "a4" : Object.hasOwn(TAMANOS, o.tamano) ? o.tamano : "a6";
   const hoja = tamano === "a6" && formato !== "triangulo" && o.hoja !== "exacta" ? "a4" : "exacta";
   const nfc = formato !== "triangulo" && (o.nfc === true || o.nfc === "1" || o.nfc === "true");
   const limpio = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");

@@ -6,6 +6,7 @@
 // **Pro** (49 €, sin límite y con todo). Antes hubo Esencial, Plus y Pro (y antes
 // Tarjetas y Completo). Gratis lleva todo a propósito: que se enamoren de lo mejor;
 // quien se queda corto elige si paga por el límite (Básico) o por todo (Pro).
+// Lo que «va en Pro» va también en Gratis, siempre (29-12-2026, lo dijo Víctor): quien no lo lleva es Básico.
 // Lo que lleva cada uno NO está fijo en el código: lo cambia el admin en /admin → Planes y se guarda en la tabla `plataforma`
 // (clave "planes"). Aquí solo está lo de partida y las reglas.
 //
@@ -43,6 +44,8 @@ export const FUNCIONES = [
   { id: "plantilla", nombre: "Plantilla con PIN", texto: "Se puede encender en la ficha de la tienda." },
   { id: "abierto", nombre: "«Abierto hasta…»", texto: "En la tarjeta de Apple, Google y la web." },
   { id: "ubicacion", nombre: "Aviso al pasar cerca", texto: "El iPhone saca la tarjeta al pasar por la puerta." },
+  { id: "claude", nombre: "Conector de Claude", texto: "El dueño cambia su tienda hablando con su Claude (Ajustes → Claude), donde está encendido." },
+  { id: "amigos", nombre: "Invita a un amigo", texto: "Cada cliente comparte su enlace y los dos ganan puntos. Se enciende en Ajustes." },
 ];
 const IDS_FUNCION = FUNCIONES.map((f) => f.id);
 

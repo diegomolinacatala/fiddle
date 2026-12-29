@@ -86,6 +86,16 @@ describe("reglaDeRuta", () => {
     expect(regla("/api/clientes")).toEqual({ tipo: "negocio", slug: null, rol: "caja" });
   });
 
+  it("el conector de Claude: lo de OAuth y /api/mcp llevan su propia llave; el permiso y Ajustes, la sesión del dueño", () => {
+    const de = (ruta, metodo = "POST", q = "") => reglaDeRuta(ruta, new URLSearchParams(q), metodo);
+    for (const r of ["/conectar", "/api/mcp", "/api/oauth/token", "/api/oauth/registro", "/api/oauth/revocar", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/api/mcp", "/.well-known/oauth-authorization-server"]) {
+      expect([r, de(r)]).toEqual([r, { tipo: "publica" }]);
+    }
+    expect(de("/api/oauth/permiso")).toEqual({ tipo: "sesion" });
+    expect(de("/api/oauth/otra")).toEqual({ tipo: "sesion" });
+    expect(de("/api/conector", "DELETE", "b=nube")).toEqual({ tipo: "negocio", slug: "nube", rol: "manager" });
+  });
+
   it("el resto exige sesión (falla cerrado)", () => {
     for (const r of ["/w/abc", "/api/accion", "/api/cliente/abc", "/api/promo", "/api/loquesea", "/p/a/b"]) {
       expect(regla(r), r).toEqual({ tipo: "sesion" });

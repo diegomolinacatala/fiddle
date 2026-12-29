@@ -35,7 +35,7 @@ tareas y el estado del negocio salen de ahí, no de `NEXT-STEPS.md`.
 Tarjetas de fidelización en Apple Wallet y Google Wallet (en Android también la
 tarjeta web con avisos), multi-tienda, en
 Next.js 15 + Supabase, desplegado en Vercel desde `main`
-(<https://fiddle-zeta.vercel.app>). Los dueños son Victor y Diego.
+(<https://www.fiddle.es>). Los dueños son Victor y Diego.
 
 **Desde el 30-09-2026 hay un cliente de pago: La Delicantería.** Producción ya no es
 un sitio de pruebas: hay clientes de verdad con sus sellos. Nada de accesos de
@@ -396,7 +396,7 @@ Ver [`src/lib/planes.js`](src/lib/planes.js) (06-11-2026; desde el 24-11-2026, t
   Tarjetas y Completo). **Gratis es para siempre**: hasta 50 tarjetas EN USO y con todo, sin margen; es el
   de la tienda que se da de alta sola (`PLAN_DEL_ALTA`, ver «El alta sola desde la web»). Los de
   pago, sin límite: **Básico** (`basico`, 29 €/mes o 290 € al año) con promociones y estadísticas,
-  y **Pro** (49 €/mes o 490 € al año) con todo. Gratis lleva todo a propósito: quien se queda
+  y **Pro** (49 €/mes o 490 € al año) con todo. Gratis lleva SIEMPRE todo lo de Pro, a propósito (lo que «va en Pro» va también en Gratis; quien no lo lleva es Básico): quien se queda
   corto elige si paga por el límite (Básico) o por todo (Pro). Lo que lleva cada uno NO
   está en el código: lo cambia el admin en `/admin` → Planes (tabla `plataforma`, clave
   `planes`) y el código solo tiene lo de partida.
@@ -897,6 +897,17 @@ Ver [docs/AVISOS.md](docs/AVISOS.md), [`src/lib/envios.js`](src/lib/envios.js) y
   dijimos» (`enviosDe` → `porRegla`): si no, la siguiente pasada se lo mandaría. La promo para
   todos no compara: va en todas las tarjetas a la vez.
 
+## Reseñas en Google e invitar a un amigo (28-12-2026)
+
+Ver [docs/RESENAS-Y-AMIGOS.md](docs/RESENAS-Y-AMIGOS.md). Las dos, **apagadas de partida**.
+
+- **La reseña** es la última meta de Automáticos (`lib/resenas.js`): tras la tercera visita, UNA vez en la
+  vida (`unaVez`), y es promo. Google no deja dar nada por ella ni pedirla solo a los contentos: nunca suma
+  puntos ni se pregunta antes qué tal. Su enlace (`contacto.resena`) se pone ahí y solo vale de Google.
+- **Invitar** (`lib/amigos.js`, interruptor en Ajustes): los puntos llegan a los dos con el PRIMER PUNTO del
+  amigo en la caja, nunca al sacar la tarjeta. El enlace lleva una llave (`lib/llaveDeAmigo.js`), nunca el
+  serial, y abrirlo no crea nada. Lo que junte, borre o deshaga tarjetas mira también la tabla `amigos`.
+
 ## Los tipos de tarjeta nuevos y la pantalla completa (22-12-2026)
 
 Ver [.claude/rules/tipos-de-tarjeta.md](.claude/rules/tipos-de-tarjeta.md) (se carga sola al tocar sus ficheros) y
@@ -913,6 +924,18 @@ propios: si hace falta uno, es otro diseño. La cartilla va a pantalla completa 
 **Una a medida va incluida en Pro** (28-12-2026, lo decidió Víctor; en los demás planes, con precio): `incluyeDe` en
 `home/datos.js`. Lo dicen la web, las condiciones, la ayuda, Tu plan y el editor, todos a la vez y solo con
 `especialesActivos()`. Es del plan que se PAGA (`planBase`), no de unas semanas de regalo.
+
+## El conector de Claude (28-12-2026)
+
+Ver [docs/CONECTOR.md](docs/CONECTOR.md). El dueño añade fiddle en su Claude y le pide los cambios hablando
+(`/api/mcp`, permiso en `/conectar`, fila «Claude» en Ajustes). **En producción, apagado** hasta
+`CONECTOR_CLAUDE=1`, y antes sus dos tablas.
+- **En Gratis y Pro, no en Básico** (29-12-2026, lo decidió Víctor; función `claude` de los planes).
+- **Nunca devuelve nada de un cliente** (nombre, nota, serial, código): solo cuentas. Ni el texto de un aviso
+  automático, que puede llevar su nombre.
+- **Lo que llega a los clientes, en dos pasos** (`preparar_…` y luego `guardar_…`/`enviar_…` con su
+  confirmación y el mismo contenido). Una herramienta nueva hace lo mismo que el panel, por el mismo camino.
+- El permiso cae con lo mismo que una sesión (`cortadaPor`), y la tienda sale siempre del token.
 
 ## Imprimibles del mostrador (12-12-2026)
 
@@ -946,7 +969,7 @@ Ver [`src/lib/accesos.js`](src/lib/accesos.js) y [`src/lib/claves.js`](src/lib/c
   siempre `123456`.
 - **La invitación nunca lleva la contraseña.** Lleva un token de un solo uso que caduca,
   detrás de `#` (no llega a los logs) y en la base solo su huella. Se envía con `mailto`
-  desde el correo del admin: no hay proveedor de correo. Tiene **alcance**
+  desde el correo del admin, a mano (Resend no la manda). Tiene **alcance**
   (`invitaciones.alcance`): `alta` fija las dos; `manager` solo la del dueño, para cuando
   la pierde, y NO toca la caja (el admin lo crea desde Accesos). Es el mismo enlace y la
   misma pantalla: cuando la recuperación la haga Supabase Auth por correo (Cuentas), se

@@ -5,6 +5,7 @@ import { rutaLogo, rutaLogoAnchoGoogle, rutaBanda, versionDe } from "../rutasIma
 import { logoAnchoDe } from "../logo";
 import { enlacesDeContacto } from "../contacto";
 import { conAbierto, promoDe, tiene } from "../planes";
+import { puedeInvitar } from "../amigos";
 import { tipoDe, camposDePrograma, vistaDePrograma } from "../tipos/motor";
 import { aPantallaCompleta, conPosterClasico, versionDeTarjeta, vistaDeTarjeta } from "../poster/clasicas";
 
@@ -195,10 +196,11 @@ function cuerpoDeTipo(cliente, negocio, { appUrl, pin }) {
  * @param {{issuerId:string, appUrl:string, web?:string, enlaceDatos?:string|null, pin?:string|null}} opciones
  *   `web`: la de los enlaces que toca el cliente (urlWeb); el QR y las imágenes, con `appUrl`.
  *   `enlaceDatos`: "Tu tarjeta y tus datos" con su llave (lib/gestion.js, servidor)
+ *   `enlaceAmigos`: la página desde la que invita a un amigo (lib/llaveDeAmigo.js, servidor)
  *   `pin`: el de una tarjeta con dinero pagado (lib/pinTarjeta.js, servidor)
  * @param {{conMensajes?: boolean, sin?: string|null}} [modo]
  */
-export function construirObjeto(cliente, negocio, { issuerId, appUrl, web = appUrl, enlaceDatos = null, pin = null }, { conMensajes = true, sin = null } = {}) {
+export function construirObjeto(cliente, negocio, { issuerId, appUrl, web = appUrl, enlaceDatos = null, enlaceAmigos = null, pin = null }, { conMensajes = true, sin = null } = {}) {
   const e = estadoDe(cliente, negocio);
   const codigo = cliente.codigo || String(cliente.serial).slice(0, 3).toUpperCase();
   const cuerpo = tipoDe(negocio) ? cuerpoDeTipo(cliente, negocio, { appUrl, pin }) : cuerpoDeSiempre(cliente, negocio, e, appUrl);
@@ -217,6 +219,8 @@ export function construirObjeto(cliente, negocio, { issuerId, appUrl, web = appU
     ...cuerpo,
     linksModuleData: {
       uris: [
+        // «Invita a un amigo» (lib/amigos.js), a quien ya ha venido. Sin la llave (la vista previa), a la tarjeta.
+        ...(puedeInvitar(cliente, negocio) ? [{ id: "amigos", uri: enlaceAmigos || `${web}/p/${cliente.serial}`, description: "Invita a un amigo" }] : []),
         { id: "tarjeta", uri: `${web}/p/${cliente.serial}`, description: "Ver la tarjeta en el navegador" },
         // Dejar las promos, descargar sus datos o borrar la tarjeta (docs/RGPD.md, 3.5).
         { id: "datos", uri: enlaceDatos || `${web}/p/${cliente.serial}/datos`, description: "Tu tarjeta y tus datos" },

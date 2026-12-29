@@ -44,6 +44,11 @@ describe("fusionar (pura)", () => {
       .toMatchObject({ sellos: 3, sellos2: 1, guardados: 0, guardados2: 2 });
   });
 
+  it("lo de una cartilla aparcada también pasa: vuelve si la tienda la recupera", () => {
+    expect(fusionar(c({ sellos: 2, sellos2: 5, guardados2: 1 }), c({ sellos2: 1 }), nube)).toMatchObject({ sellos: 2, sellos2: 6, guardados2: 1 });
+    expect(fusionar(c({ sellos: 4, guardados: 1 }), c(), { ...nube, tipo: "descuento" })).toMatchObject({ sellos: 4, guardados: 1 });
+  });
+
   it("un cupón usado en cualquiera de las dos sigue usado (no se suma)", () => {
     const cupon = { ...nube, tipo: "descuento" };
     expect(fusionar(c({ premios: 1 }), c({ premios: 1 }), cupon).premios).toBe(1);
@@ -137,6 +142,41 @@ describe("unificarTarjeta con el store", () => {
     await store.saveCliente({ ...vieja, sellos: 1 }); // la caja, entre medias
     expect(await store.fusionarClientes(leida, await store.getCliente("nueva"), fusionar(leida, await store.getCliente("nueva"), nube))).toBe(false);
     expect(await store.getCliente("vieja")).toMatchObject({ sellos: 1, fusionado_en: null });
+  });
+
+  it("si la caja sella la NUEVA mientras se juntan, el sello no se pierde", async () => {
+    const vieja = await alta("vieja");
+    await store.saveCliente({ ...vieja, sellos: 5 });
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "vieja" });
+    const nueva = await alta("nueva");
+    // Entre que se lee la nueva y se guarda, la caja le suma uno.
+    let sellada = false;
+    const conCaja = { ...deps(), fusionarClientes: async (...a) => {
+      if (!sellada) { sellada = true; await store.saveCliente({ ...nueva, sellos: 1 }); }
+      return store.fusionarClientes(...a);
+    } };
+    expect((await unificarTarjeta(conCaja, { dispositivo: "i", negocio: "nube", serial: "nueva" })).fusionada).toBe("vieja");
+    expect(await store.getCliente("nueva")).toMatchObject({ sellos: 6 });
+  });
+
+  it("quien dijo que no a las promos sigue sin recibirlas en la tarjeta nueva", async () => {
+    await alta("vieja");
+    await store.guardarPromos("vieja", false);
+    const cuando = (await store.getCliente("vieja")).promos_no;
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "vieja" });
+    await alta("nueva");
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "nueva" });
+    expect((await store.getCliente("nueva")).promos_no).toBe(cuando);
+    expect(await store.guardarMensajes(["nueva"], "2x1")).toBe(0);
+  });
+
+  it("y a quien le acaba de llegar un aviso no le llega otro por sacar la tarjeta otra vez", async () => {
+    await alta("vieja");
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "vieja" });
+    expect(await store.reservarPromociones("nube", ["vieja"], 7)).toEqual(["vieja"]);
+    await alta("nueva");
+    await unificarTarjeta(deps(), { dispositivo: "i", negocio: "nube", serial: "nueva" });
+    expect(await store.reservarPromociones("nube", ["nueva"], 7)).toEqual([]);
   });
 
   // Registrar de verdad (tabla `registros`), como hace el web service al añadirla.

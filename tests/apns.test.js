@@ -1,13 +1,32 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import http2 from "node:http2";
+import forge from "node-forge";
 import { enviarAvisos } from "@/lib/apple/apns";
-import { cadenaDePrueba } from "../scripts/lib/certs.mjs";
+import { cadenaDePrueba, generarClave } from "../scripts/lib/certs.mjs";
 
-// Servidor HTTP/2 local que imita a APNs. Su certificado de servidor sale de la
-// misma CA de prueba, así el cliente puede validarlo con `ca`.
+// Servidor HTTP/2 local que imita a APNs, con un certificado propio para «localhost»: el
+// cliente lo comprueba de verdad con `ca`. Nada de NODE_TLS_REJECT_UNAUTHORIZED=0, que vale
+// para todo el proceso y en un test no diría si la conexión con Apple se comprueba.
+function certificadoDeLocalhost() {
+  const { keyPem } = generarClave();
+  const clave = forge.pki.privateKeyFromPem(keyPem);
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = forge.pki.setRsaPublicKey(clave.n, clave.e);
+  cert.serialNumber = "01";
+  cert.validity.notBefore = new Date(Date.now() - 3_600_000);
+  cert.validity.notAfter = new Date(Date.now() + 3_600_000);
+  const yo = [{ name: "commonName", value: "localhost" }];
+  cert.setSubject(yo);
+  cert.setIssuer(yo);
+  cert.setExtensions([{ name: "basicConstraints", cA: true }, { name: "subjectAltName", altNames: [{ type: 2, value: "localhost" }] }]);
+  cert.sign(clave, forge.md.sha256.create());
+  return { key: keyPem, cert: forge.pki.certificateToPem(cert) };
+}
+
 let servidor;
 let host;
 let cadena;
+let localhost;
 const peticiones = [];
 
 const TOKEN_OK = "aa".repeat(32);
@@ -18,7 +37,8 @@ const TOKEN_OTRO_TOPIC = "ee".repeat(32);
 
 beforeAll(async () => {
   cadena = cadenaDePrueba({ passTypeId: "pass.dev.sellos" });
-  servidor = http2.createSecureServer({ key: cadena.keyPem, cert: cadena.certPem, allowHTTP1: false });
+  localhost = certificadoDeLocalhost();
+  servidor = http2.createSecureServer({ ...localhost, allowHTTP1: false });
   servidor.on("stream", (stream, headers) => {
     let cuerpo = "";
     stream.on("data", (d) => { cuerpo += d; });
@@ -44,26 +64,19 @@ afterAll(() => new Promise((r) => servidor.close(r)));
 
 describe("enviarAvisos", () => {
   it("manda el push vacío con las cabeceras de Wallet y clasifica respuestas", async () => {
-    // El certificado de prueba no lleva SAN "localhost": se confía en él vía `ca`
-    // y se omite la comprobación de nombre solo en este test.
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-    try {
-      const r = await enviarAvisos(
-        [TOKEN_OK, TOKEN_OK, TOKEN_MUERTO, TOKEN_410, TOKEN_500, TOKEN_OTRO_TOPIC, "no-hex"],
-        { cert: cadena.certPem, key: cadena.keyPem, passTypeId: "pass.dev.sellos" },
-        { host, ca: cadena.wwdrPem },
-      );
-      expect(r.enviados).toBe(1);
-      expect(r.invalidos.sort()).toEqual([TOKEN_MUERTO, TOKEN_410].sort());
-      // Token de otro Pass Type ID: error, no se borra (el teléfono sigue ahí).
-      expect(r.errores).toEqual(expect.arrayContaining([
-        { token: TOKEN_500, estado: 500, razon: "InternalServerError" },
-        { token: TOKEN_OTRO_TOPIC, estado: 400, razon: "DeviceTokenNotForTopic" },
-      ]));
-      expect(r.errores).toHaveLength(2);
-    } finally {
-      delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;
-    }
+    const r = await enviarAvisos(
+      [TOKEN_OK, TOKEN_OK, TOKEN_MUERTO, TOKEN_410, TOKEN_500, TOKEN_OTRO_TOPIC, "no-hex"],
+      { cert: cadena.certPem, key: cadena.keyPem, passTypeId: "pass.dev.sellos" },
+      { host, ca: localhost.cert },
+    );
+    expect(r.enviados).toBe(1);
+    expect(r.invalidos.sort()).toEqual([TOKEN_MUERTO, TOKEN_410].sort());
+    // Token de otro Pass Type ID: error, no se borra (el teléfono sigue ahí).
+    expect(r.errores).toEqual(expect.arrayContaining([
+      { token: TOKEN_500, estado: 500, razon: "InternalServerError" },
+      { token: TOKEN_OTRO_TOPIC, estado: 400, razon: "DeviceTokenNotForTopic" },
+    ]));
+    expect(r.errores).toHaveLength(2);
 
     expect(peticiones).toHaveLength(5); // duplicados y tokens no hex se descartan
     const p = peticiones.find((x) => x.headers[":path"] === `/3/device/${TOKEN_OK}`);
@@ -74,6 +87,13 @@ describe("enviarAvisos", () => {
     expect(p.headers["apns-push-type"]).toBe("alert");
     expect(p.headers["apns-priority"]).toBe("10");
     expect(p.cuerpo).toBe("{}");
+  });
+
+  it("comprueba con quién habla: un certificado que no es de fiar no recibe ni un token", async () => {
+    const antes = peticiones.length;
+    const r = await enviarAvisos([TOKEN_OK], { cert: cadena.certPem, key: cadena.keyPem, passTypeId: "x" }, { host });
+    expect(r).toMatchObject({ enviados: 0, errores: [{ token: TOKEN_OK, estado: 0 }] });
+    expect(peticiones).toHaveLength(antes);
   });
 
   it("sin tokens no abre conexión", async () => {

@@ -69,12 +69,12 @@ describe("reserva de promociones", () => {
   it("una sola campaña gana aunque coincidan dos reglas, el manager y el reloj", async () => {
     const serial = await cliente(["2026-08-28", "2026-09-01"]);
     vi.setSystemTime(valencia("2026-09-24", "12:10"));
-    const n = await store.getNegocio("delicanteria");
-    const regla = () => motor.repasarNegocio(n, { soloRegla: "te-echamos-de-menos" });
     const pendiente = { id: "cita", accion: "enviar", destino: "momento", texto: "Hoy", cuando: new Date().toISOString() };
+    const n = await store.saveNegocio("delicanteria", { enviosProgramados: [pendiente] });
+    const regla = () => motor.repasarNegocio(n, { soloRegla: "te-echamos-de-menos" });
     const [a, b, manual, reloj] = await Promise.all([
       regla(), regla(), mandarAhora(n, "todos", "Esta tarde"),
-      enviarPendientes({ ...n, enviosProgramados: [pendiente] }),
+      enviarPendientes(n),
     ]);
     expect(reloj).toHaveLength(1);
     expect([a.envios[0], b.envios[0], manual, reloj[0]].filter(r => r.destinatarios === 1)).toHaveLength(1);

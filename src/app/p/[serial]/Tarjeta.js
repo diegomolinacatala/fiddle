@@ -34,7 +34,7 @@ export default function Tarjeta({ serial, inicial, pedido = "", ...resto }) {
   return <Cara serial={serial} vivo={vivo} pedido={pedido} {...resto} />;
 }
 
-function TarjetaDePuntos({ serial, vivo, pintada, qr, plataforma, appleUrl, googleUrl, clavePush, demo }) {
+function TarjetaDePuntos({ serial, vivo, pintada, qr, plataforma, appleUrl, googleUrl, clavePush, amigos, demo }) {
   const { datos, novedad, cerrarNovedad, Cara } = vivo;
   const { cliente, negocio } = datos;
   const t = negocio.tema;
@@ -64,6 +64,7 @@ function TarjetaDePuntos({ serial, vivo, pintada, qr, plataforma, appleUrl, goog
           appleUrl={appleUrl}
           googleUrl={googleUrl}
           clavePush={clavePush}
+          amigos={amigos}
         />
 
         {demo && (

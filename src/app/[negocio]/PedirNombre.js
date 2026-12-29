@@ -9,12 +9,13 @@ import { useRouter } from "next/navigation";
 // Sin JavaScript (el cliente escribe antes de que cargue) es un formulario
 // normal: POST a /api/tap y vuelta a esta página. Con él, no recarga: pide la
 // tarjeta y refresca, y la página, que ya ve la cookie, enseña la Wallet.
-export default function PedirNombre({ slug, nuevo, conNombre = true }) {
+// `amigo`: la llave de quien le invita (lib/amigosServidor.js), si viene de su enlace.
+export default function PedirNombre({ slug, nuevo, conNombre = true, amigo = null }) {
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
   const [refrescando, empezar] = useTransition();
   const [error, setError] = useState(null);
-  const accion = `/api/tap?b=${slug}${nuevo ? "&nuevo=1" : ""}`;
+  const accion = `/api/tap?b=${slug}${nuevo ? "&nuevo=1" : ""}${amigo ? `&amigo=${amigo}` : ""}`;
   const ocupado = enviando || refrescando;
 
   async function enviar(e) {

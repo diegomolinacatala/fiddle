@@ -196,6 +196,26 @@ end $$;
 revoke all on function public.mover_programa(text, int, jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.mover_programa(text, int, jsonb, jsonb) to service_role;
 
+-- ===================== INVITA A UN AMIGO =====================
+-- Quién sacó su tarjeta con la invitación de quién (lib/amigosServidor.js). `serial`, la del
+-- amigo; `de`, la de quien le invitó; cada una, null cuando se borra (la fila sigue: cuenta para
+-- el tope de quien invita). `puntos`: lo que se les prometió a los dos ese día. `contado`: cuándo
+-- vino por primera vez; `puntos_de`: lo que se le dio a quien invitó. Añadida el 28-12-2026. Sin
+-- ella el código funciona, pero nadie puede encenderlo.
+create table if not exists amigos (
+  id        bigint generated always as identity primary key,
+  serial    text unique references clientes(serial) on delete set null,
+  negocio   text not null,
+  de        text references clientes(serial) on delete set null,
+  puntos    int  not null default 1,
+  creado    timestamptz not null default now(),
+  contado   timestamptz,
+  puntos_de int  not null default 0
+);
+create index if not exists amigos_de on amigos (de);
+create index if not exists amigos_negocio on amigos (negocio);
+alter table amigos enable row level security;
+
 -- ===================== APPLE WALLET: actualizaciones =====================
 -- Cada iPhone que añade un pase se registra con su push token.
 create table if not exists dispositivos (
@@ -513,3 +533,39 @@ alter table correos        enable row level security;
 alter table cartera        enable row level security;
 alter table cartera_actividad enable row level security;
 alter table movimientos    enable row level security;
+
+-- ===================== EL CONECTOR DE CLAUDE =====================
+-- Un dueño deja entrar a Claude en SU tienda (docs/CONECTOR.md, lib/conector). Cada permiso
+-- es una fila de `conector_conexiones`; `creado` se compara con el cambio de contraseña y con
+-- «Cerrar todas las sesiones», como la fecha de una sesión (lib/sesionVigente.js).
+create table if not exists conector_conexiones (
+  id       text primary key,
+  negocio  text not null references negocios (slug) on delete cascade,
+  usuario  text not null,               -- quién dio el permiso (el usuario de siempre del dueño)
+  cliente  text not null,               -- el client_id de OAuth con el que se pidió
+  destino  text not null,               -- a dónde volvió: claude.ai, localhost…
+  recurso  text not null,               -- para qué dirección vale (…/api/mcp)
+  creado   timestamptz not null default now(),
+  caduca   timestamptz not null,
+  usado    timestamptz,                 -- la última vez, más o menos
+  revocado timestamptz                  -- cortada (Ajustes, o un token repetido)
+);
+create index if not exists conector_conexiones_negocio on conector_conexiones (negocio, creado desc);
+create index if not exists conector_conexiones_caduca on conector_conexiones (caduca);
+
+-- Lo que se enseña una vez y aquí solo es su huella (sha256): el código de entrada, los tokens
+-- y la confirmación de un aviso o de un cambio de la tarjeta. `usado`: las de un solo uso.
+create table if not exists conector_claves (
+  huella   text primary key,
+  tipo     text not null,               -- codigo | acceso | refresco | confirmacion
+  negocio  text not null references negocios (slug) on delete cascade,
+  conexion text,
+  datos    jsonb not null default '{}'::jsonb,
+  creado   timestamptz not null default now(),
+  caduca   timestamptz not null,
+  usado    timestamptz
+);
+create index if not exists conector_claves_caduca on conector_claves (caduca);
+create index if not exists conector_claves_negocio on conector_claves (negocio);
+alter table conector_conexiones enable row level security;
+alter table conector_claves     enable row level security;

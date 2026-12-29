@@ -39,6 +39,10 @@ describe("imprimibles del mostrador", () => {
     expect(hojas({ formato: "triangulo", tamano: "a6" }, datos)[0]).toMatchObject({ w: 210, h: 297 });
   });
 
+  it("una opción que no es de la lista es la de partida, aunque se llame como algo de JavaScript", () => {
+    expect(normalizarOpciones({ formato: "constructor", diseno: "toString", tamano: "constructor" })).toMatchObject({ formato: "horizontal", diseno: "color", tamano: "a6" });
+  });
+
   it("limpia lo que llega: el triángulo sin NFC y siempre en A4, textos recortados", () => {
     expect(normalizarOpciones({ formato: "triangulo", nfc: "1", tamano: "a6" })).toMatchObject({ nfc: false, tamano: "a4", hoja: "exacta" });
     expect(normalizarOpciones({ formato: "x", diseno: "y" })).toMatchObject({ formato: "horizontal", diseno: "color", tamano: "a6", hoja: "a4" });

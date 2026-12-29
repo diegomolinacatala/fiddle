@@ -68,6 +68,8 @@ const TRAZOS = {
     </>
   ),
   // La tarjeta de empleado: la plantilla y quién atiende la caja.
+  // Una persona y un «+»: traer a un amigo (lib/amigos.js).
+  invitar: <path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.3 6.5-5.3s5.9 1.9 6.5 5.3M18.5 7.5v6M15.5 10.5h6" />,
   credencial: (
     <>
       <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
@@ -96,6 +98,8 @@ const TRAZOS = {
   papelera: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />,
   archivo: <path d="M3.5 5h17v4h-17zM5.5 9v10h13V9M10 13h4" />,
   subir: <path d="M12 19V5M6 11l6-6 6 6" />,
+  // La caja con la flecha hacia arriba: compartir, como en el iPhone (app/useCompartir.js).
+  compartir: <path d="M12 15V3.5M8 7l4-3.5L16 7M7 11H5.5v9.5h13V11H17" />,
   candado: (
     <>
       <rect x="5" y="10.5" width="14" height="10" rx="2" />

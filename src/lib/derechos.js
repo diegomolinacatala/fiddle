@@ -1,6 +1,6 @@
 import {
   getCliente, guardarPromos, marcarBorrado, addEvento, listEventos, listCampanas,
-  canalesDeTarjeta, registrarBorrado, listClientes, movimientosDeCliente,
+  canalesDeTarjeta, registrarBorrado, listClientes, movimientosDeCliente, getAmigo, amigosPremiados,
 } from "./store";
 import { notificarCliente, refrescarPasesApple } from "./wallet";
 import { tiendaEnGoogle } from "./googlewallet";
@@ -104,11 +104,13 @@ function deAntes(cliente, negocio) {
  * canales la tiene. Nunca tokens: ni el del pase ni los de los teléfonos.
  */
 export async function datosDeCliente(cliente, negocio) {
-  const [eventos, campanas, canales, movimientos] = await Promise.all([
+  const [eventos, campanas, canales, movimientos, invitacion, amigos] = await Promise.all([
     listEventos(cliente.serial, 10000),
     listCampanas(cliente.negocio, { limite: CAMPANAS_MIRADAS }),
     canalesDeTarjeta(cliente.serial),
     movimientosDeCliente(cliente.serial, { limite: MOVIMIENTOS_MIRADOS }),
+    getAmigo(cliente.serial),
+    amigosPremiados(cliente.serial),
   ]);
   return {
     generado: new Date().toISOString(),
@@ -133,6 +135,14 @@ export async function datosDeCliente(cliente, negocio) {
     },
     canales,
     historial: eventos.map((e) => ({ cuando: e.ts, que: e.tipo, detalle: e.mensaje, quien: e.actor ?? null })),
+    // «Invita a un amigo» (lib/amigos.js). Que le invitaron y cuántos trajo, nunca quiénes: es dato de otro.
+    ...(invitacion || amigos ? {
+      invitaciones: {
+        vinoInvitadoPorOtroCliente: Boolean(invitacion),
+        ...(invitacion ? { tarjetaSacadaConLaInvitacion: invitacion.creado, primeraVisitaContada: invitacion.contado } : {}),
+        amigosQueHanVenidoConLaSuya: amigos,
+      },
+    } : {}),
     // El libro del dinero y los usos (saldo, bonos, tarjetas regalo), si alguna vez llevó.
     ...(movimientos.length ? {
       movimientosDelSaldo: movimientos.map((m) => ({

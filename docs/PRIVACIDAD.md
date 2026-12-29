@@ -13,6 +13,7 @@ fuera del código para trabajar con una tienda real.
 | Constancia de borrados y auditoría | `borrados`, `auditoria` | En claro | Sin datos personales: tienda, quién, cuándo, cuántos |
 | Texto de un aviso con `{nombre}` | `clientes.mensaje`, `campanas.texto`, `eventos.mensaje` | **En claro** (pendiente, abajo) | Se guarda ya relleno, con el nombre de pila dentro |
 | Sellos, visitas, fechas, historial | `clientes`, `eventos` | En claro, ligado al `serial` (un uuid) | El CRM agrupa y ordena por ellos en SQL. Sin nombre no dicen de quién son |
+| Quién invitó a quién | `amigos` | En claro, dos `serial` | Para dar los puntos a los dos. A ninguno se le dice quién es el otro; al borrar una tarjeta, su serial sale de la fila ([RESENAS-Y-AMIGOS.md](RESENAS-Y-AMIGOS.md)) |
 | Tokens de avisos (Apple, web, Google) | `dispositivos`, `registros` | En claro | Hacen falta tal cual para mandar el aviso y no identifican a nadie |
 | Token del pase de Apple | `clientes.auth_token` | En claro | Apple lo manda en cada consulta y hay que compararlo |
 | IP de quien abusa (login, tap...) | `intentos.clave` | **Huella HMAC** con `AUTH_SECRET`, nunca la IP; se borra al día | Para contar "la misma IP" basta con la huella. Sin `AUTH_SECRET` (solo demo) la huella se podría revertir |

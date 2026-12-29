@@ -31,6 +31,7 @@ import { GRUPOS, LISTA_GRUPOS, UMBRALES, esGrupo, perfilDe } from "./crm";
 import { cartillasDe } from "./cartillas";
 import { conPrograma, contexto, tipoDe, normalizarPrograma, vistaDePrograma, accionesDePrograma, aplicarPrograma } from "./tipos/motor";
 import { singular } from "./acciones";
+import { RESENA } from "./resenas";
 import {
   DIAS, aMinutos, aHora, horaCorta, esHora, relojLocal, fechaLocal, tramosDe, tramoEn, sumarDias, diaDeFecha, rachaDe, cuandoTexto,
   inicioDelDia, cierreTras, abreEl,
@@ -171,6 +172,27 @@ export const DISPAROS = {
     incluye: (x, v) => x.perfil.visitas === 1 && (x.perfil.diasSinVenir ?? 0) >= v,
     sugerencia: "¿Repetimos? Cada visita suma en tu tarjeta.",
     programa: { sugerencia: "¿Repetimos? Te esperamos cuando quieras." },
+  },
+  // Solo para la meta «Que te dejen una reseña en Google» (lib/resenas.js). UNA vez en la vida
+  // (`unaVez`): el motor mira todo el historial, no solo el último año. Con sus horas de margen,
+  // para no pedirla con el cliente aún dentro del local ni por una visita que la caja deshace.
+  tercera_visita: {
+    label: "Ya ha venido tres veces",
+    icon: "estrella",
+    descripcion: "Ha venido tres veces o más y la última fue hace poco. Una sola vez a cada cliente.",
+    valor: { tipo: "ninguno", def: null },
+    frase: () => `ha venido ${RESENA.visitas} veces`,
+    incluye: (x) => x.perfil.visitas >= RESENA.visitas && (x.perfil.diasSinVenir ?? 0) * 24 >= RESENA.trasHoras
+      && (x.perfil.diasSinVenir ?? 0) <= RESENA.hastaDias,
+    desde: () => 0,
+    unaVez: true,
+    // No busca que vuelvan: ni se deja a nadie sin él para comparar ni cuenta en «¿volvieron?».
+    sinComparar: true,
+    // Unos pocos al día: encenderla con quinientos clientes de siempre serían quinientos avisos de
+    // golpe, y una tanda de reseñas el mismo día es lo que Google toma por falsas.
+    alDia: RESENA.alDia,
+    sugerencia: "Gracias por venir. ¿Nos dejas una reseña en Google? Tienes el enlace en tu tarjeta.",
+    soloMeta: true,
   },
   sin_estrenar: {
     label: "Tiene la tarjeta sin estrenar",
@@ -527,8 +549,8 @@ export function contextoDe(cliente, perfil, negocio, { fechas = new Set(), hoy }
     desde: Date.parse(cliente.ultima_visita || cliente.creado || "") || 0,
     // Su cartilla tal cual, para que la vista previa del manager pinte el mismo pase que el texto.
     saldo: {
-      sellos: cliente.sellos || 0, sellos2: cliente.sellos2 || 0, premios: cliente.premios || 0,
-      guardados: cliente.guardados || 0, guardados2: cliente.guardados2 || 0,
+      sellos: cliente.sellos || 0, sellos2: cliente.sellos2 || 0, sellos3: cliente.sellos3 || 0, premios: cliente.premios || 0,
+      guardados: cliente.guardados || 0, guardados2: cliente.guardados2 || 0, guardados3: cliente.guardados3 || 0,
       ...(esPrograma ? { programa: programaDeVista(cliente.programa) } : {}),
     },
     vars: {
@@ -601,6 +623,24 @@ export function conEnvio(envios, reglaId, seriales, t) {
     veces.set(s, [...(veces.get(s) || []), t]);
   }
   return { porRegla, ultimo, veces };
+}
+
+/**
+ * Copia del historial con los de una regla de una vez en la vida (`unaVez`), aunque se les
+ * mandara hace más de lo que mira el motor. Solo cuentan como dichos, no para la pausa.
+ */
+export function conPedidasSiempre(envios, reglaId, seriales) {
+  const porRegla = new Map(envios.porRegla);
+  for (const s of seriales) if (!porRegla.has(`${reglaId}|${s}`)) porRegla.set(`${reglaId}|${s}`, 1);
+  return { ...envios, porRegla };
+}
+
+/** Los que quedan por salir hoy de una regla con tope al día; sin tope, infinitos. */
+export function quedanHoy(regla, envios, inicioHoy) {
+  const tope = DISPAROS[regla.disparo]?.alDia;
+  if (!tope) return Infinity;
+  const hoy = [...envios.porRegla].filter(([k, t]) => k.startsWith(`${regla.id}|`) && t >= inicioHoy).length;
+  return Math.max(0, tope - hoy);
 }
 
 const SIN_ENVIOS = { porRegla: new Map(), ultimo: new Map(), veces: new Map() };

@@ -52,7 +52,7 @@ export class TiendaLlena extends Error {
 /**
  * Crea un cliente nuevo con su pase (el "tap NFC").
  * El serial es NUESTRO (uuid): va en el QR desde el primer momento.
- * `origen` ("tap" | "manager") queda guardado: el CRM lo usa para saber por
+ * `origen` ("tap" | "manager" | "amigo") queda guardado: el CRM lo usa para saber por
  * dónde entra la gente. `nombre`, el que da el cliente al sacarla desde el tap.
  * `tienda`: la de ese slug, si quien llama ya la ha leído (el tap: es lo que espera el
  * cliente en el mostrador, y leerla dos veces era un viaje más a la base).
@@ -80,7 +80,7 @@ export async function emitirPase(slug, { origen = null, nombre = null, tienda = 
   const emitido = origen === "manager" ? "Pase emitido en el mostrador" : "Pase emitido";
   await addEvento(serial, "alta", regalo ? `${emitido}, con ${textoRegalo(regalo)}` : emitido, {
     negocio: slug,
-    actor: origen || "cliente",
+    actor: origen === "amigo" ? "cliente" : origen || "cliente",
   });
   const urlPase = `${appUrl()}/p/${serial}`;
   const rutaGoogle = rutaGuardarGoogle(serial);
@@ -186,15 +186,17 @@ export async function notificarCliente(cliente, negocio, { antes = null } = {}) 
  * `negocio` y `texto` hacen falta para Android: Apple pinta el mensaje desde el
  * pase, pero al navegador y a Google hay que decirles qué poner. Sin texto (se
  * retira la campaña) Android no suena: solo se limpia la tarjeta de Google.
+ * `promo`: el texto es la promo de la tienda, que ya va en la tarjeta como «Promo»: si
+ * llegara como «Para ti», en Google saldría escrita dos veces.
  *
  * Nunca lanza: el mensaje ya está guardado y el pase lo recogerá en la próxima
  * sincronización aunque el empujón falle.
  *
  * @param {string[]} seriales
- * @param {{negocio?:object, texto?:string|null}} [opciones]
+ * @param {{negocio?:object, texto?:string|null, promo?:boolean}} [opciones]
  * @returns {Promise<{proveedor:string, avisados:number, total:number, web:number, google:number, error?:string}>}
  */
-export async function avisarSeriales(seriales, { negocio = null, texto = null } = {}) {
+export async function avisarSeriales(seriales, { negocio = null, texto = null, promo = false } = {}) {
   const proveedor = proveedorWallet();
   if (!seriales.length) return { proveedor, avisados: 0, total: 0, web: 0, google: 0 };
 
@@ -209,9 +211,10 @@ export async function avisarSeriales(seriales, { negocio = null, texto = null } 
       ? (await listClientes(negocio.slug).catch(() => [])).filter((c) => lista.has(c.serial))
       : [];
     const sinPromos = new Set(clientes.filter((c) => c.promos_no).map((c) => c.serial));
+    const aviso = promo ? avisoDePromo : avisoDeMensaje;
     [web, google] = await Promise.all([
-      texto ? avisarNavegadores({ seriales }, negocio, (serial) => (sinPromos.has(serial) ? null : avisoDeMensaje(negocio, texto))) : 0,
-      mensajeEnGoogle(hayGoogle() ? clientes : [], negocio, texto),
+      texto ? avisarNavegadores({ seriales }, negocio, (serial) => (sinPromos.has(serial) ? null : aviso(negocio, texto))) : 0,
+      mensajeEnGoogle(hayGoogle() ? clientes : [], negocio, texto, { promo }),
     ]);
   }
 

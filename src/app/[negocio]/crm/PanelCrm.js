@@ -344,7 +344,7 @@ const CSS_LISTA = `
   .lista-clientes .lc-nom { grid-column: 2; grid-row: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
   .lista-clientes .lc-est { grid-column: 3; grid-row: 1; justify-self: end; }
   .lista-clientes .lc-vis, .lista-clientes .lc-rit { display: none; }
-  .lista-clientes .lc-ult { grid-column: 2; grid-row: 2; font-size: 13px; }
+  .lista-clientes .lc-ult { grid-column: 2; grid-row: 2; font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
   .lista-clientes .lc-car { grid-column: 3; grid-row: 2; justify-self: end; font-size: 13px; color: var(--c-suave); max-width: 132px; overflow: hidden; text-overflow: ellipsis; }
   /* «Oro. Tiene su regalo del mes: Un café» no es «3/8»: en dos líneas, que se lea. */
   .lista-clientes .lc-frase { max-width: 180px; white-space: normal !important; text-align: right; line-height: 1.3; }

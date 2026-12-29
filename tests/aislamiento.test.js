@@ -59,6 +59,7 @@ const DEL_PERSONAL = [
   ["cliente/[serial]", "GET", () => `/api/cliente/${S()}`, null, true],
   ["cliente/[serial]", "PUT", () => `/api/cliente/${S()}`, () => ({ nombre: "Otro" }), true],
   ["clientes", "GET", () => "/api/clientes?b=nube"],
+  ["conector", "DELETE", () => "/api/conector?b=nube"],
   ["crear", "POST", () => "/api/crear?b=nube"],
   ["crm/campana", "POST", () => "/api/crm/campana", () => ({ b: "nube", grupo: "fantasmas", texto: "hola" })],
   ["crm/cliente/[serial]", "GET", () => `/api/crm/cliente/${S()}`, null, true],
@@ -134,10 +135,14 @@ const DEL_ADMIN = [
 // `dueno/[...ruta]` va aquí porque es el web service de Apple (lo protege el token del
 // pase); `pase`, `vista`, `prueba` y `recibir`, que son del manager, se comprueban en
 // tests/dueno-servicio.test.js, y `enlace` (la llave del QR) en tests/dueno-enlace.test.js.
+// Las del conector de Claude (lib/conector): `mcp` pide su token, `oauth/permiso` va con la sesión del
+// dueño y la petición que él ha visto (la tienda sale de ahí, no de la llamada) y las demás son las de
+// OAuth. Lo que no dejan pasar, en tests/conector.test.js.
 // `uso` contesta 204 a todo y solo apunta en la tienda DE LA SESIÓN (tests/uso.test.js).
 const PUBLICAS = [
   "stripe/webhook",
   "abierto/[id]", "ir/[id]", "correos/baja", "web", "uso", "alta", "cron/avisos", "dueno/[...ruta]", "espera", "fondo", "google/guardar/[serial]", "imagen/[tipo]", "interesados", "invitacion", "login", "logout", "manifest",
+  "mcp", "oauth/permiso", "oauth/registro", "oauth/revocar", "oauth/token",
   "negocios", "pase/[serial]", "poster/[serial]", "poster/[serial]/google", "poster/muestra", "poster/demo", "poster/escaparate", "push/[serial]", "recuperar", "salud", "tap", "tarjeta/[serial]", "tarjeta/[serial]/datos",
   "tutorial", "wallet/v1/devices/[dispositivo]/registrations/[passType]/[serial]",
   "wallet/v1/devices/[dispositivo]/registrations/[passType]", "wallet/v1/log", "wallet/v1/passes/[passType]/[serial]",

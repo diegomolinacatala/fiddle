@@ -1,7 +1,7 @@
 import { pausaCompartida, sinAvisoReciente } from "./automatizaciones";
 import {
   saveNegocio, getNegocio, listClientes, listCampanas, serialesRegistrados,
-  guardarMensajes, crearCampana, addEventos, reservarPromociones,
+  guardarMensajes, crearCampana, addEventos, reservarPromociones, tocarClientes,
 } from "./store";
 import { medicionDe } from "./objetivos";
 import { repartirEnvio } from "./comparacion";
@@ -49,6 +49,26 @@ async function disponibles(negocio, seriales) {
   return campanas.length >= 1000 ? [] : sinAvisoReciente(seriales, campanas, negocio, ahora);
 }
 
+/**
+ * A cuántos llegaría si se mandara ahora, sin mandar nada: la vista previa del conector de
+ * Claude (lib/conector). Las mismas cuentas que `ponerPromo` y `mandarMensaje`. Solo números.
+ */
+export async function alcanceDe(negocio, destino) {
+  const [clientes, registrados] = await Promise.all([listClientes(negocio.slug), serialesRegistrados(negocio.slug)]);
+  const { perfiles } = perfilesDe(clientes.map((c) => ({ ...c, instalado: c.instalado || (registrados.has(c.serial) ? c.creado : null) })), negocio);
+  const dentro = clientes.filter((c, i) => incluyeDestino(destino, perfiles[i]));
+  const enMovil = dentro.filter((c) => registrados.has(c.serial));
+  const quieren = enMovil.filter((c) => !c.promos_no);
+  const libres = await disponibles(negocio, quieren.map((c) => c.serial));
+  return {
+    total: dentro.length,
+    sinTarjetaEnElMovil: dentro.length - enMovil.length,
+    noQuierenPromos: enMovil.length - quieren.length,
+    avisadosHacePoco: quieren.length - libres.length,
+    llegaria: esPromo(destino) ? libres.length : Math.min(libres.length, MAX_DESTINO),
+  };
+}
+
 export async function ponerPromo(slug, texto, { objetivo } = {}) {
   const promo = textoDeEnvio("todos", texto);
   const tienda = await getNegocio(slug);
@@ -65,7 +85,10 @@ export async function ponerPromo(slug, texto, { objetivo } = {}) {
   const seriales = await reservarPromociones(slug, candidatos, pausaCompartida(tienda));
   if (candidatos.length && !seriales.length) return { error: "Ya se está enviando otra promoción a estos clientes.", status: 409 };
   const negocio = await saveNegocio(slug, { promo });
-  const aviso = await avisarSeriales(seriales, { negocio, texto: promo });
+  // La promo no se escribe en cada tarjeta (sale de la tienda): sin apuntarles el cambio, el iPhone
+  // recibe el empujón, pregunta qué hay nuevo y se le contesta que nada.
+  await tocarClientes(seriales);
+  const aviso = await avisarSeriales(seriales, { negocio, texto: promo, promo: true });
   if (seriales.length) await crearCampana({ negocio: slug, grupo: "todos", texto: promo, seriales, avisados: aviso.avisados, ...medicionDe(objetivo, negocio.horario) });
   return { promo, ...aviso, destinatarios: seriales.length };
 }
@@ -174,10 +197,15 @@ async function retirar(negocio, { texto, seriales }) {
  * historial dirá lo que llegó).
  */
 export async function enviarPendientes(negocio, ahora = Date.now()) {
-  const { tocan, esperan } = repartirPendientes(negocio.enviosProgramados, ahora);
+  if (!repartirPendientes(negocio.enviosProgramados, ahora).tocan.length) return [];
+  // La tienda se leyó al empezar la pasada, antes de atender a las demás: se vuelve a leer, que en
+  // ese rato el dueño pudo cancelar un envío o programar otro.
+  const actual = await getNegocio(negocio.slug);
+  if (!actual) return [];
+  const { tocan, esperan } = repartirPendientes(actual.enviosProgramados, ahora);
   if (!tocan.length) return [];
-  await saveNegocio(negocio.slug, { enviosProgramados: esperan });
-  const fresco = { ...negocio, enviosProgramados: esperan };
+  await saveNegocio(actual.slug, { enviosProgramados: esperan });
+  const fresco = { ...actual, enviosProgramados: esperan };
   const hechos = [];
   for (const p of tocan) {
     try {

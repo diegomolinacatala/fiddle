@@ -1,8 +1,9 @@
 # Empieza aquí
 
-**Estado (05-10-2026):** en producción en **<https://fiddle-zeta.vercel.app>**,
-desplegado automáticamente desde `main`. Un cliente de pago: **La Delicantería**.
-Se trabaja en `dev` (su propia web, con datos inventados): ver [docs/ENTORNOS.md](docs/ENTORNOS.md).
+**Estado (28-12-2026):** en producción en **<https://www.fiddle.es>**, desplegado desde `main`.
+Desde el 30-09-2026 hay clientes de verdad (**La Delicantería**) y una tienda nueva se da de
+alta sola en `/alta`. Se trabaja en `dev` (su propia web, con datos inventados): ver
+[docs/ENTORNOS.md](docs/ENTORNOS.md).
 
 > Esto es el estado TÉCNICO. Las tareas, las tiendas y todo lo del negocio están en el
 > repo privado **`Victrozz/fiddleobsidian`** (ver [CLAUDE.md](CLAUDE.md#lo-del-negocio-el-vault-victrozzfiddleobsidian)).
@@ -13,10 +14,12 @@ Se trabaja en `dev` (su propia web, con datos inventados): ver [docs/ENTORNOS.md
 | Actualizaciones en el iPhone | web service + avisos APNs |
 | Android | tarjeta web instalable, en vivo y con avisos del navegador |
 | Google Wallet | funcionando |
-| Base de datos | Supabase (eu-west-2), 13 tablas; nombres y notas cifrados |
-| Login | contraseñas en la base (`accesos`), sin accesos de prueba en producción |
-| Reloj | en marcha (`pg_cron`): «Abierto hasta…», envíos a una hora, limpieza del RGPD y alertas |
-| Tiendas | solo La Delicantería; Nube, Fade, Forno y Project 68, archivadas |
+| Tarjetas | la clásica y las especiales a pantalla completa (iOS 27, `ESPECIALES=1`); los tipos con dinero, apagados en producción |
+| Base de datos | Supabase (eu-west-2), 23 tablas en `schema.sql`, más [`stripe.sql`](supabase/stripe.sql); nombres y notas cifrados |
+| Login | contraseñas en la base (`accesos`); el dueño entra con su correo y puede recuperarla |
+| Planes y cobro | Gratis, Básico y Pro; cobro con Stripe ([docs/STRIPE.md](docs/STRIPE.md)) |
+| Correos | por Resend: códigos, lista de espera y correos al dueño |
+| Reloj | en marcha (`pg_cron`): «Abierto hasta…», envíos a una hora, correos, limpieza del RGPD y alertas |
 
 ---
 
@@ -56,7 +59,7 @@ npm run dev      # http://localhost:3000
 
 Necesitas **Node 22 o superior** (`node -v`) y git. Nada más.
 
-- `/` → lleva directo al **login** (o a tu sitio, si ya has entrado).
+- `/home` → la web pública (precios, ayuda, blog); `/alta` → darse de alta. `/login` → entrar.
 - `/admin` → con **victor** o **diego**: todas las tiendas, crear, editar, archivar,
   contraseñas, invitaciones, datos legales y comentar los campos del pase para Claude.
 - `/login` → usuario **delicanteria** (manager) o **delicanteria-caja** (caja); en local y
@@ -68,7 +71,7 @@ Necesitas **Node 22 o superior** (`node -v`) y git. Nada más.
 - `/p/<serial>` es la tarjeta de un cliente; `/p/<serial>/datos`, sus datos (RGPD).
 
 ```bash
-npm test          # 668 tests
+npm test          # 2881 tests
 npm run build     # comprobar que compila antes de subir
 ```
 
@@ -129,6 +132,10 @@ del repo hace que suba solo el código. Si el cambio trae columnas o tablas nuev
 | Qué dicen los avisos de Android | [`src/lib/avisos.js`](src/lib/avisos.js) |
 | Un tipo nuevo de aviso automático | [`src/lib/automatizaciones.js`](src/lib/automatizaciones.js) (`DISPAROS`) · ver [docs/AVISOS.md](docs/AVISOS.md) |
 | Los avisos, el horario o los textos de UNA tienda | no toques código: su manager, en *Avisos* y *Tienda → Horario* |
+| Precios, contacto y la web pública | [`src/app/home`](src/app/home) (`datos.js`) |
+| Qué lleva cada plan | no toques código: `/admin` → Planes ([`src/lib/planes.js`](src/lib/planes.js)) |
+| Las tarjetas a pantalla completa | [`src/lib/poster`](src/lib/poster) · los tipos nuevos, [docs/TIPOS-DE-TARJETA.md](docs/TIPOS-DE-TARJETA.md) |
+| Los correos al dueño | [`src/lib/correosDueno.js`](src/lib/correosDueno.js) |
 | Lo que sale en Google Wallet | [`src/lib/google/pase.js`](src/lib/google/pase.js) · ver [docs/GOOGLE-WALLET.md](docs/GOOGLE-WALLET.md) |
 | Guardar datos nuevos | [`src/lib/store.js`](src/lib/store.js) + [`supabase/schema.sql`](supabase/schema.sql) |
 | Algo de datos personales | [docs/RGPD.md](docs/RGPD.md) · [`src/lib/legal.js`](src/lib/legal.js) |
@@ -137,7 +144,9 @@ Documentación: [Arquitectura](docs/ARCHITECTURE.md) · [API](docs/API.md) ·
 [Modelo de datos](docs/DATA-MODEL.md) · [Deploy](docs/DEPLOY.md) ·
 [Apple Wallet](docs/APPLE-WALLET.md) · [Android](docs/ANDROID.md) ·
 [Google Wallet](docs/GOOGLE-WALLET.md) · [Avisos](docs/AVISOS.md) ·
-[RGPD](docs/RGPD.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidentes](docs/INCIDENTES.md)
+[RGPD](docs/RGPD.md) · [Privacidad](docs/PRIVACIDAD.md) · [Incidentes](docs/INCIDENTES.md) ·
+[Stripe](docs/STRIPE.md) · [Imprimibles](docs/IMPRIMIBLES.md) · [Tipos de tarjeta](docs/TIPOS-DE-TARJETA.md) ·
+[Tarjeta del dueño](docs/TARJETA-DUENO.md)
 
 ---
 
@@ -147,9 +156,6 @@ La única lista. Lo hecho sale de aquí: el historial ya está en git.
 
 ### Comprobar (probablemente hecho)
 Cosas de configuración que no se ven desde el código. Tachar o borrar al confirmarlas.
-- [ ] **Avisos automáticos**: están apagados por tienda hasta que el admin los enciende
-      (`/admin/delicanteria` → *Avisos automáticos y programados*). Si se encienden, probar una regla con
-      *Enviar ahora* y escanear a uno de ellos: arriba en la caja sale "En su tarjeta pone…".
 - [ ] En un iPhone: la notificación de **promo** y la de **sello**.
 - [ ] Tags NFC grabados, caja instalada en el móvil de la tienda (*Añadir a pantalla de
       inicio*) y **ubicación** puesta en su manager (aviso en pantalla de bloqueo).
@@ -166,31 +172,27 @@ Cosas de configuración que no se ven desde el código. Tachar o borrar al confi
       `alter table clientes drop column if exists ww_serial;`
 
 ### Legal y papeles (sin código)
-- [ ] **Contrato de encargado del tratamiento** (art. 28 RGPD) con La Delicantería: plantilla
-      gratuita de la AEPD, basta un anexo firmado. Ellos responsables, nosotros encargados.
+- [ ] **Contrato de encargado del tratamiento** (art. 28 RGPD): [`/condiciones`](src/app/condiciones/page.js)
+      ya lo incluye; confirmar que La Delicantería, que es de antes, lo tiene aceptado o firmado.
 - [ ] **Datos legales** de la tienda en `/admin/delicanteria` → *Datos legales*, con el contrato
       delante. Salen en su `/privacidad`.
-- [ ] Hoja de **condiciones del servicio**: qué incluye, precio, disponibilidad sin garantía
-      y qué pasa con los datos si lo dejan (se borran).
+- [ ] Comprobar que `/condiciones` enseña quién presta el servicio (`VENDEDOR_NOMBRE`,
+      `VENDEDOR_NIF` y `VENDEDOR_DIRECCION` en Vercel) y decidir si hace falta además un **aviso
+      legal** propio (LSSI).
 - [ ] Aceptar los **DPA** de Supabase y Vercel desde sus paneles, y 2FA en todas las cuentas.
 - [ ] Plan **Pro** de Vercel: el gratuito es solo para uso no comercial.
-- [ ] Forma legal (autónomo o SL), **aviso legal** en la web con titular, NIF y contacto
-      (LSSI), y facturas.
+- [ ] **Facturas** y Verifactu.
 - [ ] Registro de actividades de tratamiento (una tabla de una página, art. 30.2).
 - [ ] [docs/INCIDENTES.md](docs/INCIDENTES.md): decidir **quién decide** si hay una brecha.
 - [ ] Revisión por alguien que sepa de RGPD antes de pasar de unas pocas tiendas.
+- [ ] Antes de abrir los tipos con dinero (saldo, tarjeta regalo, bono): abogado y gestoría
+      ([docs/TIPOS-DE-TARJETA.md](docs/TIPOS-DE-TARJETA.md)).
 
 ### Código
-- [ ] **Subir la Plantilla a producción**: el PR en borrador
-      [#25](https://github.com/diegomolinacatala/fiddle/pull/25) (`dev → main`) lleva la
-      plantilla con PIN y todo lo de `dev`. La columna `eventos.empleado` ya está en la base
-      de producción (11-10-2026). Cuando se vea bien en dev: quitarle el borrador y que lo
-      fusione **Víctor** (un merge de Diego no despliega).
 - [ ] **Cuentas de persona**: lo decidido está en
-      [CLAUDE.md](CLAUDE.md#cuentas-lo-decidido-01-10-2026-sin-empezar). El PIN por empleado
-      en la caja ya existe (Plantilla, `lib/quien.js`); quedan las cuentas con email, la caja
-      como dispositivo vinculado y las sesiones en el servidor. Antes de empezar: dominio
-      propio y si se entra con Google/Apple.
+      [CLAUDE.md](CLAUDE.md#cuentas-lo-decidido-01-10-2026-sin-empezar). El dueño ya entra con su
+      correo y el PIN por empleado ya existe; quedan las personas con roles, la caja como
+      dispositivo vinculado y las sesiones en el servidor. Antes: si se entra con Google/Apple.
 - [ ] **Quien pierde el móvil**: hoy la ficha del cliente (Clientes) tiene *Ver su pase*
       (`/p/<serial>`) y ese enlace se le puede mandar a mano. Falta un botón para enviárselo.
 - [ ] Tests end-to-end (Playwright) del camino feliz: login → escanear → sellar → canjear.
@@ -198,7 +200,6 @@ Cosas de configuración que no se ven desde el código. Tachar o borrar al confi
 ### Dejado fuera a propósito
 - **QR rotativo.** Una captura se puede enseñar, pero sin sesión de caja no se puede
   actuar. Riesgo asumible con pocas tiendas.
-- **Facturación automática y alta autoservicio.** Con menos de diez tiendas, a mano.
 
 ---
 

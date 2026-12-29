@@ -9,6 +9,7 @@ lo que el dueño quiere conseguir, cada una dicha en una frase y con UN interrup
 | Que completen la cartilla | le falta un punto y ya tarda lo que suele en volver (al menos 2 días) |
 | Que vuelvan una segunda vez | vino una vez y en una semana no ha vuelto |
 | Recuperar a quien deja de venir | ha venido 2 veces o más y lleva más de 2,5 veces lo que suele tardar, nunca antes de 3 semanas ni pasados 4 meses |
+| Que te dejen una reseña en Google | ha venido 3 veces o más y la última fue hace entre 2 horas y 14 días. **Una vez en la vida**, 20 al día como mucho. Necesita el enlace de sus reseñas ([RESENAS-Y-AMIGOS.md](RESENAS-Y-AMIGOS.md)) |
 
 Lo demás lo pone fiddle y no se ofrece en la pantalla:
 
@@ -89,7 +90,7 @@ select cron.schedule(
   'avisos-automaticos',
   '*/15 * * * *',
   $$ select net.http_get(
-       url := 'https://fiddle-zeta.vercel.app/api/cron/avisos',
+       url := 'https://www.fiddle.es/api/cron/avisos',
        headers := jsonb_build_object('Authorization', 'Bearer PON-AQUI-EL-CRON_SECRET'),
        timeout_milliseconds := 30000
      ); $$
@@ -118,7 +119,7 @@ Vercel manda solo la cabecera `Authorization: Bearer <CRON_SECRET>`.
 ### Comprobarlo
 
 ```bash
-curl -H "Authorization: Bearer $CRON_SECRET" https://fiddle-zeta.vercel.app/api/cron/avisos
+curl -H "Authorization: Bearer $CRON_SECRET" https://www.fiddle.es/api/cron/avisos
 ```
 
 Devuelve qué mandó cada tienda. En **Avisos → Automáticos** pasa a verde:
@@ -186,7 +187,9 @@ lo de partida son las metas). En cuanto el manager guarda algo, manda lo guardad
 Una entrada en `DISPAROS` (`automatizaciones.js`): `label`, `icon`, `descripcion`,
 `valor` (el número que el manager cambia, con su `min`/`max`/`def`/`unidad`, o un
 grupo), `frase(valor)`, `incluye(contexto, valor)` y un texto de partida
-(`sugerencia`). Sale solo en el selector de la pantalla y en el motor. Si necesita un
+(`sugerencia`). Sale solo en el selector de la pantalla y en el motor. Con `unaVez` no se repite nunca
+(mira todos los envíos, no solo el último año); con `alDia`, como mucho esos cada día; con
+`sinComparar`, ni aparta a nadie ni cuenta en «¿cuántos volvieron?». Si necesita un
 dato del cliente que el contexto no tiene, se añade en `contextoDe()`.
 
 Cualquier grupo del CRM ya sirve sin tocar nada: el disparo **"Está en un grupo de

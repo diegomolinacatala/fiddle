@@ -88,6 +88,13 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
 
 2.4 y 2.5 (cumpleaños y puerta de edad): ver [No lo haríamos](#no-lo-haríamos-y-por-qué).
 
+- [x] **2.7 Invitar a un amigo** ([RESENAS-Y-AMIGOS.md](RESENAS-Y-AMIGOS.md)), solo si la tienda lo
+  enciende. Se guarda qué tarjeta se sacó con el enlace de cuál (tabla `amigos`), para dar los puntos a los
+  dos (art. 6.1.b; `/privacidad` lo dice desde el aviso del 28-12-2026). El enlace no lleva el serial. A
+  quien invita se le dice que ha venido **un** amigo, y a quien viene se le avisa de eso antes de sacar la
+  tarjeta; en la descarga (3.2), que le invitaron y cuántos trajo, nunca quiénes. Al borrar una tarjeta, su
+  serial sale de la fila. **Llevarlo a quien revise el RGPD** con 2.3 y 4.3.
+
 ## 3. Derechos del cliente
 
 - [x] **3.1 Buscar a un cliente.** Por nombre o código (en JS: el nombre va cifrado).
@@ -131,6 +138,7 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
   - **Campañas y reglas:** se filtran antes de escribir (`perfil.avisable`), así «a cuántos
     le llegaría» dice el número de verdad; `guardarMensajes` hace de red.
   Tests en `tests/rgpd.test.js`.
+  Pedir una reseña en Google es una de estas (la meta `resena`): misma puerta, y una vez en la vida.
 - [x] **4.3 Cada promo dice cómo darse de baja.** El enlace de 3.5 va siempre en el reverso
   del pase, en los enlaces de Google y en el pie de la tarjeta web. **Confirmarlo junto con
   2.3**: en 120 caracteres de pantalla de bloqueo no cabe.
@@ -207,6 +215,10 @@ borra nada solo) y que alguien que sepa de RGPD confirme 2.3 y 4.3.
 - [x] **9.2 En el panel de la tienda.** Bloque *Privacidad de tus clientes* en Ajustes: qué
   se guarda, el plazo, qué puede hacer cada cliente, si faltan sus datos legales y el
   botón a su aviso.
+
+- [x] **9.3 El conector de Claude no le da datos de nadie.** Solo cuentas: ni nombres, ni notas, ni códigos, ni el
+  texto de los avisos automáticos (puede llevar un nombre). Por eso Anthropic no está en `SUBENCARGADOS`
+  ([CONECTOR.md](CONECTOR.md)); una herramienta que enseñe a una persona lo cambiaría.
 
 ## No lo haríamos (y por qué)
 

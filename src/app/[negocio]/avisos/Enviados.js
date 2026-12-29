@@ -40,18 +40,19 @@ export default function Enviados({ datos }) {
                 </td>
                 <td style={td}>
                   {c.etiqueta}
-                  <div style={{ fontSize: 12 }}>{OBJETIVOS[c.objetivo] ?? "Seguimiento · 14 días"}</div>
+                  <div style={{ fontSize: 12 }}>{c.sinVuelta ? "Todas las veces, juntas" : OBJETIVOS[c.objetivo] ?? "Seguimiento · 14 días"}</div>
                   <div style={{ fontSize: 11.5, color: C.tenue }}>{c.automatico ? "automático" : "a mano"}</div>
                 </td>
                 <td style={{ ...td, maxWidth: 320 }}>{c.texto}</td>
                 <td style={td}>{c.destinatarios}</td>
-                <td style={td}>
+                {/* Pedir una reseña no busca que vuelvan: ahí no hay cifra que dar. */}
+                {c.sinVuelta ? <td style={{ ...td, color: C.tenue }}>—</td> : <td style={td}>
                   <strong style={{ color: c.volvieron ? C.ok : C.suave }}>{c.volvieron}</strong>
                   <span style={{ color: C.tenue, fontSize: 12 }}> · {c.tasa}%</span>
                   {c.anteriores != null && <div style={{ fontSize: 12, color: C.suave }}>
                     {c.anteriores} en el periodo comparable anterior, entre esas mismas tarjetas
                   </div>}
-                </td>
+                </td>}
               </tr>
             ))}
           </tbody>

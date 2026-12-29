@@ -7,6 +7,8 @@ import { FORMAS, BANDAS, MODOS_DOBLES, CIFRAS, BARRAS, resolverMarca, resolverMo
 import { MIN_CARTILLAS, MAX_CARTILLAS } from "./cartillas";
 import { normalizarHorario } from "./horario";
 import { normalizarContacto } from "./contacto";
+import { ERROR_RESENA, enlaceDeResena } from "./resenas";
+import { normalizarAmigos, puedeTenerAmigos } from "./amigos";
 import { validarLogoImagen, validarLogoAncho } from "./logo";
 import { validarFondoFoto } from "./propios";
 import { normalizarCaja } from "./caja";
@@ -57,12 +59,13 @@ export function normalizarUbicaciones(lista) {
  * `cartillasActuales`: lo que llega de cada cartilla se pone encima de las que
  * ya hay (o de las aparcadas); la que sobra se aparca.
  * `ESTILOS` y `temaPorDefecto`: sin ellos un `tema.estilo` no cambia de plantilla.
+ * `contactoActual`: el enlace de las reseñas de Google llega suelto (se pone en Avisos) y va encima.
  * `tipo` y `programa`: los de la tienda, si lleva uno de los tipos nuevos (lib/tipos).
  * `posterValido`: el de lib/poster/catalogo.js. Lo pasa la ruta porque arrastra las letras
  * dibujadas (600 KB) y este fichero también llega al navegador (por lib/negocios.js).
  * @returns {{patch:object} | {error:string}}
  */
-export function patchNegocio(body, accionesValidas, { cartillasActuales = null, cartillasAparcadas = null, ESTILOS = [], temaPorDefecto = null, tipo = null, programa = null, posterValido = null } = {}) {
+export function patchNegocio(body, accionesValidas, { cartillasActuales = null, cartillasAparcadas = null, ESTILOS = [], temaPorDefecto = null, tipo = null, programa = null, posterValido = null, contactoActual = null } = {}) {
   let b = body && typeof body === "object" ? body : {};
   const patch = {};
   const dePrograma = Object.hasOwn(TIPOS, String(tipo));
@@ -129,6 +132,21 @@ export function patchNegocio(body, accionesValidas, { cartillasActuales = null, 
     const c = normalizarContacto(b.contacto);
     if (c.error) return { error: c.error };
     patch.contacto = c.contacto;
+  }
+  // El enlace de las reseñas de Google, solo (Avisos → Automáticos): lo demás del contacto no se toca.
+  if (b.resena !== undefined) {
+    const enlace = b.resena ? enlaceDeResena(b.resena) : null;
+    if (b.resena && !enlace) return { error: ERROR_RESENA };
+    const { resena: _antes, ...resto } = patch.contacto ?? contactoActual ?? {};
+    const contacto = { ...resto, ...(enlace ? { resena: enlace } : {}) };
+    patch.contacto = Object.keys(contacto).length ? contacto : null;
+  }
+  // «Invita a un amigo» (lib/amigos.js): el interruptor y cuántos puntos para cada uno.
+  if (b.amigos !== undefined) {
+    const amigos = normalizarAmigos(b.amigos);
+    if (!amigos) return { error: "Falta decir si se encienden las invitaciones" };
+    if (amigos.activo && !puedeTenerAmigos({ tipo })) return { error: "Las invitaciones son para las tarjetas de puntos" };
+    patch.amigos = amigos;
   }
   // UNA, DOS O TRES CARTILLAS. Quitar una no borra nada: la que sobra se APARCA
   // en la config (con su nombre, su dibujo y su premio) y los sellos2 / sellos3

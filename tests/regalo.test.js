@@ -103,6 +103,14 @@ describe("al fusionar dos tarjetas del mismo cliente", () => {
     const nuevo = cliente({ serial: "n", sellos: 2, creado: HOY });
     expect(fusionar(viejo, nuevo, n).sellos).toBe(5);
   });
+
+  it("y nunca más de una vez: quitar y volver a sacar la tarjeta no da puntos sin fin", () => {
+    const n = tienda([{ n: 2, desde: AYER }]);
+    // La de antes del regalo ya se juntó una vez (y ahí se llevó los suyos); sigue siendo «de antes».
+    const viejo = cliente({ serial: "v", sellos: 5, creado: "2026-11-01T00:00:00.000Z" });
+    const nuevo = cliente({ serial: "n", sellos: 2, creado: HOY });
+    expect(fusionar(viejo, nuevo, n, { yaJunta: true }).sellos).toBe(5);
+  });
 });
 
 describe("en el pase", () => {
@@ -200,5 +208,37 @@ describe("en la base (ficheros)", () => {
   it("nunca llena la cartilla aunque la meta sea corta", async () => {
     const n = await store.saveNegocio("nube", { meta: 3, regalo: 5 });
     expect(regaloVigente(n)).toBe(2);
+  });
+});
+
+describe("un cliente de antes del regalo que saca la tarjeta una y otra vez", () => {
+  it("se lleva los puntos de regalo una sola vez", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "sellos-regalo-dos-"));
+    vi.resetModules();
+    vi.stubEnv("DATA_DIR", dir);
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("APPLE_PASS_TYPE_ID", "");
+    try {
+      await import("./tiendasDePrueba.js");
+      const store = await import("@/lib/store");
+      const { emitirPase } = await import("@/lib/wallet");
+      const { unificarTarjeta } = await import("@/lib/unaTarjeta");
+      const guardarEnIphone = (serial) => unificarTarjeta({ ...store, notificarCliente: async () => {} }, { dispositivo: "iphone", negocio: "nube", serial });
+      const primera = (await emitirPase("nube")).cliente;
+      await store.saveCliente({ ...primera, sellos: 1 });
+      await guardarEnIphone(primera.serial);
+      await new Promise((r) => setTimeout(r, 5));
+      await store.saveNegocio("nube", { regalo: 2 });
+      const puntos = [];
+      for (let i = 0; i < 3; i++) {
+        const { cliente: otra } = await emitirPase("nube");
+        await guardarEnIphone(otra.serial);
+        puntos.push((await store.getCliente(otra.serial)).sellos);
+      }
+      expect(puntos).toEqual([3, 3, 3]);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

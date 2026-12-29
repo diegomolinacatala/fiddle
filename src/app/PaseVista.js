@@ -410,7 +410,7 @@ function ReversoApple({ negocio, cliente, qrTexto, anota, medir, origen, estado,
           const lineas = String(f.value).split("\n");
           const corto = lineas.every((l) => medir(l, 14, 400, FUENTE_MEDIR) <= anchoFila * 0.62)
             && medir(f.label, 14, 400, FUENTE_MEDIR) <= anchoFila * 0.36;
-          const color = contactos.has(f.key) ? "#0a84ff" : "#8e8e93";
+          const color = contactos.has(f.key) || f.key === "amigos" ? "#0a84ff" : "#8e8e93";
           const contenido = corto ? (
             <div style={{ ...filaApple(i === filas.length - 1), display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center" }}>
               <span style={{ fontSize: 14 }}>{f.label}</span>
@@ -615,6 +615,8 @@ const ICONOS_GOOGLE = {
   tarjeta: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
   web: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" /></>,
   telefono: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+  resena: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.8z" />,
+  amigos: <path d="M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.4 3.2-5.3 6.5-5.3s5.9 1.9 6.5 5.3M18.5 7.5v6M15.5 10.5h6" />,
   instagram: <><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r=".6" /></>,
   ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
   archivar: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9h16M12 12v5M9.5 14.5L12 17l2.5-2.5" /></>,

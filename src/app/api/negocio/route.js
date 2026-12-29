@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getNegocio, saveNegocio } from "@/lib/store";
+import { getNegocio, hayTablaAmigos, saveNegocio } from "@/lib/store";
 import { ACCIONES } from "@/lib/acciones";
 import { esSlug, ESTILOS, temaPorDefecto } from "@/lib/negocios";
 import { notificarNegocio } from "@/lib/wallet";
@@ -16,7 +16,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Lo de la config que sale en el pase (y por eso obliga a ponerlo al día).
-const PASE = ["nombre", "tema", "meta", "premio", "cartillas", "ubicaciones", "contacto", "programas", "poster"];
+const PASE = ["nombre", "tema", "meta", "premio", "cartillas", "ubicaciones", "contacto", "programas", "poster", "amigos"];
 
 // GET /api/negocio?b=<slug>  -> config actual (con tema). Caja o manager.
 export async function GET(request) {
@@ -46,13 +46,19 @@ export async function PUT(request) {
     if (!actual) return jsonError("negocio desconocido", 404);
     const r = patchNegocio(body, Object.keys(ACCIONES), {
       cartillasActuales: actual.cartillas, cartillasAparcadas: actual.cartillasAparcadas, ESTILOS, temaPorDefecto,
-      tipo: actual.tipo, programa: actual.programa, posterValido,
+      tipo: actual.tipo, programa: actual.programa, posterValido, contactoActual: actual.contacto,
     });
     if (r.error) return jsonError(r.error, 400);
     // La cartilla a pantalla completa va detrás de la misma llave que los tipos nuevos.
     if (r.patch.poster && !conEspeciales(actual)) return jsonError("Ese diseño aún no se puede elegir", 403);
     // Poner una promo es una promoción (lib/planes.js); quitarla, siempre se puede.
     if (r.patch.promo && !tiene(actual, "promos")) return jsonError("Las promociones no van en tu plan. Mira Ajustes → Tu plan.", 403);
+    // «Invita a un amigo» (lib/amigos.js): encenderlo pide su plan y la tabla donde se apunta;
+    // sin ella los clientes compartirían enlaces que no cuentan. Apagarlo, siempre se puede.
+    if (r.patch.amigos?.activo) {
+      if (!tiene(actual, "amigos")) return jsonError("Las invitaciones no van en tu plan. Mira Ajustes → Tu plan.", 403);
+      if (!(await hayTablaAmigos())) return jsonError("Aún no se puede encender. Escríbenos y lo miramos.", 503);
+    }
     // Lo de su kit y lo que ha subido ella, sí; lo de otra tienda, no (lib/propiosServidor.js).
     const p = await prepararPropios(slug, r.patch, actual);
     if (p.error) return jsonError(p.error, 400);

@@ -36,9 +36,10 @@ import { conPrograma, fusionarProgramas, tipoDe } from "./tipos/motor";
  * Los sellos se SUMAN: si las dos se usaron, las dos compras fueron de verdad.
  * Si la suma pasa de la meta, las cartillas llenas de sobra se convierten en
  * premios guardados (nunca se pierde un sello ni se regala uno). Los puntos de
- * regalo del alta solo cuentan una vez (lib/regalo.js).
+ * regalo del alta solo cuentan una vez (lib/regalo.js; `yaJunta`: la vieja ya se
+ * juntó antes con otra).
  */
-export function fusionar(viejo, nuevo, negocio) {
+export function fusionar(viejo, nuevo, negocio, { yaJunta = false } = {}) {
   const r = {};
   if (negocio.tipo === "descuento") {
     // Un cupón es de un uso: si se usó en cualquiera de las dos, está usado.
@@ -46,7 +47,7 @@ export function fusionar(viejo, nuevo, negocio) {
   } else if (!conPrograma(negocio)) {
     r.premios = (viejo.premios || 0) + (nuevo.premios || 0);
     // Los puntos de regalo, una vez: si la vieja ya los tuvo, los de la nueva sobran.
-    const repetido = regaloRepetido(negocio, viejo, nuevo);
+    const repetido = regaloRepetido(negocio, viejo, nuevo, { yaJunta });
     for (const c of cartillasDe(nuevo, negocio)) {
       const deLaNueva = (nuevo[c.clave] || 0) - (c.indice === 0 ? repetido : 0);
       const total = (viejo[c.clave] || 0) + deLaNueva;
@@ -59,6 +60,9 @@ export function fusionar(viejo, nuevo, negocio) {
     // pero vuelven si la tienda vuelve a la cartilla. Se suman tal cual, sin su meta.
     for (const k of [...CONTADORES, ...GUARDADOS, "premios"]) r[k] = (viejo[k] || 0) + (nuevo[k] || 0);
   }
+  // Lo que la tienda no lleva ahora (una cartilla aparcada, los puntos de un cupón que antes era
+  // cartilla) también pasa, sumado tal cual: vuelve si la tienda la recupera.
+  for (const k of [...CONTADORES, ...GUARDADOS]) if (!(k in r)) r[k] = (viejo[k] || 0) + (nuevo[k] || 0);
   // Lo de los tipos nuevos (lib/tipos), aunque la tienda ya lleve otro: nadie pierde un saldo.
   const programa = fusionarProgramas(viejo, nuevo, negocio);
   if (programa) r.programa = programa;
@@ -77,6 +81,8 @@ export function fusionar(viejo, nuevo, negocio) {
     creado: primera(viejo.creado, nuevo.creado),
     instalado: primera(viejo.instalado, nuevo.instalado),
     origen: viejo.origen ?? nuevo.origen ?? null,
+    // Dejó las promos en cualquiera de las dos: sigue sin recibirlas (docs/RGPD.md, 2.3).
+    promos_no: viejo.promos_no ?? nuevo.promos_no ?? null,
   };
 }
 
@@ -87,7 +93,7 @@ export function fusionar(viejo, nuevo, negocio) {
  *
  * @param {object} deps getCliente, getNegocio, tarjetaDeDispositivo,
  *   apuntarTarjetaDeDispositivo, dispositivosDeTarjeta, fusionarClientes,
- *   addEvento, notificarCliente
+ *   addEvento, notificarCliente, ultimoEvento; mismoTelefono y pasarInvitaciones (lib/amigosServidor.js)
  * @returns {Promise<{fusionada:string|null}>} el serial viejo, si hubo fusión
  */
 export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
@@ -108,6 +114,8 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
     // Cada tarjeta regalo es una cosa, como un billete: quien compra dos para regalar las
     // guarda las dos en su iPhone, y juntarlas dejaría a uno sin regalo.
     if (tipoDe(n)?.suelta) return { fusionada: null };
+    // Se junten o no: con otra tarjeta usada en este iPhone, no es un amigo nuevo (lib/amigos.js).
+    await deps.mismoTelefono?.(viejo, nuevo);
     // Una tarjeta borrada no vuelve: lo que tenía ya no existe.
     if (!viejo || viejo.fusionado_en || viejo.borrado_en || viejo.negocio !== negocio) {
       await apuntar();
@@ -128,16 +136,19 @@ export async function unificarTarjeta(deps, { dispositivo, negocio, serial }) {
       return { fusionada: null };
     }
 
-    let campos = fusionar(viejo, nuevo, n);
+    // Si ya se juntó otra vez, los puntos de regalo ya los tuvo. Si no se puede saber, no.
+    const yaJunta = Boolean(await deps.ultimoEvento?.(anterior, ["fusion"]).catch(() => null));
+    let campos = fusionar(viejo, nuevo, n, { yaJunta });
     if (!(await deps.fusionarClientes(viejo, nuevo, campos))) {
       // La caja movió una de las dos justo ahora. El iPhone solo registra la tarjeta una vez: sin
       // volver a intentarlo, lo de la vieja se quedaría en una tarjeta que ya nadie tiene.
       [viejo, nuevo] = await Promise.all([deps.getCliente(anterior), deps.getCliente(serial)]);
       if (!viejo || !nuevo || [viejo, nuevo].some((c) => c.fusionado_en || c.borrado_en)) return { fusionada: null };
-      campos = fusionar(viejo, nuevo, n);
+      campos = fusionar(viejo, nuevo, n, { yaJunta });
       if (!(await deps.fusionarClientes(viejo, nuevo, campos))) return { fusionada: null };
     }
     await apuntar();
+    await deps.pasarInvitaciones?.(viejo, nuevo);
     await deps.addEvento(serial, "fusion", "Volvió a añadir su tarjeta: se recuperaron sus puntos", { negocio, actor: "apple" });
 
     // Los dos pases cambian: el nuevo se llena con los sellos de siempre y el

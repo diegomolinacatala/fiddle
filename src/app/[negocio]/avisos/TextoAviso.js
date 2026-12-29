@@ -26,9 +26,10 @@ const CABE_IPHONE = 100;
  * @param {object} props.ejemplo   varsDeEjemplo: con todas las frases puestas, para enseñar qué dice cada una
  * @param {object} props.negocio   la tienda: qué datos y qué frases tienen sentido con su tarjeta
  * @param {object[]} props.encajan contextos de los clientes a los que va: para contar quién ve cada frase
+ * @param {boolean} props.sinFrases  sin las frases ni los datos del premio (pedir una reseña no habla de premios)
  * @param {string|null} props.quien nombre del cliente de muestra, si lo hay
  */
-export default function TextoAviso({ id, valor, onChange, vars, ejemplo, negocio, encajan = [], quien = null, accent }) {
+export default function TextoAviso({ id, valor, onChange, vars, ejemplo, negocio, encajan = [], quien = null, sinFrases = false, accent }) {
   const area = useRef(null);
   const tocada = useRef(false); // sin tocar el texto, lo nuevo va al final (no al principio)
   const malas = variablesDesconocidas(valor);
@@ -87,7 +88,7 @@ export default function TextoAviso({ id, valor, onChange, vars, ejemplo, negocio
 
       <div style={{ ...subtitulo, marginTop: 14 }}>Añadir un dato de cada cliente</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {variablesDe(negocio).map((v) => (
+        {variablesDe(negocio).filter((v) => !sinFrases || !["premio", "faltan"].includes(v.clave)).map((v) => (
           <button key={v.clave} type="button" onClick={() => meter(v.clave)} title={`{${v.clave}}: ${v.ayuda}`} style={chip}>
             <Icono nombre="mas" tam={13} />
             {v.nombre}
@@ -96,8 +97,8 @@ export default function TextoAviso({ id, valor, onChange, vars, ejemplo, negocio
         ))}
       </div>
 
-      <div style={{ ...subtitulo, marginTop: 14 }}>Añadir una frase que solo ven algunos</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(210px, 100%), 1fr))", gap: 6 }}>
+      {!sinFrases && <div style={{ ...subtitulo, marginTop: 14 }}>Añadir una frase que solo ven algunos</div>}
+      <div style={{ display: sinFrases ? "none" : "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(210px, 100%), 1fr))", gap: 6 }}>
         {frasesDe(negocio).map((f) => {
           const lo = encajan.filter((x) => x.vars?.[f.clave]).length;
           const puesta = valor.includes(`{${f.clave}}`);

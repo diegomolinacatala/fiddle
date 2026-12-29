@@ -9,6 +9,7 @@ import { ultimoSelloTexto, fechaHoraTexto, fechaHoraCorta, zonaDe, TIPOS_SELLO }
 import { hayQueElegir, plantillaDeCaja, COOKIE_QUIEN } from "@/lib/plantilla";
 import { leerQuien } from "@/lib/quien";
 import { firmarInstantanea } from "@/lib/deshacer";
+import { invitacionPendiente } from "@/lib/amigosServidor";
 import { conPrograma, VISITAS_DE_TIPOS } from "@/lib/tipos/motor";
 import TarjetaCaja from "./TarjetaCaja";
 import { negocioDeTarjeta } from "@/lib/tarjeta";
@@ -90,7 +91,10 @@ export default async function Page({ params }) {
   // llegar tan atrás): «no me has sellado» se zanja mirando la hora.
   // Y cómo está ahora, firmado: «Deshacer cambios» la deja así (lib/deshacer.js).
   // La actividad, solo si la tienda la enseña (viene apagada): si no, se leía para nada.
-  const [eventos, ultimoSello, instantanea] = await Promise.all([n.caja.historial ? listEventos(serial) : [], ultimoSelloDe(serial, n), firmarInstantanea(cliente)]);
+  // Y si le invitó un amigo y aún no ha venido nunca (lib/amigos.js): quien atiende se lo dice.
+  const [eventos, ultimoSello, instantanea, invitado] = await Promise.all([
+    n.caja.historial ? listEventos(serial) : [], ultimoSelloDe(serial, n), firmarInstantanea(cliente), invitacionPendiente(cliente, n),
+  ]);
   const accent = n.tema.accent;
   const ultimoSelloLinea = ultimoSelloTexto(ultimoSello, zonaDe(n));
   const visitasTexto = cliente.visitas ? `${cliente.visitas} ${cliente.visitas === 1 ? "visita" : "visitas"}` : "Primera visita";
@@ -131,6 +135,7 @@ export default async function Page({ params }) {
           serial={serial}
           inicial={clientePublico(cliente)}
           instantanea={instantanea}
+          invitado={invitado?.puntos ?? null}
           negocio={{ ...negocioDeTarjeta(n), programa: n.programa, acciones: n.acciones, caja: n.caja }}
           volver={`/${n.slug}/caja?escanear=1`}
           rol={sesion.rol}

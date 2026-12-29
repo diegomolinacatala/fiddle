@@ -1,7 +1,8 @@
 import { firmarTexto, verificarTexto } from "./auth";
-import { SALDO, restaurarCliente, guardarPrograma, movimientosDeCliente, listEventos, quitarEventosDesde, addEvento } from "./store";
+import { SALDO, restaurarCliente, guardarPrograma, movimientosDeCliente, listEventos, ultimoEvento, quitarEventosDesde, addEvento } from "./store";
 import { ACCIONES } from "./acciones";
 import { EVENTOS_DE_TIPOS } from "./tipos/motor";
+import { deshacerPrimeraVisita, devolverPuntosDeAmigos } from "./amigosServidor";
 
 // ============================================================================
 // «DESHACER CAMBIOS» EN LA CAJA
@@ -64,9 +65,14 @@ const igual = (a, b) => CAMPOS.every((k) => (a[k] ?? null) === (b[k] ?? null));
  * @param {object} antes   de leerInstantanea
  * @param {{actor: string, empleado?: string|null, toques?: number}} quien  `toques`: cuántas veces ha
  *   movido la tarjeta ESTA ficha (solo cuenta en los tipos de lib/tipos)
- * @returns {Promise<{ok:false, conflicto:true} | {ok:true, cliente:object, cambiado:boolean, quitados:number}>}
+ * @returns {Promise<{ok:false, conflicto:true, junta?:true} | {ok:true, cliente:object, cambiado:boolean, quitados:number}>}
+ *   `junta`: mientras la ficha estaba abierta, la tarjeta se juntó con la que ese iPhone tenía antes
  */
 export async function deshacerCambios(cliente, antes, { actor, empleado = null, toques = 0 }) {
+  // Si con la ficha abierta el cliente guardó la tarjeta en su iPhone y se le juntó con la de antes
+  // (lib/unaTarjeta.js), la foto no lleva los puntos que esa traía: volver a ella los perdería.
+  const fusion = await ultimoEvento(cliente.serial, ["fusion"]);
+  if (fusion && Date.parse(fusion.ts) >= Date.parse(antes.desde)) return { ok: false, conflicto: true, junta: true };
   const restaurado = { ...cliente };
   for (const k of CAMPOS) restaurado[k] = antes[k];
   const programa = await deshacerPrograma(cliente, antes, { actor, empleado, toques });
@@ -76,6 +82,10 @@ export async function deshacerCambios(cliente, antes, { actor, empleado = null, 
   if (!igual(cliente, antes) && !(await restaurarCliente(cliente.serial, antes, { esperado: cliente }))) {
     return { ok: false, conflicto: true };
   }
+  // Si era su primera visita y vino invitado, los puntos de quien le invitó tampoco pasaron (lib/amigos.js).
+  if (!antes.visitas) await deshacerPrimeraVisita(cliente.serial, antes.desde);
+  // Y al revés: lo que le trajo un amigo suyo mientras tanto no lo hizo esta ficha, y la foto no lo lleva.
+  else Object.assign(restaurado, await devolverPuntosDeAmigos(cliente, antes.desde));
   const quitados = await quitarEventosDesde(cliente.serial, antes.desde, TIPOS_DE_CAJA);
   if (quitados) {
     await addEvento(cliente.serial, "deshacer", `Deshecho${quitados === 1 ? " 1 movimiento" : `s ${quitados} movimientos`} de la caja`, {

@@ -5,13 +5,15 @@ import { NumeroVisto } from "@/app/useVisto";
 import ClaveNueva from "@/app/ClaveNueva";
 import CambiarClave from "./CambiarClave";
 import Cobro from "./Cobro";
+import ConClaude from "./ConClaude";
 import Bloque from "../Bloque";
 import { avanceDe } from "@/lib/primerosPasos";
-import { C, panel, etiqueta } from "@/app/ui";
+import { C, panel, etiqueta, solapa } from "@/app/ui";
 import { MESES_SIN_USO, legalCompleto } from "@/lib/legal";
 import { confirmar } from "@/app/Dialogo";
 import { confirmarTarjetas } from "../manager/confirmarTarjetas";
 import { tiene } from "@/lib/planes";
+import { MAX_AMIGOS, conAmigos, opcionesDePuntos, puedeTenerAmigos, textoPuntos } from "@/lib/amigos";
 import { conPrograma } from "@/lib/tipos/cual";
 import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 
@@ -27,13 +29,15 @@ import { PLANES, enlaceWhatsApp } from "@/app/home/datos";
 // dentro del horario ni al fondo del editor de la tarjeta.
 // ============================================================================
 
-export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false }) {
+export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, esAdmin = false, reloj = false, claude = null, amigosVenidos = 0 }) {
   const esPrograma = conPrograma(n);
   const abiertoEnPlan = tiene(n, "abierto");
   const [enPase, setEnPase] = useState(n.tema.abierto !== false);
   const [guardandoEnPase, setGuardandoEnPase] = useState(false);
   const [pedirNombre, setPedirNombre] = useState(Boolean(n.pedirNombre));
   const [correos, setCorreos] = useState(!n.correosApagados);
+  const [amigos, setAmigos] = useState(n.amigos);
+  const [guardandoAmigos, setGuardandoAmigos] = useState(false);
   const [claveCaja, setClaveCaja] = useState(null); // contraseña nueva de la caja, se ve una vez
   const [cambiandoClave, setCambiandoClave] = useState(false); // el formulario de «Cambiar mi contraseña»
   const [msg, setMsg] = useState(null);
@@ -116,6 +120,28 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
     }
   }
 
+  // «Invita a un amigo» (lib/amigos.js): sale en la tarjeta de todos, así que pregunta antes.
+  async function cambiarAmigos(nuevo) {
+    const seguir = nuevo.activo ? await confirmarTarjetas(accent) : await confirmar({
+      titulo: "¿Apagar las invitaciones?", texto: "Se quitan de la tarjeta de todos, en silencio. Quien ya sacó la suya invitado tendrá sus puntos cuando venga.", si: "Apagarlas", accent,
+    });
+    if (!seguir) return;
+    setGuardandoAmigos(true);
+    try {
+      const res = await fetch(`/api/negocio?b=${slug}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ amigos: nuevo }),
+      });
+      const data = await res.json();
+      if (!res.ok) return flash(data.error || "No se pudo guardar");
+      setAmigos(data.amigos);
+      flash(nuevo.activo ? `Invitaciones encendidas: ${textoPuntos(nuevo.puntos)} para cada uno` : "Invitaciones apagadas");
+    } catch {
+      flash("Sin conexión: no se ha guardado");
+    } finally {
+      setGuardandoAmigos(false);
+    }
+  }
+
   // Recordatorios y resumen del mes (lib/correosDueno.js): se guarda al tocarlo, como el nombre.
   async function cambiarCorreos() {
     const on = !correos;
@@ -164,6 +190,23 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             ayuda="Un paso más antes de la Wallet, pero la caja sabe quién es cada uno. El nombre no sale en su tarjeta y se guarda cifrado. Apagado, van directos a la Wallet."
             interruptor={{ on: pedirNombre, onClick: cambiarPedirNombre }}
           />
+          {puedeTenerAmigos(n) && (
+            <Bloque
+              accent={accent} icono="invitar" titulo="Invita a un amigo"
+              ayuda={`Quien ya ha venido lleva en su tarjeta un enlace para compartir. Cuando su amigo viene por primera vez y le sumáis su primer punto, ganan los dos, en la primera cartilla. Cuenta una vez por amigo nuevo y ${MAX_AMIGOS} como mucho por cliente.`}
+              resumen={!tiene(n, "amigos") ? "No va en tu plan" : amigosVenidos ? `${amigosVenidos === 1 ? "Ha venido 1 amigo" : `Han venido ${amigosVenidos} amigos`}` : null}
+              interruptor={{ on: conAmigos({ ...n, amigos }), disabled: !tiene(n, "amigos") || guardandoAmigos, onClick: () => cambiarAmigos({ puntos: amigos?.puntos ?? 1, activo: !conAmigos({ ...n, amigos }) }) }}
+              abierto={conAmigos({ ...n, amigos })}
+            >
+              <div role="group" aria-label="Puntos para cada uno" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginLeft: 52 }}>
+                <span style={{ fontSize: 13, color: C.suave, flexBasis: "100%" }}>Puntos para cada uno</span>
+                {opcionesDePuntos(n).map((p) => (
+                  <button key={p} type="button" aria-label={textoPuntos(p)} aria-pressed={amigos?.puntos === p} disabled={guardandoAmigos || amigos?.puntos === p}
+                    onClick={() => cambiarAmigos({ activo: true, puntos: p })} style={{ ...solapa(amigos?.puntos === p, accent), minWidth: 42, justifyContent: "center" }}>{p}</button>
+                ))}
+              </div>
+            </Bloque>
+          )}
           <Bloque
             accent={accent} icono="correo" titulo="Correos de fiddle"
             ayuda="El resumen de cada mes (visitas, clientes nuevos, premios) y, al empezar, algún recordatorio. Nunca a tus clientes: solo a ti."
@@ -234,6 +277,7 @@ export default function PanelAjustes({ slug, negocio: n, plan = null, usuarios, 
             ayuda="Abre este enlace en el móvil del mostrador y entra con el usuario de la caja."
             accion={{ texto: "Copiar enlace", icono: "copiar", onClick: copiarCaja }}
           />
+          {claude && <ConClaude slug={slug} accent={accent} {...claude} flash={flash} />}
           <Bloque
             accent={accent} icono="cerrar" titulo="Cerrar todas las sesiones"
             ayuda="Para un ordenador ajeno donde se quedó abierta o un móvil perdido: salen todos a la vez, la caja también. Las contraseñas no cambian y aquí sigues dentro."
@@ -279,7 +323,7 @@ function mejoraDe(plan, tienda) {
 // proveedor de correo lo sabemos nosotros, no el dueño: a él le basta saber que se
 // les escribirá.
 function textoDelPlan({ id, base, nombre, cupo, esperan, faltan, aMedida }, slug) {
-  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "basico" ? " (van en Pro)" : ""}.` : null;
+  const noLleva = faltan.length ? `No lleva: ${listaDe(faltan)}${id === "basico" ? (faltan.length > 1 ? " (van en Pro)" : " (va en Pro)") : ""}.` : null;
   // Va con el plan que se PAGA: unas semanas de Pro de regalo no llevan un dibujo.
   const dibujo = !aMedida ? null : base === "pro"
     ? "Incluye una tarjeta dibujada a medida: pídela en Editar tarjeta → Estilo."

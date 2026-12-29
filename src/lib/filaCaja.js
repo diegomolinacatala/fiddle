@@ -103,6 +103,8 @@ export function crearFila({ mandar, mandarAlSalir, alSoltar = () => {}, alAcabar
     enviar, encolar, esperar, soltar, confirmar, alSalir, vaciar,
     /** Lo que aún no ha contestado el servidor, contando el premio que espera. */
     get pendientes() { return pendientes; },
+    /** ¿Queda algo en la fila? Sin contar el premio que espera: ese, al irse, sale por `alSalir`. */
+    get ocupada() { return pendientes > (espera ? 1 : 0); },
     get esperando() { return espera; },
   };
 }

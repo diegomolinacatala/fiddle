@@ -6,17 +6,20 @@ import { useAvisos } from "./telefono";
 import { useInstalar } from "@/app/instalable";
 import { conPrograma } from "@/lib/tipos/cual";
 import { LLAMAR, TIPOS_DE_BOTON, destinoLegible, uriDeBoton } from "@/lib/botones";
+import { TEXTO_RESENA } from "@/lib/resenas";
+import { useCompartir } from "@/app/useCompartir";
 
 // ============================================================================
 // QUÉ PUEDE HACER EL CLIENTE CON SU TARJETA, SEGÚN SU TELÉFONO
 // ----------------------------------------------------------------------------
-//   todos    los botones que haya puesto la tienda: reservar, llamar… (lib/botones.js)
+//   todos    los botones que haya puesto la tienda: reservar, llamar… (lib/botones.js), invitar
+//            a un amigo (lib/amigos.js) y su reseña en Google (lib/resenas.js)
 //   iPhone   Apple Wallet (ahí se actualiza y avisa sola)
 //   Android  Google Wallet si está activo · avisos del navegador · instalarla
 //   otro     las dos Wallet, por si es un iPad o un portátil
 // ============================================================================
 
-export default function Acciones({ serial, negocio, plataforma, appleUrl, googleUrl, clavePush, accent = negocio.tema.accent }) {
+export default function Acciones({ serial, negocio, plataforma, appleUrl, googleUrl, clavePush, amigos = null, accent = negocio.tema.accent }) {
   const avisos = useAvisos(serial, clavePush);
   const instalar = useInstalar();
   const esIOS = plataforma === "ios";
@@ -32,8 +35,9 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
   const conInstalar = !esIOS && !instalar.instalada;
 
   const botones = negocio.contacto?.botones || [];
+  const resena = negocio.contacto?.resena;
 
-  if (!conApple && !conGoogle && !conAvisos && !conInstalar && !botones.length) return null;
+  if (!conApple && !conGoogle && !conAvisos && !conInstalar && !botones.length && !amigos && !resena) return null;
 
   return (
     <section style={panel} aria-label="Guardar la tarjeta">
@@ -67,7 +71,25 @@ export default function Acciones({ serial, negocio, plataforma, appleUrl, google
         <Fila icono="instalar" accent={accent} titulo="Tenla a mano"
           texto="En el menú de Chrome (los tres puntos), toca «Añadir a pantalla de inicio»." />
       ))}
+
+      {/* Detrás de lo que hace que la tarjeta le sirva a él: guardarla y que le avise. */}
+      {amigos && <Invitar {...amigos} accent={accent} />}
+      {resena && (
+        <Fila icono="estrella" accent={accent} titulo={TEXTO_RESENA} texto="En Google, para quien aún no nos conoce.">
+          <a href={resena} target="_blank" rel="noopener noreferrer" aria-label={`${TEXTO_RESENA} en Google`}
+            style={{ ...botonAccion(accent), display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Escribir</a>
+        </Fila>
+      )}
     </section>
+  );
+}
+
+function Invitar({ frase, titulo, texto, url, accent }) {
+  const [compartir, copiado] = useCompartir({ titulo, texto, url });
+  return (
+    <Fila icono="invitar" accent={accent} titulo="Invita a un amigo" texto={frase}>
+      <button type="button" onClick={compartir} style={botonAccion(accent)}><span aria-live="polite">{copiado ? "Copiado" : "Invitar"}</span></button>
+    </Fila>
   );
 }
 

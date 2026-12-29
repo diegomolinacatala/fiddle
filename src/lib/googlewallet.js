@@ -112,16 +112,17 @@ export async function actualizarEnGoogle(cliente, negocio, { notificar = false }
  * Campaña a un grupo: a cada uno de la lista que tenga la tarjeta en Google le
  * llega el mensaje con aviso. Sin texto, se le quita el mensaje de la tarjeta.
  * @param {object[]} clientes  ya con el `mensaje` guardado
+ * @param {{promo?:boolean}} [opciones]  el texto es la promo de la tienda, no un «Para ti»
  * @returns {Promise<number>} cuántos
  */
-export async function mensajeEnGoogle(clientes, negocio, texto) {
+export async function mensajeEnGoogle(clientes, negocio, texto, { promo = false } = {}) {
   if (!hayGoogle() || !clientes.length) return 0;
   try {
     const conGoogle = await serialesEnGoogle({ seriales: clientes.map((c) => c.serial) });
     const config = configGoogle();
     const destino = clientes.filter((c) => conGoogle.has(c.serial));
     const r = await enLotes(destino, (c) => (texto
-      ? avisarObjeto(config, c, negocio, "Para ti", texto)
+      ? avisarObjeto(config, c, negocio, promo ? "Promo" : "Para ti", texto, promo ? { id: "promo" } : {})
       : actualizarObjeto(config, c, negocio)));
     return r.hechos;
   } catch (e) {

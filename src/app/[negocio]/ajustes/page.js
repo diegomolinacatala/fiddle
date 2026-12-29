@@ -10,9 +10,11 @@ import { negocioDelPersonal } from "@/lib/tarjeta";
 import PanelAjustes from "./PanelAjustes";
 import { relojVivo } from "@/lib/relojAvisos";
 import { enPruebas, habilitado, admiteAltas, fichaDe } from "@/lib/facturacion";
-import { planesGlobales, contarTarjetas } from "@/lib/store";
-import { cupoDe, FUNCIONES, cortesiaVigente } from "@/lib/planes";
+import { planesGlobales, contarTarjetas, amigosDeTienda } from "@/lib/store";
+import { cupoDe, FUNCIONES, cortesiaVigente, planQueLoLleva, tiene } from "@/lib/planes";
 import { estadoEspera } from "@/lib/listaDeEspera";
+import { conectorActivo } from "@/lib/conector/disponible";
+import { conexionesDe, recurso } from "@/lib/conector/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -33,12 +35,16 @@ export default async function Page({ params }) {
     return <ErrorDatos detalle={explicarErrorSupabase(e?.message || e, "negocios")} />;
   }
   if (!n) notFound();
+  // Claude (docs/CONECTOR.md): apagado, no hay fila. Si sus tablas fallan, la fila lo dice y Ajustes abre igual.
+  const conexiones = conectorActivo() ? conexionesDe(n).catch((e) => { console.error(`[ajustes ${slug}] conector:`, e); return null; }) : null;
   // «Tu plan» (lib/planes.js): su nombre y, si tiene límite, cuántas tarjetas lleva
   // y cuántos esperan en la lista (lib/listaDeEspera.js). Solo se cuenta con
   // límite: a las demás no les cuesta nada.
   const [emitidas, espera] = n.cupo
     ? await Promise.all([contarTarjetas(slug).catch(() => 0), estadoEspera(slug)])
     : [0, null];
+  // Cuántos han venido con una invitación (lib/amigos.js). Solo en las que la han encendido.
+  const amigosVenidos = n.amigos ? await amigosDeTienda(slug).catch(() => 0) : 0;
   const cliente = sesion.rol === "manager" && habilitado() && !!(await fichaDe(slug).catch(() => null));
   const plan = {
     cliente,
@@ -55,13 +61,15 @@ export default async function Page({ params }) {
     // ¿Se ofrecen las tarjetas a medida? Van en Pro (app/home/datos.js).
     aMedida: conEspeciales(n),
     // Lo que su plan no lleva (Básico), para decir qué ganaría pasando a Pro.
-    faltan: FUNCIONES.filter((f) => n.funciones?.[f.id] === false).map((f) => f.nombre),
+    // El conector de Claude, solo donde está encendido: apagado no existe, ni para echarlo en falta.
+    faltan: FUNCIONES.filter((f) => n.funciones?.[f.id] === false && (f.id !== "claude" || conectorActivo())).map((f) => f.nombre),
   };
   return (
     <PanelAjustes
       slug={slug} negocio={negocioDelPersonal(n)} plan={plan}
       usuarios={usuariosDeEntrada(accesos)}
-      esAdmin={sesion.rol === "admin"} reloj={reloj}
+      esAdmin={sesion.rol === "admin"} reloj={reloj} amigosVenidos={amigosVenidos}
+      claude={conexiones && { direccion: recurso(), conexiones: await conexiones, enPlan: tiene(n, "claude"), loLleva: planQueLoLleva(planes, "claude") }}
     />
   );
 }

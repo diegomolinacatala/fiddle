@@ -47,6 +47,19 @@ describe("la fila de la caja", () => {
     expect(t.alAcabar).toHaveBeenCalledTimes(2);
   });
 
+  it("está ocupada mientras quede algo sin contestar; el premio que espera no cuenta", async () => {
+    const t = prueba();
+    expect(t.fila.ocupada).toBe(false);
+    t.fila.esperar("canjear", 5000);
+    expect(t.fila.ocupada).toBe(false);
+    t.fila.enviar("sellar");
+    expect(t.fila.ocupada).toBe(true);
+    await tic();
+    t.contestar();
+    await tic();
+    expect(t.fila.ocupada).toBe(false);
+  });
+
   it("el premio espera su plazo y sale una sola vez", async () => {
     const t = prueba();
     t.fila.esperar("canjear", 8000, { antes: { sellos: 8 } });

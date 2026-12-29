@@ -76,6 +76,10 @@ export default async function Privacidad({ searchParams }) {
               que te reconozcan en caja. No sale en tu tarjeta. Se guarda cifrado.
             </li>
             <li><strong>Notas de la tienda</strong> sobre ti, si las apunta (por ejemplo, «siempre a primera hora»). Se guardan cifradas y puedes leerlas.</li>
+            <li>
+              <strong>Si te invitó otro cliente</strong>, o si invitas tú (en las tiendas que lo ofrecen): qué
+              tarjeta se sacó con el enlace de cuál y si ya ha venido.
+            </li>
             <li><strong>Si quieres promos</strong> y qué versión de este aviso había cuando sacaste la tarjeta.</li>
             <li>
               <strong>Datos técnicos para avisarte:</strong> el identificador que Apple Wallet, Google
@@ -102,10 +106,16 @@ export default async function Privacidad({ searchParams }) {
               una decisión automatizada sobre ti: no tiene ningún efecto más allá de un aviso.
             </li>
             <li>
-              <strong>Promos de la tienda</strong>: sus ofertas y avisos sobre sus propios productos, a
+              <strong>Promos de la tienda</strong>: sus ofertas y avisos sobre sus propios productos (también si te
+              pide una reseña en Google, una sola vez), a
               quien ya es cliente (art. 21.2 de la LSSI). Vienen de partida y{" "}
               <strong>puedes dejarlas cuando quieras</strong>, gratis, desde tu tarjeta o en la tienda;
               los avisos de tus puntos y premios te siguen llegando.
+            </li>
+            <li>
+              <strong>Invitar a un amigo</strong>, si la tienda lo ofrece y compartes tu enlace o sacas la tarjeta con
+              el de otro: apuntamos quién invitó a quién para daros los puntos a los dos cuando el amigo viene por
+              primera vez (art. 6.1.b). A quien invita solo le decimos que ha venido un amigo, no quién.
             </li>
           </ul>
           <p style={{ marginBottom: 0 }}>

@@ -217,6 +217,18 @@ describe("store con Supabase", () => {
     expect(await store.comprobarTablas()).toEqual({ ok: false, tabla: "uso", error: expect.stringMatching(/public\.uso/) });
   });
 
+  it("las tablas del conector de Claude solo se echan en falta donde está encendido", async () => {
+    vi.stubEnv("CONECTOR_CLAUDE", "1");
+    encolar("conector_claves", { data: null, error: { code: "PGRST205", message: "Could not find the table 'public.conector_claves' in the schema cache" } });
+    expect(await store.comprobarTablas()).toMatchObject({ ok: false, tabla: "conector_claves" });
+  });
+
+  it("una clave de un solo uso se gasta en la base: solo si seguía sin usar", async () => {
+    encolar("conector_claves", { data: [{ huella: "h" }], error: null }, { data: [], error: null });
+    expect([await store.gastarClaveConector("h"), await store.gastarClaveConector("h")]).toEqual([true, false]);
+    expect(llamadas[0].cadena).toEqual([["update", { usado: expect.any(String) }], ["eq", "huella", "h"], ["is", "usado", null], ["select", "huella"]]);
+  });
+
   it("negociosConAvisosAutomaticos lo pregunta de una vez, solo los automáticos y recientes", async () => {
     encolar("campanas", { data: [{ negocio: "nube", id: 1 }, { negocio: "nube", id: 2 }, { negocio: "fade", id: 3 }], error: null });
     expect(await store.negociosConAvisosAutomaticos("2026-12-01")).toEqual(new Set(["nube", "fade"]));
@@ -348,4 +360,46 @@ describe("datos personales cifrados con Supabase", () => {
     expect(llamadas).toHaveLength(1);
     expect(llamadas[0].cadena[0][1]).not.toHaveProperty("terminada");
   });
+});
+
+describe("«Invita a un amigo» con Supabase", () => {
+  it("sin la tabla (el código llegó antes que el SQL) nadie ha invitado a nadie, y nada se cae", async () => {
+    for (const code of ["42P01", "PGRST205"]) {
+      const falta = () => encolar("amigos", { data: null, error: { code, message: "no existe" } });
+      const probar = async (fn) => { falta(); return fn(); };
+      expect(await probar(() => store.getAmigo("s1"))).toBeNull();
+      expect(await probar(() => store.hayTablaAmigos())).toBe(false);
+      expect(await probar(() => store.apuntarAmigo({ serial: "s1", negocio: "nube", de: "s2", puntos: 1 }))).toBe(false);
+      expect(await probar(() => store.contarAmigo("s1", 1))).toBe(false);
+      expect(await probar(() => store.descontarAmigo("s1"))).toBe(false);
+      expect(await probar(() => store.amigosPremiados("s2"))).toBe(0);
+      expect(await probar(() => store.amigosDeTienda("nube"))).toBe(0);
+      expect(await probar(() => store.puntosDeAmigos("s2", "2026-01-01"))).toBe(0);
+      await probar(() => store.quitarAmigos(["s1"]));
+      falta();
+      await probar(() => store.pasarAmigos("s1", "s2"));
+    }
+    encolar("amigos", { data: null, error: { code: "57014", message: "tardó demasiado" } });
+    await expect(store.getAmigo("s1")).rejects.toThrow("Supabase leer la invitación: tardó demasiado");
+  });
+
+  it("contar es condicional: solo una llamada se lleva la primera visita", async () => {
+    encolar("amigos", { data: [{ serial: "s1" }], error: null }, { data: [], error: null });
+    expect(await store.contarAmigo("s1", 2)).toBe(true);
+    expect(await store.contarAmigo("s1", 2)).toBe(false);
+    const [update, eq, is] = llamadas[0].cadena;
+    expect(update[1]).toEqual({ contado: expect.any(String), puntos_de: 2 });
+    expect([eq, is]).toEqual([["eq", "serial", "s1"], ["is", "contado", null]]);
+    encolar("amigos", { data: [], count: 7, error: null });
+    expect(await store.amigosPremiados("s2")).toBe(7);
+  });
+});
+
+it("a quién se le mandó alguna vez un aviso: sin límite de fecha, y siguiendo a quien juntó su tarjeta", async () => {
+  encolar("campanas", { data: [{ id: 1, seriales: ["a", "b"], excluidos: null }, { id: 2, seriales: ["c"], excluidos: ["d"] }], error: null });
+  encolar("clientes", { data: [{ serial: "a", fusionado_en: "a2" }, { serial: "a2", fusionado_en: "a3" }, { serial: "z", fusionado_en: "y" }], error: null });
+  expect((await store.serialesDelGrupo("nube", "auto:meta-resena")).sort()).toEqual(["a", "a2", "a3", "b", "c", "d"]);
+  const cadena = llamadas.find((l) => l.tabla === "campanas").cadena;
+  expect(cadena).toContainEqual(["eq", "grupo", "auto:meta-resena"]);
+  expect(cadena.some(([m]) => m === "gt" || m === "gte")).toBe(false);
 });

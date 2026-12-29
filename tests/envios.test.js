@@ -229,6 +229,28 @@ describe("programar, cancelar y que lo mande el reloj", () => {
     expect((await store.getCliente("s-2")).mensaje).toBe("Otro mensaje");
   });
 
+  it("lo que el dueño programa o cancela mientras el reloj va por otras tiendas, vale", async () => {
+    vi.setSystemTime(valencia("2026-10-06", "10:00"));
+    await latido();
+    await clienteConPase("s-1");
+    const a = (h) => new Date(valencia("2026-10-06", h)).toISOString();
+    for (const [texto, hora] of [["Uno", "12:00"], ["Dos", "12:15"]]) {
+      await rutaEnvios.POST(await pedir("POST", { b: "delicanteria", destino: "momento", texto, cuando: a(hora) }));
+    }
+    vi.setSystemTime(valencia("2026-10-06", "12:20"));
+    const { enviarPendientes } = await import("@/lib/campanas");
+    await latido();
+    const leida = await store.getNegocio("delicanteria"); // la foto con la que empieza la pasada
+    // Entre medias cancela el primero y programa otro para la tarde.
+    await rutaEnvios.DELETE(await pedir("DELETE", { b: "delicanteria", id: leida.enviosProgramados[0].id }));
+    await rutaEnvios.POST(await pedir("POST", { b: "delicanteria", destino: "momento", texto: "Tres", cuando: a("17:00") }));
+
+    expect(await enviarPendientes(leida)).toHaveLength(1);
+    expect((await store.getCliente("s-1")).mensaje).toBe("Dos");
+    const quedan = (await store.getNegocio("delicanteria")).enviosProgramados;
+    expect(quedan.filter((p) => p.accion !== "retirar").map((p) => p.texto)).toEqual(["Tres"]);
+  });
+
   it("sale aunque los automáticos estén apagados por el admin: es un envío a mano, con hora", async () => {
     vi.setSystemTime(valencia("2026-10-06", "10:00"));
     await latido();

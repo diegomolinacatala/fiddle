@@ -12,8 +12,8 @@
  * la que vio al darse de alta (`clientes.aviso_version`). Subirla cada vez que
  * cambie lo que dice /privacidad.
  */
-export const VERSION_AVISO = "2026-12-12";
-export const VERSION_AVISO_TEXTO = "12 de diciembre de 2026";
+export const VERSION_AVISO = "2026-12-28";
+export const VERSION_AVISO_TEXTO = "28 de diciembre de 2026";
 
 // Las condiciones de contratación (/condiciones). Cambiar lo que dicen = subir la fecha.
 export const VERSION_CONDICIONES_TEXTO = "18 de diciembre de 2026";

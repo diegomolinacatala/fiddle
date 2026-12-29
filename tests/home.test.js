@@ -78,6 +78,7 @@ describe("web de fiddle: contacto y precios", () => {
     const funcionesDe = (id) => Object.entries(PLANES_DE_PARTIDA[id].funciones).filter(([, v]) => v).map(([f]) => f).sort();
     expect(PLANES.map((p) => p.id)).toEqual(IDS_PLAN);
     expect(funcionesDe("basico")).toEqual(["estadisticas", "promos"]);
+    // Gratis lleva SIEMPRE lo mismo que Pro: es lo que prometen la web y las condiciones.
     expect(funcionesDe("gratis")).toEqual(funcionesDe("pro"));
     expect(PLANES_DE_PARTIDA.gratis.maxTarjetas).toBe(TARJETAS_GRATIS);
     expect(PLANES_DE_PARTIDA.basico.maxTarjetas).toBeNull();

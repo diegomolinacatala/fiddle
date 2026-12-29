@@ -31,7 +31,7 @@ tareas y el estado del negocio salen de ahí, no de `NEXT-STEPS.md`.
 Tarjetas de fidelización en Apple Wallet y Google Wallet (en Android también la
 tarjeta web con avisos), multi-tienda, en
 Next.js 15 + Supabase, desplegado en Vercel desde `main`
-(<https://fiddle-zeta.vercel.app>). Los dueños son Victor y Diego.
+(<https://www.fiddle.es>). Los dueños son Victor y Diego.
 
 **Desde el 30-09-2026 hay un cliente de pago: La Delicantería.** Producción ya no es
 un sitio de pruebas: hay clientes de verdad con sus sellos. Nada de accesos de

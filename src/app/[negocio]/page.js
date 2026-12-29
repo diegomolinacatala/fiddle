@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getCliente, contarTarjetas } from "@/lib/store";
@@ -15,6 +16,7 @@ import { rutaListo } from "@/lib/todoListo";
 import { coloresDeTienda, tintaClara } from "@/app/ui";
 import ErrorDatos from "@/app/ErrorDatos";
 import MarcaTienda from "@/app/MarcaTienda";
+import Icono from "@/app/Icono";
 import CaraDelPase from "@/app/CaraDelPase";
 import CaraPoster from "@/app/CaraPoster";
 import { paletaDeTarjeta } from "@/app/api/poster/paleta";
@@ -29,6 +31,8 @@ import { BotonAppleWallet, BotonGoogleWallet } from "@/app/BotonesWallet";
 import PedirNombre from "./PedirNombre";
 import ListaDeEspera from "./ListaDeEspera";
 import { MESES_ESPERA } from "@/lib/legal";
+import { textoPuntos } from "@/lib/amigos";
+import { invitacionPendiente, quienInvita } from "@/lib/amigosServidor";
 
 export const dynamic = "force-dynamic";
 
@@ -44,16 +48,32 @@ export const dynamic = "force-dynamic";
 //      está activa y, si no, la tarjeta web, que en Android ES la tarjeta.
 // Quien ya tiene tarjeta (cookie) entra directo al paso 2.
 //
+// Con `?amigo=<llave>` le ha invitado un cliente (lib/amigosServidor.js): el mismo paso, diciendo
+// lo que ganan los dos. Aquí solo se MIRA: WhatsApp abre el enlace para enseñar su tarjetita, y
+// abrirlo no puede sacar ninguna tarjeta.
+//
 // Con los colores de la tienda: aquí manda su marca, no el gris de la app. Y
 // pocas palabras: el nombre de la tienda, lo que se gana y un botón.
 // ============================================================================
 
 const cargar = negocioDePeticion;
 
-export async function generateMetadata({ params }) {
+// La misma pregunta para los metadatos y la página, una vez por visita.
+const invitacion = cache(async (llave, slug) => {
+  const n = llave ? await cargar(slug) : null;
+  return n && (await quienInvita(llave, n)) ? n.amigos : null;
+});
+const llaveDe = (q) => (typeof q.amigo === "string" ? q.amigo : null);
+
+export async function generateMetadata({ params, searchParams }) {
   const { negocio } = await params;
   const n = await cargar(negocio).catch(() => null);
-  return n ? { title: n.nombre } : {};
+  if (!n) return {};
+  const amigos = await invitacion(llaveDe(await searchParams), negocio).catch(() => null);
+  if (!amigos) return { title: n.nombre };
+  // Lo que se lee en el chat donde se comparte.
+  const title = `Te invitan a ${n.nombre}`, description = `Saca tu tarjeta: ${textoPuntos(amigos.puntos, null, "de regalo")} cuando vengas por primera vez.`;
+  return { title, description, openGraph: { title, description }, robots: { index: false, follow: false } };
 }
 
 export default async function Page({ params, searchParams }) {
@@ -68,13 +88,18 @@ export default async function Page({ params, searchParams }) {
   if (!n) notFound();
 
   // ?nuevo=1: otra tarjeta aunque este teléfono ya tenga una (pruebas en el mostrador).
-  const nuevo = (await searchParams).nuevo === "1";
+  const q = await searchParams;
+  const nuevo = q.nuevo === "1";
   const recordado = nuevo ? null : serialRecordado((await cookies()).get(cookieDeTarjeta(slug))?.value);
   const vigente = recordado ? await clienteVigente(getCliente, recordado).catch(() => null) : null;
   const suya = vigente?.negocio === slug ? vigente : null;
   // Sin tarjetas libres en su plan (lib/planes.js): quien ya tiene la suya la ve
   // igual; a los nuevos, lista de espera por correo. Solo se cuenta con límite.
   const llena = !suya && n.cupo ? !quedaCupo(n, await contarTarjetas(slug).catch(() => 0)) : false;
+  // Le invita un cliente (y ganan los dos) o, ya con su tarjeta, lo que tendrá al venir.
+  const llave = !suya && !llena ? llaveDe(q) : null;
+  const invitan = llave ? await invitacion(llave, slug).catch(() => null) : null;
+  const pendiente = suya ? await invitacionPendiente(suya, n) : null;
   // En los tipos a pantalla completa, los colores de su tarjeta: es lo que la llena.
   const paleta = await paletaDeTarjeta(suya || muestraDe(n), n);
   const t = paleta ? { pageBg: paleta.fondo, pageInk: paleta.tinta } : n.tema;
@@ -86,8 +111,8 @@ export default async function Page({ params, searchParams }) {
       <style>{css}</style>
       <div className="centro">
         {suya
-          ? <TuTarjeta n={await conFotoBanda(n)} cliente={suya} paleta={paleta} plataforma={plataformaDe((await headers()).get("user-agent"))} />
-          : <Bienvenida n={n} slug={slug} nuevo={nuevo} llena={llena} paleta={paleta} />}
+          ? <TuTarjeta n={await conFotoBanda(n)} cliente={suya} paleta={paleta} pendiente={pendiente} plataforma={plataformaDe((await headers()).get("user-agent"))} />
+          : <Bienvenida n={n} slug={slug} nuevo={nuevo} llena={llena} paleta={paleta} invitan={invitan} llave={llave} />}
       </div>
       <footer className="pie">
         <a href={`/privacidad?b=${slug}`}>Privacidad</a>
@@ -97,7 +122,7 @@ export default async function Page({ params, searchParams }) {
   );
 }
 
-function Bienvenida({ n, slug, nuevo, llena, paleta }) {
+function Bienvenida({ n, slug, nuevo, llena, paleta, invitan, llave }) {
   if (llena) {
     return (
       <>
@@ -121,12 +146,19 @@ function Bienvenida({ n, slug, nuevo, llena, paleta }) {
           </p>
         </header>
       )}
-      <PedirNombre slug={slug} nuevo={nuevo} conNombre={n.pedirNombre} />
+      {invitan && (
+        <p className="invitan entra" style={{ animationDelay: "60ms" }}>
+          <Icono nombre="regalo" tam={20} />
+          <span>Te invita un amigo: <strong>{textoPuntos(invitan.puntos, n, "de regalo")}</strong> para cada uno cuando vengas por primera vez.</span>
+        </p>
+      )}
+      <PedirNombre slug={slug} nuevo={nuevo} conNombre={n.pedirNombre} amigo={invitan ? llave : null} />
       {/* Lo mínimo del aviso de privacidad donde se recogen los datos (por capas):
           una línea y el enlace al resto. */}
       <p className="letra entra" style={{ animationDelay: "200ms" }}>
         {/* Sin promociones en su plan, no se promete ninguna. */}
         Guardamos {conPrograma(n) ? "tu tarjeta" : "tus puntos"}{n.pedirNombre ? " y tu nombre" : ""}{tiene(n, "promos") ? " y te avisamos de sus promos" : ""}.{" "}
+        {invitan && "Tu amigo sabrá que ha venido alguien con su invitación, no quién. "}
         <a href={`/privacidad?b=${slug}`}>Privacidad</a>
       </p>
     </>
@@ -151,7 +183,7 @@ function Muestra({ n, paleta }) {
 
 // El botón es el de la Wallet de SU teléfono. En "otro" (un iPad en modo
 // escritorio, un portátil) la tarjeta web, que ofrece las dos.
-function TuTarjeta({ n, cliente, paleta, plataforma }) {
+function TuTarjeta({ n, cliente, paleta, plataforma, pendiente }) {
   const { serial } = cliente;
   const deCliente = clienteDeTarjeta(cliente), deTienda = negocioDeTarjeta(n);
   // A la página que abre el pase y, cuando sale la Cartera, dice «Todo listo».
@@ -167,6 +199,12 @@ function TuTarjeta({ n, cliente, paleta, plataforma }) {
               paleta={paleta} qr={urlCaja(serial)} codigo={cliente.codigo} nombre={n.nombre} ancho={320} />
           : <CaraDelPase cliente={deCliente} negocio={deTienda} ancho={320} />}
       </div>
+      {pendiente && (
+        <p className="invitan entra" style={{ animationDelay: "200ms" }}>
+          <Icono nombre="regalo" tam={20} />
+          <span>Cuando vengas por primera vez, <strong>{textoPuntos(pendiente.puntos, n, "de regalo")}</strong> para ti y para tu amigo.</span>
+        </p>
+      )}
       <div className="wallet entra" style={{ animationDelay: "260ms" }}>
         {apple && <BotonAppleWallet href={apple} />}
         {google && <BotonGoogleWallet href={google} />}
@@ -210,6 +248,10 @@ const css = `
 .titulo{margin:0;font-size:30px;font-weight:650;letter-spacing:-.022em;line-height:1.12;
   text-wrap:balance;overflow-wrap:anywhere}
 .promesa{margin:10px 0 0;display:grid;gap:2px;font-size:15px;line-height:1.45;opacity:.68}
+.invitan{margin:26px 0 0;padding:13px 16px;border-radius:16px;display:flex;gap:12px;align-items:center;text-align:left;
+  font-size:15px;line-height:1.4;border:1px solid color-mix(in srgb,currentColor 16%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}
+.invitan strong{font-weight:650}
+.invitan~.formulario{margin-top:26px}
 .muestra{margin:22px 0 18px}
 .muestra figcaption{margin-top:10px;font-size:12px;opacity:.6}
 .entra:has(.muestra)~.formulario{margin-top:26px}

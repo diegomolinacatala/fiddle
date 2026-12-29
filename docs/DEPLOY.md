@@ -19,6 +19,7 @@ Plantilla completa: [`.env.example`](../.env.example).
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | avisos del navegador en Android. Sin ellas se derivan de `AUTH_SECRET` ([Android](ANDROID.md)) | opcional |
 | `ALERTAS_URL` | webhook (ntfy, Slack, Discord) para contraseñas falladas y base caída | recomendada |
 | `CONTACTO_PRIVACIDAD` | email de `/privacidad` si la tienda no tiene el suyo | recomendada |
+| `CONECTOR_CLAUDE` | `1` enciende el conector de Claude ([CONECTOR.md](CONECTOR.md)). Antes, sus dos tablas | opcional (apagado) |
 | `CLAVE_<SLUG>_MANAGER`, `CLAVE_<SLUG>_CAJA` | respaldo: solo valen para un usuario **sin** fila en la tabla `accesos` (las contraseñas se generan en `/admin`). `PIN_*` también | opcional |
 
 Cada integración se detecta por separado; lo que falte cae a modo demo. `/admin`

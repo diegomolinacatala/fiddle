@@ -37,10 +37,24 @@ const ALTO_ESCENA = 220;
 /** Abre el fichero como imagen (girada según su EXIF), o null si el navegador no sabe (HEIC en algunos). */
 export async function abrirImagen(fichero) {
   try {
-    return await createImageBitmap(fichero, { imageOrientation: "from-image" });
+    return fichero.type === "image/svg+xml" ? await abrirSvg(fichero) : await createImageBitmap(fichero, { imageOrientation: "from-image" });
   } catch {
     return null;
   }
+}
+
+/** Un SVG, a píxeles: createImageBitmap no los abre y el servidor no los admite (lib/formatoImagen.js). */
+async function abrirSvg(fichero) {
+  const img = new Image();
+  img.src = comoDataUri(await fichero.text());
+  await img.decode();
+  // Sin medidas en el fichero, cada navegador dice una cosa: entonces, cuadrado.
+  const [w, h] = img.naturalWidth && img.naturalHeight ? [img.naturalWidth, img.naturalHeight] : [1, 1];
+  const c = document.createElement("canvas");
+  c.width = Math.round((1024 * w) / Math.max(w, h)) || 1;
+  c.height = Math.round((1024 * h) / Math.max(w, h)) || 1;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return createImageBitmap(c);
 }
 
 /** Lo que el dibujo ocupa de verdad, mirado en pequeño (rápido) y pasado a la imagen entera. */

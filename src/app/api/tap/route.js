@@ -13,6 +13,7 @@ import { nombreDeCliente } from "@/lib/validacion";
 import { jsonError, errorInterno } from "@/lib/http";
 import { usoExcedido, ipDe } from "@/lib/limitador";
 import { tipoDe, vistaDePrograma } from "@/lib/tipos/motor";
+import { apuntarInvitacion, quienInvita } from "@/lib/amigosServidor";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -106,8 +107,10 @@ export async function GET(request) {
   }
 }
 
-// POST /api/tap?b=<slug>[&nuevo=1]  { nombre } -> crea la tarjeta con ese nombre.
-// Sin nombre solo si la tienda no lo pide (el botón de su página, sin campo).
+// POST /api/tap?b=<slug>[&nuevo=1][&amigo=<llave>]  { nombre } -> crea la tarjeta con ese nombre.
+// Sin nombre solo si la tienda no lo pide (el botón de su página, sin campo). `amigo`: viene del
+// enlace de un cliente (lib/amigosServidor.js). Solo cuenta si este móvil no tenía ya tarjeta de la
+// tienda; con cualquier otra cosa rara, la tarjeta sale igual y sin promesa.
 //
 // Lo manda el formulario de la página de la tienda: con JavaScript va en JSON y
 // responde `{ ir }`; sin él (el cliente escribió antes de que cargara) es un
@@ -122,7 +125,8 @@ export async function POST(request) {
   if (request.headers.get("sec-fetch-site") === "cross-site") return jsonError("No permitido", 403);
 
   const nuevo = url.searchParams.get("nuevo") === "1";
-  const pagina = `/${slug}${nuevo ? "?nuevo=1" : ""}`;
+  const amigo = url.searchParams.get("amigo");
+  const pagina = `/${slug}${nuevo ? "?nuevo=1" : amigo ? `?amigo=${encodeURIComponent(amigo)}` : ""}`;
   const esJson = (request.headers.get("content-type") || "").includes("application/json");
   const datos = esJson ? await request.json().catch(() => null) : await request.formData().then(Object.fromEntries, () => null);
   const nombre = nombreDeCliente(datos?.nombre);
@@ -143,8 +147,11 @@ export async function POST(request) {
       if (await usoExcedido("tap", ipDe(request))) {
         return jsonError("Demasiadas tarjetas desde esta conexión. Prueba en unos minutos.", 429);
       }
-      const r = await emitirPase(slug, { origen: "tap", nombre, tienda: negocio });
+      const yaTenia = serialRecordado(request.cookies.get(cookieDeTarjeta(slug))?.value);
+      const quien = amigo && !yaTenia ? await quienInvita(amigo, negocio) : null;
+      const r = await emitirPase(slug, { origen: quien ? "amigo" : "tap", nombre, tienda: negocio });
       cliente = r.cliente;
+      if (quien) await apuntarInvitacion(cliente, quien, negocio);
     }
 
     const respuesta = esJson ? NextResponse.json({ ok: true, ir }) : NextResponse.redirect(new URL(ir, request.url), 303);

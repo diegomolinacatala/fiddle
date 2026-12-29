@@ -99,6 +99,11 @@ antes del `POST /api/accion`, con «Deshacer» a la vista. Deshacer cancela la p
 servidor no se entera y no queda rastro. Al salir de la página se manda con `sendBeacon`
 (o `fetch keepalive`); si el móvil muere en esos segundos, ese premio no queda apuntado.
 
+Los puntos van de uno en uno (`lib/filaCaja.js`), así que **irse de la ficha con la fila ocupada
+espera a que conteste** (`TarjetaCaja.js`, todos los enlaces): una página nueva corta lo que la
+anterior tenga a medias. Y tras un fallo de red la ficha vuelve a lo último que dijo el servidor y
+pregunta antes de refrescar: `router.refresh()` sin conexión acaba en la página de error del navegador.
+
 ## Modo demo vs real
 
 Cada dependencia se detecta por separado:
@@ -178,6 +183,11 @@ Cada dependencia se detecta por separado:
   quien tenga la contraseña de la caja y paciencia (10.000 combinaciones a 5 por cuarto
   de hora); el PIN separa a compañeros, no a atacantes, y la contraseña de la caja sigue
   siendo la puerta. Al navegador de la caja nunca va quién dio cada sello ni el hash.
+- **El conector de Claude** ([CONECTOR.md](CONECTOR.md)). OAuth 2.1 con PKCE para la cuenta del dueño; solo se
+  devuelve el código al callback de Claude o a este ordenador, los tokens se guardan como huella, valen para una
+  tienda y una dirección, y caen con lo mismo que una sesión. **Aceptado:** un token de renovar ya usado vale un
+  minuto más (Claude repite la petición si no le llega la respuesta), y que Claude pregunte antes de cada cambio
+  depende de los ajustes del dueño en Claude: por eso lo que llega a los clientes va en dos pasos.
 - **Aceptado: fundir la tarjeta de otro con su serial.** Con el serial y el token de su
   `.pkpass`, un iPhone inventado registra la tarjeta ajena y luego la propia, y
   `unificarTarjeta` funde la ajena en la propia si no está registrada en ningún sitio
@@ -188,17 +198,20 @@ Cada dependencia se detecta por separado:
 - **Pendiente: QR estático.** Una captura se puede *enseñar*, pero sin sesión de caja
   no se puede actuar y el pase no se puede reenviar (`sharingProhibited`). Cerrarlo del
   todo requiere código rotativo o NFC (aprobación de Apple); cerraría también lo de fundir.
-- **Pendiente: los kits de marca solo se esconden en la pantalla.** `resolverMarca` y
-  `ESTILOS` aceptan los dibujos y diseños de cualquier kit: un manager puede poner el
-  grano y la D de La Delicantería en su tarjeta con un `PUT /api/negocio`. Que
-  `patchNegocio` solo acepte los de su tienda (`kitDe(slug)`).
-- **Pendiente: `constructor` es una tienda.** `SEMILLAS[slug]` busca en un objeto normal
-  y `constructor` pasa `esSlug`, así que sale `Object` del prototipo: `/constructor`
-  enseña una tienda «Object», el tap le saca tarjetas y `/admin` no puede crear una con
-  ese nombre. `Object.hasOwn(SEMILLAS, slug)` en `componer` (`store.js`) y
-  `componerNegocio` (`negocios.js`), como ya hace `kitDe`.
+- **Los kits de marca los guarda el servidor.** Los dibujos y diseños de un kit, los iconos
+  y las fotos que ha subido una tienda solo se los puede poner ella: lo mira
+  `prepararPropios` ([`propiosServidor.js`](../src/lib/propiosServidor.js)) en `PUT
+  /api/negocio` y en el admin, no la pantalla.
+- **Lo que llega de fuera no se busca a pelo en un objeto.** `objeto[slug]` encuentra
+  también lo del prototipo (`constructor` pasa `esSlug`): con `Object.hasOwn`, como `kitDe`,
+  `componer` y `componerNegocio`.
 - **Revisiones.** 02-10-2026 (`7270539`): lo que hacía falta para clientes de verdad.
   04-10-2026: todo el código (`main` en `6984d41`, más `/p/<serial>/listo`), sin nada de
   gravedad alta ni media; de ahí salen lo *aceptado* y lo *pendiente* de arriba y el
   nombre en los avisos de [PRIVACIDAD.md](PRIVACIDAD.md). En la próxima, lo aceptado no
-  es un hallazgo.
+  es un hallazgo. 29-12-2026: el servidor entero y la caja (rama `fix/caza-de-fallos`), con
+  las pantallas miradas en 320 y 375 px, en oscuro, sin red y con tres cartillas llenas; cada
+  arreglo lleva su prueba. Desde entonces hay pruebas de navegador ([PRUEBAS.md](PRUEBAS.md)).
+- **Pendiente: dos guardados a la vez en la config de una tienda.** `saveNegocio` lee la config
+  entera, mezcla y la escribe: si el dueño guarda en el mismo instante que el reloj, se pierde uno
+  de los dos. Cerrarlo pide mezclar dentro de la base (una función con `jsonb ||`).

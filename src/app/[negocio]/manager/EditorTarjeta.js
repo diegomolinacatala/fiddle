@@ -98,6 +98,7 @@ export function seccionDe(clave) {
   if (k === "promo" || k.startsWith("mensaje.")) return "promo";
   if (/boton\d$/.test(k)) return k.slice(-6); // "boton1" y "boton2": los de debajo de la tarjeta
   if (/^(reverso|enlace)\.(telefono|web|instagram|contacto)$/.test(k)) return "contacto";
+  if (/^(reverso|enlace)\.(resena|amigos)$/.test(k)) return k.split(".")[1];
   if (["canjeados", "guardados", "nivel", "reverso.guardadosDetalle"].includes(k)) return "contador";
   return "fijo"; // QR, código, titular, estado del cupón, privacidad
 }
@@ -434,7 +435,7 @@ function Editor({ inicial, slug, origin, estado, onCerrar, onGuardado, lista, on
             )}
             {pestana === "mas" && (
               <>
-                {["promo", "contador", "fijo"].includes(seccionActiva) && <Seccion cual={seccionActiva} clave={activo.clave} {...ctx} />}
+                {["promo", "contador", "resena", "amigos", "fijo"].includes(seccionActiva) && <Seccion cual={seccionActiva} clave={activo.clave} {...ctx} />}
                 {!entero && <Apartado titulo="«Abierto ahora»"><PanelEstado d={d} setTema={setTema} estado={estado} slug={slug} /></Apartado>}
                 <Apartado titulo="La información de la tarjeta" texto="Lo que lee el cliente al tocar la (i) en el iPhone o al abrir los detalles en Android.">
                   <Seccion cual="reverso" {...ctx} />
@@ -538,6 +539,16 @@ export function Seccion(props) {
       <p style={ayuda}>
         Los mensajes se escriben en{" "}
         <a href={`/${slug}/avisos`} style={{ color: d.tema.accent, fontWeight: 600 }}>Avisos</a>.
+      </p>
+    );
+  }
+
+  if (seccion === "resena" || seccion === "amigos") {
+    const [texto, sitio, donde] = seccion === "resena" ? ["El enlace de tus reseñas se pone en", "avisos", "Avisos"] : ["Las invitaciones se encienden en", "ajustes", "Ajustes"];
+    return (
+      <p style={ayuda}>
+        {texto}{" "}
+        <a href={`/${slug}/${sitio}`} style={{ color: d.tema.accent, fontWeight: 600 }}>{donde}</a>.
       </p>
     );
   }

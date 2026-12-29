@@ -49,7 +49,7 @@ describe("los planes de partida", () => {
   it("«va en el plan X» dice el de pago más barato que lo lleva, nunca Gratis", () => {
     expect(planQueLoLleva(planes, "promos")).toBe("Básico");
     expect(planQueLoLleva(planes, "estadisticas")).toBe("Básico");
-    for (const f of ["grupos", "avisosAvanzados", "plantilla", "abierto", "ubicacion"]) expect(planQueLoLleva(planes, f)).toBe("Pro");
+    for (const f of ["grupos", "avisosAvanzados", "plantilla", "abierto", "ubicacion", "claude"]) expect(planQueLoLleva(planes, f)).toBe("Pro");
   });
 
   it("sin plan es Pro: una tienda de antes no pierde nada", () => {
@@ -86,6 +86,8 @@ describe("los planes de partida", () => {
     expect(p.pro.funciones.estadisticas).toBe(true);
     // Lo de un plan que ya no existe se ignora.
     expect(Object.keys(p)).toEqual(["gratis", "basico", "pro"]);
+    // Los planes guardados antes del conector de Claude no lo nombran: Gratis y Pro, como todo lo de Pro.
+    expect([p.gratis, p.basico, p.pro].map((x) => x.funciones.claude)).toEqual([true, false, true]);
     // Lo guardado de antes de Básico (solo gratis y pro) lo deja con lo de partida.
     expect(p.basico.funciones).toEqual(planes.basico.funciones);
   });

@@ -76,9 +76,10 @@ export async function datosCrm(slug) {
     // Ficha por cliente: lo guardado + lo calculado, ya cruzado.
     clientes: conRegistro.map((c, i) => ({
       serial: c.serial, codigo: c.codigo, nombre: c.nombre, premios: c.premios,
-      sellos: c.sellos, sellos2: c.sellos2, guardados: c.guardados, guardados2: c.guardados2,
+      sellos: c.sellos, sellos2: c.sellos2, sellos3: c.sellos3,
+      guardados: c.guardados, guardados2: c.guardados2, guardados3: c.guardados3,
       creado: c.creado, ultima_visita: c.ultima_visita, origen: c.origen,
-      mensaje: c.mensaje, nota: c.nota,
+      mensaje: c.mensaje, nota: c.nota, promos_no: c.promos_no, // la hoja dice quién no las quiere
       perfil: perfiles[i],
     })),
     campanas: campanas.map((c) => ({

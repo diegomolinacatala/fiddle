@@ -22,6 +22,7 @@
 export { MARCAS, FORMAS, BANDAS, MODOS, MODOS_DOBLES, NOMBRES_FAMILIA, familiaDeModo, modosDeFamilia } from "./apple/dibujo";
 import { normalizarEnviados, leerCorreoDueno } from "./correosDuenoDatos";
 import { normalizarRegalos } from "./regalo";
+import { normalizarAmigos } from "./amigos";
 import { normalizarPrimerosPasos } from "./primerosPasos";
 import { FORMAS, BANDAS, piezasDeTema, resolverMarca, resolverModo } from "./apple/dibujo";
 import { ESTILOS_DE_KITS, kitDe } from "./kits";
@@ -294,7 +295,7 @@ export function temaPorDefecto({ estilo, emoji, accent, marca, forma, banda, mod
 // "crm" está reservado aunque no sea una ruta de primer nivel: /admin/crm es la
 // vista de la plataforma, y una tienda con ese slug la taparía. "home" es la web
 // de fiddle: una tienda que se llamara así no se vería nunca.
-export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta", "correos", "muestras"]);
+export const RESERVADOS = new Set(["api", "login", "admin", "plataforma", "crm", "p", "w", "icons", "marcas", "_next", "favicon.ico", "privacidad", "condiciones", "invitacion", "home", "tareas", "alta", "recuperar", "mapa", "maqueta", "correos", "muestras", "conectar", "invita"]);
 
 /**
  * ¿Es un slug válido para un negocio? Solo mira la FORMA (minúsculas, guiones,
@@ -405,7 +406,7 @@ export const LISTA_SEMILLAS = Object.values(SEMILLAS);
  * @param {object|null} guardado  { nombre, tipo, config }
  */
 export function componerNegocio(slug, guardado) {
-  const semilla = SEMILLAS[slug];
+  const semilla = Object.hasOwn(SEMILLAS, slug) ? SEMILLAS[slug] : undefined;
   const c = guardado?.config || {};
   const reglasGuardadas = normalizarReglas(guardada(c, "automatizaciones", semilla)) ?? [];
   const nombre = guardado?.nombre ?? semilla?.nombre ?? slug;
@@ -438,6 +439,8 @@ export function componerNegocio(slug, guardado) {
     promo: c.promo ?? null,
     // Puntos de regalo al darse de alta (lib/regalo.js): cuántos y desde cuándo.
     regalos: tipo === "descuento" || programa ? [] : normalizarRegalos(c.regalos),
+    // «Invita a un amigo» (lib/amigos.js): null si la tienda nunca lo encendió.
+    amigos: normalizarAmigos(c.amigos),
     ubicaciones: Array.isArray(c.ubicaciones) ? c.ubicaciones : [],
     // Texto libre que escribe el admin para que Claude sepa qué es esta tienda.
     brief: typeof c.brief === "string" ? c.brief : semilla?.brief ?? "",

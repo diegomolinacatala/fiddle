@@ -6,6 +6,8 @@ import { normalizarCartillas, patchNegocio } from "@/lib/validacion";
 import { svgStripDoble, MARCAS } from "@/lib/apple/dibujo";
 import { camposDelPase } from "@/lib/apple/pase";
 import { clasificar } from "@/lib/actividad";
+import { contextoDe } from "@/lib/automatizaciones";
+import { perfilDe } from "@/lib/crm";
 
 const TRES = [
   { nombre: "Dulces", marca: "trozo", meta: 6, premio: "dulce gratis" },
@@ -31,6 +33,12 @@ describe("tres cartillas", () => {
     const [p] = premiosDe({ sellos3: 5 }, negocio);
     expect(p).toMatchObject({ indice: 2, nombre: "Navidad", acciones: { dar: "canjear3", guardar: "guardar3", usar: "usarGuardado3" } });
     expect(cartillasDe({ sellos3: 2, guardados3: 1 }, negocio)[2]).toMatchObject({ sellos: 2, guardados: 1 });
+  });
+
+  it("la vista previa de un aviso lleva también la cuenta de la tercera", () => {
+    const cliente = { serial: "a", sellos: 1, sellos2: 2, sellos3: 4, guardados3: 1, creado: "2026-12-01T10:00:00Z" };
+    const { saldo } = contextoDe(cliente, perfilDe(cliente, negocio), negocio, { hoy: "2026-12-10" });
+    expect(saldo).toMatchObject({ sellos: 1, sellos2: 2, sellos3: 4, guardados3: 1 });
   });
 
   it("se aceptan dos o tres, nunca una ni cuatro", () => {

@@ -2,6 +2,7 @@ import sharp from "sharp";
 import { createHash } from "crypto";
 import { TAM } from "./apple/dibujo";
 import { mascaraDeSilueta, problemaDeIcono } from "./silueta";
+import { esImagenDePixeles } from "./formatoImagen";
 
 // ============================================================================
 // LO QUE SUBE LA TIENDA, PREPARADO (servidor, sharp)
@@ -27,6 +28,7 @@ export const MIN_FOTO = 600;    // de ancho: por debajo, en un iPhone se ve borr
 const huella = (b) => createHash("sha256").update(b).digest("hex").slice(0, 24);
 
 async function abrir(entrada) {
+  if (!esImagenDePixeles(entrada)) return { error: "No es una imagen que se pueda leer (vale PNG, JPG o WebP)" };
   try {
     const img = sharp(entrada, { limitInputPixels: MAX_PIXELES, failOn: "error" }).rotate();
     const meta = await img.metadata();

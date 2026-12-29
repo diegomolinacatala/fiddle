@@ -120,9 +120,12 @@ export const textoRegalo = (n) => `${n} ${n === 1 ? "punto" : "puntos"} de regal
  * Al fusionar dos tarjetas del mismo cliente (lib/unaTarjeta.js), los puntos de
  * regalo que se le dieron DOS veces: los de la nueva, si la vieja ya tuvo los suyos.
  * Se restan de la nueva para no regalar dos veces.
+ * `yaJunta`: la vieja ya se juntó antes con otra. Entonces ya tuvo su regalo, aunque por su
+ * fecha (la de la primera tarjeta) parezca de antes: sin esto, a quien ya era cliente al
+ * encender el regalo le caía otra vez cada vez que quitaba la tarjeta y sacaba una nueva.
  */
-export function regaloRepetido(negocio, viejo, nuevo) {
-  const deLaVieja = regaloDeAlta(negocio, viejo?.creado);
+export function regaloRepetido(negocio, viejo, nuevo, { yaJunta = false } = {}) {
+  const deLaVieja = yaJunta ? Infinity : regaloDeAlta(negocio, viejo?.creado);
   const deLaNueva = regaloDeAlta(negocio, nuevo?.creado);
   return Math.max(0, Math.min(deLaVieja, deLaNueva, nuevo?.sellos || 0));
 }
