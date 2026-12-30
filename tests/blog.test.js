@@ -29,7 +29,7 @@ describe("el blog (/home/blog)", () => {
   });
 
   it("los enlaces internos de los artículos van a páginas que existen", () => {
-    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`)]);
+    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/home/precios", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`)]);
     for (const a of ARTICULOS) {
       for (const [, ruta] of textoDe(a).matchAll(/\]\((\/[^)\s#]*)/g)) expect(rutas.has(ruta), `${a.slug} → ${ruta}`).toBe(true);
     }

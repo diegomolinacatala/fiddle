@@ -6,6 +6,7 @@ import { RUTA_ALTA } from "../datos";
 import { PAGINAS, paginaPorSlug } from "../paginas";
 import { ALTERNATIVAS, PRECIOS } from "../alternativas";
 import { Cabecera, Cuerpo } from "../blog/Articulo";
+import { datosDePrecios } from "../seo";
 
 // Una página por ciudad o tipo de negocio (paginas.js), los precios y Fiddle frente a
 // cada herramienta (alternativas.js), en /home/<slug>. Estáticas: un slug que no está
@@ -47,6 +48,7 @@ export default async function Pagina({ params }) {
   return (
     <div className="home">
       <style>{css + cssGuia}</style>
+      {p === PRECIOS && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosDePrecios()).replace(/</g, "\\u003c") }} />}
       <article className="guia">
         <Cabecera />
         <h1>{p.titulo}</h1>

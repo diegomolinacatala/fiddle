@@ -23,7 +23,7 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
   });
 
   it("cada una con contenido propio, sin «sello» y con enlaces que existen", () => {
-    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`)]);
+    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/home/precios", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`)]);
     const textos = PAGINAS.map(texto);
     expect(new Set(textos).size).toBe(textos.length);
     PAGINAS.forEach((p, i) => {
@@ -78,6 +78,36 @@ describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async
       expect(sitemap().some((x) => x.url.endsWith(`/home/${p.slug}`))).toBe(true);
       expect(textoLlms()).toContain(p.titulo);
     });
+  });
+});
+
+// El 30-12-2026 el modo IA de Google decía que Fiddle no tiene página de precios: solo la
+// enlazaba el pie de /home, y /precios daba 404.
+describe("los precios se encuentran", async () => {
+  const { ALTERNATIVAS } = await import("@/app/home/alternativas");
+  const { PLANES } = await import("@/app/home/datos");
+  const { datosDePrecios, datosEstructurados, DESCRIPCION_DEMO } = await import("@/app/home/seo");
+
+  it("los enlaza el texto de cada página de ciudad, negocio y comparativa", () => {
+    for (const p of [...PAGINAS, ...ALTERNATIVAS]) expect(texto(p), p.slug).toContain("](/home/precios)");
+  });
+
+  it("/precios lleva a la página, y ninguna tienda puede llamarse así", async () => {
+    const { default: config } = await import("../next.config.mjs");
+    expect(await config.redirects()).toContainEqual({ source: "/precios", destination: "/home/precios", permanent: true });
+    const { RESERVADOS } = await import("@/lib/negocios");
+    expect(RESERVADOS.has("precios")).toBe(true);
+  });
+
+  it("los datos para Google llevan los tres planes con su precio, los mismos en /home", async () => {
+    const { offers } = datosDePrecios().mainEntity;
+    expect(offers.map((o) => o.price)).toEqual(PLANES.map((p) => String(p.precio)));
+    expect(datosEstructurados()["@graph"].find((x) => x["@type"] === "SoftwareApplication").offers).toEqual(offers);
+  });
+
+  it("la demo dice en su descripción lo que cuesta", () => {
+    expect(DESCRIPCION_DEMO).toMatch(/Gratis hasta 50 tarjetas; sin límite, desde 29 €\/mes/);
+    expect(DESCRIPCION_DEMO.length).toBeLessThanOrEqual(160);
   });
 });
 

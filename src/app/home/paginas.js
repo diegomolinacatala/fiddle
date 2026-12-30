@@ -14,7 +14,7 @@ import { PLANES, TARJETAS_GRATIS } from "./datos";
 
 const gratis = PLANES.find((p) => !p.precio);
 const dePago = PLANES.filter((p) => p.precio);
-const precios = `Puedes empezar con el plan ${gratis.nombre}, sin coste y sin límite de tiempo, hasta ${TARJETAS_GRATIS} tarjetas en uso. Los planes de pago, sin límite de tarjetas, cuestan ${dePago.map((p) => `${p.precio} €/mes (${p.nombre})`).join(" y ")}.`;
+const precios = `Puedes empezar con el plan ${gratis.nombre}, sin coste y sin límite de tiempo, hasta ${TARJETAS_GRATIS} tarjetas en uso. Los planes de pago, sin límite de tarjetas, cuestan ${dePago.map((p) => `${p.precio} €/mes (${p.nombre})`).join(" y ")}. Qué lleva cada uno, en [los precios de Fiddle](/home/precios).`;
 
 const COMO_FUNCIONA = {
   pasos: [

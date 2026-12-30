@@ -40,7 +40,7 @@ const F = {
   cliente: "Escanea un QR y la guarda en Apple Wallet o Google Wallet, sin registrarse",
 };
 
-const precios = `El plan ${gratis.nombre} no caduca: hasta ${TARJETAS_GRATIS} tarjetas en uso y con todas las funciones. Los de pago, sin límite de tarjetas, cuestan ${basico.precio} €/mes (${basico.nombre}) o ${pro.precio} €/mes (${pro.nombre}), sin IVA, y te la dejamos montada.`;
+const precios = `El plan ${gratis.nombre} no caduca: hasta ${TARJETAS_GRATIS} tarjetas en uso y con todas las funciones. Los de pago, sin límite de tarjetas, cuestan ${basico.precio} €/mes (${basico.nombre}) o ${pro.precio} €/mes (${pro.nombre}), sin IVA, y te la dejamos montada. Qué lleva cada uno, en [los precios de Fiddle](/home/precios).`;
 
 const LO_DE_FIDDLE = [
   "El cliente no descarga ninguna aplicación ni se registra: escanea el QR del mostrador y guarda la tarjeta en Apple Wallet o Google Wallet.",

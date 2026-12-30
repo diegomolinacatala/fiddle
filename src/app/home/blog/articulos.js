@@ -63,7 +63,7 @@ const COMPARATIVA = {
       `${basico.nombre}: ${basico.precio} €/mes (o ${basico.anual} € al año, ${mensualDelAnual(basico)} €/mes), sin límite de tarjetas.`,
       `${pro.nombre}: ${pro.precio} €/mes (o ${pro.anual} € al año, ${mensualDelAnual(pro)} €/mes), sin límite y con todas las funciones.`,
     ] },
-    { p: "Es la opción más indicada para una cafetería independiente que quiere empezar sin coste y no necesita integración con un TPV concreto. Al ser una herramienta reciente, todavía no tiene la trayectoria de las más veteranas de esta lista." },
+    { p: "Es la opción más indicada para una cafetería independiente que quiere empezar sin coste y no necesita integración con un TPV concreto. Al ser una herramienta reciente, todavía no tiene la trayectoria de las más veteranas de esta lista. Qué lleva cada plan, en [los precios de Fiddle](/home/precios)." },
 
     { h2: "Loyalita" },
     { p: "Loyalita es una plataforma española con tarjetas en Apple Wallet y Google Wallet que el cliente guarda sin descargar nada. Además de la tarjeta de puntos, ofrece cashback, descuentos, niveles de socio, avisos por cercanía y programas de recomendación, y afirma tener más de 3.500 clientes activos. Su plan Starter cuesta 25 €/mes con clientes ilimitados; el Pro, 49 €/mes." },
