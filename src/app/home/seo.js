@@ -61,6 +61,15 @@ export const PREGUNTAS = [
     "Unos minutos: el plan Gratis te lo das de alta tú, desde la web. En los de pago, vamos y te la dejamos montada."],
 ].map(([pregunta, respuesta]) => ({ pregunta, respuesta: typeof respuesta === "function" ? respuesta() : respuesta }));
 
+/**
+ * La descripción de la demo (/home/tarjeta). Lleva el precio porque en la página solo sale al
+ * final, ya en el navegador: Google (y su modo IA) leía la demo y decía que Fiddle no publica
+ * precios (30-12-2026).
+ */
+export const DESCRIPCION_DEMO =
+  "Diseña la tarjeta de fidelización de tu cafetería y mira cómo les llega a tus clientes. " +
+  `Gratis hasta ${TARJETAS_GRATIS} tarjetas; sin límite, desde ${Math.min(...PLANES.filter((p) => p.precio).map((p) => p.precio))} €/mes.`;
+
 /** Dónde más está Fiddle (perfiles oficiales). */
 export const PERFILES = [
   "https://www.instagram.com/esfiddle/",
@@ -70,6 +79,42 @@ export const PERFILES = [
   "https://www.getapp.com/all-software/a/fiddle-1/",
   "https://www.youtube.com/@esfiddle",
 ];
+
+/** Fiddle y lo que cuesta, en schema.org: lo mismo en /home y en /home/precios. */
+const aplicacion = () => ({
+  "@type": "SoftwareApplication",
+  name: "fiddle",
+  applicationCategory: "BusinessApplication",
+  applicationSubCategory: "Tarjetas de fidelización",
+  operatingSystem: "iOS, Android, web",
+  description: QUE_ES,
+  url: `${urlWeb()}/home`,
+  inLanguage: "es",
+  publisher: { "@id": `${urlWeb()}/home#fiddle` },
+  offers: PLANES.map((p) => ({
+    "@type": "Offer",
+    name: `Plan ${p.nombre}`,
+    price: String(p.precio),
+    priceCurrency: "EUR",
+    description: lineaDePlan(p),
+    url: `${urlWeb()}${p.precio ? `/home/${PRECIOS.slug}` : "/alta"}`,
+  })),
+});
+
+/** schema.org para /home/precios: la página oficial de precios, dicha para máquinas. */
+export function datosDePrecios() {
+  const url = `${urlWeb()}/home/${PRECIOS.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": url,
+    url,
+    name: PRECIOS.titulo,
+    description: PRECIOS.descripcion,
+    inLanguage: "es",
+    mainEntity: aplicacion(),
+  };
+}
 
 /** schema.org para /home: quién somos, qué vendemos y por cuánto. */
 export function datosEstructurados() {
@@ -91,25 +136,7 @@ export function datosEstructurados() {
         // son la misma empresa. Uno nuevo (G2, Capterra…) = una línea aquí.
         sameAs: PERFILES,
       },
-      {
-        "@type": "SoftwareApplication",
-        name: "fiddle",
-        applicationCategory: "BusinessApplication",
-        applicationSubCategory: "Tarjetas de fidelización",
-        operatingSystem: "iOS, Android, web",
-        description: QUE_ES,
-        url,
-        inLanguage: "es",
-        publisher: { "@id": `${url}#fiddle` },
-        offers: PLANES.map((p) => ({
-          "@type": "Offer",
-          name: `Plan ${p.nombre}`,
-          price: String(p.precio),
-          priceCurrency: "EUR",
-          description: lineaDePlan(p),
-          ...(p.precio ? {} : { url: `${urlWeb()}/alta` }),
-        })),
-      },
+      aplicacion(),
       {
         "@type": "FAQPage",
         mainEntity: PREGUNTAS.map(({ pregunta, respuesta }) => ({

@@ -9,6 +9,7 @@ import { cssMovil } from "../estiloMovil";
 import { cssPiezas, cssPagina } from "./estilo";
 import { cssExperiencia } from "../experiencia/estilo";
 import { cssFinal } from "../experiencia/estiloFinal";
+import { DESCRIPCION_DEMO } from "../seo";
 
 // ============================================================================
 // LA DEMO (/home/tarjeta)
@@ -30,7 +31,7 @@ import { cssFinal } from "../experiencia/estiloFinal";
 
 export const metadata = {
   title: "Prueba la demo de fiddle",
-  description: "Prueba cómo quedaría la tarjeta de fidelización de tu cafetería: elige qué regalas, el color y cómo se llena. Y mira cómo les llega a tus clientes.",
+  description: DESCRIPCION_DEMO,
   alternates: { canonical: "/home/tarjeta" },
 };
 

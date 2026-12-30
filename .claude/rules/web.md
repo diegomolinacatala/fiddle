@@ -137,6 +137,10 @@ de dónde llega la gente y si abren los correos que mandamos.
   Tras un despliegue a producción que cambie la web, `npm run indexnow` (`scripts/indexnow.mjs`) le
   avisa de todo el sitemap. La llave es `public/<32 hex>.txt` (pública a propósito, la deja pasar
   `PUBLICAS` en `lib/acceso.js`). Lo de Bing Webmaster (sitemap, qué tiene indexado) va en su panel.
+- **Los precios se enlazan desde el texto, no solo desde el pie** (30-12-2026: el modo IA de Google decía que
+  Fiddle no tiene página de precios). `/home/precios` es la oficial: la enlazan la portada, la guía, las de
+  ciudad y negocio, las comparativas y la descripción de la demo dice lo que cuesta; `/precios` lleva a ella.
+  Una página nueva de la web que hable de precios enlaza ahí.
 - **La web pública vive en www.fiddle.es** (`urlWeb()`, `esRutaWeb` en `lib/url.js`): en producción,
   el middleware manda ahí /home, /alta, /privacidad, llms.txt, robots y sitemap desde cualquier otra
   dirección. NO es `appUrl()`, que va dentro de los pases: la caja, /p, /w y las tiendas no se mueven.
