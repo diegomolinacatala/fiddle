@@ -1,4 +1,5 @@
 import { urlWeb } from "@/lib/url";
+import { IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { css } from "../estilo";
 import { cssGuia } from "../estiloArticulo";
 import { ARTICULOS, fechaLarga, minutosDe } from "./articulos";
@@ -14,7 +15,7 @@ export const metadata = {
   title: TITULO,
   description: DESCRIPCION,
   alternates: { canonical: `${urlWeb()}/home/blog` },
-  openGraph: { type: "website", locale: "es_ES", url: `${urlWeb()}/home/blog`, siteName: "Fiddle", title: TITULO, description: DESCRIPCION },
+  openGraph: { type: "website", locale: "es_ES", url: `${urlWeb()}/home/blog`, siteName: "Fiddle", title: TITULO, description: DESCRIPCION, images: [IMAGEN_COMPARTIR] },
 };
 
 export default function Blog() {

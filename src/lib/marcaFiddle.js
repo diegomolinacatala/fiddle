@@ -30,5 +30,9 @@ export const ICONOS_APP = [
 /** Para el `metadata` de Next: el de la pestaña y el que coge el iPhone al guardar la web. */
 export const ICONOS_WEB = { icon: rutaMarca("fiddle.svg"), apple: rutaMarca("fiddle-180.png") };
 
+/** La imagen que sale al compartir un enlace de la web (WhatsApp, LinkedIn…). Una página que ponga su
+ *  propio `openGraph` pierde el del layout ENTERO (Next no los mezcla): tiene que llevarla ella. */
+export const IMAGEN_COMPARTIR = { url: rutaMarca("fiddle-og.png"), width: 1200, height: 630, alt: "fiddle, tarjetas de fidelización en el móvil" };
+
 /** El nombre bajo el icono en el iPhone (Android lo lee del manifest). */
 export const appleWebApp = (statusBarStyle = "default") => ({ capable: true, title: NOMBRE_APP, statusBarStyle });

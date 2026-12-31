@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { urlWeb } from "@/lib/url";
+import { IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { css } from "../estilo";
 import { cssGuia } from "../estiloArticulo";
 import { RUTA_ALTA } from "../datos";
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }) {
     title: `${p.titulo} · Fiddle`,
     description: p.descripcion,
     alternates: { canonical: url },
-    openGraph: { type: "website", locale: "es_ES", url, siteName: "Fiddle", title: p.titulo, description: p.descripcion },
+    openGraph: { type: "website", locale: "es_ES", url, siteName: "Fiddle", title: p.titulo, description: p.descripcion, images: [IMAGEN_COMPARTIR] },
   };
 }
 

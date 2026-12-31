@@ -1,5 +1,6 @@
 import LogoFiddle from "@/app/LogoFiddle";
 import { urlWeb } from "@/lib/url";
+import { IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { css } from "../estilo";
 import { PALETA } from "../paleta";
 import { PLANES, TARJETAS_GRATIS, RUTA_ALTA, mensualDelAnual } from "../datos";
@@ -24,7 +25,7 @@ export const metadata = {
   title: TITULO,
   description: DESCRIPCION,
   alternates: { canonical: `${urlWeb()}/home/guia` },
-  openGraph: { type: "article", locale: "es_ES", url: `${urlWeb()}/home/guia`, siteName: "fiddle", title: TITULO, description: DESCRIPCION },
+  openGraph: { type: "article", locale: "es_ES", url: `${urlWeb()}/home/guia`, siteName: "fiddle", title: TITULO, description: DESCRIPCION, images: [IMAGEN_COMPARTIR] },
 };
 
 

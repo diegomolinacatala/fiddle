@@ -1,7 +1,7 @@
 import { fuenteWeb } from "@/app/fuenteWeb";
 import { urlWeb } from "@/lib/url";
 import { PALETA } from "./paleta";
-import { ICONOS_WEB, rutaMarca } from "@/lib/marcaFiddle";
+import { ICONOS_WEB, IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { fuentePase } from "@/app/fuentePase";
 import Analitica from "@/app/Analitica";
 
@@ -24,7 +24,7 @@ export const metadata = {
     siteName: "fiddle",
     title: "fiddle, clientes que no se pierden",
     description: DESCRIPCION,
-    images: [{ url: rutaMarca("fiddle-og.png"), width: 1200, height: 630, alt: "fiddle, tarjetas de fidelización en el móvil" }],
+    images: [IMAGEN_COMPARTIR],
   },
 };
 

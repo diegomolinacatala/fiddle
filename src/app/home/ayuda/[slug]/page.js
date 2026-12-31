@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { urlWeb } from "@/lib/url";
+import { IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { css } from "../../estilo";
 import { cssGuia } from "../../estiloArticulo";
 import { ACTUALIZADO, AYUDA, ayudaPorSlug } from "../../ayuda";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }) {
     title: `${p.titulo} · Ayuda de Fiddle`,
     description: p.descripcion,
     alternates: { canonical: url },
-    openGraph: { type: "article", locale: "es_ES", url, siteName: "Fiddle", title: p.titulo, description: p.descripcion },
+    openGraph: { type: "article", locale: "es_ES", url, siteName: "Fiddle", title: p.titulo, description: p.descripcion, images: [IMAGEN_COMPARTIR] },
   };
 }
 
