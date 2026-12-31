@@ -20,11 +20,14 @@ export const cssGuia = `
 .guia li{margin:6px 0}
 .guia a{color:var(--marca)}
 .guia-tabla{overflow-x:auto;margin:18px 0}
+.guia-tarjetas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);gap:12px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin:28px calc(var(--margen) * -1);padding:6px var(--margen) 26px}
+@media (max-width:759px){.guia-tarjetas{grid-auto-columns:158px}}
+.guia-tarjetas img{display:block;width:100%;height:auto;border-radius:11px;scroll-snap-align:center;box-shadow:0 14px 24px -14px rgba(0,0,0,.45),0 2px 7px rgba(0,0,0,.1)}
 .guia table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
 .guia th,.guia td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
 .guia th{font-weight:620}
 .guia-caja{background:var(--superficie);border:1px solid var(--linea);border-radius:18px;padding:22px 24px;margin:28px 0}
-.guia-boton{display:inline-block;background:var(--marca);color:var(--marca-encima) !important;text-decoration:none;font-weight:620;padding:13px 22px;border-radius:999px;margin:6px 10px 0 0}
+.guia-boton{display:inline-block;background:var(--marca);color:var(--claro) !important;text-decoration:none;font-weight:620;padding:13px 22px;border-radius:999px;margin:6px 10px 0 0}
 .guia-boton.suave{background:transparent;color:var(--marca) !important;border:1px solid var(--linea)}
 
 .guia-meta{font-size:14px;color:var(--tinta-3);margin:-24px 0 36px}

@@ -143,7 +143,8 @@ export default async function Home() {
 
           <Planes aMedida={especialesActivos()} />
           <p className="planes-nota">
-            ¿Tienes más de un local? <a data-clic="Precios: varios locales" href={enlaceWhatsApp("Hola, tengo más de un local y me interesa fiddle.")} target="_blank" rel="noopener noreferrer">Escríbenos</a> y lo vemos.
+            ¿Tienes más de un local? <a data-clic="Precios: varios locales" href={enlaceWhatsApp("Hola, tengo más de un local y me interesa fiddle.")} target="_blank" rel="noopener noreferrer">Escríbenos</a> y lo vemos.<br />
+            Más detalles, en <a data-clic="Precios: página de precios" href="/home/precios">los precios de Fiddle</a>.
           </p>
         </section>
 

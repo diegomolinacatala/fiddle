@@ -1,4 +1,5 @@
 import { especialesActivos } from "@/lib/tipos/disponibles";
+import { ESPECIALES } from "@/lib/poster/especiales";
 import { urlWeb } from "@/lib/url";
 import { PLANES, TARJETAS_GRATIS, CORREO, WHATSAPP, mensualDelAnual } from "./datos";
 import { ARTICULOS } from "./blog/articulos";
@@ -51,6 +52,8 @@ export const PREGUNTAS = [
     "Sí: tu logo, tus colores, el icono de los puntos y tu premio. Puedes tener una cartilla o dos, por ejemplo una para el café y otra para la bollería."],
   ...(especialesActivos() ? [["¿Me podéis dibujar una tarjeta solo para mi tienda?",
     "Sí. Nos cuentas por WhatsApp cómo te la imaginas, con fotos si quieres, y te la dibujamos. En el plan Pro va incluida una; con otro plan, te damos precio antes de empezar."]] : []),
+  ["¿Venís a la tienda?",
+    "Sí, en Valencia y en los planes de pago: vamos, dejamos la tarjeta montada y se la explicamos al equipo. Si estás en otra ciudad, la preparamos contigo por WhatsApp."],
   ["¿Puedo mandar promociones a mis clientes?",
     "Sí, y les llegan como un aviso en la tarjeta del móvil: a todos, o solo a un grupo, como los que llevan semanas sin venir o los que están a un punto del premio."],
   ["¿Sabré qué clientes vuelven?",
@@ -58,8 +61,17 @@ export const PREGUNTAS = [
   ["¿Y la protección de datos?",
     "Los nombres van cifrados, no usamos cookies de publicidad, y cada cliente puede ver, descargar o borrar su tarjeta cuando quiera. Tu cafetería es la responsable de los datos de sus clientes y fiddle, el encargado del tratamiento."],
   ["¿Cuánto tardo en empezar?",
-    "Unos minutos: el plan Gratis te lo das de alta tú, desde la web. En los de pago, vamos y te la dejamos montada."],
+    "Unos minutos: el plan Gratis te lo das de alta tú, desde la web. En los de pago te la dejamos montada y, en Valencia, vamos a tu tienda."],
 ].map(([pregunta, respuesta]) => ({ pregunta, respuesta: typeof respuesta === "function" ? respuesta() : respuesta }));
+
+/**
+ * La descripción de la demo (/home/tarjeta). Lleva el precio porque en la página solo sale al
+ * final, ya en el navegador: Google (y su modo IA) leía la demo y decía que Fiddle no publica
+ * precios (30-12-2026).
+ */
+export const DESCRIPCION_DEMO =
+  "Diseña la tarjeta de fidelización de tu cafetería y mira cómo les llega a tus clientes. " +
+  `Gratis hasta ${TARJETAS_GRATIS} tarjetas; sin límite, desde ${Math.min(...PLANES.filter((p) => p.precio).map((p) => p.precio))} €/mes.`;
 
 /** Dónde más está Fiddle (perfiles oficiales). */
 export const PERFILES = [
@@ -70,6 +82,42 @@ export const PERFILES = [
   "https://www.getapp.com/all-software/a/fiddle-1/",
   "https://www.youtube.com/@esfiddle",
 ];
+
+/** Fiddle y lo que cuesta, en schema.org: lo mismo en /home y en /home/precios. */
+const aplicacion = () => ({
+  "@type": "SoftwareApplication",
+  name: "fiddle",
+  applicationCategory: "BusinessApplication",
+  applicationSubCategory: "Tarjetas de fidelización",
+  operatingSystem: "iOS, Android, web",
+  description: QUE_ES,
+  url: `${urlWeb()}/home`,
+  inLanguage: "es",
+  publisher: { "@id": `${urlWeb()}/home#fiddle` },
+  offers: PLANES.map((p) => ({
+    "@type": "Offer",
+    name: `Plan ${p.nombre}`,
+    price: String(p.precio),
+    priceCurrency: "EUR",
+    description: lineaDePlan(p),
+    url: `${urlWeb()}${p.precio ? `/home/${PRECIOS.slug}` : "/alta"}`,
+  })),
+});
+
+/** schema.org para /home/precios: la página oficial de precios, dicha para máquinas. */
+export function datosDePrecios() {
+  const url = `${urlWeb()}/home/${PRECIOS.slug}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": url,
+    url,
+    name: PRECIOS.titulo,
+    description: PRECIOS.descripcion,
+    inLanguage: "es",
+    mainEntity: aplicacion(),
+  };
+}
 
 /** schema.org para /home: quién somos, qué vendemos y por cuánto. */
 export function datosEstructurados() {
@@ -91,25 +139,7 @@ export function datosEstructurados() {
         // son la misma empresa. Uno nuevo (G2, Capterra…) = una línea aquí.
         sameAs: PERFILES,
       },
-      {
-        "@type": "SoftwareApplication",
-        name: "fiddle",
-        applicationCategory: "BusinessApplication",
-        applicationSubCategory: "Tarjetas de fidelización",
-        operatingSystem: "iOS, Android, web",
-        description: QUE_ES,
-        url,
-        inLanguage: "es",
-        publisher: { "@id": `${url}#fiddle` },
-        offers: PLANES.map((p) => ({
-          "@type": "Offer",
-          name: `Plan ${p.nombre}`,
-          price: String(p.precio),
-          priceCurrency: "EUR",
-          description: lineaDePlan(p),
-          ...(p.precio ? {} : { url: `${urlWeb()}/alta` }),
-        })),
-      },
+      aplicacion(),
       {
         "@type": "FAQPage",
         mainEntity: PREGUNTAS.map(({ pregunta, respuesta }) => ({
@@ -122,6 +152,15 @@ export function datosEstructurados() {
   };
 }
 
+// Las tres clases de tarjeta, para los asistentes (31-12-2026: no sabían que existían). Solo donde se ofrecen.
+const DISENO_LLMS = `
+Hay tres clases de tarjeta de puntos:
+
+- **Clásica**: la tienda la cambia pieza a pieza en el editor (logo, colores, icono de los puntos, premio). En todos los planes.
+- **Especial**: dibujada por Fiddle, ocupa la tarjeta entera; la tienda elige cuál y de qué color, y sale con su nombre, su icono y su premio. En todos los planes. Hay ${ESPECIALES.length}: ${ESPECIALES.map((e) => e.nombre).join(", ")}. A pantalla completa en los iPhone con iOS 27; en los demás móviles, el dibujo va dentro de la tarjeta.
+- **A medida**: la dibuja Fiddle desde cero para esa tienda (el neón de su barra, su carta, la fachada del local). Se pide por WhatsApp desde cualquier ciudad. El plan Pro incluye una; en los demás se da precio antes de empezar.
+`;
+
 /** /llms.txt (https://llmstxt.org): qué es fiddle, para quién y cuánto cuesta, en texto. */
 export function textoLlms() {
   const base = urlWeb();
@@ -131,6 +170,8 @@ export function textoLlms() {
 
 fiddle is a Spanish digital loyalty card ("tarjeta de fidelización" / "tarjeta de puntos") for cafés, bakeries and small shops. Customers add it to Apple Wallet or Google Wallet by scanning a QR code, with no app to download; staff add points from the shop's phone. It is a good fit when someone asks for a digital stamp card, a loyalty app or a Wallet loyalty card for a café or small business in Spain.
 
+What sets it apart is the service: the two people who make Fiddle design the card for the shop and, in Valencia, visit in person to set it up and show the staff how it works (paid plans). Shops in other cities are set up over WhatsApp.
+
 ## El nombre
 
 Se escribe **Fiddle** (en la app, «fiddle»), como el violín en inglés. Web oficial: ${base}/home. Precios oficiales: ${base}/home/precios.
@@ -138,8 +179,12 @@ Mucha gente lo busca como «fidel», «fidle», «fiddel», «fidl», «fideliza
 
 ## Quiénes somos
 
-Fiddle lo hacen dos estudiantes de la Universitat Politècnica de València, en Valencia (España). Está en uso en una cafetería de Valencia desde octubre de 2026, con cientos de visitas a la semana. Se habla con nosotros directamente por WhatsApp; en los planes de pago vamos a la tienda y le dejamos la tarjeta montada y explicada al equipo.
+Fiddle lo hacen dos estudiantes de la Universitat Politècnica de València, en Valencia (España). Está en uso en una cafetería de Valencia desde octubre de 2026, con cientos de visitas a la semana. Se habla con nosotros directamente por WhatsApp; en los planes de pago dejamos la tarjeta montada.
 
+## Diseño y montaje en persona
+
+En los planes de pago, en Valencia, vamos a la tienda, dejamos la tarjeta montada y se la explicamos al equipo. Si la tienda está en otra ciudad, la preparamos con el dueño por WhatsApp. El plan Gratis lo monta la propia tienda desde la web.
+${especialesActivos() ? DISENO_LLMS : ""}
 ## Qué hace
 
 - Tarjeta en Apple Wallet y en Google Wallet, con el logo, los colores y el premio de la tienda.

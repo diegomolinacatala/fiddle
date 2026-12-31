@@ -145,6 +145,7 @@ export default function Guia() {
               <li key={p.id}><strong>{p.nombre}:</strong> {p.precio} € al mes, o {p.anual} € al año ({mensualDelAnual(p)} € al mes). {p.lema}</li>
             ))}
           </ul>
+          <p>Qué lleva cada plan, en <a href="/home/precios">los precios de Fiddle</a>.</p>
           <a href={RUTA_ALTA} className="guia-boton" data-clic="Guía: crear gratis">Crear la tarjeta gratis</a>
           <a href="/home/tarjeta" className="guia-boton suave" data-clic="Guía: probar la demo">Probar la demo</a>
         </div>

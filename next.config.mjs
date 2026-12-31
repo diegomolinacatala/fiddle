@@ -55,6 +55,11 @@ const nextConfig = {
     if (!isServer) config.module.rules.push({ test: /[\\/]src[\\/]lib[\\/].*\.js$/, sideEffects: false });
     return config;
   },
+  // fiddle.es/precios es lo que teclea la gente y lo que prueban los asistentes, y daba 404
+  // (30-12-2026: el modo IA de Google decía que no había página de precios).
+  async redirects() {
+    return [{ source: "/precios", destination: "/home/precios", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: cabeceras }];
   },
