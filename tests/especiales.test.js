@@ -110,6 +110,29 @@ describe("a medida va incluida en Pro", () => {
     expect(texto.includes("Premios, Estilo, Color")).toBe(sale);
     expect(texto.includes("Premios, Puntos, Color")).toBe(!sale);
   });
+  // «Te la diseñamos y te la montamos» (31-12-2026): la página, sus enlaces y lo que leen los asistentes van juntos.
+  it.each([["production", "", false], ["production", "1", true]])("%s con ESPECIALES=«%s»: la página del diseño, sus enlaces y llms.txt: %s", async (entorno, llave, sale) => {
+    vi.stubEnv("VERCEL_ENV", entorno);
+    vi.stubEnv("ESPECIALES", llave);
+    vi.resetModules();
+    const [paginas, { PRECIOS }, { AYUDA }, { textoLlms, PREGUNTAS }] = await Promise.all([
+      import("@/app/home/paginas"), import("@/app/home/alternativas"), import("@/app/home/ayuda"), import("@/app/home/seo"),
+    ]);
+    const ruta = "/home/tarjeta-fidelizacion-a-medida", llms = textoLlms();
+    expect(paginas.PAGINAS.some((p) => `/home/${p.slug}` === ruta)).toBe(sale);
+    for (const donde of [PRECIOS, AYUDA, paginas.PAGINAS.filter((p) => `/home/${p.slug}` !== ruta)]) expect(JSON.stringify(donde).includes(ruta)).toBe(sale);
+    expect(llms.includes(ruta)).toBe(sale);
+    for (const e of ESPECIALES) expect(llms.includes(e.nombre), e.nombre).toBe(sale);
+    // Ir a la tienda no depende de las especiales, y siempre se dice dónde: un plan de pago se contrata desde cualquier ciudad.
+    expect(llms).toMatch(/en Valencia, vamos a la tienda/);
+    expect(PREGUNTAS.find((p) => /Venís a la tienda/.test(p.pregunta)).respuesta).toMatch(/Valencia.*otra ciudad/);
+  });
+  it("la página enseña las cinco especiales, con su nombre", async () => {
+    const { paginaPorSlug } = await import("@/app/home/paginas");
+    const { bloques } = paginaPorSlug("tarjeta-fidelizacion-a-medida");
+    expect(bloques.find((b) => b.tarjetas).tarjetas.map((t) => t.d)).toEqual(ESPECIALES.map((e) => e.id));
+    expect(bloques.filter((b) => b.lista)[0].lista.map((l) => l.split(":")[0])).toEqual(ESPECIALES.map((e) => e.nombre));
+  });
 });
 
 describe("cada cosa con su llave", () => {

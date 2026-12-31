@@ -6,7 +6,7 @@ import { esRutaWeb } from "@/lib/url";
 import sitemap from "@/app/sitemap";
 import { textoLlms } from "@/app/home/seo";
 
-const texto = (p) => p.bloques.flatMap((b) => [b.h2, b.p, ...(b.lista || []), ...(b.pasos || [])]).filter(Boolean).join(" ");
+const texto = (p) => p.bloques.flatMap((b) => [b.h2, b.p, ...(b.lista || []), ...(b.pasos || []), ...(b.tarjetas || []).map((t) => t.alt)]).filter(Boolean).join(" ");
 
 describe("páginas por ciudad y negocio (/home/<slug>)", () => {
   it("slugs únicos, que no pisan las carpetas de /home", () => {
@@ -23,7 +23,7 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
   });
 
   it("cada una con contenido propio, sin «sello» y con enlaces que existen", () => {
-    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/home/precios", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`)]);
+    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/home/precios", "/alta", ...PAGINAS.map((p) => `/home/${p.slug}`), ...ARTICULOS.map((a) => `/home/blog/${a.slug}`)]);
     const textos = PAGINAS.map(texto);
     expect(new Set(textos).size).toBe(textos.length);
     PAGINAS.forEach((p, i) => {
@@ -41,6 +41,12 @@ describe("páginas por ciudad y negocio (/home/<slug>)", () => {
       expect(textoLlms()).toContain(p.titulo);
     }
   });
+});
+
+// El 31-12-2026 «Probar la demo» salía verde sobre verde en la guía, el blog y todas estas páginas.
+it("el botón de las guías se lee: su texto es el claro de los demás botones, no otro verde", async () => {
+  const { cssGuia } = await import("@/app/home/estiloArticulo");
+  expect(cssGuia.match(/\.guia-boton\{[^}]*?[;{]color:([^ ;]+)/)[1]).toBe("var(--claro)");
 });
 
 describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async () => {
@@ -66,7 +72,7 @@ describe("precios y «alternativa a…» (/home/<slug>, alternativas.js)", async
   });
 
   it("sin «sello», con enlaces que existen, públicas, en el sitemap y en llms.txt", () => {
-    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/alta", ...ARTICULOS.map((a) => `/home/blog/${a.slug}`), ...todas.map((p) => `/home/${p.slug}`)]);
+    const rutas = new Set(["/home", "/home/tarjeta", "/home/guia", "/home/blog", "/alta", ...PAGINAS.map((p) => `/home/${p.slug}`), ...ARTICULOS.map((a) => `/home/blog/${a.slug}`), ...todas.map((p) => `/home/${p.slug}`)]);
     const textos = todas.map(texto);
     expect(new Set(textos).size).toBe(textos.length);
     todas.forEach((p, i) => {
@@ -125,7 +131,7 @@ describe("centro de ayuda (/home/ayuda, ayuda.js)", async () => {
   it("sin «sello», con enlaces que existen, públicas, en el sitemap y en llms.txt", () => {
     const rutas = new Set([
       "/home", "/home/tarjeta", "/home/guia", "/home/blog", "/home/ayuda", "/alta", "/privacidad", "/condiciones",
-      ...[PRECIOS, ...ALTERNATIVAS].map((p) => `/home/${p.slug}`),
+      ...[PRECIOS, ...ALTERNATIVAS, ...PAGINAS].map((p) => `/home/${p.slug}`),
       ...AYUDA.map((p) => `/home/ayuda/${p.slug}`),
     ]);
     const llms = textoLlms();

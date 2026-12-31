@@ -1,5 +1,6 @@
 import { PLANES, TARJETAS_GRATIS, incluyeDe, mensualDelAnual } from "./datos";
 import { especialesActivos } from "@/lib/tipos/disponibles";
+import { conDiseno } from "./paginas";
 
 // ============================================================================
 // «ALTERNATIVA A…»: FIDDLE FRENTE A CADA HERRAMIENTA (/home/alternativa-a-<x>)
@@ -389,7 +390,7 @@ export const PRECIOS = {
     },
     ...PLANES.flatMap((p) => [{ h2: `Qué incluye el plan ${p.nombre}` }, { lista: incluyeDe(p, { aMedida: especialesActivos() }) }, ...(p.nota ? [{ p: p.nota }] : [])]),
     { h2: "Cómo se empieza" },
-    { p: `El plan ${gratis.nombre} te lo das de alta tú, [desde la web](/alta), en unos minutos y sin tarjeta bancaria. Los de pago se piden por WhatsApp: vamos a tu tienda, en Valencia, y te dejamos la tarjeta montada.` },
+    { p: `El plan ${gratis.nombre} te lo das de alta tú, [desde la web](/alta), en unos minutos y sin tarjeta bancaria. Los de pago se piden por WhatsApp: ${conDiseno("vamos a tu tienda")}, en Valencia, y te dejamos la tarjeta montada. En otra ciudad, la preparamos contigo por WhatsApp.` },
     { h2: "Lo que no se paga" },
     { lista: [
       "Ni alta ni permanencia: se cambia de plan o se deja cuando quieras.",

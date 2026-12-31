@@ -133,6 +133,12 @@ de dónde llega la gente y si abren los correos que mandamos.
   Lo que diga ahí tiene que ser lo que la app hace hoy, y sin clientes con nombre. Las
   **Preguntas** de /home (`PREGUNTAS`) van también en la FAQPage y en llms.txt; la **guía**
   (`/home/guia`) es la página para «tarjeta de fidelización para cafeterías».
+- **«Te la diseñamos y te la montamos en tu tienda»** (31-12-2026, lo pidió Víctor: los asistentes no sabían ni de las
+  especiales ni de que vamos en persona, y no lo ofrece nadie más). Su página es `/home/tarjeta-fidelizacion-a-medida`
+  (`DISENO` en `paginas.js`), con las tres clases de tarjeta; lo resumen los tres pasos de `Escaparate.js`, una pregunta y
+  `/llms.txt`. Solo existe donde `especialesActivos()`: desde otra página se enlaza con `conDiseno(texto)`. Dos límites que
+  se dicen SIEMPRE: se va a la tienda **en Valencia y en los planes de pago** (en otra ciudad, por WhatsApp: Básico y Pro se
+  contratan desde cualquier sitio) y el dibujo a medida va en Pro. De los tipos con dinero, nada hasta `TIPOS_NUEVOS`.
 - **Bing, por IndexNow** (19-12-2026): ChatGPT busca sobre todo con Bing y Bing no tenía fiddle.es.
   Tras un despliegue a producción que cambie la web, `npm run indexnow` (`scripts/indexnow.mjs`) le
   avisa de todo el sitemap. La llave es `public/<32 hex>.txt` (pública a propósito, la deja pasar

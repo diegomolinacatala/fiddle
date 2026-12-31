@@ -1,4 +1,5 @@
-import { PLANES, TARJETAS_GRATIS } from "./datos";
+import { especialesActivos } from "@/lib/tipos/disponibles";
+import { PLANES, TARJETAS_GRATIS, enlaceAMedida } from "./datos";
 
 // ============================================================================
 // PÁGINAS POR CIUDAD, POR TIPO DE NEGOCIO Y POR LO QUE SE BUSCA (/home/<slug>)
@@ -15,6 +16,12 @@ import { PLANES, TARJETAS_GRATIS } from "./datos";
 const gratis = PLANES.find((p) => !p.precio);
 const dePago = PLANES.filter((p) => p.precio);
 const precios = `Puedes empezar con el plan ${gratis.nombre}, sin coste y sin límite de tiempo, hasta ${TARJETAS_GRATIS} tarjetas en uso. Los planes de pago, sin límite de tarjetas, cuestan ${dePago.map((p) => `${p.precio} €/mes (${p.nombre})`).join(" y ")}. Qué lleva cada uno, en [los precios de Fiddle](/home/precios).`;
+
+// La página de «te la diseñamos y te la montamos» (A_MEDIDA) solo existe donde se ofrecen las
+// especiales: quien la nombra desde otra usa `conDiseno`, y sin ella queda el texto sin enlace.
+const RUTA_DISENO = especialesActivos() ? "/home/tarjeta-fidelizacion-a-medida" : null;
+/** `texto`, enlazado a cómo diseñamos y montamos la tarjeta (si esa página existe). */
+export const conDiseno = (texto) => (RUTA_DISENO ? `[${texto}](${RUTA_DISENO})` : texto);
 
 const COMO_FUNCIONA = {
   pasos: [
@@ -43,7 +50,8 @@ const VALENCIA = {
       "Sabes quién vuelve y quién ha dejado de venir, y puedes avisarle.",
     ] },
     { h2: "En persona, en Valencia" },
-    { p: "Somos dos estudiantes de la Universitat Politècnica de València. En los planes de pago vamos a tu cafetería y te dejamos la tarjeta montada; si prefieres hacerlo por tu cuenta, el plan gratuito se activa desde la web en unos minutos." },
+    { p: "Somos dos estudiantes de la Universitat Politècnica de València. En los planes de pago vamos a tu cafetería, dejamos la tarjeta montada y se la explicamos al equipo." },
+    { p: `Si prefieres hacerlo por tu cuenta, el plan gratuito se activa desde la web en unos minutos. Y si quieres una tarjeta que no se parezca a ninguna, ${conDiseno("te la dibujamos")}.` },
     { h2: "Precio" },
     { p: precios },
     { p: "Si quieres ver cómo quedaría la tarjeta de tu cafetería, [prueba la demo](/home/tarjeta) o lee nuestra [comparativa de herramientas](/home/blog/mejores-apps-tarjeta-fidelizacion-cafeterias)." },
@@ -67,7 +75,7 @@ const CASTELLON = {
       "Tu imagen: tu logo, tus colores y tu premio.",
     ] },
     { h2: "Empezar desde Castellón" },
-    { p: "Somos de Valencia y trabajamos también con cafeterías de Castellón. El plan gratuito se activa desde la web en unos minutos, y en los planes de pago te la dejamos montada." },
+    { p: `Somos de Valencia y trabajamos también con cafeterías de Castellón. El plan gratuito se activa desde la web en unos minutos, y en los planes de pago ${conDiseno("te la dejamos montada")}.` },
     { h2: "Precio" },
     { p: precios },
     { p: "Puedes [probar la demo](/home/tarjeta) con el nombre de tu cafetería antes de decidir." },
@@ -191,8 +199,62 @@ const APP = {
   ],
 };
 
+// Lo que nadie más cuenta (31-12-2026, lo pidió Víctor): la tarjeta la dibujamos nosotros y vamos a la
+// tienda a dejarla puesta. Los asistentes no sabían ni una cosa ni la otra. Dos límites que se dicen
+// siempre: la visita es en Valencia (un plan de pago se contrata desde cualquier ciudad) y el dibujo a
+// medida va en Pro. Los nombres de las especiales son los de lib/poster/especiales.js: hay un test.
+const DISENO = {
+  slug: "tarjeta-fidelizacion-a-medida",
+  nombre: "A medida",
+  titulo: "Te diseñamos la tarjeta de fidelización y te la montamos en tu tienda",
+  descripcion:
+    "Tarjeta de fidelización a medida para Apple Wallet y Google Wallet: la dibujamos para tu tienda y, en Valencia, vamos en persona a dejarla funcionando.",
+  bloques: [
+    { p: "Detrás de Fiddle hay dos personas, en Valencia. Nos cuentas cómo es tu tienda, preparamos la tarjeta y vamos a dejarla funcionando en el mostrador. Cuando escribes, contestamos nosotros." },
+    { tarjetas: [
+      { d: "lacre", alt: "Tarjeta Lacre: lacres de cera sobre papel" },
+      { d: "vidrio", alt: "Tarjeta Vidrio: una pieza de cristal que se llena" },
+      { d: "vaquero", alt: "Tarjeta Vaquero: parches cosidos en un bolsillo" },
+      { d: "horno", alt: "Tarjeta Horno: una pieza redonda cortada en porciones" },
+      { d: "pop", alt: "Tarjeta Pop: botones de colores, uno por punto" },
+    ] },
+    { h2: "Cómo lo hacemos" },
+    { pasos: [
+      "Nos lo cuentas por WhatsApp: qué premio quieres dar y cómo te imaginas la tarjeta. Las fotos del local o de la carta ayudan.",
+      "La preparamos con tu logo, tus colores y tu premio. En el plan Pro, además, te dibujamos una solo para tu tienda.",
+      "Vamos a tu tienda, en Valencia: la dejamos montada y se la explicamos al equipo.",
+      "Después nos tienes a un mensaje.",
+    ] },
+    { h2: "Tres clases de tarjeta" },
+    { tabla: {
+      cabecera: ["", "Cómo es", "Quién la hace", "En qué plan"],
+      filas: [
+        ["Clásica", "Tu logo, tus colores y una banda que cuenta los puntos", "Tú, pieza a pieza, en el editor", "En todos"],
+        ["Especial", "Un dibujo nuestro que ocupa la tarjeta entera", "Tú eliges cuál y de qué color", "En todos"],
+        ["A medida", "Dibujada desde cero para tu tienda", "Nosotros", "Una incluida en Pro. En los demás, con precio antes de empezar"],
+      ],
+    } },
+    { h2: "Las cinco especiales" },
+    { lista: [
+      "Lacre: cada punto es un lacre de cera sobre papel, con tu icono estampado.",
+      "Vidrio: tu icono en cristal, que se va llenando con cada visita.",
+      "Vaquero: parches cosidos en un bolsillo, con tu icono bordado.",
+      "Horno: una pizza, una galleta, un donut, un roscón o una hogaza que se completa por porciones.",
+      "Pop: de colores, con un botón por punto.",
+    ] },
+    { p: "En los iPhone con iOS 27 se ven enteras. En los demás móviles, el dibujo va dentro de la tarjeta." },
+    { h2: "A medida: la que te imagines" },
+    { p: `Puede ser el neón de tu barra, tu carta o la fachada de tu local. Como se habla por WhatsApp, vale para una tienda de cualquier ciudad: [cuéntanos tu idea](${enlaceAMedida()}).` },
+    { h2: "¿Y si no estás en Valencia?" },
+    { p: "En los planes de pago preparamos la tarjeta contigo por WhatsApp. También trabajamos con [cafeterías de Castellón](/home/tarjeta-fidelizacion-cafeterias-castellon). Y el plan Gratis te lo das de alta tú, [desde la web](/alta), estés donde estés." },
+    { h2: "Precio" },
+    { p: precios },
+    { p: "Para hacerte una idea, [prueba la demo](/home/tarjeta) con el nombre de tu tienda." },
+  ],
+};
+
 /** Las páginas: primero las de ciudad, luego las de negocio y las de lo que se busca. */
-export const PAGINAS = [VALENCIA, CASTELLON, PANADERIAS, HELADERIAS, PASTELERIAS, APP];
+export const PAGINAS = [VALENCIA, CASTELLON, PANADERIAS, HELADERIAS, PASTELERIAS, APP, ...(RUTA_DISENO ? [DISENO] : [])];
 
 export const paginaPorSlug = (slug) => PAGINAS.find((p) => p.slug === slug) ?? null;
 

@@ -1,4 +1,5 @@
 import { especialesActivos } from "@/lib/tipos/disponibles";
+import { conDiseno } from "./paginas";
 import { CORREO, TARJETAS_GRATIS, TELEFONO_VISIBLE } from "./datos";
 import { SEGUNDOS_DESHACER } from "@/lib/acciones";
 import { SEGUNDOS_SIN_TOCAR } from "@/lib/sinTocar";
@@ -46,7 +47,7 @@ const PAGINAS = [
       { h2: "4. Abre la caja en el móvil del mostrador" },
       { p: "En el móvil que vaya a estar en el mostrador, entra con el usuario de la caja. Desde ahí se escanean las tarjetas y se suman los puntos. Ver [cómo funciona la caja](/home/ayuda/la-caja)." },
       { h2: "¿Te lo montamos nosotros?" },
-      { p: "Si lo prefieres, en los planes de pago vamos a la tienda y te dejamos la tarjeta montada y explicada al equipo. Escríbenos: [soporte y contacto](/home/ayuda/soporte)." },
+      { p: `En los planes de pago, sí. En Valencia ${conDiseno("vamos a la tienda")}, la dejamos montada y se la explicamos al equipo; en otra ciudad, la preparamos contigo por WhatsApp. Escríbenos: [soporte y contacto](/home/ayuda/soporte).` },
     ],
   },
   {
@@ -60,7 +61,7 @@ const PAGINAS = [
       { h2: "Premios" },
       { p: "Cuántos puntos hacen falta y qué se gana: «café gratis», «un cruasán», «10 % de descuento». Puede haber hasta tres cartillas en la misma tarjeta, por ejemplo una de cafés y otra de bollería, cada una con su premio. También se pueden regalar puntos al empezar: la tarjeta nueva no empieza en 0 de 6 sino, por ejemplo, en 2 de 8. Son las mismas visitas hasta el premio, pero con camino hecho el cliente vuelve más." },
       { h2: PUNTOS },
-      ...(ESPECIALES ? [{ p: "Aquí se elige la clase de tarjeta. La clásica se cambia pieza a pieza. Las especiales ya están dibujadas y ocupan la tarjeta entera: eliges una, su color, y sale con tu nombre, tu icono y tu premio. Y si te imaginas otra, te la dibujamos: va incluida en el plan Pro." }] : []),
+      ...(ESPECIALES ? [{ p: `Aquí se elige la clase de tarjeta. La clásica se cambia pieza a pieza. Las especiales ya están dibujadas y ocupan la tarjeta entera: eliges una, su color, y sale con tu nombre, tu icono y tu premio. Y si te imaginas otra, ${conDiseno("te la dibujamos")}: va incluida en el plan Pro.` }] : []),
       { p: "Cómo se dibuja la cuenta en la banda de la tarjeta: casillas, el icono que se va llenando, porciones, una pizza, una barra, anillos o la cifra grande. El icono se elige entre unos 40 dibujados (taza, cruasán, helado, tijeras…) o se sube uno propio." },
       { h2: "Color y Marca" },
       { p: "Paletas pensadas para que todo se lea bien, fondo liso o en degradado, y tu logo, cuadrado o ancho. Lo que subes (logo, icono o una foto para la banda) se encuadra antes, como la foto de un perfil: arrastras, acercas y ves debajo cómo quedará." },

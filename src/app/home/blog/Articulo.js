@@ -54,6 +54,14 @@ function Bloque({ b }) {
   if (b.lista) return <ul>{b.lista.map((x, i) => <li key={i}><Texto>{x}</Texto></li>)}</ul>;
   if (b.pasos) return <ol>{b.pasos.map((x, i) => <li key={i}><Texto>{x}</Texto></li>)}</ol>;
   if (b.caja) return <div className="guia-caja">{b.caja.map((x, i) => <p key={i}><Texto>{x}</Texto></p>)}</div>;
+  // Tarjetas enteras, dibujadas por lo mismo que arma el pase: en fila y, si no caben, se deslizan.
+  if (b.tarjetas) {
+    return (
+      <div className="guia-tarjetas">
+        {b.tarjetas.map(({ d, alt }) => <img key={d} src={`/api/poster/escaparate?d=${d}&v=1`} alt={alt} width={318} height={448} loading="lazy" decoding="async" />)}
+      </div>
+    );
+  }
   if (b.tabla) {
     return (
       <div className="guia-tabla">
