@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { urlWeb } from "@/lib/url";
+import { IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { css } from "../../estilo";
 import { cssGuia } from "../../estiloArticulo";
 import { RUTA_ALTA } from "../../datos";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }) {
     alternates: { canonical: url },
     openGraph: {
       type: "article", locale: "es_ES", url, siteName: "Fiddle", title: a.titulo, description: a.descripcion, publishedTime: a.fecha,
-      ...(a.portada && { images: [{ url: `${urlWeb()}${a.portada.og || a.portada.src}`, alt: a.portada.alt }] }),
+      images: [a.portada ? { url: `${urlWeb()}${a.portada.og || a.portada.src}`, alt: a.portada.alt } : IMAGEN_COMPARTIR],
     },
     ...(a.portada && { twitter: { card: "summary_large_image", images: [`${urlWeb()}${a.portada.og || a.portada.src}`] } }),
   };

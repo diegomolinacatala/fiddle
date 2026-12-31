@@ -128,6 +128,10 @@ de dónde llega la gente y si abren los correos que mandamos.
   mandamos a mano desde Gmail. Una apertura es una pista: el Mail del iPhone baja las imágenes
   solo y abrirlo desde «Enviados» también cuenta. Los correos de la lista de espera (a clientes
   de una tienda) van SIN píxel a propósito.
+- **Los `/*/avisos`, `/*/caja`… de robots.txt son el panel de cada tienda, pero tapan cualquier página que acabe igual**
+  (`/home/ayuda/avisos` estuvo sin indexar por eso, 31-12-2026). Gana la regla más larga: una carpeta nueva de la web
+  con esos nombres se abre en `allow`. Y una página que pone su `openGraph` lleva `images: [IMAGEN_COMPARTIR]`: Next no
+  mezcla la del layout y el enlace sale sin imagen en WhatsApp. Las dos cosas, en `tests/robots.test.js`.
 - **SEO y asistentes**: `app/robots.js` (fuera de producción, `Disallow: /`), `app/sitemap.js`,
   `/llms.txt` y el JSON-LD de /home salen de `app/home/seo.js`, con los precios de `datos.js`.
   Lo que diga ahí tiene que ser lo que la app hace hoy, y sin clientes con nombre. Las

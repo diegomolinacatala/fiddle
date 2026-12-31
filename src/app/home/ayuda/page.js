@@ -1,4 +1,5 @@
 import { urlWeb } from "@/lib/url";
+import { IMAGEN_COMPARTIR } from "@/lib/marcaFiddle";
 import { css } from "../estilo";
 import { cssGuia } from "../estiloArticulo";
 import { ACTUALIZADO, GRUPOS_AYUDA, HUB_AYUDA } from "../ayuda";
@@ -10,7 +11,7 @@ export const metadata = {
   title: HUB_AYUDA.titulo,
   description: HUB_AYUDA.descripcion,
   alternates: { canonical: `${urlWeb()}/home/ayuda` },
-  openGraph: { type: "website", locale: "es_ES", url: `${urlWeb()}/home/ayuda`, siteName: "Fiddle", title: HUB_AYUDA.titulo, description: HUB_AYUDA.descripcion },
+  openGraph: { type: "website", locale: "es_ES", url: `${urlWeb()}/home/ayuda`, siteName: "Fiddle", title: HUB_AYUDA.titulo, description: HUB_AYUDA.descripcion, images: [IMAGEN_COMPARTIR] },
 };
 
 export default function Ayuda() {
